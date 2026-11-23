@@ -1,0 +1,77 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import { ChevronDown, ShieldCheck, LogOut } from "lucide-react";
+import { userLinks } from "../lib/navLinks";
+
+// Style shared by every row in the dropdown
+const itemClass =
+  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink hover:bg-brand-soft hover:text-brand-text";
+
+export default function UserMenu({ user, onLogout }) {
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef(null); // points to the menu's outer element
+
+  // Close the menu when clicking outside it or pressing Escape
+  useEffect(() => {
+    const onClickOutside = (e) => {
+      if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false);
+    };
+    const onEscape = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onClickOutside);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("mousedown", onClickOutside);
+      document.removeEventListener("keydown", onEscape);
+    };
+  }, []);
+
+  const firstName = user.fullName.split(" ")[0];
+
+  return (
+    <div ref={boxRef} className="relative">
+      <button
+        onClick={() => setOpen(!open)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-sm text-ink transition hover:border-brand-text"
+      >
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">
+          {firstName[0].toUpperCase()}
+        </span>
+        <span className="max-w-32 truncate">{firstName}</span>
+        <ChevronDown size={16} className={`transition ${open ? "rotate-180" : ""}`} />
+      </button>
+
+      {open && (
+        <div role="menu" className="absolute right-0 mt-2 w-64 rounded-xl border border-line bg-raised p-1.5 shadow-lg">
+          {/* Who is logged in */}
+          <div className="px-3 py-2">
+            <p className="truncate text-sm font-semibold text-ink">{user.fullName}</p>
+            <p className="truncate text-xs text-ink-muted">{user.email}</p>
+          </div>
+          <div className="my-1 border-t border-line" />
+
+          {/* Admin shortcut, only for admins */}
+          {user.role === "admin" && (
+            <Link to="/admin" onClick={() => setOpen(false)} role="menuitem" className={itemClass}>
+              <ShieldCheck size={16} /> Admin Dashboard
+            </Link>
+          )}
+
+          {userLinks.map(({ label, to, icon: Icon }) => (
+            <Link key={to} to={to} onClick={() => setOpen(false)} role="menuitem" className={itemClass}>
+              <Icon size={16} /> {label}
+            </Link>
+          ))}
+
+          <div className="my-1 border-t border-line" />
+          <button onClick={onLogout} role="menuitem" className={itemClass}>
+            <LogOut size={16} /> Log out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

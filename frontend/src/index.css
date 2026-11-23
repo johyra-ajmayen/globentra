@@ -1,0 +1,136 @@
+/* Fonts: Fraunces for big headings, Inter for everything else.
+   Font imports must come before everything else. */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap");
+@import "tailwindcss";
+
+/* Dark styles apply when the <html> element has the class "dark" */
+/* Tailwind v4 directive; not a standard CSS at-rule. */
+/* stylelint-disable at-rule-no-unknown */
+@custom-variant dark (&:where(.dark, .dark *));
+/* stylelint-enable at-rule-no-unknown */
+
+/* ---------- COLOUR ROLES ----------
+   Components use these role names (bg-page, text-ink...) instead of hex codes.
+   To change the theme, we only change the values below. */
+:root {
+  --page: #F7F4FC;        /* page background (your original) */
+  --surface: #FFFFFF;     /* cards, panels */
+  --raised: #FFFFFF;      /* modals, dropdowns */
+  --line: #E4DCF2;        /* borders */
+  --ink: #282333;         /* main text (your original) */
+  --ink-muted: #6B6478;   /* secondary text */
+  --brand: #7653B8;       /* filled buttons (your primary) */
+  --brand-hover: #62419F;
+  --brand-text: #7653B8;  /* brand colour when used as text or links */
+  --brand-soft: #EFE9FA;  /* light brand tint for badges and highlights */
+  --danger-bg: #FEF2F2;
+  --danger-text: #B91C1C;
+}
+
+/* Dark theme: a separate palette, not an inversion. Values will be fine-tuned when we review it. */
+.dark {
+  --page: #16131D;
+  --surface: #1F1B29;
+  --raised: #28233A;
+  --line: #3A3350;
+  --ink: #ECE8F5;
+  --ink-muted: #A9A1BD;
+  --brand: #7653B8;
+  --brand-hover: #8662CC;
+  --brand-text: #A88AE0;  /* your lavender: readable on dark */
+  --brand-soft: #2A2340;
+  --danger-bg: #3A1F25;
+  --danger-text: #F4A3AD;
+}
+
+/* Tells Tailwind to create classes from the roles above (bg-page, text-ink, border-line...).
+   "inline" makes the classes follow the variables, so they change with the theme. */
+/* Tailwind CSS v4 directive; not a standard CSS at-rule. */
+/* stylelint-disable-next-line at-rule-no-unknown */
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-text: var(--danger-text);
+
+  /* Fixed brand colours that do not change with the theme */
+  --color-lavender: #A88AE0;
+  --color-warm: #E9DCCB;
+}
+
+/* ---------- GLOBAL DEFAULTS ---------- */
+@layer base {
+  body {
+    background-color: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  /* Big headings use the serif font */
+  h1, h2 {
+    font-family: var(--font-display);
+  }
+
+  /* A visible keyboard focus ring on every button, link and input */
+  :focus-visible {
+    outline: 2px solid var(--brand-text);
+    outline-offset: 2px;
+  }
+
+  /* Smooth scrolling, and leave room for the sticky navbar when jumping to a section */
+  html { scroll-behavior: smooth; }
+  [id] { scroll-margin-top: 5rem; }
+}
+
+/* Native scrollbars and form controls follow the dark theme */
+.dark { color-scheme: dark; }
+
+/* The theme toggle adds this class for 0.3s, so colours fade instead of snapping */
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, fill 0.25s ease !important;
+}
+/* ---------- MOTION ---------- */
+
+/* Tailwind v4: this creates the classes "animate-float" and "animate-float-slow" */
+@theme {
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float 9s ease-in-out infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+}
+
+/* Scroll reveal: starts invisible and slightly lower, then fades up when it enters the screen */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* People who turned on "reduce motion" in their device settings get NO movement at all */
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .animate-float, .animate-float-slow { animation: none; }
+  html { scroll-behavior: auto; }
+}

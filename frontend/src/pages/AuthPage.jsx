@@ -1,0 +1,199 @@
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { useAuth } from "../context/AuthContext";
+
+// One shared style for all input boxes, using our colour roles (works in light and dark)
+const inputClass =
+  "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
+
+// initialMode decides which tab is open first: "login" or "register"
+export default function AuthPage({ initialMode = "login" }) {
+  const { login, register } = useAuth(); // functions from our AuthContext
+  const navigate = useNavigate();        // lets us move to another page by code
+    const location = useLocation();
+  const from = location.state?.from; // the page we came from, if any
+  // useState stores data that can change; React redraws the page when it changes
+  const [mode, setMode] = useState(initialMode);
+  const [form, setForm] = useState({ fullName: "", email: "", password: "" });
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");              // message shown above the button
+  const [submitting, setSubmitting] = useState(false); // true while waiting for the server
+
+  const isRegister = mode === "register";
+
+  // Runs on every keystroke: copies what the user typed into our form state.
+  // e.target.name is the input's name ("email"), e.target.value is what was typed.
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  // Switching tabs also clears any old error
+  const switchMode = (newMode) => {
+    setMode(newMode);
+    setError("");
+  };
+
+  // Runs when the user clicks the submit button
+  const handleSubmit = async (e) => {
+    e.preventDefault(); // stops the browser from reloading the page
+    setError("");
+
+    // Quick friendly checks (the backend checks again, this is only for convenience)
+    if (isRegister && form.fullName.trim().length < 2) return setError("Please enter your full name");
+    if (!form.email.includes("@")) return setError("Please enter a valid email");
+    if (isRegister && form.password.length < 8) return setError("Password must be at least 8 characters");
+
+    setSubmitting(true);
+    try {
+      // Call the backend through AuthContext
+      const user = isRegister
+        ? await register(form.fullName, form.email, form.password)
+        : await login(form.email, form.password);
+
+            // Admins go to the dashboard. Everyone else returns to where they came from (or the homepage).
+      navigate(user.role === "admin" ? "/admin" : from ? `${from.pathname}${from.search}` : "/");
+    } catch (err) {
+      setError(err.message); // e.g. "Invalid email or password"
+    } finally {
+      setSubmitting(false); // runs whether it worked or failed
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-page px-4 py-6">
+      <div className="grid w-full max-w-3xl overflow-hidden rounded-2xl border border-line bg-surface shadow-lg md:grid-cols-5">
+
+        {/* LEFT PANEL: only visible on medium screens and larger */}
+        <div className="hidden flex-col justify-between bg-brand p-6 text-white md:col-span-2 md:flex">
+          <div>
+            <Link to="/" className="font-display text-xl font-semibold tracking-wide">
+              GLOBENTRA
+            </Link>
+            <p className="mt-1 text-sm text-warm">Your Gateway to Global Opportunities</p>
+          </div>
+
+          <ul className="space-y-3 text-sm">
+            <li className="flex gap-2"><span className="text-warm">✓</span> Explore scholarships and universities</li>
+            <li className="flex gap-2"><span className="text-warm">✓</span> Get guidance from the AI assistant</li>
+            <li className="flex gap-2"><span className="text-warm">✓</span> Prepare documents and track applications</li>
+          </ul>
+        </div>
+
+        {/* RIGHT PANEL: the form */}
+        <div className="p-6 sm:p-8 md:col-span-3">
+
+          {/* Tabs: Sign In / Create Account */}
+          <div className="mb-5 grid grid-cols-2 rounded-lg bg-page p-1 text-sm font-medium">
+            <button
+              type="button"
+              onClick={() => switchMode("login")}
+              aria-pressed={!isRegister}
+              className={`rounded-md py-2 transition ${!isRegister ? "bg-surface text-brand-text shadow-sm" : "text-ink-muted"}`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("register")}
+              aria-pressed={isRegister}
+              className={`rounded-md py-2 transition ${isRegister ? "bg-surface text-brand-text shadow-sm" : "text-ink-muted"}`}
+            >
+              Create Account
+            </button>
+          </div>
+
+          <h1 className="text-2xl font-semibold text-ink">
+            {isRegister ? "Start your journey" : "Welcome back"}
+          </h1>
+          <p className="mb-4 text-sm text-ink-muted">
+            {isRegister ? "Create a free account in under a minute." : "Sign in to continue."}
+          </p>
+
+          <form onSubmit={handleSubmit} className="space-y-3">
+
+            {/* Full name only appears on the Create Account tab.
+                htmlFor + id link the label to its input, so clicking the label focuses the box. */}
+            {isRegister && (
+              <div>
+                <label htmlFor="fullName" className="mb-1 block text-sm font-medium text-ink">
+                  Full name
+                </label>
+                <input
+                  id="fullName"
+                  name="fullName"
+                  autoComplete="name"
+                  value={form.fullName}
+                  onChange={handleChange}
+                  placeholder="Your full name"
+                  className={inputClass}
+                />
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="email" className="mb-1 block text-sm font-medium text-ink">
+                Email
+              </label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                value={form.email}
+                onChange={handleChange}
+                placeholder="you@example.com"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className="mb-1 block text-sm font-medium text-ink">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={isRegister ? "new-password" : "current-password"}
+                  value={form.password}
+                  onChange={handleChange}
+                  placeholder={isRegister ? "At least 8 characters" : "Your password"}
+                  className={`${inputClass} pr-14`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-medium text-brand-text"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
+
+            {/* Error message: only drawn when there is one.
+                role="alert" makes screen readers announce it immediately. */}
+            {error && (
+              <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-lg bg-brand py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
+            >
+              {submitting ? "Please wait..." : isRegister ? "Create Account" : "Sign In"}
+            </button>
+          </form>
+
+          <Link to="/" className="mt-4 block text-center text-sm text-ink-muted hover:text-brand-text">
+            ← Back to home
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,3 @@
+// One input style for the whole app. A red border appears when the field has an error.
+export const inputClass = (hasError) =>
+  `w-full rounded-lg border ${hasError ? "border-danger-text" : "border-line"} bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40 disabled:cursor-not-allowed disabled:opacity-60`;
