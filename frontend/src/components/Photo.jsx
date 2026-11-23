@@ -2,7 +2,7 @@ import { Image as ImageIcon } from "lucide-react";
 
 // A photo with a soft placeholder behind it.
 // If the file is missing or still loading, the placeholder shows instead of a broken image.
-// className = size/shape of the frame, imgClassName = extra classes for the picture itself.
+// className = size, shape and position of the frame. imgClassName = extra classes for the picture itself.
 export default function Photo({
   src,
   alt,                       // use alt="" for purely decorative photos
@@ -14,8 +14,12 @@ export default function Photo({
   placeholderClass = "bg-brand-soft",
   iconClass = "text-brand-text/40",
 }) {
+  // The frame must be "positioned" so the icon can be centered inside it.
+  // If the caller already positions it (absolute / fixed / sticky), we must NOT add "relative" too.
+  const selfPositioned = /\b(absolute|fixed|sticky)\b/.test(className);
+
   return (
-    <div className={`relative min-h-0 overflow-hidden ${placeholderClass} ${className}`}>
+    <div className={`${selfPositioned ? "" : "relative"} min-h-0 overflow-hidden ${placeholderClass} ${className}`}>
       <ImageIcon
         aria-hidden="true"
         size={36}

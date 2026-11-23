@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { MessageCircle, ShieldCheck, FileText, ListChecks, Send } from "lucide-react";
-import Reveal from "./Reveal";
-import Badge from "./Badge";
+import Reveal from "../Reveal";
+import Badge from "../Badge";
 
 // Example questions students might ask (shown as plain labels, not buttons)
 const questions = [

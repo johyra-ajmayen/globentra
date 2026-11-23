@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { ArrowRight, MapPin } from "lucide-react";
-import Photo from "./Photo";
-import Reveal from "./Reveal";
+import Photo from "../Photo";
+import Reveal from "../Reveal";
 
 // EDIT THIS LIST to match your data.
 // "name" must match the country text typed in the admin form EXACTLY (spelling and capitals),
@@ -32,7 +32,7 @@ const Destinations = () => {
             <Reveal key={d.name} delay={index * 100}>
               <Link
                 to={`/opportunities?country=${encodeURIComponent(d.name)}`}
-                className="group relative block aspect-[4/5] overflow-hidden rounded-2xl"
+                className="group relative block aspect-4/5 overflow-hidden rounded-2xl"
               >
                 {/* alt="" because the text on the tile already names the country */}
                 <Photo
@@ -67,7 +67,7 @@ const Destinations = () => {
           <Reveal delay={destinations.length * 100}>
             <Link
               to="/opportunities"
-              className="group flex aspect-[4/5] flex-col justify-between rounded-2xl bg-brand p-5 text-white transition hover:bg-brand-hover"
+              className="group flex aspect-4/5 flex-col justify-between rounded-2xl bg-brand p-5 text-white transition hover:bg-brand-hover"
             >
               <MapPin size={28} aria-hidden="true" className="text-warm" />
               <div>

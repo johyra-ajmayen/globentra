@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { Menu, X, Home, LogOut } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { adminNav } from "../lib/adminNav";
 import ThemeToggle from "../components/ThemeToggle";
-
+import BrandLoader from "../components/BrandLoader";
 // The sidebar content. Used twice: fixed on large screens, and inside a drawer on phones.
 // It lives OUTSIDE AdminLayout so React does not rebuild it on every render.
 function SidebarContent({ onNavigate }) {
@@ -131,7 +131,9 @@ export default function AdminLayout() {
       {/* Page content. lg:pl-60 leaves room for the fixed sidebar. */}
       <main className="lg:pl-60">
         <div className="mx-auto max-w-6xl p-4 sm:p-6">
-          <Outlet />
+                    <Suspense fallback={<BrandLoader />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>

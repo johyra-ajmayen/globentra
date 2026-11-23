@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { ArrowRight, CalendarClock, FileText, Bookmark, ShieldCheck } from "lucide-react";
-import Reveal from "./Reveal";
-import Photo from "./Photo";
+import Reveal from "../Reveal";
+import Photo from "../Photo";
 
 // Three short facts, all of which are TRUE of the product today
 const points = [
