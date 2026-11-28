@@ -152,3 +152,58 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-orbit, .animate-fade-in { animation: none; }
 }
+
+/* ---------- ROUTE DASH ---------- */
+/* "Marching dots" along the dotted international routes in the illustrations.
+   stroke-dashoffset animates the dashes; disabled for reduced-motion users. */
+@keyframes dash {
+  to { stroke-dashoffset: -240; }
+}
+.animate-dash {
+  animation: dash 8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-dash { animation: none; }
+  .animate-ping { animation: none; }
+}
+
+/* ---------- GLOBAL OPPORTUNITY ORBIT ---------- */
+@keyframes orbit-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes orbit-spin-rev {
+  to { transform: rotate(-360deg); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.85; }
+}
+.animate-twinkle {
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+
+/* Each orbiting card is a full-size rotating layer; the card counter-rotates to
+   stay upright. Hovering (or keyboard-focusing) pauses that card and lifts it. */
+.orbit-layer:hover,
+.orbit-layer:focus-within {
+  animation-play-state: paused;
+  z-index: 30;
+}
+.orbit-layer:hover .orbit-card,
+.orbit-layer:focus-within .orbit-card {
+  animation-play-state: paused;
+}
+.orbit-card {
+  transition: scale 0.25s ease, box-shadow 0.25s ease;
+}
+.orbit-card:hover,
+.orbit-card:focus-visible {
+  scale: 1.08;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-twinkle { animation: none; }
+  /* The orbit is not rendered at all under reduced motion (handled in JS),
+     but these guards keep any stray animation still. */
+  .orbit-layer, .orbit-card { animation: none !important; }
+}

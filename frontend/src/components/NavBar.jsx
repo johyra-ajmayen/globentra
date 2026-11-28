@@ -13,6 +13,9 @@ const NavBar = () => {
 
   const closeMenu = () => setMenuOpen(false);
 
+  // Hash links scroll to a homepage section; real paths use <Link> so the app does not reload.
+  const isRoute = (href) => href.startsWith("/") && !href.includes("#");
+
   const handleLogout = () => {
     logout();
     closeMenu();
@@ -29,21 +32,28 @@ const NavBar = () => {
             GLOBENTRA<span className="text-lavender">.</span>
           </Link>
 
-          {/* Page links: large screens only */}
-          <div className="hidden items-center gap-6 text-sm text-ink-muted lg:flex">
-            {publicLinks.map((link) => (
-              <a key={link.href} href={link.href} className="transition hover:text-brand-text">
-                {link.label}
-              </a>
-            ))}
+          {/* Page links: wide screens only. Below xl the menu button is used,
+              because six links plus the account area do not fit on a laptop. */}
+          <div className="hidden items-center gap-5 text-sm text-ink-muted xl:flex">
+            {publicLinks.map((link) =>
+              isRoute(link.href) ? (
+                <Link key={link.href} to={link.href} className="transition hover:text-brand-text">
+                  {link.label}
+                </Link>
+              ) : (
+                <a key={link.href} href={link.href} className="transition hover:text-brand-text">
+                  {link.label}
+                </a>
+              )
+            )}
           </div>
 
           {/* Right side: theme toggle, login area, mobile menu button */}
           <div className="flex items-center gap-2">
             <ThemeToggle />
 
-            {/* Login area: large screens only */}
-            <div className="hidden items-center gap-4 lg:flex">
+            {/* Login area: wide screens only */}
+            <div className="hidden items-center gap-4 xl:flex">
               {loading ? (
                 // Grey placeholder while we check the saved login (prevents a flicker)
                 <div className="h-9 w-32 animate-pulse rounded-full bg-line" />
@@ -70,7 +80,7 @@ const NavBar = () => {
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-brand-soft lg:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-brand-soft xl:hidden"
             >
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -79,13 +89,20 @@ const NavBar = () => {
 
         {/* Mobile menu: drawn only when open */}
         {menuOpen && (
-          <div id="mobile-menu" className="mt-3 space-y-1 border-t border-line pt-3 text-sm lg:hidden">
-            {publicLinks.map((link) => (
-              <a key={link.href} href={link.href} onClick={closeMenu}
-                className="block rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
-                {link.label}
-              </a>
-            ))}
+          <div id="mobile-menu" className="mt-3 space-y-1 border-t border-line pt-3 text-sm xl:hidden">
+            {publicLinks.map((link) =>
+              isRoute(link.href) ? (
+                <Link key={link.href} to={link.href} onClick={closeMenu}
+                  className="block rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
+                  {link.label}
+                </Link>
+              ) : (
+                <a key={link.href} href={link.href} onClick={closeMenu}
+                  className="block rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
+                  {link.label}
+                </a>
+              )
+            )}
 
             <div className="my-2 border-t border-line" />
 

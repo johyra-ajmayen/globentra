@@ -4,7 +4,8 @@ import { LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings }
 export const publicLinks = [
   { label: "Explore Opportunities", href: "/#opportunities" },
   { label: "AI Assistant", href: "/#ai-assistant" },
-  { label: "Document Studio", href: "/#documents" },
+  { label: "Document Templates", href: "/document-templates" },
+  { label: "FAQs & Guidance", href: "/guidance" },
   { label: "How It Works", href: "/#how-it-works" },
   { label: "Pricing", href: "/#pricing" },
 ];

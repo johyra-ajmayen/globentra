@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>responsive harness</title>
+    <style>
+      body { margin: 0; background: #1b1b1b; font-family: system-ui, sans-serif; }
+      .label { color: #fff; font-size: 12px; padding: 4px 8px; }
+      iframe { display: block; border: 0; background: #fff; }
+    </style>
+  </head>
+  <body>
+    <div class="label" id="label"></div>
+    <iframe id="frame"></iframe>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const width = Number(params.get("w") || 390);
+      const height = Number(params.get("h") || 844);
+      const zoom = Number(params.get("z") || 1);
+      const target = params.get("u") || "/";
+      document.getElementById("label").textContent = `${width}×${height} @${zoom} — ${target}`;
+      const frame = document.getElementById("frame");
+      frame.width = width;
+      frame.height = height;
+      frame.style.zoom = zoom;
+      frame.src = target;
+    </script>
+  </body>
+</html>

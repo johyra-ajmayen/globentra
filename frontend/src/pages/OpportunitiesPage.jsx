@@ -3,7 +3,12 @@ import { useSearchParams } from "react-router";
 import { Search, X } from "lucide-react";
 import { api } from "../lib/api";
 import OpportunityCard from "../components/OpportunityCard";
-import { typeOptions, degreeOptions, fundingOptions } from "../lib/opportunityOptions";
+import GlobeRoutes from "../assets/illustrations/GlobeRoutes";
+import EmptyStateArt from "../assets/illustrations/EmptyStateArt";
+import {
+  typeOptions, degreeOptions, fundingOptions,
+  typeLabels, degreeLabels, fundingLabels,
+} from "../lib/opportunityOptions";
 
 const selectClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
@@ -18,11 +23,13 @@ export default function OpportunitiesPage() {
   const country = searchParams.get("country") || "";
   const degree = searchParams.get("degree") || "";
   const funding = searchParams.get("funding") || "";
+  const category = searchParams.get("category") || "";
   const page = Math.max(parseInt(searchParams.get("page")) || 1, 1);
 
   const [searchText, setSearchText] = useState(search); // what is typed in the box
   const timer = useRef(null);                            // remembers the "wait for typing to stop" timer
   const [countries, setCountries] = useState([]);        // options for the country dropdown
+  const [categories, setCategories] = useState([]);      // used to show a readable category name
   const [reloadKey, setReloadKey] = useState(0);         // change it to try loading again
 
   // The answer from the server, remembered together with WHICH request it belongs to
@@ -35,6 +42,7 @@ export default function OpportunitiesPage() {
   if (country) query.set("country", country);
   if (degree) query.set("degree", degree);
   if (funding) query.set("funding", funding);
+  if (category) query.set("category", category);
   query.set("page", page);
   const queryString = query.toString();
   const requestKey = `${queryString}|${reloadKey}`;
@@ -53,11 +61,14 @@ export default function OpportunitiesPage() {
     return () => { ignore = true; };
   }, [queryString, requestKey]);
 
-  // Load the country list once, for the dropdown
+  // Load the country list and category names once, for the dropdown and the chips
   useEffect(() => {
     api("/opportunities/filters")
       .then((data) => setCountries(data.countries))
       .catch(() => {}); // if it fails, the dropdown just stays empty
+    api("/categories")
+      .then((data) => setCategories((data.categories || []).filter((c) => c.kind === "category")))
+      .catch(() => {});
   }, []);
 
   // Stop a waiting search timer if the page is closed
@@ -90,7 +101,7 @@ export default function OpportunitiesPage() {
     updateParams({ search: "" });
   };
 
-  const hasFilters = Boolean(search || type || country || degree || funding);
+  const hasFilters = Boolean(search || type || country || degree || funding || category);
   const clearFilters = () => {
     clearTimeout(timer.current);
     setSearchText("");
@@ -110,53 +121,87 @@ export default function OpportunitiesPage() {
 
   const typeTabs = [{ value: "", label: "All" }, ...typeOptions];
 
+  // Explicit plurals: "University" + "s" would read "Universitys".
+  const typeTabLabels = {
+    scholarship: "Scholarships",
+    university: "Universities",
+    destination: "Study destinations",
+    fellowship: "Fellowships",
+    exchange: "Exchange programs",
+    course: "Online courses",
+    event: "Conferences",
+  };
+
+  const categoryLabel = categories.find((c) => c.slug === category)?.name || category;
+
+  // Every active filter becomes a removable chip, so nobody has to hunt through
+  // the dropdowns to find out why the result list looks the way it does.
+  const activeChips = [
+    search && { key: "search", label: `“${search}”` },
+    type && { key: "type", label: typeLabels[type] || type },
+    country && { key: "country", label: country },
+    degree && { key: "degree", label: degreeLabels[degree] || degree },
+    funding && { key: "funding", label: fundingLabels[funding] || funding },
+    category && { key: "category", label: categoryLabel },
+  ].filter(Boolean);
+
+  const removeFilter = (key) => {
+    if (key === "search") clearSearch();
+    else updateParams({ [key]: "" });
+  };
+
   return (
     <>
       {/* HEADER: title, search and type tabs */}
-      <section className="border-b border-line bg-surface">
-        <div className="mx-auto max-w-7xl px-6 py-8">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">Opportunity Explorer</p>
-          <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">Find your next opportunity</h1>
-          <p className="mt-2 max-w-2xl text-ink-muted">
-            Browse scholarships, universities and study destinations. Always confirm details on the official website.
-          </p>
+      <section className="relative overflow-hidden border-b border-line bg-surface">
+        <div className="mx-auto grid max-w-7xl items-center gap-6 px-6 py-8 lg:grid-cols-[1fr_auto]">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">Opportunity Explorer</p>
+            <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">Find your next opportunity</h1>
+            <p className="mt-2 max-w-2xl text-ink-muted">
+              Browse scholarships, universities and study destinations. Always confirm details on the official website.
+            </p>
 
-          {/* Search */}
-          <div className="relative mt-5 max-w-2xl">
-            <label htmlFor="explore-search" className="sr-only">Search opportunities</label>
-            <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
-            <input
-              id="explore-search"
-              value={searchText}
-              onChange={handleSearchChange}
-              placeholder="Search by title, organization or country"
-              className="w-full rounded-xl border border-line bg-page py-3 pl-10 pr-10 text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40"
-            />
-            {searchText && (
-              <button onClick={clearSearch} aria-label="Clear search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-ink-muted hover:text-ink">
-                <X size={16} />
-              </button>
-            )}
+            {/* Search */}
+            <div className="relative mt-5 max-w-2xl">
+              <label htmlFor="explore-search" className="sr-only">Search opportunities</label>
+              <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted" />
+              <input
+                id="explore-search"
+                value={searchText}
+                onChange={handleSearchChange}
+                placeholder="Search by title, organization or country"
+                className="w-full rounded-xl border border-line bg-page py-3 pl-10 pr-10 text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40"
+              />
+              {searchText && (
+                <button onClick={clearSearch} aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-ink-muted hover:text-ink">
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+
+            {/* Type tabs */}
+            <div role="group" aria-label="Opportunity type" className="mt-4 flex flex-wrap gap-2">
+              {typeTabs.map((o) => (
+                <button
+                  key={o.value || "all"}
+                  onClick={() => updateParams({ type: o.value })}
+                  aria-pressed={type === o.value}
+                  className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${
+                    type === o.value
+                      ? "border-brand bg-brand text-white"
+                      : "border-line text-ink hover:border-brand-text hover:text-brand-text"
+                  }`}
+                >
+                  {o.value ? typeTabLabels[o.value] : "All"}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Type tabs */}
-          <div role="group" aria-label="Opportunity type" className="mt-4 flex flex-wrap gap-2">
-            {typeTabs.map((o) => (
-              <button
-                key={o.value || "all"}
-                onClick={() => updateParams({ type: o.value })}
-                aria-pressed={type === o.value}
-                className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${
-                  type === o.value
-                    ? "border-brand bg-brand text-white"
-                    : "border-line text-ink hover:border-brand-text hover:text-brand-text"
-                }`}
-              >
-                {o.label === "All" ? "All" : `${o.label}s`}
-              </button>
-            ))}
-          </div>
+          {/* Original route illustration; decorative, hidden on smaller screens */}
+          <GlobeRoutes className="hidden h-44 w-72 lg:block" />
         </div>
       </section>
 
@@ -195,11 +240,29 @@ export default function OpportunitiesPage() {
           </button>
         </div>
 
+        {/* Active filters */}
+        {activeChips.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-ink-muted">Filtered by:</span>
+            {activeChips.map((chip) => (
+              <span key={chip.key} className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 font-medium text-brand-text">
+                {chip.label}
+                <button onClick={() => removeFilter(chip.key)} aria-label={`Remove ${chip.label} filter`} className="rounded-full p-0.5 hover:bg-brand/15">
+                  <X size={12} aria-hidden="true" />
+                </button>
+              </span>
+            ))}
+            <button onClick={clearFilters} className="font-semibold text-brand-text hover:underline">Clear all</button>
+          </div>
+        )}
+
         {/* Result count (aria-live: screen readers announce changes politely) */}
         <p aria-live="polite" className="mb-4 mt-4 text-sm text-ink-muted">
           {loading && items.length === 0
-            ? "Loading..."
-            : `${total} ${total === 1 ? "opportunity" : "opportunities"}${hasFilters ? " match your filters" : ""}`}
+            ? "Loading opportunities…"
+            : items.length > 0
+              ? `Showing ${(page - 1) * 9 + 1}–${(page - 1) * 9 + items.length} of ${total}${hasFilters ? " matching opportunities" : " opportunities"}`
+              : `${total} ${total === 1 ? "opportunity" : "opportunities"}${hasFilters ? " match your filters" : ""}`}
         </p>
 
         {/* Error */}
@@ -210,35 +273,48 @@ export default function OpportunitiesPage() {
           </div>
         )}
 
-        {/* First load: grey placeholder cards */}
+        {/* First load: placeholders shaped like the real cards, so the page does not jump */}
         {loading && items.length === 0 && !showError && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-48 animate-pulse rounded-2xl bg-line" />
+              <div key={i} className="overflow-hidden rounded-2xl border border-line bg-surface">
+                <div className="aspect-[16/9] animate-pulse bg-line" />
+                <div className="space-y-2 p-4">
+                  <div className="h-3 w-1/3 animate-pulse rounded bg-line" />
+                  <div className="h-4 w-4/5 animate-pulse rounded bg-line" />
+                  <div className="h-3 w-2/3 animate-pulse rounded bg-line" />
+                  <div className="h-6 w-1/2 animate-pulse rounded bg-line" />
+                </div>
+              </div>
             ))}
           </div>
         )}
 
         {/* Empty state */}
         {isEmpty && (
-          <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
-            <p className="font-medium text-ink">
-              {hasFilters ? "No opportunities match your filters" : "No opportunities have been published yet"}
-            </p>
-            <p className="mt-1 text-sm text-ink-muted">
-              {hasFilters ? "Try different keywords, or remove some filters." : "Please check back soon."}
-            </p>
-            {hasFilters && (
-              <button onClick={clearFilters} className="mt-3 text-sm font-medium text-brand-text hover:underline">
-                Clear all filters
-              </button>
-            )}
+          <div className="grid items-center gap-6 rounded-2xl border border-dashed border-line bg-surface p-8 text-center sm:grid-cols-[auto_1fr] sm:p-10 sm:text-left">
+            <EmptyStateArt className="mx-auto h-32 w-48" />
+            <div>
+              <p className="font-medium text-ink">
+                {hasFilters ? "No opportunities match your filters" : "No opportunities have been published yet"}
+              </p>
+              <p className="mt-1 text-sm text-ink-muted">
+                {hasFilters
+                  ? "Try a different keyword, or remove a filter to widen the search."
+                  : "Our team is checking the first listings. Please check back soon."}
+              </p>
+              {hasFilters && (
+                <button onClick={clearFilters} className="mt-3 text-sm font-medium text-brand-text hover:underline">
+                  Clear all filters
+                </button>
+              )}
+            </div>
           </div>
         )}
 
         {/* Cards (slightly faded while a new result loads) */}
         {items.length > 0 && (
-          <div className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${loading ? "opacity-60 transition" : "transition"}`}>
+          <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 ${loading ? "opacity-60 transition" : "transition"}`}>
             {items.map((item) => <OpportunityCard key={item._id} item={item} />)}
           </div>
         )}

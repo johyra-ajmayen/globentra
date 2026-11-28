@@ -1,42 +1,115 @@
 import mongoose from "mongoose";
 
-// Allowed values, written ONCE here. The validator and (later) the frontend forms reuse them.
-export const OPPORTUNITY_TYPES = ["scholarship", "university", "destination"];
+// Allowed values, written ONCE here. The validator reuses them.
+// "type" is the broad kind of opportunity. "categories" (below) are the finer, admin-managed groups.
+export const OPPORTUNITY_TYPES = [
+  "scholarship",
+  "university",
+  "destination",
+  "fellowship", // fellowships and internships
+  "exchange",   // exchange programs
+  "course",     // online courses and certifications
+  "event",      // conferences and grants
+];
 export const DEGREE_LEVELS = ["bachelor", "master", "phd", "other"];
 export const FUNDING_TYPES = ["fully-funded", "partially-funded", "self-funded", "not-applicable"];
+export const STATUSES = ["draft", "published", "archived"];
+export const BD_ELIGIBILITY = ["confirmed", "not-eligible", "needs-verification"];
+
+const DAY = 24 * 60 * 60 * 1000; // one day in milliseconds
+
+// Small sub-records. { _id: false } = these little items do not need their own id.
+const linkSchema = new mongoose.Schema(
+  { label: { type: String, trim: true, default: "" }, url: { type: String, required: true, trim: true } },
+  { _id: false }
+);
+const dateItemSchema = new mongoose.Schema(
+  { label: { type: String, required: true, trim: true }, date: { type: Date, required: true } },
+  { _id: false }
+);
+
+// Internal fields we never want in an API response
+const hideInternal = (doc, ret) => {
+  delete ret.createdBy;
+  delete ret.__v;
+  return ret;
+};
 
 const opportunitySchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true },
     type: { type: String, enum: OPPORTUNITY_TYPES, required: true },
 
-    // Who offers it: the university or the scholarship provider
-    organization: { type: String, trim: true, default: "" },
-    country: { type: String, required: true, trim: true },
+    // Category SLUGS (like "scholarships"). One record can have several, so no duplicates are needed.
+    categories: [{ type: String, trim: true, lowercase: true }],
 
-    // An opportunity can cover several levels, e.g. both master and phd
+    organization: { type: String, trim: true, default: "" },
+    aboutOrganization: { type: String, trim: true, default: "" },
+    country: { type: String, required: true, trim: true },
+    location: { type: String, trim: true, default: "" }, // city or region
+
     degreeLevels: [{ type: String, enum: DEGREE_LEVELS }],
+    subjects: [{ type: String, trim: true }],            // study fields
+
     fundingType: { type: String, enum: FUNDING_TYPES, default: "not-applicable" },
+    fundingDetails: { type: String, trim: true, default: "" },
+    tuitionInfo: { type: String, trim: true, default: "" }, // only when officially published
 
     description: { type: String, required: true, trim: true },
     eligibility: { type: String, trim: true, default: "" },
+    academicRequirements: { type: String, trim: true, default: "" },
+    englishRequirements: { type: String, trim: true, default: "" },
+    ieltsMin: { type: Number, min: 0, max: 9, default: null }, // for filtering. Null = not stated
 
-    // Optional: some opportunities have no fixed deadline
+    requiredDocuments: [{ type: String, trim: true }],
+    applicationProcess: { type: String, trim: true, default: "" },
+
     deadline: { type: Date, default: null },
+    importantDates: [dateItemSchema],
 
-    // The OFFICIAL page. Students must always confirm details there.
     officialLink: { type: String, required: true, trim: true },
+    sourceLinks: [linkSchema],
 
-    // Drafts are visible to admins only. Published ones appear on the public site.
-    status: { type: String, enum: ["draft", "published"], default: "draft" },
+    // Can Bangladeshi applicants apply? We never assume. The default says "not checked yet".
+    bangladeshEligibility: {
+      status: { type: String, enum: BD_ELIGIBILITY, default: "needs-verification" },
+      note: { type: String, trim: true, default: "" },
+    },
 
+    // Verification: an admin confirmed the details on the official source, and when
+    verified: { type: Boolean, default: false },
+    lastVerifiedAt: { type: Date, default: null },
+
+    image: { type: String, trim: true, default: "" }, // a path like /images/city-1.webp
+
+    status: { type: String, enum: STATUSES, default: "draft" },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    id: false, // we do not need the extra "id" copy of "_id"
+    // virtuals: true = include our computed "deadlineState" in API responses
+    toJSON: { virtuals: true, transform: hideInternal },
+    toObject: { virtuals: true, transform: hideInternal },
+  }
 );
 
-// An index makes filtering by these fields fast when there are thousands of records
+// A VIRTUAL is a value calculated on the fly. It is never stored, so it can never be out of date.
+// Deadlines are stored as a date at midnight UTC, so we compare against the start of today (UTC).
+opportunitySchema.virtual("deadlineState").get(function () {
+  if (!this.deadline) return "open"; // no fixed deadline
+  const todayStart = new Date();
+  todayStart.setUTCHours(0, 0, 0, 0);
+  const deadline = new Date(this.deadline);
+  if (deadline < todayStart) return "expired";
+  if (deadline <= new Date(todayStart.getTime() + 30 * DAY)) return "closing-soon";
+  return "open";
+});
+
+// Indexes make filtering fast when there are thousands of records
 opportunitySchema.index({ status: 1, type: 1, country: 1 });
+opportunitySchema.index({ status: 1, deadline: 1 });
+opportunitySchema.index({ categories: 1 });
 
 const Opportunity = mongoose.model("Opportunity", opportunitySchema);
 export default Opportunity;

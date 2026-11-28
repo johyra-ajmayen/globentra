@@ -97,8 +97,7 @@ export default function AdminUsers() {
     setTarget(null); // close the dialog
   };
 
-  // TEMPORARY return. We replace this with the real design in Step 26
-    const { users } = data;
+  const { users } = data;
   const isEmpty = !loading && users.length === 0;
 
   return (
@@ -197,7 +196,7 @@ export default function AdminUsers() {
                     <td className="px-4 py-3"><Badge tone={u.isActive ? "muted" : "danger"}>{u.isActive ? "Active" : "Deactivated"}</Badge></td>
                     <td className="px-4 py-3 text-ink-muted">{formatDate(u.createdAt)}</td>
                     <td className="px-4 py-3 text-right">
-                      <ActionButton u={u} isMe={u._id === me.id} onClick={setTarget} />
+                      <ActionButton u={u} isMe={u._id === me?._id} onClick={setTarget} />
                     </td>
                   </tr>
                 ))}
@@ -214,7 +213,7 @@ export default function AdminUsers() {
                     <p className="truncate font-medium text-ink">{u.fullName}</p>
                     <p className="truncate text-xs text-ink-muted">{u.email}</p>
                   </div>
-                  <ActionButton u={u} isMe={u._id === me.id} onClick={setTarget} />
+                  <ActionButton u={u} isMe={u._id === me?._id} onClick={setTarget} />
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Badge tone={u.role === "admin" ? "brand" : "muted"}>{u.role}</Badge>

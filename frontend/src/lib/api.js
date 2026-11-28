@@ -1,7 +1,19 @@
 // One small helper for talking to our backend.
 // Every page uses this instead of repeating fetch() code.
 
-const API_URL = import.meta.env.VITE_API_URL;
+export const API_URL = import.meta.env.VITE_API_URL || "";
+
+// Origin of the backend (e.g. http://localhost:5000) derived from VITE_API_URL.
+const API_ORIGIN = API_URL.replace(/\/api\/?$/, "");
+
+// Turns a stored image path into a usable URL.
+// "/uploads/..." is served by the backend, so it needs the API origin prefix.
+// "/images/..." and absolute URLs are returned unchanged.
+export function assetUrl(path) {
+  if (!path) return "";
+  if (path.startsWith("/uploads/")) return `${API_ORIGIN}${path}`;
+  return path;
+}
 
 // Read the saved login token from the browser
 export const getToken = () => localStorage.getItem("globentra_token");

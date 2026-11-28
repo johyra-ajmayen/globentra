@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Illustration of a university campus">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E9DCCB"/>
+      <stop offset="1" stop-color="#A88AE0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg2)"/>
+  <circle cx="640" cy="160" r="90" fill="#ffffff" fill-opacity="0.35"/>
+  <g fill="#ffffff" fill-opacity="0.5">
+    <rect x="180" y="360" width="440" height="300" rx="16"/>
+    <rect x="150" y="300" width="500" height="70" rx="12"/>
+  </g>
+  <g fill="#7653B8" fill-opacity="0.55">
+    <rect x="230" y="430" width="60" height="90" rx="8"/>
+    <rect x="330" y="430" width="60" height="90" rx="8"/>
+    <rect x="430" y="430" width="60" height="90" rx="8"/>
+    <rect x="530" y="430" width="60" height="90" rx="8"/>
+  </g>
+  <rect x="360" y="560" width="90" height="100" rx="10" fill="#7653B8" fill-opacity="0.75"/>
+  <path d="M120 690 H680" stroke="#7653B8" stroke-opacity="0.4" stroke-width="6" stroke-linecap="round"/>
+</svg>

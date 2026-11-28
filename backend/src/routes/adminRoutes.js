@@ -1,13 +1,28 @@
 import express from "express";
-import { getStats, getUsers, toggleUserStatus } from "../controllers/adminController.js";
+import { getStats, getUsers, toggleUserStatus, listCategories, createCategory, updateCategory, deleteCategory } from "../controllers/adminController.js";
 import {
   listAdminOpportunities,
+  getAdminFacets,
   getAdminOpportunity,
   createOpportunity,
   updateOpportunity,
   deleteOpportunity,
 } from "../controllers/opportunityController.js";
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
+import { uploadImage, uploadDocument } from "../middleware/uploadMiddleware.js";
+import { getAdminHomepage, updateHomepage } from "../controllers/homepageController.js";
+import {
+  listAdminDocuments,
+  createDocument,
+  updateDocument,
+  deleteDocument,
+} from "../controllers/documentController.js";
+import {
+  listAdminGuidance,
+  createGuidance,
+  updateGuidance,
+  deleteGuidance,
+} from "../controllers/guidanceController.js";
 
 const router = express.Router();
 
@@ -19,9 +34,61 @@ router.get("/users", getUsers);
 router.patch("/users/:id/status", toggleUserStatus);
 
 router.get("/opportunities", listAdminOpportunities);
+// "facets" MUST come before "/:id". Otherwise "facets" would be read as an id.
+router.get("/opportunities/facets", getAdminFacets);
 router.get("/opportunities/:id", getAdminOpportunity);
 router.post("/opportunities", createOpportunity);
 router.put("/opportunities/:id", updateOpportunity);
 router.delete("/opportunities/:id", deleteOpportunity);
+
+// Category management (kind: category / degree / funding)
+router.get("/categories", listCategories);
+router.post("/categories", createCategory);
+router.put("/categories/:id", updateCategory);
+router.delete("/categories/:id", deleteCategory);
+
+// Homepage content management
+router.get("/homepage", getAdminHomepage);
+router.put("/homepage", updateHomepage);
+
+// Document templates (downloadable PDF/Word files)
+router.get("/documents", listAdminDocuments);
+router.post("/documents", createDocument);
+// The upload route must come before "/documents/:id" style routes.
+router.post("/documents/upload", (req, res) => {
+  uploadDocument(req, res, (err) => {
+    if (err) {
+      const message = err.code === "LIMIT_FILE_SIZE" ? "File is too large (max 10 MB)" : err.message;
+      return res.status(400).json({ message });
+    }
+    if (!req.file) return res.status(400).json({ message: "No file received" });
+    res.status(201).json({
+      fileUrl: `/uploads/${req.file.filename}`,
+      fileName: req.file.originalname,
+      fileSize: req.file.size,
+      fileType: req.file.mimetype,
+    });
+  });
+});
+router.put("/documents/:id", updateDocument);
+router.delete("/documents/:id", deleteDocument);
+
+// FAQs and guidance articles
+router.get("/guidance", listAdminGuidance);
+router.post("/guidance", createGuidance);
+router.put("/guidance/:id", updateGuidance);
+router.delete("/guidance/:id", deleteGuidance);
+
+// Image upload (multipart/form-data, field name "image"). Admin only (router.use above).
+router.post("/uploads", (req, res, next) => {
+  uploadImage(req, res, (err) => {
+    if (err) {
+      const message = err.code === "LIMIT_FILE_SIZE" ? "Image is too large (max 5 MB)" : err.message;
+      return res.status(400).json({ message });
+    }
+    if (!req.file) return res.status(400).json({ message: "No image received" });
+    res.status(201).json({ image: `/uploads/${req.file.filename}` });
+  });
+});
 
 export default router;

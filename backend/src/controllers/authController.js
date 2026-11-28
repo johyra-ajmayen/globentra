@@ -90,7 +90,7 @@ export const updateProfile = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.user._id,
       { fullName: result.data.fullName },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     res.json({ user: { id: user._id, fullName: user.fullName, email: user.email, role: user.role } });

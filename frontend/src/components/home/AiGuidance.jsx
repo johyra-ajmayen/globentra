@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { MessageCircle, ShieldCheck, FileText, ListChecks, Send } from "lucide-react";
+import { MessageCircle, ShieldCheck, FileText, ListChecks, Send, Sparkles } from "lucide-react";
 import Reveal from "../Reveal";
 import Badge from "../Badge";
 
@@ -82,6 +82,9 @@ const AiGuidance = () => {
             <Link to="/opportunities" className="rounded-full border border-brand-text px-6 py-3 font-medium text-brand-text transition hover:bg-brand-soft">
               Browse opportunities
             </Link>
+            <Link to="/guidance" className="text-sm font-medium text-brand-text hover:underline">
+              Read FAQs &amp; guidance
+            </Link>
           </div>
         </Reveal>
 
@@ -100,6 +103,7 @@ const AiGuidance = () => {
                 <p className="text-sm font-semibold text-ink">GLOBENTRA Guide</p>
                 <p className="text-xs text-ink-muted">Example conversation</p>
               </div>
+              <Sparkles size={16} className="ml-auto text-lavender" aria-hidden="true" />
             </div>
 
             {/* Messages */}
@@ -129,6 +133,13 @@ const AiGuidance = () => {
                   />
                 ))}
               </div>
+            </div>
+
+            {/* Suggested prompts */}
+            <div className="flex flex-wrap gap-1.5 px-4 pb-1">
+              {["Scholarships for an MSc", "Outline my SOP"].map((s) => (
+                <span key={s} className="rounded-full border border-line bg-page px-2.5 py-1 text-[11px] text-ink-muted">{s}</span>
+              ))}
             </div>
 
             {/* Fake input bar */}

@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, CalendarClock, FileText, Bookmark, ShieldCheck } from "lucide-react";
+import { ArrowRight, CalendarClock, Bookmark, ShieldCheck } from "lucide-react";
 import Reveal from "../Reveal";
-import Photo from "../Photo";
+import HeroIllustration from "../../assets/illustrations/HeroIllustration";
+import { assetUrl } from "../../lib/api";
+import { useHomepage } from "../../context/HomepageContext";
 
 // Three short facts, all of which are TRUE of the product today
 const points = [
@@ -10,31 +13,32 @@ const points = [
   { icon: Bookmark, text: "Save and compare" },
 ];
 
-// A small floating card. It is decoration, so screen readers skip it (aria-hidden).
-function FloatCard({ icon: Icon, title, detail, className, iconClass = "bg-brand-soft text-brand-text", delay = "0s" }) {
-  return (
-    <div
-      aria-hidden="true"
-      style={{ animationDelay: delay }}
-      className={`absolute z-10 items-center gap-3 rounded-xl border border-line bg-surface p-3 shadow-lg ${className}`}
-    >
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconClass}`}>
-        <Icon size={18} />
-      </span>
-      <span className="pr-1">
-        <span className="block text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{title}</span>
-        <span className="block whitespace-nowrap text-sm font-semibold text-ink">{detail}</span>
-      </span>
-    </div>
-  );
-}
-
 const Banner = () => {
+  // Published CMS content, with the original copy as the fallback.
+  const { content } = useHomepage();
+  const heading = content?.heroHeading || "Your dreams deserve a global destination.";
+  const subtitle = content?.heroSubtitle ||
+    "Discover international scholarships, explore universities and prepare your application documents with guidance designed around your future.";
+  const heroImage = content?.heroImage ? assetUrl(content.heroImage) : "";
+  const primaryText = content?.primaryCtaText || "Explore opportunities";
+  const primaryLink = content?.primaryCtaLink || "/opportunities";
+  const secondaryText = content?.secondaryCtaText || "Meet your AI guide";
+  const secondaryLink = content?.secondaryCtaLink || "#ai-assistant";
+
+  // If a saved hero image cannot be loaded, we fall back to the illustration
+  // instead of leaving an empty box.
+  const [imageFailed, setImageFailed] = useState(false);
+
+  // Internal links ("/...") use the router; external or anchor links use a plain <a>.
+  const isInternal = (href) => href.startsWith("/");
+  const primaryClass = "inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 font-medium text-white transition hover:bg-brand-hover";
+  const secondaryClass = "rounded-full border border-brand-text px-6 py-3 font-medium text-brand-text transition hover:bg-brand-soft";
+
   return (
     // overflow-x-clip stops decorations from ever creating a sideways scrollbar
     <section className="relative overflow-x-clip bg-page">
 
-      {/* One soft glow in the brand lavender, behind the photos. Decorative only. */}
+      {/* One soft glow in the brand lavender, behind the illustration. Decorative only. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-lavender/20 blur-3xl"
@@ -53,31 +57,32 @@ const Banner = () => {
 
             <Reveal delay={80}>
               <h1 className="text-balance text-4xl font-semibold leading-tight text-ink md:text-5xl">
-                Your dreams deserve a <span className="text-brand-text">global</span> destination.
+                {heading}
               </h1>
             </Reveal>
 
             <Reveal delay={160}>
               <p className="mt-5 max-w-lg text-base leading-7 text-ink-muted md:text-lg">
-                Discover international scholarships, explore universities and prepare your
-                application documents with guidance designed around your future.
+                {subtitle}
               </p>
             </Reveal>
 
             <Reveal delay={240}>
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link
-                  to="/opportunities"
-                  className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 font-medium text-white transition hover:bg-brand-hover"
-                >
-                  Explore opportunities <ArrowRight size={17} aria-hidden="true" />
-                </Link>
-                <a
-                  href="#ai-assistant"
-                  className="rounded-full border border-brand-text px-6 py-3 font-medium text-brand-text transition hover:bg-brand-soft"
-                >
-                  Meet your AI guide
-                </a>
+                {isInternal(primaryLink) ? (
+                  <Link to={primaryLink} className={primaryClass}>
+                    {primaryText} <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <a href={primaryLink} className={primaryClass}>
+                    {primaryText} <ArrowRight size={17} aria-hidden="true" />
+                  </a>
+                )}
+                {isInternal(secondaryLink) ? (
+                  <Link to={secondaryLink} className={secondaryClass}>{secondaryText}</Link>
+                ) : (
+                  <a href={secondaryLink} className={secondaryClass}>{secondaryText}</a>
+                )}
               </div>
             </Reveal>
 
@@ -92,67 +97,20 @@ const Banner = () => {
             </Reveal>
           </div>
 
-          {/* RIGHT SIDE: photo mosaic with floating cards */}
+          {/* RIGHT SIDE: the signature illustration, or the CMS hero image when one is set */}
           <Reveal delay={200} className="relative isolate w-full">
-
-            {/* Dashed frame behind the photos: the "route line" idea, our signature detail */}
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 -z-10 translate-x-3 translate-y-3 rounded-2xl border-2 border-dashed border-lavender/60"
-            />
-
-            {/* The mosaic: one tall photo on the left, two squares stacked on the right */}
-            <div className="grid aspect-5/4 grid-cols-5 grid-rows-2 gap-3">
-              <Photo
-                src="/images/hero-students.webp"
-                alt="Students studying together on a university campus"
+            {heroImage && !imageFailed ? (
+              <img
+                src={heroImage}
+                alt=""
                 width={1200}
-                height={1500}
-                priority
-                className="col-span-3 row-span-2 rounded-2xl"
+                height={675}
+                className="h-auto w-full rounded-2xl object-cover drop-shadow-sm"
+                onError={() => setImageFailed(true)}
               />
-              <Photo
-                src="/images/hero-campus.webp"
-                alt="A university campus building"
-                width={800}
-                height={800}
-                className="col-span-2 rounded-2xl"
-              />
-              <Photo
-                src="/images/hero-documents.webp"
-                alt="Hands writing an application at a desk"
-                width={800}
-                height={800}
-                className="col-span-2 rounded-2xl"
-              />
-            </div>
-
-            {/* Floating cards. The different delays keep them from bobbing in sync. */}
-            <FloatCard
-              icon={CalendarClock}
-              title="Deadline reminder"
-              detail="Closes in 12 days"
-              iconClass="bg-warm text-[#282333]"
-              className="left-3 top-4 flex animate-float md:-left-6 md:top-8"
-            />
-            <FloatCard
-              icon={Bookmark}
-              title="Shortlist"
-              detail="Saved for later"
-              delay="1.5s"
-              className="right-3 top-[42%] hidden animate-float-slow sm:flex md:-right-5"
-            />
-            <FloatCard
-              icon={FileText}
-              title="Document draft"
-              detail="Statement of Purpose"
-              delay="3s"
-              className="bottom-4 left-3 flex animate-float md:-left-6 md:bottom-8"
-            />
-
-            <p className="mt-4 text-center text-[11px] text-ink-muted md:text-right">
-              Preview cards are illustrative.
-            </p>
+            ) : (
+              <HeroIllustration className="h-auto w-full drop-shadow-sm" />
+            )}
           </Reveal>
 
         </div>

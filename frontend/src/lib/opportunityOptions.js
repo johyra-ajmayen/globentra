@@ -4,6 +4,10 @@ export const typeOptions = [
   { value: "scholarship", label: "Scholarship" },
   { value: "university", label: "University" },
   { value: "destination", label: "Study destination" },
+  { value: "fellowship", label: "Fellowship" },
+  { value: "exchange", label: "Exchange program" },
+  { value: "course", label: "Online course" },
+  { value: "event", label: "Conference" },
 ];
 
 export const degreeOptions = [
@@ -27,17 +31,26 @@ export const typeLabels = toLabels(typeOptions);
 export const degreeLabels = toLabels(degreeOptions);
 export const fundingLabels = toLabels(fundingOptions);
 
+// Readable names for the status and Bangladesh-eligibility values
+export const statusLabels = { draft: "Draft", published: "Published", archived: "Archived" };
+
+export const bdEligibilityLabels = {
+  confirmed: "Confirmed for Bangladeshi applicants",
+  "not-eligible": "Not open to Bangladeshi applicants",
+  "needs-verification": "Needs verification",
+};
+
 // "2027-03-31T00:00:00.000Z" -> "31 Mar 2027"
 // timeZone "UTC" matters: a deadline date has no time, so every viewer should see the same day.
 // Without it, people in some countries would see the day before.
 export const formatDate = (iso) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
+const DAY = 24 * 60 * 60 * 1000; // one day in milliseconds
+
 // A deadline counts as closed once its whole day has passed
 export const isClosed = (deadline) =>
-  Boolean(deadline) && new Date(deadline).getTime() + 24 * 60 * 60 * 1000 < Date.now();
-
-const DAY = 24 * 60 * 60 * 1000; // one day in milliseconds
+  Boolean(deadline) && new Date(deadline).getTime() + DAY < Date.now();
 
 // Turns a deadline into a short label and a colour tone.
 // A deadline is a date without a time, so it counts until the end of that day (UTC).

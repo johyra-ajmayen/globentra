@@ -1,9 +1,10 @@
 import mongoose from "mongoose";
 import Opportunity from "../models/opportunity.js";
-import { opportunitySchema } from "../validators/opportunityValidators.js";
-import { escapeRegex } from "../utils/escapeRegex.js";
+import Category from "../models/category.js";
 import SavedOpportunity from "../models/savedOpportunity.js";
-
+import { opportunityCreateSchema, opportunityUpdateSchema } from "../validators/opportunityValidators.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
+import { deleteLocalUpload } from "../middleware/uploadMiddleware.js";
 
 // ---------- helpers ----------
 
@@ -11,17 +12,42 @@ import SavedOpportunity from "../models/savedOpportunity.js";
 // could slip a MongoDB operator into our query (NoSQL injection).
 const text = (value) => (typeof value === "string" ? value.trim() : "");
 
-// Builds the MongoDB filter from the URL: ?search=&type=&country=&degree=&funding=&status=
-const buildFilter = (query, { publicOnly }) => {
+// Builds the MongoDB filter from the URL:
+// ?search=&type=&category=&country=&degree=&funding=&status=&verified=
+// Exported so the filter logic can be tested without a database.
+export const buildFilter = (query, { publicOnly }) => {
   const filter = {};
 
-  if (publicOnly) filter.status = "published"; // the public never sees drafts
+  if (publicOnly) filter.status = "published"; // the public never sees drafts or archived items
   else if (text(query.status)) filter.status = text(query.status);
 
   if (text(query.type)) filter.type = text(query.type);
   if (text(query.country)) filter.country = text(query.country);
   if (text(query.degree)) filter.degreeLevels = text(query.degree); // matches if the list contains it
   if (text(query.funding)) filter.fundingType = text(query.funding);
+
+  // Category: a slug like "scholarships", or "none" for entries that have no category yet
+  const category = text(query.category);
+  if (category === "none") {
+    filter.$and = [{ $or: [{ categories: { $exists: false } }, { categories: { $size: 0 } }] }];
+  } else if (category) {
+    filter.categories = category; // matches if the list contains it
+  }
+
+  // Verified filter: ?verified=true or ?verified=false
+  const verified = text(query.verified);
+  if (verified === "true" || verified === "false") filter.verified = verified === "true";
+
+  // Deadline filter (admin): soon (next 30 days), overdue, or noddl (no deadline)
+  const deadline = text(query.deadline);
+  if (deadline === "soon") {
+    const now = new Date();
+    filter.deadline = { $gte: now, $lte: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) };
+  } else if (deadline === "overdue") {
+    filter.deadline = { $lt: new Date() };
+  } else if (deadline === "noddl") {
+    filter.deadline = null;
+  }
 
   const search = text(query.search);
   if (search) {
@@ -41,9 +67,27 @@ const getPage = async (filter, query, limit) => {
   return { opportunities, total, page, pages: Math.ceil(total / limit) || 1 };
 };
 
+// Removes keys whose value is undefined, so a field that was "not sent" never overwrites saved data
+const stripUndefined = (object) =>
+  Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
+
+// True if every category slug really exists in the Categories collection
+const categoriesExist = async (slugs = []) => {
+  const unique = [...new Set(slugs)];
+  if (unique.length === 0) return true;
+  const found = await Category.countDocuments({ slug: { $in: unique } });
+  return found === unique.length;
+};
+
+// Marking a record "verified" without giving a date stamps today's date
+const stampVerification = (data) => {
+  if (data.verified === true && data.lastVerifiedAt === undefined) data.lastVerifiedAt = new Date();
+  return data;
+};
+
 // ---------- ADMIN handlers (routes are protected by protect + adminOnly) ----------
 
-// GET /api/admin/opportunities  (drafts included)
+// GET /api/admin/opportunities  (drafts and archived items included)
 export const listAdminOpportunities = async (req, res) => {
   try {
     res.json(await getPage(buildFilter(req.query, { publicOnly: false }), req.query, 10));
@@ -53,14 +97,63 @@ export const listAdminOpportunities = async (req, res) => {
   }
 };
 
+// GET /api/admin/opportunities/facets  -> the counts behind the admin tabs and dropdowns
+export const getAdminFacets = async (req, res) => {
+  try {
+    const [categories, counts, countries, total, uncategorized] = await Promise.all([
+      // Only categories that are stored on records (kind "category")
+      Category.find({ kind: "category" }).sort({ order: 1, name: 1 }).select("name slug"),
+      // $unwind splits each record into one row per category, then $group counts them
+      Opportunity.aggregate([{ $unwind: "$categories" }, { $group: { _id: "$categories", count: { $sum: 1 } } }]),
+      Opportunity.aggregate([{ $group: { _id: "$country", count: { $sum: 1 } } }, { $sort: { _id: 1 } }]),
+      Opportunity.countDocuments(),
+      Opportunity.countDocuments({ $or: [{ categories: { $exists: false } }, { categories: { $size: 0 } }] }),
+    ]);
+
+    const countBySlug = Object.fromEntries(counts.map((c) => [c._id, c.count]));
+
+    res.json({
+      total,
+      uncategorized,
+      categories: categories.map((c) => ({ slug: c.slug, name: c.name, count: countBySlug[c.slug] || 0 })),
+      countries: countries.map((c) => ({ name: c._id, count: c.count })),
+    });
+  } catch (error) {
+    console.error("Admin facets error:", error.message);
+    res.status(500).json({ message: "Could not load the filters" });
+  }
+};
+
+// GET /api/admin/opportunities/:id  (one entry of ANY status, used by the detail and edit pages)
+export const getAdminOpportunity = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid opportunity id" });
+    }
+    const opportunity = await Opportunity.findById(req.params.id);
+    if (!opportunity) return res.status(404).json({ message: "Opportunity not found" });
+    res.json({ opportunity });
+  } catch (error) {
+    console.error("Admin detail error:", error.message);
+    res.status(500).json({ message: "Could not load the opportunity" });
+  }
+};
+
 // POST /api/admin/opportunities
 export const createOpportunity = async (req, res) => {
   try {
-    const result = opportunitySchema.safeParse(req.body);
+    const result = opportunityCreateSchema.safeParse(req.body);
     if (!result.success) {
       return res.status(400).json({ message: result.error.issues[0].message });
     }
-    const opportunity = await Opportunity.create({ ...result.data, createdBy: req.user._id });
+
+    const data = stampVerification(stripUndefined(result.data));
+    if (!(await categoriesExist(data.categories))) {
+      return res.status(400).json({ message: "One or more categories do not exist" });
+    }
+
+    // Fields we did not send get their defaults from the model
+    const opportunity = await Opportunity.create({ ...data, createdBy: req.user._id });
     res.status(201).json({ opportunity });
   } catch (error) {
     console.error("Create opportunity error:", error.message);
@@ -68,22 +161,40 @@ export const createOpportunity = async (req, res) => {
   }
 };
 
-// PUT /api/admin/opportunities/:id
+// PUT /api/admin/opportunities/:id   (send only the fields that changed)
 export const updateOpportunity = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ message: "Invalid opportunity id" });
     }
-    const result = opportunitySchema.safeParse(req.body);
+    const result = opportunityUpdateSchema.safeParse(req.body);
     if (!result.success) {
       return res.status(400).json({ message: result.error.issues[0].message });
     }
-    // { new: true } returns the updated version instead of the old one
-    const opportunity = await Opportunity.findByIdAndUpdate(req.params.id, result.data, {
-      new: true,
-      runValidators: true,
-    });
+
+    const data = stampVerification(stripUndefined(result.data));
+    if (Object.keys(data).length === 0) {
+      return res.status(400).json({ message: "Nothing to update" });
+    }
+    if (!(await categoriesExist(data.categories))) {
+      return res.status(400).json({ message: "One or more categories do not exist" });
+    }
+
+    // $set changes ONLY the listed fields and leaves every other field alone
+    const existing = await Opportunity.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: "Opportunity not found" });
+
+    const opportunity = await Opportunity.findByIdAndUpdate(
+      req.params.id,
+      { $set: data },
+      { returnDocument: "after", runValidators: true }
+    );
     if (!opportunity) return res.status(404).json({ message: "Opportunity not found" });
+
+    // If the cover image changed, delete the previous LOCAL upload (external/shared files are kept).
+    if (data.image !== undefined && data.image !== existing.image) {
+      deleteLocalUpload(existing.image);
+    }
     res.json({ opportunity });
   } catch (error) {
     console.error("Update opportunity error:", error.message);
@@ -99,8 +210,10 @@ export const deleteOpportunity = async (req, res) => {
     }
     const opportunity = await Opportunity.findByIdAndDelete(req.params.id);
     if (!opportunity) return res.status(404).json({ message: "Opportunity not found" });
-        // Remove every student's saved copy of it, so no broken links are left behind
+
+    // Remove every student's saved copy of it, so no broken links are left behind
     await SavedOpportunity.deleteMany({ opportunity: opportunity._id });
+
     res.json({ message: "Opportunity deleted" });
   } catch (error) {
     console.error("Delete opportunity error:", error.message);
@@ -110,7 +223,7 @@ export const deleteOpportunity = async (req, res) => {
 
 // ---------- PUBLIC handlers (no login needed, published items only) ----------
 
-// GET /api/opportunities?search=&type=&country=&degree=&funding=&page=
+// GET /api/opportunities?search=&type=&category=&country=&degree=&funding=&page=
 export const listPublicOpportunities = async (req, res) => {
   try {
     res.json(await getPage(buildFilter(req.query, { publicOnly: true }), req.query, 9));
@@ -142,20 +255,6 @@ export const getPublicOpportunity = async (req, res) => {
     res.json({ opportunity });
   } catch (error) {
     console.error("Public detail error:", error.message);
-    res.status(500).json({ message: "Could not load the opportunity" });
-  }
-};
-// GET /api/admin/opportunities/:id  (one entry of ANY status, used by the edit form)
-export const getAdminOpportunity = async (req, res) => {
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid opportunity id" });
-    }
-    const opportunity = await Opportunity.findById(req.params.id);
-    if (!opportunity) return res.status(404).json({ message: "Opportunity not found" });
-    res.json({ opportunity });
-  } catch (error) {
-    console.error("Admin detail error:", error.message);
     res.status(500).json({ message: "Could not load the opportunity" });
   }
 };

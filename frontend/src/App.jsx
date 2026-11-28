@@ -4,7 +4,7 @@ import RequireAuth from "./components/RequireAuth";
 import BrandLoader from "./components/BrandLoader";
 import PublicLayout from "./layouts/PublicLayout";
 import Homepage from "./pages/Homepage"; // loaded straight away: it is the first page most visitors see
-
+const AdminOpportunityDetail = lazy(() => import("./pages/admin/AdminOpportunityDetail"));
 // lazy() = "download this page's code only when someone actually opens it".
 // Every page is a separate small file, so the first visit loads much less.
 const AuthPage = lazy(() => import("./pages/AuthPage"));
@@ -12,12 +12,18 @@ const OpportunitiesPage = lazy(() => import("./pages/OpportunitiesPage"));
 const OpportunityDetail = lazy(() => import("./pages/OpportunityDetail"));
 const SavedPage = lazy(() => import("./pages/SavedPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
+const GuidancePage = lazy(() => import("./pages/GuidancePage"));
 const ComingSoon = lazy(() => import("./pages/ComingSoon"));
 
 const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
 const AdminOpportunities = lazy(() => import("./pages/admin/AdminOpportunities"));
+const AdminCategories = lazy(() => import("./pages/admin/AdminCategories"));
+const AdminHomepage = lazy(() => import("./pages/admin/AdminHomepage"));
+const AdminDocuments = lazy(() => import("./pages/admin/AdminDocuments"));
+const AdminGuidance = lazy(() => import("./pages/admin/AdminGuidance"));
 const OpportunityForm = lazy(() => import("./pages/admin/OpportunityForm"));
 const AdminPlaceholder = lazy(() => import("./pages/admin/AdminPlaceholder"));
 
@@ -35,6 +41,8 @@ function App() {
         <Route element={<PublicLayout />}>
           <Route path="/opportunities" element={<OpportunitiesPage />} />
           <Route path="/opportunities/:id" element={<OpportunityDetail />} />
+          <Route path="/document-templates" element={<DocumentsPage />} />
+          <Route path="/guidance" element={<GuidancePage />} />
         </Route>
 
         {/* Pages for any logged-in user (students and admins) */}
@@ -52,7 +60,12 @@ function App() {
             <Route path="users" element={<AdminUsers />} />
             <Route path="opportunities" element={<AdminOpportunities />} />
             <Route path="opportunities/new" element={<OpportunityForm />} />
+            <Route path="opportunities/:id" element={<AdminOpportunityDetail />} />
             <Route path="opportunities/:id/edit" element={<OpportunityForm />} />
+            <Route path="categories" element={<AdminCategories />} />
+            <Route path="homepage" element={<AdminHomepage />} />
+            <Route path="documents" element={<AdminDocuments />} />
+            <Route path="guidance" element={<AdminGuidance />} />
             <Route path="*" element={<AdminPlaceholder />} />
           </Route>
         </Route>

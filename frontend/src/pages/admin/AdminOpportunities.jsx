@@ -1,17 +1,105 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
-import { Plus, Search, X, Pencil, Trash2 } from "lucide-react";
-import { api } from "../../lib/api";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Plus, Search, X, Pencil, Trash2, ShieldCheck, Archive, Filter } from "lucide-react";
+import { api, assetUrl } from "../../lib/api";
 import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import { typeOptions, typeLabels, formatDate, isClosed } from "../../lib/opportunityOptions";
+import CategoryTabs from "../../components/admin/CategoryTabs";
+import { typeOptions, typeLabels, statusLabels, formatDate, deadlineInfo } from "../../lib/opportunityOptions";
+import { typeVisuals } from "../../lib/opportunityVisuals";
 
 // Shared style for the search box and the dropdowns
 const fieldClass =
-  "rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
+  "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
 
-// The three buttons at the end of each row: Edit, Publish/Unpublish, Delete.
-// Written once and used by both the table and the phone cards.
+const emptyFilters = { category: "", country: "", type: "", status: "", verified: "", deadline: "" };
+
+// Readable labels for the active-filter chips
+const filterLabels = {
+  category: "Category",
+  country: "Country",
+  type: "Type",
+  status: "Status",
+  verified: "Verification",
+  deadline: "Deadline",
+};
+
+// A 44px cover thumbnail. Uses the uploaded photo when there is one, otherwise the
+// same per-type icon and tint as the public cards (never a broken image).
+function OpportunityThumb({ item, size = "h-11 w-11" }) {
+  const visual = typeVisuals[item.type] || typeVisuals.scholarship;
+  const Icon = visual.icon;
+  const src = assetUrl(item.image);
+  return (
+    <span className={`flex ${size} shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line ${visual.tint}`}>
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          className="h-full w-full object-cover"
+          loading="lazy"
+          onError={(e) => { e.currentTarget.style.display = "none"; }}
+        />
+      ) : (
+        <Icon size={18} className="text-brand-text" aria-hidden="true" />
+      )}
+    </span>
+  );
+}
+
+// Status badge with a colour that matches its meaning:
+// published = brand, draft = warm, archived = muted.
+function StatusBadge({ item }) {
+  const tone = item.status === "published" ? "brand" : item.status === "draft" ? "warm" : "muted";
+  const Icon = item.status === "archived" ? Archive : null;
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Badge tone={tone}>
+        {Icon && <Icon size={11} aria-hidden="true" />}
+        {statusLabels[item.status]}
+      </Badge>
+      {item.verified && <ShieldCheck size={14} role="img" aria-label="Verified" className="text-brand-text" />}
+    </span>
+  );
+}
+
+// One removable chip per active filter.
+function FilterChip({ children, onRemove }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 font-medium text-brand-text">
+      {children}
+      <button onClick={onRemove} aria-label={`Remove ${children} filter`} className="rounded-full p-0.5 hover:bg-brand/15">
+        <X size={12} aria-hidden="true" />
+      </button>
+    </span>
+  );
+}
+
+// Up to two category names, then "+n"
+function CategoryList({ names }) {
+  if (names.length === 0) return <span className="text-xs italic text-ink-muted/70">None</span>;
+  return (
+    <span className="flex flex-wrap gap-1">
+      {names.slice(0, 2).map((n) => <Badge key={n}>{n}</Badge>)}
+      {names.length > 2 && <Badge>+{names.length - 2}</Badge>}
+    </span>
+  );
+}
+
+// The deadline cell: a date, "No deadline", plus a badge only when it needs attention
+function Deadline({ deadline }) {
+  if (!deadline) return <span className="text-ink-muted">No deadline</span>;
+  const info = deadlineInfo(deadline);
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2 text-ink-muted">
+      {formatDate(deadline)}
+      {info.tone !== "muted" && <Badge tone={info.tone}>{info.label}</Badge>}
+    </span>
+  );
+}
+
+// Edit, Publish/Unpublish and Delete. Written once, used by the table and the phone cards.
+// Archived entries have no Publish button: restore them from their detail page first.
 function RowActions({ item, toggling, onToggle, onDelete }) {
   const published = item.status === "published";
   return (
@@ -25,13 +113,15 @@ function RowActions({ item, toggling, onToggle, onDelete }) {
         <Pencil size={15} aria-hidden="true" />
       </Link>
 
-      <button
-        onClick={() => onToggle(item)}
-        disabled={toggling}
-        className="rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-ink transition hover:bg-brand-soft disabled:opacity-50"
-      >
-        {toggling ? "Saving..." : published ? "Unpublish" : "Publish"}
-      </button>
+      {item.status !== "archived" && (
+        <button
+          onClick={() => onToggle(item)}
+          disabled={toggling}
+          className="rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-ink transition hover:bg-brand-soft disabled:opacity-50"
+        >
+          {toggling ? "Saving..." : published ? "Unpublish" : "Publish"}
+        </button>
+      )}
 
       <button
         onClick={() => onDelete(item)}
@@ -45,41 +135,40 @@ function RowActions({ item, toggling, onToggle, onDelete }) {
   );
 }
 
-// The deadline cell: a date, "No deadline", or a "Closed" badge
-function Deadline({ deadline }) {
-  if (!deadline) return <span className="text-ink-muted">No deadline</span>;
-  return (
-    <span className="inline-flex items-center gap-2 text-ink-muted">
-      {formatDate(deadline)}
-      {isClosed(deadline) && <Badge tone="danger">Closed</Badge>}
-    </span>
-  );
-}
-
 export default function AdminOpportunities() {
-      const location = useLocation(); // lets us read a message sent from the form page
+  const location = useLocation(); // lets us read a message sent from the form page
   const navigate = useNavigate();
-  const [data, setData] = useState({ opportunities: [], total: 0, page: 1, pages: 1 });
+  const [searchParams] = useSearchParams(); // lets dashboard links open a pre-filtered list
 
-  // Filters
+  const [data, setData] = useState({ opportunities: [], total: 0, page: 1, pages: 1 });
+  const [facets, setFacets] = useState(null); // counts for the category tabs and country dropdown
+
+  // Filters (seeded from the URL, e.g. /admin/opportunities?status=published)
   const [search, setSearch] = useState(""); // what is typed
   const [query, setQuery] = useState("");   // what is sent after a short pause
-  const [typeFilter, setTypeFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [filters, setFilters] = useState(() => ({
+    category: searchParams.get("category") || "",
+    country: searchParams.get("country") || "",
+    type: searchParams.get("type") || "",
+    status: searchParams.get("status") || "",
+    verified: searchParams.get("verified") || "",
+    deadline: searchParams.get("deadline") || "",
+  }));
   const [page, setPage] = useState(1);
 
   // Screen states
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-    const [notice, setNotice] = useState(location.state?.notice || "");
+  const [notice, setNotice] = useState(location.state?.notice || "");
   const [reloadKey, setReloadKey] = useState(0); // change it to reload the list
 
   // Row actions
-  const [target, setTarget] = useState(null);     // opportunity we are asking to delete
-  const [busy, setBusy] = useState(false);        // delete is saving
-  const [togglingId, setTogglingId] = useState(null); // row whose publish state is saving
+  const [deleteTarget, setDeleteTarget] = useState(null);   // entry we are asking to delete
+  const [publishTarget, setPublishTarget] = useState(null); // unverified entry we are asking to publish
+  const [busy, setBusy] = useState(false);
+  const [togglingId, setTogglingId] = useState(null);       // row whose status is saving
 
-  // Same debounce idea as the Users page: wait 350ms after typing stops
+  // Wait 350ms after typing stops before searching
   useEffect(() => {
     const timer = setTimeout(() => {
       setQuery(search.trim());
@@ -88,7 +177,7 @@ export default function AdminOpportunities() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Load the list whenever the page, the search, a filter or reloadKey changes
+  // Load the list whenever the page, the search, any filter or reloadKey changes
   useEffect(() => {
     let ignore = false;
 
@@ -98,8 +187,8 @@ export default function AdminOpportunities() {
       try {
         const params = new URLSearchParams({ page });
         if (query) params.set("search", query);
-        if (typeFilter) params.set("type", typeFilter);
-        if (statusFilter) params.set("status", statusFilter);
+        // Adds category, country, type, status and verified, but only the ones that are set
+        Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value); });
         const result = await api(`/admin/opportunities?${params}`);
         if (!ignore) setData(result);
       } catch (err) {
@@ -110,8 +199,18 @@ export default function AdminOpportunities() {
 
     loadList();
     return () => { ignore = true; };
-  }, [page, query, typeFilter, statusFilter, reloadKey]);
-    // After showing a message that came from the form, remove it from the browser history entry,
+  }, [page, query, filters, reloadKey]);
+
+  // Load the counts for the tabs and the country dropdown (again after a delete)
+  useEffect(() => {
+    let ignore = false;
+    api("/admin/opportunities/facets")
+      .then((result) => { if (!ignore) setFacets(result); })
+      .catch(() => {}); // if it fails, the list still works without tabs
+    return () => { ignore = true; };
+  }, [reloadKey]);
+
+  // After showing a message that came from the form, remove it from the history entry,
   // so refreshing the page does not show the same message again
   useEffect(() => {
     if (location.state?.notice) navigate(location.pathname, { replace: true, state: null });
@@ -125,42 +224,64 @@ export default function AdminOpportunities() {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  // Changing a filter always goes back to page 1
-  const changeType = (value) => { setTypeFilter(value); setPage(1); };
-  const changeStatus = (value) => { setStatusFilter(value); setPage(1); };
-
-  const hasFilters = Boolean(query || typeFilter || statusFilter);
-  const clearFilters = () => {
-    setSearch(""); setQuery(""); setTypeFilter(""); setStatusFilter(""); setPage(1);
+  // Changing any filter goes back to page 1
+  const changeFilter = (name, value) => {
+    setFilters((f) => ({ ...f, [name]: value }));
+    setPage(1);
   };
 
-  // Publish / Unpublish: reuse the update endpoint with the same data and a flipped status
-  const handleToggle = async (item) => {
-    const nextStatus = item.status === "published" ? "draft" : "published";
+  const hasFilters = Boolean(query) || Object.values(filters).some(Boolean);
+  const clearFilters = () => {
+    setSearch("");
+    setQuery("");
+    setFilters(emptyFilters);
+    setPage(1);
+  };
+
+  // Turns a category slug into its readable name
+  const categoryName = (slug) => facets?.categories.find((c) => c.slug === slug)?.name || slug;
+  const namesOf = (item) => (item.categories || []).map(categoryName);
+
+  // Clicking a row opens it, except when the click was on a button or link inside it
+  const openRow = (event, id) => {
+    if (!event.target.closest("a, button")) navigate(`/admin/opportunities/${id}`);
+  };
+
+  // Changes only the status (our backend supports partial updates)
+  const setStatus = async (item, status, message) => {
     setTogglingId(item._id);
     try {
-      const result = await api(`/admin/opportunities/${item._id}`, {
-        method: "PUT",
-        body: { ...item, status: nextStatus },
-      });
-      // Replace just this row in the list
+      const result = await api(`/admin/opportunities/${item._id}`, { method: "PUT", body: { status } });
       setData((d) => ({
         ...d,
         opportunities: d.opportunities.map((o) => (o._id === item._id ? result.opportunity : o)),
       }));
-      setNotice(nextStatus === "published" ? "Published. It is now visible to students." : "Unpublished. It is hidden from students.");
+      setNotice(message);
     } catch (err) {
       setError(err.message);
     }
     setTogglingId(null);
   };
 
-  // The admin confirmed the delete
+  // Publishing something that was never verified asks for confirmation first
+  const handleToggle = (item) => {
+    if (item.status === "published") setStatus(item, "draft", "Unpublished. It is hidden from students.");
+    else if (!item.verified) setPublishTarget(item);
+    else setStatus(item, "published", "Published. It is now visible to students.");
+  };
+
+  const confirmPublish = async () => {
+    setBusy(true);
+    await setStatus(publishTarget, "published", "Published. It is now visible to students.");
+    setBusy(false);
+    setPublishTarget(null);
+  };
+
   const handleDelete = async () => {
     setBusy(true);
     try {
-      await api(`/admin/opportunities/${target._id}`, { method: "DELETE" });
-      setNotice(`"${target.title}" was deleted.`);
+      await api(`/admin/opportunities/${deleteTarget._id}`, { method: "DELETE" });
+      setNotice(`"${deleteTarget.title}" was deleted.`);
       // If that was the last row on this page, go back one page. Otherwise just reload.
       if (data.opportunities.length === 1 && page > 1) setPage(page - 1);
       else setReloadKey((k) => k + 1);
@@ -168,11 +289,10 @@ export default function AdminOpportunities() {
       setError(err.message);
     }
     setBusy(false);
-    setTarget(null);
+    setDeleteTarget(null);
   };
 
-  // TEMPORARY return. We replace this with the real design in Step 34
-    const items = data.opportunities;
+  const items = data.opportunities;
   const isEmpty = !loading && items.length === 0;
 
   return (
@@ -194,18 +314,20 @@ export default function AdminOpportunities() {
         </Link>
       </div>
 
+      {/* Category tabs, like the type tabs on the public Explorer */}
+      <CategoryTabs facets={facets} value={filters.category} onChange={(value) => changeFilter("category", value)} />
+
       {/* Search + filters */}
-      <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
-        <div className="relative">
+      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto_auto]">
+        <div className="relative sm:col-span-2 lg:col-span-1">
           <label htmlFor="opp-search" className="sr-only">Search opportunities</label>
-          <Search size={16} aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
           <input
             id="opp-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search title, organization or country"
-            className={`${fieldClass} w-full pl-9 pr-9`}
+            className={`${fieldClass} pl-9 pr-9`}
           />
           {search && (
             <button onClick={() => setSearch("")} aria-label="Clear search"
@@ -216,8 +338,16 @@ export default function AdminOpportunities() {
         </div>
 
         <div>
+          <label htmlFor="opp-country" className="sr-only">Filter by country</label>
+          <select id="opp-country" value={filters.country} onChange={(e) => changeFilter("country", e.target.value)} className={fieldClass}>
+            <option value="">All countries</option>
+            {facets?.countries.map((c) => <option key={c.name} value={c.name}>{c.name} ({c.count})</option>)}
+          </select>
+        </div>
+
+        <div>
           <label htmlFor="opp-type" className="sr-only">Filter by type</label>
-          <select id="opp-type" value={typeFilter} onChange={(e) => changeType(e.target.value)} className={`${fieldClass} w-full`}>
+          <select id="opp-type" value={filters.type} onChange={(e) => changeFilter("type", e.target.value)} className={fieldClass}>
             <option value="">All types</option>
             {typeOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
@@ -225,13 +355,66 @@ export default function AdminOpportunities() {
 
         <div>
           <label htmlFor="opp-status" className="sr-only">Filter by status</label>
-          <select id="opp-status" value={statusFilter} onChange={(e) => changeStatus(e.target.value)} className={`${fieldClass} w-full`}>
+          <select id="opp-status" value={filters.status} onChange={(e) => changeFilter("status", e.target.value)} className={fieldClass}>
             <option value="">All statuses</option>
             <option value="published">Published</option>
             <option value="draft">Draft</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="opp-deadline" className="sr-only">Filter by deadline</label>
+          <select id="opp-deadline" value={filters.deadline} onChange={(e) => changeFilter("deadline", e.target.value)} className={fieldClass}>
+            <option value="">Any deadline</option>
+            <option value="soon">Closing in 30 days</option>
+            <option value="overdue">Overdue</option>
+            <option value="noddl">No deadline</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="opp-verified" className="sr-only">Filter by verification</label>
+          <select id="opp-verified" value={filters.verified} onChange={(e) => changeFilter("verified", e.target.value)} className={fieldClass}>
+            <option value="">Verified or not</option>
+            <option value="true">Verified</option>
+            <option value="false">Not verified</option>
           </select>
         </div>
       </div>
+
+      {/* Active filters, each removable without hunting through the dropdowns */}
+      {hasFilters && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 text-ink-muted">
+            <Filter size={13} aria-hidden="true" /> Active:
+          </span>
+          {query && (
+            <FilterChip onRemove={() => { setSearch(""); setQuery(""); setPage(1); }}>
+              “{query}”
+            </FilterChip>
+          )}
+          {Object.entries(filters).filter(([, value]) => value).map(([key, value]) => (
+            <FilterChip key={key} onRemove={() => changeFilter(key, "")}>
+              {filterLabels[key]}:{" "}
+              {key === "category"
+                ? categoryName(value)
+                : key === "type"
+                  ? typeLabels[value] || value
+                  : key === "status"
+                    ? statusLabels[value] || value
+                    : key === "deadline"
+                      ? { soon: "Closing in 30 days", overdue: "Overdue", noddl: "No deadline" }[value] || value
+                      : key === "verified"
+                        ? (value === "true" ? "Verified" : "Not verified")
+                        : value}
+            </FilterChip>
+          ))}
+          <button onClick={clearFilters} className="font-semibold text-brand-text hover:underline">
+            Clear all
+          </button>
+        </div>
+      )}
 
       {/* Messages */}
       {notice && (
@@ -283,7 +466,6 @@ export default function AdminOpportunities() {
               <thead className="border-b border-line bg-page text-xs uppercase tracking-wide text-ink-muted">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Opportunity</th>
-                  <th className="px-4 py-2.5 font-medium">Type</th>
                   <th className="px-4 py-2.5 font-medium">Deadline</th>
                   <th className="px-4 py-2.5 font-medium">Status</th>
                   <th className="px-4 py-2.5 text-right font-medium">Actions</th>
@@ -291,23 +473,25 @@ export default function AdminOpportunities() {
               </thead>
               <tbody className="divide-y divide-line">
                 {items.map((o) => (
-                  <tr key={o._id} className="hover:bg-page/60">
-                    <td className="max-w-xs px-4 py-3">
-                      <p className="truncate font-medium text-ink">{o.title}</p>
-                      <p className="truncate text-xs text-ink-muted">
-                        {[o.organization, o.country].filter(Boolean).join(" · ")}
-                      </p>
+                  <tr key={o._id} className="cursor-pointer hover:bg-page/60" onClick={(e) => openRow(e, o._id)}>
+                    <td className="max-w-md px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <OpportunityThumb item={o} />
+                        <div className="min-w-0">
+                          <Link to={`/admin/opportunities/${o._id}`} className="block truncate font-medium text-ink hover:text-brand-text hover:underline">
+                            {o.title}
+                          </Link>
+                          <p className="truncate text-xs text-ink-muted">
+                            {[typeLabels[o.type], o.organization, o.country].filter(Boolean).join(" · ")}
+                          </p>
+                        </div>
+                      </div>
                     </td>
-                    <td className="px-4 py-3 text-ink-muted">{typeLabels[o.type]}</td>
                     <td className="px-4 py-3"><Deadline deadline={o.deadline} /></td>
-                    <td className="px-4 py-3">
-                      <Badge tone={o.status === "published" ? "brand" : "muted"}>
-                        {o.status === "published" ? "Published" : "Draft"}
-                      </Badge>
-                    </td>
+                    <td className="px-4 py-3"><StatusBadge item={o} /></td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end">
-                        <RowActions item={o} toggling={togglingId === o._id} onToggle={handleToggle} onDelete={setTarget} />
+                        <RowActions item={o} toggling={togglingId === o._id} onToggle={handleToggle} onDelete={setDeleteTarget} />
                       </div>
                     </td>
                   </tr>
@@ -319,20 +503,29 @@ export default function AdminOpportunities() {
           {/* CARDS: phones */}
           <ul className="space-y-2 md:hidden">
             {items.map((o) => (
-              <li key={o._id} className="rounded-xl border border-line bg-surface p-3">
-                <p className="font-medium text-ink">{o.title}</p>
-                <p className="text-xs text-ink-muted">
-                  {[o.organization, o.country].filter(Boolean).join(" · ")}
-                </p>
+              <li
+                key={o._id}
+                className="cursor-pointer rounded-xl border border-line bg-surface p-3"
+                onClick={(e) => openRow(e, o._id)}
+              >
+                <div className="flex items-start gap-3">
+                  <OpportunityThumb item={o} size="h-14 w-14" />
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/admin/opportunities/${o._id}`} className="font-medium text-ink hover:text-brand-text hover:underline">
+                      {o.title}
+                    </Link>
+                    <p className="text-xs text-ink-muted">
+                      {[typeLabels[o.type], o.organization, o.country].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                  <Badge tone={o.status === "published" ? "brand" : "muted"}>
-                    {o.status === "published" ? "Published" : "Draft"}
-                  </Badge>
-                  <span className="text-ink-muted">{typeLabels[o.type]}</span>
+                  <StatusBadge item={o} />
                   <Deadline deadline={o.deadline} />
                 </div>
+                <div className="mt-2"><CategoryList names={namesOf(o)} /></div>
                 <div className="mt-3 border-t border-line pt-3">
-                  <RowActions item={o} toggling={togglingId === o._id} onToggle={handleToggle} onDelete={setTarget} />
+                  <RowActions item={o} toggling={togglingId === o._id} onToggle={handleToggle} onDelete={setDeleteTarget} />
                 </div>
               </li>
             ))}
@@ -355,16 +548,27 @@ export default function AdminOpportunities() {
         </div>
       )}
 
+      {/* Publish confirmation (only for entries that are not verified) */}
+      <ConfirmDialog
+        open={!!publishTarget}
+        busy={busy}
+        title="Publish without verification?"
+        message={`"${publishTarget?.title}" is not marked as verified. Students will see it, so check the official page first.`}
+        confirmLabel="Publish anyway"
+        onConfirm={confirmPublish}
+        onCancel={() => setPublishTarget(null)}
+      />
+
       {/* Delete confirmation */}
       <ConfirmDialog
-        open={!!target}
+        open={!!deleteTarget}
         busy={busy}
         danger
         title="Delete this opportunity?"
-        message={`"${target?.title}" will be permanently removed. If you only want to hide it from students, use Unpublish instead.`}
+        message={`"${deleteTarget?.title}" will be permanently removed. If you only want to hide it from students, use Unpublish or Archive instead.`}
         confirmLabel="Delete"
         onConfirm={handleDelete}
-        onCancel={() => setTarget(null)}
+        onCancel={() => setDeleteTarget(null)}
       />
     </div>
   );

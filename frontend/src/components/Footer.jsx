@@ -14,7 +14,8 @@ const groups = [
     title: "Tools",
     links: [
       { label: "AI Assistant", to: "/assistant" },
-      { label: "Document Studio", to: "/documents" },
+      { label: "Document Templates", to: "/document-templates" },
+      { label: "FAQs & Guidance", to: "/guidance" },
       { label: "Application Tracker", to: "/applications" },
     ],
   },

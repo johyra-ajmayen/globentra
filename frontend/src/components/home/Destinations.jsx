@@ -1,19 +1,42 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, MapPin } from "lucide-react";
-import Photo from "../Photo";
+import { api } from "../../lib/api";
+import { flagFor } from "../../lib/countries";
+import { useHomepage } from "../../context/HomepageContext";
+import Landmark from "../../assets/illustrations/Landmark";
 import Reveal from "../Reveal";
 
-// EDIT THIS LIST to match your data.
-// "name" must match the country text typed in the admin form EXACTLY (spelling and capitals),
-// because the Explorer filters by that exact text.
-// "image" is the file you saved in public/images/.
-const destinations = [
-  { name: "United Kingdom", image: "/images/dest-uk.webp" },
-  { name: "Germany", image: "/images/dest-germany.webp" },
-  { name: "Canada", image: "/images/dest-canada.webp" },
-];
+// A visually engaging destination grid.
+// When the admin has configured featured destinations in the Homepage CMS, those
+// are shown. Otherwise the country list comes from the live backend (countries that
+// actually have published opportunities). Flags are Unicode emoji (no image files).
+export default function Destinations() {
+  const { content } = useHomepage();
+  const [countries, setCountries] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-const Destinations = () => {
+  useEffect(() => {
+    // Skip the live fetch entirely when the CMS already provides destinations.
+    if (content?.featuredDestinations?.length) {
+      Promise.resolve().then(() => setLoading(false));
+      return;
+    }
+
+    let ignore = false;
+    api("/opportunities/filters")
+      .then((data) => { if (!ignore) setCountries(data.countries || []); })
+      .catch(() => {}) // on failure the section simply shows the "all countries" tile
+      .finally(() => { if (!ignore) setLoading(false); });
+    return () => { ignore = true; };
+  }, [content]);
+
+  // Prefer the CMS-configured destinations; otherwise the live country list.
+  const configured = content?.featuredDestinations || [];
+  const tiles = configured.length
+    ? configured.map((d) => ({ name: d.country, label: d.label }))
+    : countries.map((name) => ({ name, label: "" }));
+
   return (
     <section className="border-y border-line bg-surface py-12 md:py-16">
       <div className="mx-auto max-w-7xl px-6">
@@ -27,63 +50,55 @@ const Destinations = () => {
         </Reveal>
 
         <div className="mt-8 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-          {destinations.map((d, index) => (
-            // index * 100 makes the tiles appear one after another
-            <Reveal key={d.name} delay={index * 100}>
+          {loading && tiles.length === 0
+            ? Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="aspect-4/5 animate-pulse rounded-2xl bg-line" />
+              ))
+            : tiles.map(({ name, label }, index) => (
+                <Reveal key={name} delay={index * 80}>
+                  <Link
+                    to={`/opportunities?country=${encodeURIComponent(name)}`}
+                    className="group relative flex aspect-4/5 flex-col justify-between overflow-hidden rounded-2xl border border-line bg-linear-to-br from-brand-soft to-surface p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-text/60 hover:shadow-lg motion-reduce:transform-none"
+                  >
+                    {/* Illustrated landmark silhouette (decorative) */}
+                    <Landmark country={name} className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full text-brand-text" />
+                    <span aria-hidden="true" className="relative text-4xl leading-none drop-shadow-sm transition-transform duration-300 group-hover:scale-110 motion-reduce:transform-none sm:text-5xl">
+                      {flagFor(name)}
+                    </span>
+                    <div className="relative">
+                      <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+                        <MapPin size={12} aria-hidden="true" /> Study destination
+                      </p>
+                      <h3 className="mt-1 font-display text-lg font-semibold leading-tight text-ink sm:text-xl">{label || name}</h3>
+                      <span className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-brand-text">
+                        Explore
+                        <ArrowRight size={14} aria-hidden="true" className="transition group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                  </Link>
+                </Reveal>
+              ))}
+
+          {/* Always-present "all countries" tile */}
+          {!loading && (
+            <Reveal delay={tiles.length * 80}>
               <Link
-                to={`/opportunities?country=${encodeURIComponent(d.name)}`}
-                className="group relative block aspect-4/5 overflow-hidden rounded-2xl"
+                to="/opportunities"
+                className="group flex aspect-4/5 flex-col justify-between rounded-2xl bg-brand p-5 text-white transition hover:bg-brand-hover"
               >
-                {/* alt="" because the text on the tile already names the country */}
-                <Photo
-                  src={d.image}
-                  alt=""
-                  width={800}
-                  height={1000}
-                  className="absolute inset-0"
-                  imgClassName="transition duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                  placeholderClass="bg-brand"
-                  iconClass="text-white/25"
-                />
-
-                {/* A dark fade at the bottom keeps the white text readable on ANY photo */}
-                <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-black/70 via-black/10 to-transparent" />
-
-                <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-                  <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-white/80">
-                    <MapPin size={12} aria-hidden="true" /> Study destination
-                  </p>
-                  <h3 className="mt-1 font-display text-xl font-semibold sm:text-2xl">{d.name}</h3>
-                  <span className="mt-1 inline-flex items-center gap-1 text-sm font-medium">
-                    Explore opportunities
-                    <ArrowRight size={14} aria-hidden="true" className="transition group-hover:translate-x-0.5" />
+                <MapPin size={28} aria-hidden="true" className="text-warm" />
+                <div>
+                  <h3 className="font-display text-lg font-semibold leading-tight sm:text-xl">See every country</h3>
+                  <p className="mt-1 text-sm text-white/80">Browse all published opportunities.</p>
+                  <span className="mt-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 transition group-hover:translate-x-1">
+                    <ArrowRight size={16} aria-hidden="true" />
                   </span>
                 </div>
               </Link>
             </Reveal>
-          ))}
-
-          {/* The last tile: all countries */}
-          <Reveal delay={destinations.length * 100}>
-            <Link
-              to="/opportunities"
-              className="group flex aspect-4/5 flex-col justify-between rounded-2xl bg-brand p-5 text-white transition hover:bg-brand-hover"
-            >
-              <MapPin size={28} aria-hidden="true" className="text-warm" />
-              <div>
-                <h3 className="font-display text-xl font-semibold sm:text-2xl">See every country</h3>
-                <p className="mt-1 text-sm text-white/80">Browse all published opportunities.</p>
-                <span className="mt-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 transition group-hover:translate-x-1">
-                  <ArrowRight size={16} aria-hidden="true" />
-                </span>
-              </div>
-            </Link>
-          </Reveal>
+          )}
         </div>
-
       </div>
     </section>
   );
-};
-
-export default Destinations;
+}
