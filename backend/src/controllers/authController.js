@@ -122,7 +122,8 @@ export const changePassword = async (req, res) => {
     }
 
     user.password = newPassword;          // the model hashes it automatically when saving
-    user.passwordChangedAt = new Date();  // every older token is now invalid
+    user.passwordChangedAt = new Date();  // every older token is now invalid...
+    user.tokenVersion = (user.tokenVersion || 0) + 1; // ...including ones made in this same second
     await user.save();
 
     // Send a fresh token so THIS device stays logged in

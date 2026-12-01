@@ -6,6 +6,8 @@ export const API_URL = import.meta.env.VITE_API_URL || "";
 // Origin of the backend (e.g. http://localhost:5000) derived from VITE_API_URL.
 const API_ORIGIN = API_URL.replace(/\/api\/?$/, "");
 
+const TOKEN_KEY = "globentra_token";
+
 // Turns a stored image path into a usable URL.
 // "/uploads/..." is served by the backend, so it needs the API origin prefix.
 // "/images/..." and absolute URLs are returned unchanged.
@@ -16,7 +18,48 @@ export function assetUrl(path) {
 }
 
 // Read the saved login token from the browser
-export const getToken = () => localStorage.getItem("globentra_token");
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+
+// ---------- expired sessions ----------
+// When the backend says a saved token is no longer valid (expired, password changed, account
+// blocked), we forget it and tell the app with a browser event. AuthContext listens for it,
+// logs the user out, and the login page explains what happened.
+export const SESSION_EXPIRED_EVENT = "globentra:session-expired";
+
+export function notifySessionExpired() {
+  localStorage.removeItem(TOKEN_KEY);
+  window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+}
+
+// Login and register answer 401 for a wrong password; that is not an expired session.
+const isLoginRequest = (path) => path.startsWith("/auth/login") || path.startsWith("/auth/register");
+
+// ---------- friendly messages ----------
+export const OFFLINE_MESSAGE =
+  "We can't reach the GLOBENTRA server right now. Check your internet connection and try again.";
+
+// Used when the server answers with an error but no readable message (e.g. an HTML error page).
+export function messageForStatus(status) {
+  if (status === 401) return "Please log in again.";
+  if (status === 403) return "You don't have permission to do that.";
+  if (status === 404) return "We couldn't find what you were looking for.";
+  if (status === 413) return "That is too large to send.";
+  if (status === 429) return "Too many attempts. Please wait a little and try again.";
+  if (status >= 500) return "The server had a problem. Please try again in a moment.";
+  return "Something went wrong. Please try again.";
+}
+
+// Reads a JSON body safely: a non-JSON answer (like a proxy's HTML error page) gives null
+// instead of crashing with "Unexpected token <".
+async function readJson(response) {
+  const raw = await response.text();
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
 
 // path: like "/auth/login"   options: { method, body }
 export async function api(path, { method = "GET", body } = {}) {
@@ -26,17 +69,24 @@ export async function api(path, { method = "GET", body } = {}) {
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(`${API_URL}${path}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined, // turn the object into JSON text
-  });
-
-  const data = await response.json();
-
-  // Our backend sends { message: "..." } on errors. Pass that message along.
-  if (!response.ok) {
-    throw new Error(data.message || "Something went wrong");
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined, // turn the object into JSON text
+    });
+  } catch {
+    // fetch only throws when there is no answer at all: offline, server down, wrong address.
+    throw new Error(OFFLINE_MESSAGE);
   }
-  return data;
+
+  const data = await readJson(response);
+
+  if (!response.ok) {
+    if (response.status === 401 && token && !isLoginRequest(path)) notifySessionExpired();
+    // Our backend sends { message: "..." } on errors. Pass that message along.
+    throw new Error(data?.message || messageForStatus(response.status));
+  }
+  return data ?? {};
 }

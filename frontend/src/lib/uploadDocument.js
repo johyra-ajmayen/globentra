@@ -1,31 +1,11 @@
-import { getToken, API_URL } from "./api";
+import { uploadWithProgress } from "./xhrUpload";
 
 // Uploads one document file and reports progress 0-100.
-// endpoint: "/admin/documents/upload" (public templates, the default) or
-// "/admin/document-requests/upload" (private files returned to an applicant).
+// endpoint: "/admin/documents/upload" (public templates, the default),
+// "/admin/document-requests/upload" (private files returned to an applicant), or
+// "/document-requests/upload" (an applicant's private draft).
 export function uploadDocumentFile(file, onProgress = () => {}, endpoint = "/admin/documents/upload") {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${API_URL}${endpoint}`);
-    const token = getToken();
-    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
-    };
-    xhr.onload = () => {
-      try {
-        const data = JSON.parse(xhr.responseText);
-        if (xhr.status >= 200 && xhr.status < 300) resolve(data);
-        else reject(new Error(data.message || "Upload failed"));
-      } catch {
-        reject(new Error("Upload failed"));
-      }
-    };
-    xhr.onerror = () => reject(new Error("Upload failed"));
-    const form = new FormData();
-    form.append("file", file);
-    xhr.send(form);
-  });
+  return uploadWithProgress(endpoint, "file", file, onProgress);
 }
 
 const ALLOWED_TYPES = [

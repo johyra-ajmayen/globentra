@@ -7,15 +7,13 @@ import {
 } from "../validators/documentRequestUserValidators.js";
 import { isOwnPrivateFile, resolveStoredFile } from "../middleware/uploadMiddleware.js";
 import { deleteUploadIfUnused, privateFileInfo } from "../utils/fileUsage.js";
+import { text } from "../utils/requestHelpers.js";
 
 // ---------- helpers ----------
 
 function formatZodError(error) {
   return error.issues.map((i) => i.message).join("; ");
 }
-
-// Only accept plain text from the URL (blocks objects like ?status[$ne]=x).
-const text = (value) => (typeof value === "string" ? value.trim() : "");
 
 // ---------- POST /api/document-requests ----------
 // Submit a new document check / correction / make-one request.

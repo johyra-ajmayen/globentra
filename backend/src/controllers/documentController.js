@@ -3,18 +3,9 @@ import DocumentTemplate, { DOCUMENT_PURPOSES, DOCUMENT_TYPES } from "../models/d
 import { documentCreateSchema, documentUpdateSchema } from "../validators/documentValidators.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { deleteUploadIfUnused } from "../utils/fileUsage.js";
+import { text, stripUndefined, slugify } from "../utils/requestHelpers.js";
 
 // ---------- helpers ----------
-
-// Only accept plain text from the URL (blocks objects like ?category[$ne]=x).
-const text = (value) => (typeof value === "string" ? value.trim() : "");
-
-const slugify = (value) =>
-  value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-
-// Removes keys whose value is undefined, so a field that was "not sent" never overwrites saved data
-const stripUndefined = (object) =>
-  Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
 
 // Builds a slug that is not used yet. Titles may repeat, so "cv-template-2" is possible.
 const uniqueSlug = async (title) => {

@@ -3,6 +3,7 @@ import Homepage, { HOMEPAGE_ID } from "../models/homepage.js";
 import Opportunity from "../models/opportunity.js";
 import { homepageUpdateSchema } from "../validators/homepageValidators.js";
 import { deleteUploadIfUnused } from "../utils/fileUsage.js";
+import { stripUndefined } from "../utils/requestHelpers.js";
 
 // The default content shown when nothing has been saved yet.
 // The hero image is intentionally empty so the existing signature illustration is used.
@@ -25,10 +26,6 @@ export const DEFAULT_HOMEPAGE = {
 };
 
 // ---------- helpers ----------
-
-// Removes keys whose value is undefined, so a field that was "not sent" never overwrites saved data
-const stripUndefined = (object) =>
-  Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
 
 // True only if every id is a real, existing Opportunity that is currently published.
 // We never feature drafts or archived items on the public homepage.

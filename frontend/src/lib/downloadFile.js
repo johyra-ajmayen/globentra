@@ -1,4 +1,4 @@
-import { API_URL, getToken } from "./api";
+import { API_URL, getToken, messageForStatus, notifySessionExpired, OFFLINE_MESSAGE } from "./api";
 
 // Downloads a file from a PROTECTED backend route (one that needs the login token).
 // A normal <a href> link cannot send the token, so we fetch the file ourselves,
@@ -9,14 +9,20 @@ export async function downloadProtectedFile(apiPath, fileName = "document") {
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(`${API_URL}${apiPath}`, { headers });
+  let response;
+  try {
+    response = await fetch(`${API_URL}${apiPath}`, { headers });
+  } catch {
+    throw new Error(OFFLINE_MESSAGE);
+  }
   if (!response.ok) {
+    if (response.status === 401 && token) notifySessionExpired();
     // Our backend answers errors with { message }, but be careful if it is not JSON.
-    let message = "Could not download the file";
+    let message = messageForStatus(response.status);
     try {
       message = (await response.json()).message || message;
     } catch {
-      /* keep the default message */
+      /* keep the friendly default message */
     }
     throw new Error(message);
   }

@@ -5,12 +5,9 @@ import SavedOpportunity from "../models/savedOpportunity.js";
 import { opportunityCreateSchema, opportunityUpdateSchema } from "../validators/opportunityValidators.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { deleteUploadIfUnused } from "../utils/fileUsage.js";
+import { text, stripUndefined } from "../utils/requestHelpers.js";
 
 // ---------- helpers ----------
-
-// Only accept plain text from the URL. Without this, a request like ?type[$ne]=x
-// could slip a MongoDB operator into our query (NoSQL injection).
-const text = (value) => (typeof value === "string" ? value.trim() : "");
 
 // Builds the MongoDB filter from the URL:
 // ?search=&type=&category=&country=&degree=&funding=&status=&verified=
@@ -66,10 +63,6 @@ const getPage = async (filter, query, limit) => {
   ]);
   return { opportunities, total, page, pages: Math.ceil(total / limit) || 1 };
 };
-
-// Removes keys whose value is undefined, so a field that was "not sent" never overwrites saved data
-const stripUndefined = (object) =>
-  Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
 
 // True if every category slug really exists in the Categories collection
 const categoriesExist = async (slugs = []) => {

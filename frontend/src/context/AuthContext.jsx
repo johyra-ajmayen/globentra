@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, getToken } from "../lib/api";
+import { api, getToken, SESSION_EXPIRED_EVENT } from "../lib/api";
 
 // A Context is shared storage that any component can read,
 // so we don't have to pass "user" down through every component by hand.
@@ -12,6 +12,10 @@ export function AuthProvider({ children }) {
   // So we start in the loading state only when a token exists.
   const [loading, setLoading] = useState(() => Boolean(getToken()));
 
+  // True after the backend rejected the saved login (expired, password changed, account blocked).
+  // The login page uses it to explain why the user has to sign in again.
+  const [sessionExpired, setSessionExpired] = useState(false);
+
   // Runs once when the app opens: if a token is saved, ask the backend who it belongs to
   useEffect(() => {
     if (!getToken()) return; // nobody was logged in, nothing to restore
@@ -23,8 +27,8 @@ export function AuthProvider({ children }) {
         const data = await api("/auth/me");
         if (!ignore) setUser(data.user);
       } catch {
-        // The token is expired, invalid, or the password was changed: forget it
-        localStorage.removeItem("globentra_token");
+        // An invalid token is already removed by api() (see notifySessionExpired).
+        // If the server was simply unreachable, we keep the token so the next visit can restore it.
       }
       if (!ignore) setLoading(false);
     }
@@ -33,10 +37,22 @@ export function AuthProvider({ children }) {
     return () => { ignore = true; };
   }, []);
 
+  // Any request that finds the token invalid fires this event: log out everywhere at once.
+  // Protected pages then send the user to the login page (see RequireAuth).
+  useEffect(() => {
+    const onExpired = () => {
+      setUser(null);
+      setSessionExpired(true);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
+
   // Shared by login and register: save the token and the user
   const saveSession = (data) => {
     localStorage.setItem("globentra_token", data.token);
     setUser(data.user);
+    setSessionExpired(false);
     return data.user; // pages use the role to decide where to redirect
   };
 
@@ -49,6 +65,7 @@ export function AuthProvider({ children }) {
   const logout = () => {
     localStorage.removeItem("globentra_token");
     setUser(null);
+    setSessionExpired(false);
   };
 
   // Used by the settings page:
@@ -59,7 +76,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, updateUser, replaceToken }}
+      value={{ user, loading, sessionExpired, login, register, logout, updateUser, replaceToken }}
     >
       {children}
     </AuthContext.Provider>

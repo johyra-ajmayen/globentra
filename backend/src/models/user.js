@@ -27,6 +27,11 @@ const userSchema = new mongoose.Schema(
     isActive: { type: Boolean, default: true },
         // Set when the password changes. Login tokens issued BEFORE this moment stop working.
     passwordChangedAt: { type: Date },
+
+    // Goes up by one every time the password changes. Each login token remembers the number it
+    // was made with, so every older token stops working at once, even within the same second
+    // (passwordChangedAt alone could not tell apart two tokens made in the same second).
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true } // Mongoose adds createdAt and updatedAt automatically
 );

@@ -76,8 +76,8 @@ test("profile update changes only the name, never the role", async () => {
 
 test("changing the password invalidates older tokens and returns a working new one", async () => {
   const { auth, password } = await createUser();
-  // Tokens record their issue time in whole seconds; wait so the change is clearly later.
-  await new Promise((resolve) => setTimeout(resolve, 1100));
+  // No waiting on purpose: the old token is made in the SAME second as the password change.
+  // tokenVersion (Module 4) makes sure it is still rejected.
 
   const wrongCurrent = await request(app).patch("/api/auth/password").set("Authorization", auth)
     .send({ currentPassword: "not-it-123", newPassword: "brand-new-pass" });
@@ -100,4 +100,26 @@ test("malformed JSON gets a clear 400, unknown routes a JSON 404", async () => {
   const missing = await request(app).get("/api/does-not-exist");
   assert.equal(missing.status, 404);
   assert.equal(missing.body.message, "Not found");
+});
+
+test("register enforces maximum lengths (bcrypt only uses 72 password characters)", async () => {
+  const base = { fullName: "Long Test", email: "long@test.local", password: "password123" };
+  const longPassword = await request(app).post("/api/auth/register").send({ ...base, password: "a".repeat(73) });
+  assert.equal(longPassword.status, 400);
+  const longName = await request(app).post("/api/auth/register").send({ ...base, fullName: "N".repeat(81) });
+  assert.equal(longName.status, 400);
+  const ok = await request(app).post("/api/auth/register").send({ ...base, password: "a".repeat(72) });
+  assert.equal(ok.status, 201);
+});
+
+test("a token from before tokenVersion existed still works until the password changes", async () => {
+  const { default: jwt } = await import("jsonwebtoken");
+  const { user, password } = await createUser();
+  // Simulates a token issued by the old code: no "v" field.
+  const legacy = `Bearer ${jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: "1h" })}`;
+  assert.equal((await request(app).get("/api/auth/me").set("Authorization", legacy)).status, 200);
+
+  await request(app).patch("/api/auth/password").set("Authorization", legacy)
+    .send({ currentPassword: password, newPassword: "another-pass-1" }).expect(200);
+  assert.equal((await request(app).get("/api/auth/me").set("Authorization", legacy)).status, 401);
 });

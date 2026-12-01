@@ -20,9 +20,15 @@ export const protect = async (req, res, next) => {
     if (!user || !user.isActive) {
       return res.status(401).json({ message: "Account not available" });
     }
-        // A token carries its issue time (decoded.iat, in seconds).
-    // If the password was changed after that moment, the token is no longer accepted.
-    if (user.passwordChangedAt && Math.floor(user.passwordChangedAt.getTime() / 1000) > decoded.iat) {
+    // Tokens made before the latest password change are no longer accepted. Two checks:
+    // 1. The token version must match (exact, even for tokens made in the same second).
+    //    Tokens made before versions existed count as version 0.
+    // 2. The issue time (decoded.iat, in seconds) must not be before passwordChangedAt.
+    //    This still protects tokens issued before tokenVersion was added.
+    const tokenIsOld =
+      (decoded.v ?? 0) !== (user.tokenVersion ?? 0) ||
+      (user.passwordChangedAt && Math.floor(user.passwordChangedAt.getTime() / 1000) > decoded.iat);
+    if (tokenIsOld) {
       return res.status(401).json({ message: "Your password was changed. Please log in again." });
     }
 

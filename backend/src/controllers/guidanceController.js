@@ -2,15 +2,9 @@ import mongoose from "mongoose";
 import Guidance, { GUIDANCE_KINDS } from "../models/guidance.js";
 import { guidanceCreateSchema, guidanceUpdateSchema } from "../validators/guidanceValidators.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
+import { text, stripUndefined } from "../utils/requestHelpers.js";
 
 // ---------- helpers ----------
-
-// Only accept plain text from the URL (blocks objects like ?kind[$ne]=x).
-const text = (value) => (typeof value === "string" ? value.trim() : "");
-
-// Removes keys whose value is undefined, so a field that was "not sent" never overwrites saved data
-const stripUndefined = (object) =>
-  Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
 
 // ---------- ADMIN handlers (routes are protected by protect + adminOnly) ----------
 

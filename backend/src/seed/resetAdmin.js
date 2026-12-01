@@ -25,6 +25,7 @@ const run = async () => {
     user.role = "admin";
     user.isActive = true;
     user.passwordChangedAt = new Date();
+    user.tokenVersion = (user.tokenVersion || 0) + 1; // log out every old session
     await user.save();
 
     // Read it back from the database and test it, so we KNOW it worked

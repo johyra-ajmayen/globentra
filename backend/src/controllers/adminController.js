@@ -1,9 +1,18 @@
 import mongoose from "mongoose";
 import User from "../models/user.js";
 import Opportunity from "../models/opportunity.js";
-import Category, { CATEGORY_KINDS } from "../models/category.js";
+import Category from "../models/category.js";
 import DocumentTemplate from "../models/documentTemplate.js";
 import DocumentRequest from "../models/documentRequest.js";
+import { slugify, stripUndefined, text } from "../utils/requestHelpers.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
+import { categoryCreateSchema, categoryUpdateSchema } from "../validators/categoryValidators.js";
+
+// An empty icon means "keep the current one / use the default", so it is not saved.
+const withoutEmptyIcon = (data) => {
+  if (data.icon === "") delete data.icon;
+  return data;
+};
 
 // GET /api/admin/stats  -> real numbers for the dashboard (users + opportunities)
 export const getStats = async (req, res) => {
@@ -77,12 +86,11 @@ export const getUsers = async (req, res) => {
   try {
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = 10;
-    const search = (req.query.search || "").trim();
+    // text() ignores anything that is not plain text (e.g. ?search[]=a would crash .trim() before)
+    const search = text(req.query.search);
 
-    const safe = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const filter = search
-      ? { $or: [{ fullName: { $regex: safe, $options: "i" } }, { email: { $regex: safe, $options: "i" } }] }
-      : {};
+    const pattern = { $regex: escapeRegex(search), $options: "i" };
+    const filter = search ? { $or: [{ fullName: pattern }, { email: pattern }] } : {};
 
     const [users, total] = await Promise.all([
       User.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
@@ -123,9 +131,6 @@ export const toggleUserStatus = async (req, res) => {
 
 // ---------- CATEGORY MANAGEMENT ----------
 
-const slugify = (value) =>
-  value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-
 // GET /api/admin/categories -> every category with how many opportunities use it
 export const listCategories = async (req, res) => {
   try {
@@ -148,25 +153,24 @@ export const listCategories = async (req, res) => {
 // POST /api/admin/categories
 export const createCategory = async (req, res) => {
   try {
-    const { name, kind = "category", description = "", icon = "graduation-cap", order = 99, filterValue = "" } = req.body;
-    if (!name || name.trim().length < 2) {
-      return res.status(400).json({ message: "Name must be at least 2 characters" });
+    const result = categoryCreateSchema.safeParse(req.body ?? {});
+    if (!result.success) {
+      return res.status(400).json({ message: result.error.issues[0].message });
     }
-    if (!CATEGORY_KINDS.includes(kind)) {
-      return res.status(400).json({
-        message: `Invalid category kind. Choose one of: ${CATEGORY_KINDS.join(", ")}`,
-      });
-    }
-    const slug = slugify(name);
-    if (!slug) return res.status(400).json({ message: "Name must contain letters or numbers" });
+    const data = withoutEmptyIcon(stripUndefined(result.data));
+
+    const slug = slugify(data.name);
     if (await Category.findOne({ slug })) {
       return res.status(409).json({ message: "A category with that name already exists" });
     }
-    const category = await Category.create({
-      slug, name: name.trim(), kind, description, icon, order: Number(order) || 99, filterValue,
-    });
+    // Same defaults the admin form has always used for a new category.
+    const category = await Category.create({ icon: "graduation-cap", order: 99, ...data, slug });
     res.status(201).json({ category });
   } catch (error) {
+    // 11000 = duplicate slug: two admins created the same name at the same moment.
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "A category with that name already exists" });
+    }
     console.error("Create category error:", error.message);
     res.status(500).json({ message: "Could not create the category" });
   }
@@ -178,24 +182,17 @@ export const updateCategory = async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ message: "Invalid category id" });
     }
-    const { name, kind, description, icon, order, filterValue } = req.body;
+    const result = categoryUpdateSchema.safeParse(req.body ?? {});
+    if (!result.success) {
+      return res.status(400).json({ message: result.error.issues[0].message });
+    }
+    const data = withoutEmptyIcon(stripUndefined(result.data));
+
     const category = await Category.findById(req.params.id);
     if (!category) return res.status(404).json({ message: "Category not found" });
 
-    if (name && name.trim().length >= 2) category.name = name.trim();
-    if (kind !== undefined) {
-      if (!CATEGORY_KINDS.includes(kind)) {
-        return res.status(400).json({
-          message: `Invalid category kind. Choose one of: ${CATEGORY_KINDS.join(", ")}`,
-        });
-      }
-      category.kind = kind;
-    }
-    if (description !== undefined) category.description = description;
-    if (icon) category.icon = icon;
-    if (order !== undefined) category.order = Number(order) || 0;
-    if (filterValue !== undefined) category.filterValue = filterValue;
-
+    // The slug is NOT changed, so existing links keep working even if the name changes.
+    category.set(data);
     await category.save();
     res.json({ category });
   } catch (error) {

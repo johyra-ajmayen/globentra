@@ -26,6 +26,7 @@ const run = async () => {
       user.role = "admin";
       user.isActive = true;
       user.passwordChangedAt = new Date();
+      user.tokenVersion = (user.tokenVersion || 0) + 1; // log out every old session
       await user.save();
       console.log(`Admin updated and password reset: ${email}`);
     } else {

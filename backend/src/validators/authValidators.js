@@ -1,16 +1,22 @@
 import { z } from "zod";
 
 // Rules for the registration form. Zod checks the data BEFORE we touch the database.
+// Same limits as the profile and password forms below.
+// max(72) on the password: bcrypt only uses the first 72 characters, so a longer password
+// would give a false sense of security (and change-password already had this rule).
 export const registerSchema = z.object({
-  fullName: z.string().trim().min(2, "Full name must be at least 2 characters"),
-  email: z.string().trim().toLowerCase().email("Please enter a valid email"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(80, "Full name is too long"),
+  email: z.string().trim().toLowerCase().max(254, "Email is too long").email("Please enter a valid email"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(72, "Password is too long (maximum 72 characters)"),
 });
 
 // Rules for the login form (we will use this in the next step)
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Please enter a valid email"),
-  password: z.string().min(1, "Password is required"),
+  password: z.string().min(1, "Password is required").max(200, "Invalid email or password"),
 });
 // Rules for editing the profile
 export const updateProfileSchema = z.object({

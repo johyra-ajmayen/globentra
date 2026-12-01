@@ -6,13 +6,9 @@ import { adminUpdateDocumentRequestSchema } from "../validators/documentRequestV
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { isOwnPrivateFile } from "../middleware/uploadMiddleware.js";
 import { deleteUploadIfUnused, privateFileInfo } from "../utils/fileUsage.js";
+import { text, stripUndefined } from "../utils/requestHelpers.js";
 
 // ---------- helpers ----------
-
-const text = (value) => (typeof value === "string" ? value.trim() : "");
-
-const stripUndefined = (object) =>
-  Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
 
 // ---------- ADMIN handlers (protected by protect + adminOnly) ----------
 

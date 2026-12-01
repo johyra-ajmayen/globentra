@@ -8,7 +8,7 @@ const inputClass =
 
 // initialMode decides which tab is open first: "login" or "register"
 export default function AuthPage({ initialMode = "login" }) {
-  const { login, register } = useAuth(); // functions from our AuthContext
+  const { login, register, sessionExpired } = useAuth(); // functions and state from our AuthContext
   const navigate = useNavigate();        // lets us move to another page by code
     const location = useLocation();
   const from = location.state?.from; // the page we came from, if any
@@ -42,6 +42,8 @@ export default function AuthPage({ initialMode = "login" }) {
     if (isRegister && form.fullName.trim().length < 2) return setError("Please enter your full name");
     if (!form.email.includes("@")) return setError("Please enter a valid email");
     if (isRegister && form.password.length < 8) return setError("Password must be at least 8 characters");
+    if (isRegister && form.password.length > 72) return setError("Password is too long (maximum 72 characters)");
+    if (isRegister && form.fullName.trim().length > 80) return setError("Full name is too long");
 
     setSubmitting(true);
     try {
@@ -174,6 +176,11 @@ export default function AuthPage({ initialMode = "login" }) {
 
             {/* Error message: only drawn when there is one.
                 role="alert" makes screen readers announce it immediately. */}
+            {sessionExpired && !error && (
+              <p role="status" className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-text">
+                Your session has ended (it expired or your password was changed). Please sign in again.
+              </p>
+            )}
             {error && (
               <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">
                 {error}
