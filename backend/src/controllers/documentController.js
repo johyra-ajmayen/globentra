@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import DocumentTemplate from "../models/documentTemplate.js";
+import DocumentTemplate, { DOCUMENT_PURPOSES, DOCUMENT_TYPES } from "../models/documentTemplate.js";
 import { documentCreateSchema, documentUpdateSchema } from "../validators/documentValidators.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { deleteLocalUpload } from "../middleware/uploadMiddleware.js";
@@ -37,29 +37,47 @@ const deleteFileIfUnused = async (fileUrl) => {
 
 // ---------- ADMIN handlers (routes are protected by protect + adminOnly) ----------
 
-// GET /api/admin/documents?search=&category=&page=
+// GET /api/admin/documents?search=&category=&documentType=&purpose=&status=&page=
 export const listAdminDocuments = async (req, res) => {
   try {
     const page = Math.max(parseInt(req.query.page) || 1, 1);
-    const limit = 10;
+    const limit = 12;
     const search = text(req.query.search);
     const category = text(req.query.category);
+    const documentType = text(req.query.documentType);
+    const purpose = text(req.query.purpose);
+    const status = text(req.query.status);
 
     const filter = {};
     if (category) filter.category = category;
+    if (DOCUMENT_TYPES.includes(documentType)) filter.documentType = documentType;
+    if (DOCUMENT_PURPOSES.includes(purpose)) filter.purpose = purpose;
+    if (status === "active") filter.isActive = true;
+    else if (status === "hidden") filter.isActive = false;
+
     if (search) {
       const pattern = { $regex: escapeRegex(search), $options: "i" };
-      filter.$or = [{ title: pattern }, { description: pattern }, { fileName: pattern }];
+      filter.$or = [
+        { title: pattern },
+        { description: pattern },
+        { fileName: pattern },
+        { category: pattern },
+      ];
     }
 
-    const [documents, total, categories] = await Promise.all([
-      DocumentTemplate.find(filter)
-        .sort({ order: 1, createdAt: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit),
-      DocumentTemplate.countDocuments(filter),
-      DocumentTemplate.distinct("category"),
-    ]);
+    const [documents, total, categories, totalAll, activeCount, byTypeAgg, byPurposeAgg] =
+      await Promise.all([
+        DocumentTemplate.find(filter)
+          .sort({ order: 1, createdAt: -1 })
+          .skip((page - 1) * limit)
+          .limit(limit),
+        DocumentTemplate.countDocuments(filter),
+        DocumentTemplate.distinct("category"),
+        DocumentTemplate.countDocuments(),
+        DocumentTemplate.countDocuments({ isActive: true }),
+        DocumentTemplate.aggregate([{ $group: { _id: "$documentType", count: { $sum: 1 } } }]),
+        DocumentTemplate.aggregate([{ $group: { _id: "$purpose", count: { $sum: 1 } } }]),
+      ]);
 
     res.json({
       documents,
@@ -67,6 +85,13 @@ export const listAdminDocuments = async (req, res) => {
       page,
       pages: Math.ceil(total / limit) || 1,
       categories: categories.filter(Boolean).sort((a, b) => a.localeCompare(b)),
+      summary: {
+        totalAll,
+        active: activeCount,
+        hidden: Math.max(totalAll - activeCount, 0),
+        byType: Object.fromEntries(byTypeAgg.map((entry) => [entry._id || "other", entry.count])),
+        byPurpose: Object.fromEntries(byPurposeAgg.map((entry) => [entry._id || "general", entry.count])),
+      },
     });
   } catch (error) {
     console.error("Admin documents error:", error.message);
@@ -157,16 +182,23 @@ export const deleteDocument = async (req, res) => {
 
 // ---------- PUBLIC handler (no login needed, active templates only) ----------
 
-// GET /api/documents?category=
+// GET /api/documents?category=&documentType=&purpose=
 export const listPublicDocuments = async (req, res) => {
   try {
     const category = text(req.query.category);
+    const documentType = text(req.query.documentType);
+    const purpose = text(req.query.purpose);
+
     const filter = { isActive: true };
     if (category) filter.category = category;
+    if (DOCUMENT_TYPES.includes(documentType)) filter.documentType = documentType;
+    if (DOCUMENT_PURPOSES.includes(purpose)) filter.purpose = purpose;
 
     const documents = await DocumentTemplate.find(filter)
-      .sort({ order: 1, createdAt: -1 })
-      .select("title slug description category fileUrl fileName fileSize fileType updatedAt");
+      .sort({ isFeatured: -1, order: 1, createdAt: -1 })
+      .select(
+        "title slug description category documentType purpose versionLabel guidelines isFeatured fileUrl fileName fileSize fileType updatedAt"
+      );
 
     res.json({ documents });
   } catch (error) {

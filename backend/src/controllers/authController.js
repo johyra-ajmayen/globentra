@@ -33,6 +33,11 @@ export const registerUser = async (req, res) => {
       user: { id: user._id, fullName: user.fullName, email: user.email, role: user.role },
     });
   } catch (error) {
+    // Two signups can pass the findOne check at the same time and then collide
+    // on MongoDB's unique email index. Treat that race as a normal duplicate email.
+    if (error?.code === 11000 && (error.keyPattern?.email || error.keyValue?.email)) {
+      return res.status(409).json({ message: "This email is already registered" });
+    }
     console.error("Register error:", error.message);
     res.status(500).json({ message: "Something went wrong. Please try again." });
   }

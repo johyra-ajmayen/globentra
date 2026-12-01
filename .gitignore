@@ -1,0 +1,16 @@
+# Root-level ignore rules for the whole GLOBENTRA repo.
+# backend/.gitignore and frontend/.gitignore still apply inside their folders.
+
+# Dependencies and secrets (also covered per folder; repeated here as a safety net)
+node_modules/
+.env
+.env.*
+
+# Local code dumps and notes made while debugging. They are not part of the app.
+dump-*.txt
+project-overview.txt
+
+# Operating system and editor clutter
+.DS_Store
+Thumbs.db
+*.log

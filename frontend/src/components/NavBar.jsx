@@ -6,15 +6,21 @@ import { publicLinks, userLinks } from "../lib/navLinks";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
 
+// One top-bar link: a router Link for pages, a plain <a> for homepage sections
+function NavItem({ link, className, onClick }) {
+  return link.to ? (
+    <Link to={link.to} className={className} onClick={onClick}>{link.label}</Link>
+  ) : (
+    <a href={link.href} className={className} onClick={onClick}>{link.label}</a>
+  );
+}
+
 const NavBar = () => {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false); // mobile menu open or closed
 
   const closeMenu = () => setMenuOpen(false);
-
-  // Hash links scroll to a homepage section; real paths use <Link> so the app does not reload.
-  const isRoute = (href) => href.startsWith("/") && !href.includes("#");
 
   const handleLogout = () => {
     logout();
@@ -32,30 +38,20 @@ const NavBar = () => {
             GLOBENTRA<span className="text-lavender">.</span>
           </Link>
 
-          {/* Page links: wide screens only. Below xl the menu button is used,
-              because six links plus the account area do not fit on a laptop. */}
-          <div className="hidden items-center gap-5 text-sm text-ink-muted xl:flex">
-            {publicLinks.map((link) =>
-              isRoute(link.href) ? (
-                <Link key={link.href} to={link.href} className="transition hover:text-brand-text">
-                  {link.label}
-                </Link>
-              ) : (
-                <a key={link.href} href={link.href} className="transition hover:text-brand-text">
-                  {link.label}
-                </a>
-              )
-            )}
+          {/* Page links: large screens only */}
+          <div className="hidden items-center gap-8 text-sm text-ink-muted lg:flex">
+            {publicLinks.map((link) => (
+              <NavItem key={link.label} link={link} className="transition hover:text-brand-text" />
+            ))}
           </div>
 
           {/* Right side: theme toggle, login area, mobile menu button */}
           <div className="flex items-center gap-2">
             <ThemeToggle />
 
-            {/* Login area: wide screens only */}
-            <div className="hidden items-center gap-4 xl:flex">
+            {/* Login area: large screens only */}
+            <div className="hidden items-center gap-4 lg:flex">
               {loading ? (
-                // Grey placeholder while we check the saved login (prevents a flicker)
                 <div className="h-9 w-32 animate-pulse rounded-full bg-line" />
               ) : user ? (
                 <UserMenu user={user} onLogout={handleLogout} />
@@ -80,29 +76,19 @@ const NavBar = () => {
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-brand-soft xl:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-brand-soft lg:hidden"
             >
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
 
-        {/* Mobile menu: drawn only when open */}
+        {/* Mobile menu */}
         {menuOpen && (
-          <div id="mobile-menu" className="mt-3 space-y-1 border-t border-line pt-3 text-sm xl:hidden">
-            {publicLinks.map((link) =>
-              isRoute(link.href) ? (
-                <Link key={link.href} to={link.href} onClick={closeMenu}
-                  className="block rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
-                  {link.label}
-                </Link>
-              ) : (
-                <a key={link.href} href={link.href} onClick={closeMenu}
-                  className="block rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
-                  {link.label}
-                </a>
-              )
-            )}
+          <div id="mobile-menu" className="mt-3 space-y-1 border-t border-line pt-3 text-sm lg:hidden">
+            {publicLinks.map((link) => (
+              <NavItem key={link.label} link={link} onClick={closeMenu} className="block rounded-lg px-3 py-2 text-ink hover:bg-brand-soft" />
+            ))}
 
             <div className="my-2 border-t border-line" />
 

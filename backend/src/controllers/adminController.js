@@ -1,7 +1,9 @@
 import mongoose from "mongoose";
 import User from "../models/user.js";
 import Opportunity from "../models/opportunity.js";
-import Category from "../models/category.js";
+import Category, { CATEGORY_KINDS } from "../models/category.js";
+import DocumentTemplate from "../models/documentTemplate.js";
+import DocumentRequest from "../models/documentRequest.js";
 
 // GET /api/admin/stats  -> real numbers for the dashboard (users + opportunities)
 export const getStats = async (req, res) => {
@@ -20,6 +22,7 @@ export const getStats = async (req, res) => {
       totalUsers, applicants, admins, inactive, newThisWeek,
       oppTotal, published, draft, archived, scholarships, byType,
       recentOpportunities, closingSoon,
+      docTemplatesTotal, docTemplatesActive, docRequestsTotal, docRequestsPending, docRequestsInReview,
     ] = await Promise.all([
       User.countDocuments(),
       User.countDocuments({ role: "applicant" }),
@@ -40,6 +43,11 @@ export const getStats = async (req, res) => {
         .limit(5)
         .select(SUMMARY_FIELDS)
         .lean(),
+      DocumentTemplate.countDocuments(),
+      DocumentTemplate.countDocuments({ isActive: true }),
+      DocumentRequest.countDocuments(),
+      DocumentRequest.countDocuments({ status: "pending" }),
+      DocumentRequest.countDocuments({ status: "in-review" }),
     ]);
 
     res.json({
@@ -49,6 +57,13 @@ export const getStats = async (req, res) => {
         byType: byType.map((t) => ({ type: t._id, count: t.count })),
         recentOpportunities,
         closingSoon,
+        documents: {
+          templatesTotal: docTemplatesTotal,
+          templatesActive: docTemplatesActive,
+          requestsTotal: docRequestsTotal,
+          requestsPending: docRequestsPending,
+          requestsInReview: docRequestsInReview,
+        },
       },
     });
   } catch (error) {
@@ -137,6 +152,11 @@ export const createCategory = async (req, res) => {
     if (!name || name.trim().length < 2) {
       return res.status(400).json({ message: "Name must be at least 2 characters" });
     }
+    if (!CATEGORY_KINDS.includes(kind)) {
+      return res.status(400).json({
+        message: `Invalid category kind. Choose one of: ${CATEGORY_KINDS.join(", ")}`,
+      });
+    }
     const slug = slugify(name);
     if (!slug) return res.status(400).json({ message: "Name must contain letters or numbers" });
     if (await Category.findOne({ slug })) {
@@ -163,7 +183,14 @@ export const updateCategory = async (req, res) => {
     if (!category) return res.status(404).json({ message: "Category not found" });
 
     if (name && name.trim().length >= 2) category.name = name.trim();
-    if (kind) category.kind = kind;
+    if (kind !== undefined) {
+      if (!CATEGORY_KINDS.includes(kind)) {
+        return res.status(400).json({
+          message: `Invalid category kind. Choose one of: ${CATEGORY_KINDS.join(", ")}`,
+        });
+      }
+      category.kind = kind;
+    }
     if (description !== undefined) category.description = description;
     if (icon) category.icon = icon;
     if (order !== undefined) category.order = Number(order) || 0;

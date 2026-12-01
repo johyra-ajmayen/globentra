@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import connectDB from "./config/db.js";
+import validateEnv from "./config/env.js";
 import authRoutes from "./routes/authRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import opportunityRoutes from "./routes/opportunityRoutes.js";
@@ -11,7 +12,17 @@ import categoryRoutes from "./routes/categoryRoutes.js";
 import homepageRoutes from "./routes/homepageRoutes.js";
 import documentRoutes from "./routes/documentRoutes.js";
 import guidanceRoutes from "./routes/guidanceRoutes.js";
+import documentRequestRoutes from "./routes/documentRequestRoutes.js";
 import { uploadsDir } from "./middleware/uploadMiddleware.js";
+
+// Stop early with a clear message if the server is missing important settings.
+try {
+  validateEnv();
+} catch (error) {
+  console.error("Configuration error:", error.message);
+  process.exit(1);
+}
+
 const app = express();
 
 // When the API runs behind a reverse proxy (Render, Railway, Nginx...), Express must
@@ -31,7 +42,9 @@ app.use(
 );
 
 // Middleware: code that runs on every request before our routes
-app.use(cors({ origin: process.env.CLIENT_URL })); // only allow our React app
+// "false" means no cross-origin requests are allowed if CLIENT_URL is missing.
+// This fails closed instead of accidentally allowing every website.
+app.use(cors({ origin: process.env.CLIENT_URL || false }));
 app.use(express.json({ limit: "1mb" }));            // lets us read JSON sent by the frontend
 app.use("/api/admin", adminRoutes);                // all routes in adminRoutes will be prefixed with /api/admin
 app.use("/api/auth", authRoutes);                  // all routes in authRoutes will be prefixed with /api/auth
@@ -41,6 +54,7 @@ app.use("/api/categories", categoryRoutes);         // all routes in categoryRou
 app.use("/api/homepage", homepageRoutes);            // public homepage content
 app.use("/api/documents", documentRoutes);          // public document templates
 app.use("/api/guidance", guidanceRoutes);           // public FAQs and guidance
+app.use("/api/document-requests", documentRequestRoutes); // user document submission & review
 
 // Serve locally uploaded files (images and documents). Filenames are unique and
 // never overwritten, so they can be cached by the browser for a long time.

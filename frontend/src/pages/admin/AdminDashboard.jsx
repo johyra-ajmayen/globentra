@@ -138,11 +138,15 @@ export default function AdminDashboard() {
 
   const maxType = stats?.byType?.length ? Math.max(...stats.byType.map((t) => t.count), 1) : 1;
 
+  const docsHint = stats?.documents
+    ? `${stats.documents.templatesActive} active · ${stats.documents.requestsPending} pending reviews`
+    : "Templates & review queue";
+
   const quickActions = [
     { label: "New opportunity", to: "/admin/opportunities/new", icon: Plus, hint: "Add a listing" },
     { label: "Homepage", to: "/admin/homepage", icon: LayoutTemplate, hint: "Edit hero & featured" },
-    { label: "Documents", to: "/admin/documents", icon: FileText, hint: "Templates & files" },
-    { label: "Guidance", to: "/admin/guidance", icon: HelpCircle, hint: "FAQs and articles" },
+    { label: "Documents", to: "/admin/documents", icon: FileText, hint: docsHint },
+    { label: "Document reviews", to: "/admin/documents?tab=requests", icon: HelpCircle, hint: "Check, correct & draft" },
   ];
 
   return (

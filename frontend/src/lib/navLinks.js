@@ -1,21 +1,19 @@
 import { LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings } from "lucide-react";
 
-// Public links: they scroll to sections of the homepage
+// Links in the top bar.
+// "to" opens another page. "href" scrolls to a section of the homepage.
 export const publicLinks = [
-  { label: "Explore Opportunities", href: "/#opportunities" },
+  { label: "Explore Opportunities", to: "/opportunities" },
   { label: "AI Assistant", href: "/#ai-assistant" },
-  { label: "Document Templates", href: "/document-templates" },
-  { label: "FAQs & Guidance", href: "/guidance" },
-  { label: "How It Works", href: "/#how-it-works" },
-  { label: "Pricing", href: "/#pricing" },
+  { label: "Document Studio", to: "/document-templates" },
 ];
-
-// Links for a logged-in applicant (each page is built in a later step)
+// Links for a logged-in user (shown in the user menu)
 export const userLinks = [
   { label: "My Dashboard", to: "/dashboard", icon: LayoutDashboard },
   { label: "My Applications", to: "/applications", icon: ListChecks },
   { label: "Saved Opportunities", to: "/saved", icon: Bookmark },
-  { label: "My Documents", to: "/documents", icon: FileText },
+  // Document Studio: full hub where users can browse templates, submit requests and track reviews.
+  { label: "Document Studio", to: "/document-studio", icon: FileText },
   { label: "Orders & Payments", to: "/orders", icon: CreditCard },
   { label: "Profile & Settings", to: "/settings", icon: Settings },
 ];

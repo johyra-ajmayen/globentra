@@ -13,6 +13,7 @@ const OpportunityDetail = lazy(() => import("./pages/OpportunityDetail"));
 const SavedPage = lazy(() => import("./pages/SavedPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
+const DocumentStudioPage = lazy(() => import("./pages/DocumentStudioPage"));
 const GuidancePage = lazy(() => import("./pages/GuidancePage"));
 const ComingSoon = lazy(() => import("./pages/ComingSoon"));
 
@@ -50,6 +51,8 @@ function App() {
           <Route element={<PublicLayout />}>
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            {/* Document Studio — full service hub for logged-in users */}
+            <Route path="/document-studio" element={<DocumentStudioPage />} />
           </Route>
         </Route>
 

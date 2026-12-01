@@ -18,6 +18,12 @@ import {
   deleteDocument,
 } from "../controllers/documentController.js";
 import {
+  listAdminDocumentRequests,
+  getAdminDocumentRequest,
+  updateAdminDocumentRequest,
+  deleteAdminDocumentRequest,
+} from "../controllers/documentRequestController.js";
+import {
   listAdminGuidance,
   createGuidance,
   updateGuidance,
@@ -72,6 +78,12 @@ router.post("/documents/upload", (req, res) => {
 });
 router.put("/documents/:id", updateDocument);
 router.delete("/documents/:id", deleteDocument);
+
+// User document submissions & admin reviews (check, correction, make one)
+router.get("/document-requests", listAdminDocumentRequests);
+router.get("/document-requests/:id", getAdminDocumentRequest);
+router.put("/document-requests/:id", updateAdminDocumentRequest);
+router.delete("/document-requests/:id", deleteAdminDocumentRequest);
 
 // FAQs and guidance articles
 router.get("/guidance", listAdminGuidance);
