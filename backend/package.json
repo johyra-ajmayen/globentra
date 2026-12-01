@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
     "seed:admin": "node src/seed/createAdmin.js",
     "seed:categories": "node src/seed/seedCategories.js",
     "seed:documents": "node src/seed/seedDocumentTemplates.js",
@@ -27,5 +28,9 @@
     "mongoose": "^9.12.2",
     "multer": "^2.5.0",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.1.4",
+    "supertest": "^7.1.0"
   }
 }
