@@ -154,6 +154,25 @@ function DocumentRequestForm({ request, onClose, onSaved, saving, setSaving }) {
           </div>
         )}
 
+        {Array.isArray(request.replies) && request.replies.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              Applicant replies ({request.replies.length})
+            </p>
+            <ul className="mt-1 space-y-2">
+              {request.replies.map((reply, idx) => (
+                <li key={idx} className="rounded-lg border border-line bg-surface p-2.5 text-sm">
+                  <p className="text-xs text-ink-muted">
+                    {formatDate(reply.createdAt) || "Reply"}
+                    {reply.replacedFile && " · uploaded a new draft (the file below is the latest)"}
+                  </p>
+                  <p className="mt-0.5 whitespace-pre-line leading-6 text-ink">{reply.message}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {request.userFile?.fileUrl ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface p-3">
             <div className="flex min-w-0 items-center gap-2.5">

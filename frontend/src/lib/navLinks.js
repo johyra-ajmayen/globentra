@@ -5,7 +5,9 @@ import { LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings }
 export const publicLinks = [
   { label: "Explore Opportunities", to: "/opportunities" },
   { label: "AI Assistant", href: "/#ai-assistant" },
-  { label: "Document Studio", to: "/document-templates" },
+  // Public page with downloadable templates. The full Document Studio (reviews) is in the user menu
+  // and linked from the templates page, so the two names never point at different pages.
+  { label: "Document Templates", to: "/document-templates" },
 ];
 // Links for a logged-in user (shown in the user menu)
 export const userLinks = [

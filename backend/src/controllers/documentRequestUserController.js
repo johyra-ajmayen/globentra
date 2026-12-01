@@ -1,7 +1,10 @@
 import mongoose from "mongoose";
-import DocumentRequest, { REQUEST_STATUSES, SERVICE_TYPES } from "../models/documentRequest.js";
+import DocumentRequest, { REQUEST_STATUSES, SERVICE_TYPES, MAX_REPLIES } from "../models/documentRequest.js";
 import { DOCUMENT_TYPES } from "../models/documentTemplate.js";
-import { createDocumentRequestSchema } from "../validators/documentRequestUserValidators.js";
+import {
+  createDocumentRequestSchema,
+  replyDocumentRequestSchema,
+} from "../validators/documentRequestUserValidators.js";
 import { isOwnPrivateFile, resolveStoredFile } from "../middleware/uploadMiddleware.js";
 import { deleteUploadIfUnused, privateFileInfo } from "../utils/fileUsage.js";
 
@@ -159,6 +162,59 @@ export async function downloadDocumentRequestFile(req, res) {
   } catch (error) {
     console.error("Download document request file error:", error.message);
     res.status(500).json({ message: "Could not download the file" });
+  }
+}
+
+// ---------- POST /api/document-requests/:id/reply ----------
+// When the team marks a request "needs-info", the applicant answers here, optionally with a
+// new draft. The request then goes back to "pending" so the team sees it in their queue again.
+export async function replyToDocumentRequest(req, res) {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid request id" });
+    }
+    const parsed = replyDocumentRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: formatZodError(parsed.error) });
+    }
+    const { message, userFile } = parsed.data;
+
+    // Only the owner can reply (same "not found" answer for missing and not-yours).
+    const request = await DocumentRequest.findOne({ _id: req.params.id, user: req.user._id });
+    if (!request) return res.status(404).json({ message: "Request not found" });
+
+    if (request.status !== "needs-info") {
+      return res.status(400).json({ message: "You can reply only when our team has asked for more information." });
+    }
+    if (request.replies.length >= MAX_REPLIES) {
+      return res.status(400).json({ message: "This request has too many replies. Please submit a new request." });
+    }
+
+    // SECURITY: a new draft must be a private file this user uploaded (same rule as submitting).
+    const previousDraftUrl = request.userFile?.fileUrl || "";
+    if (userFile) {
+      if (!isOwnPrivateFile(userFile.fileUrl, req.user._id)) {
+        return res.status(400).json({ message: "Please upload your file again before sending." });
+      }
+      request.userFile = { fileUrl: userFile.fileUrl, fileName: userFile.fileName, ...privateFileInfo(userFile.fileUrl) };
+    }
+
+    request.replies.push({ message, replacedFile: Boolean(userFile) });
+    request.status = "pending";
+    await request.save();
+
+    // The old draft is no longer used by this request: remove it if it was this user's
+    // own private file and nothing else points at it.
+    if (userFile && previousDraftUrl && previousDraftUrl !== userFile.fileUrl
+      && isOwnPrivateFile(previousDraftUrl, req.user._id)) {
+      await deleteUploadIfUnused(previousDraftUrl);
+    }
+
+    await request.populate("templateId", "title documentType purpose");
+    res.json({ message: "Reply sent", request });
+  } catch (error) {
+    console.error("Reply to document request error:", error.message);
+    res.status(500).json({ message: "Could not send your reply" });
   }
 }
 

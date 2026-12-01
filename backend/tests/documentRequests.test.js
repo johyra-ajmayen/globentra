@@ -218,3 +218,81 @@ test("requests that are no longer pending cannot be cancelled", async () => {
   const res = await request(app).delete(`/api/document-requests/${id}`).set("Authorization", a.auth);
   assert.equal(res.status, 400);
 });
+
+// ---------- replying to "needs-info" ----------
+const reply = (who, id, body) =>
+  request(app).post(`/api/document-requests/${id}/reply`).set("Authorization", who.auth).send(body);
+const setStatus = (admin, id, status) =>
+  request(app).put(`/api/admin/document-requests/${id}`).set("Authorization", admin.auth).send({ status });
+
+test("replying is only possible while the team is asking for more information", async () => {
+  const a = await createUser();
+  const { id } = await createRequestWithDraft(a);
+  const res = await reply(a, id, { message: "Here is more detail" });
+  assert.equal(res.status, 400); // still "pending"
+});
+
+test("the owner can reply to needs-info; the request goes back to pending", async () => {
+  const a = await createUser();
+  const admin = await createUser({ role: "admin" });
+  const { id } = await createRequestWithDraft(a);
+  await setStatus(admin, id, "needs-info").expect(200);
+
+  const res = await reply(a, id, { message: "My target is the DAAD scholarship, 1000 words." });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.request.status, "pending");
+  assert.equal(res.body.request.replies.length, 1);
+  assert.equal(res.body.request.replies[0].replacedFile, false);
+  assert.ok(res.body.request.replies[0].createdAt);
+
+  // The admin sees the reply in the review.
+  const adminView = await request(app).get(`/api/admin/document-requests/${id}`).set("Authorization", admin.auth);
+  assert.equal(adminView.body.request.replies[0].message, "My target is the DAAD scholarship, 1000 words.");
+});
+
+test("another user cannot reply, and empty replies are refused", async () => {
+  const a = await createUser();
+  const b = await createUser();
+  const admin = await createUser({ role: "admin" });
+  const { id } = await createRequestWithDraft(a);
+  await setStatus(admin, id, "needs-info").expect(200);
+
+  assert.equal((await reply(b, id, { message: "Not my request" })).status, 404);
+  assert.equal((await reply(a, id, { message: " " })).status, 400);
+});
+
+test("a reply can replace the draft; the old draft is deleted", async () => {
+  const a = await createUser();
+  const admin = await createUser({ role: "admin" });
+  const { id, fileUrl: oldDraft } = await createRequestWithDraft(a);
+  await setStatus(admin, id, "needs-info").expect(200);
+
+  const newUpload = await uploadDraft(a);
+  const res = await reply(a, id, { message: "Updated version attached", userFile: { fileUrl: newUpload.body.fileUrl, fileName: "v2.pdf" } });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.request.userFile.fileUrl, newUpload.body.fileUrl);
+  assert.equal(res.body.request.userFile.fileName, "v2.pdf");
+  assert.equal(res.body.request.replies[0].replacedFile, true);
+  assert.equal(storedFileExists(oldDraft), false);
+  assert.equal(storedFileExists(newUpload.body.fileUrl), true);
+});
+
+test("SECURITY: a reply cannot attach another user's private file", async () => {
+  const a = await createUser();
+  const b = await createUser();
+  const admin = await createUser({ role: "admin" });
+  const { id, fileUrl } = await createRequestWithDraft(a);
+  await setStatus(admin, id, "needs-info").expect(200);
+  const bUpload = await uploadDraft(b);
+
+  const res = await reply(a, id, { message: "Take this", userFile: { fileUrl: bUpload.body.fileUrl, fileName: "b.pdf" } });
+  assert.equal(res.status, 400);
+  assert.equal(storedFileExists(fileUrl), true); // own draft untouched
+});
+
+test("users cannot change their replies through the admin review route", async () => {
+  const a = await createUser();
+  const { id } = await createRequestWithDraft(a);
+  const res = await request(app).put(`/api/admin/document-requests/${id}`).set("Authorization", a.auth).send({ status: "completed" });
+  assert.equal(res.status, 403);
+});

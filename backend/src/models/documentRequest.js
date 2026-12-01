@@ -28,6 +28,18 @@ const checklistItemSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// The applicant's answer when the team asks for more information ("needs-info").
+// Kept as a list, so several rounds of questions and answers stay visible.
+const replySchema = new mongoose.Schema(
+  {
+    message: { type: String, required: true, trim: true },
+    replacedFile: { type: Boolean, default: false }, // true if a new draft was uploaded with this reply
+  },
+  { _id: false, timestamps: { createdAt: true, updatedAt: false } }
+);
+
+export const MAX_REPLIES = 20;
+
 const hideInternal = (doc, ret) => {
   delete ret.__v;
   return ret;
@@ -59,6 +71,9 @@ const documentRequestSchema = new mongoose.Schema(
     score: { type: Number, min: 0, max: 100, default: null },
     checklist: { type: [checklistItemSchema], default: [] },
     adminFeedback: { type: String, trim: true, default: "" },
+
+    // Applicant answers to "needs-info" (newest last).
+    replies: { type: [replySchema], default: [] },
 
     // Corrected or newly created file returned by the admin team.
     correctedFile: { type: fileSubSchema, default: null },

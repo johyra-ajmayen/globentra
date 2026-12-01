@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
-import { X, Upload, FileText, AlertCircle, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { api } from "../lib/api";
-import { uploadUserDocumentFile, validateUserDocumentFile } from "../lib/uploadUserDocument";
+import DraftUploadField from "./DraftUploadField";
 import {
   documentTypeOptions,
   purposeOptions,
@@ -32,12 +32,9 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
   const [userNotes, setUserNotes] = useState("");
   const [targetDeadline, setTargetDeadline] = useState("");
 
-  // File upload state
+  // File upload state (the upload itself is handled by DraftUploadField)
   const [uploadedFile, setUploadedFile] = useState(null); // { fileUrl, fileName, fileSize, fileType }
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadError, setUploadError] = useState("");
   const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -50,37 +47,7 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
   function changeServiceType(value) {
     setServiceType(value);
     const needsFile = value === "check" || value === "correction";
-    if (!needsFile) {
-      setUploadedFile(null);
-      setUploadError("");
-    }
-  }
-  async function handleFileChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const validationError = validateUserDocumentFile(file);
-    if (validationError) {
-      setUploadError(validationError);
-      return;
-    }
-    setUploadError("");
-    setUploading(true);
-    setUploadProgress(0);
-    try {
-      const result = await uploadUserDocumentFile(file, setUploadProgress);
-      setUploadedFile(result);
-    } catch (err) {
-      setUploadError(err.message || "Upload failed. Please try again.");
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  function removeFile() {
-    setUploadedFile(null);
-    setUploadError("");
-    setUploadProgress(0);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (!needsFile) setUploadedFile(null);
   }
 
   async function handleSubmit(e) {
@@ -217,75 +184,13 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
 
       {/* File upload – only for check / correction */}
       {fileRequired && (
-        <div>
-          <label className={labelCls}>
-            Upload your draft <span aria-hidden>*</span>{" "}
-            <span className="text-ink-muted font-normal normal-case">(PDF, DOC or DOCX · max 10 MB)</span>
-          </label>
-          {uploadedFile ? (
-            <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4">
-              <FileText size={20} className="shrink-0 text-brand-text" aria-hidden />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-ink">{uploadedFile.fileName}</p>
-                <p className="text-xs text-ink-muted">
-                  {(uploadedFile.fileSize / 1024).toFixed(0)} KB
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={removeFile}
-                className="ml-auto rounded-lg p-1.5 text-ink-muted hover:bg-line hover:text-ink"
-                aria-label="Remove file"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          ) : (
-            <div>
-              <input
-                ref={fileInputRef}
-                id="dr-file"
-                type="file"
-                accept=".pdf,.doc,.docx"
-                onChange={handleFileChange}
-                disabled={uploading}
-                className="sr-only"
-              />
-              <label
-                htmlFor="dr-file"
-                className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line bg-page p-8 text-center transition hover:border-brand/50 ${
-                  uploading ? "opacity-60 cursor-not-allowed" : ""
-                }`}
-              >
-                {uploading ? (
-                  <>
-                    <Loader2 size={24} className="animate-spin text-brand-text" />
-                    <span className="text-sm text-ink-muted">Uploading… {uploadProgress}%</span>
-                    <div className="mt-1 h-1.5 w-40 overflow-hidden rounded-full bg-line">
-                      <div
-                        className="h-full rounded-full bg-brand transition-all"
-                        style={{ width: `${uploadProgress}%` }}
-                      />
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <Upload size={24} className="text-ink-muted" aria-hidden />
-                    <span className="text-sm font-medium text-ink">
-                      Click to browse or drag a file here
-                    </span>
-                    <span className="text-xs text-ink-muted">PDF, DOC, DOCX — max 10 MB</span>
-                  </>
-                )}
-              </label>
-            </div>
-          )}
-          {uploadError && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-danger-text" role="alert">
-              <AlertCircle size={13} aria-hidden /> {uploadError}
-            </p>
-          )}
-        </div>
+        <DraftUploadField
+          label="Upload your draft"
+          required
+          value={uploadedFile}
+          onChange={setUploadedFile}
+          onUploadingChange={setUploading}
+        />
       )}
 
       {/* Brief / instructions */}

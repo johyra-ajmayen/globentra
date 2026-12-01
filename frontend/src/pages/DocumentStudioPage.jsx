@@ -1,42 +1,30 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { api, assetUrl } from "../lib/api";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CheckCircle2, ChevronDown, ChevronUp, Clock, Download, FileText, Loader2, MessageSquare, Plus, Send, Trash2, X } from "lucide-react";
+import { api } from "../lib/api";
 import { requestFilePath } from "../lib/downloadFile";
+import Badge from "../components/Badge";
+import ConfirmDialog from "../components/ConfirmDialog";
+import DraftUploadField from "../components/DraftUploadField";
 import ProtectedDownload from "../components/ProtectedDownload";
-import {
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Download,
-  FileText,
-  Plus,
-  Sparkles,
-  Trash2,
-  X,
-} from "lucide-react";
-import { fileFormatLabel, formatFileSize } from "../lib/formatFile";
+import TemplateLibrary from "../components/TemplateLibrary";
 import {
   documentTypeLabels,
-  documentTypeOptions,
   purposeLabels,
-  purposeOptions,
   requestStatusLabels,
   requestStatusTone,
   serviceTypeLabels,
   serviceTypeTone,
 } from "../lib/documentOptions";
 
-// DocumentRequestForm is loaded lazily — it brings in the XHR upload helper.
+// The request form is loaded only when someone opens it.
 const DocumentRequestForm = lazy(() => import("../components/DocumentRequestForm"));
+
+const PAGE_SIZE = 10;
 
 // ─── tiny helpers ───────────────────────────────────────────────────────────
 
 const fmtDate = (iso) =>
-  new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 const fmtDeadline = (iso) => {
   if (!iso) return null;
@@ -49,553 +37,436 @@ const fmtDeadline = (iso) => {
   return label;
 };
 
-const statusToneCls = {
-  brand: "bg-brand-soft text-brand-text",
-  warm: "bg-warm text-[#282333]",
-  muted: "bg-line text-ink-muted",
-  danger: "bg-danger-bg text-danger-text",
-};
+const sectionLabel = "text-xs font-semibold uppercase tracking-wide text-ink-muted";
 
-function Badge({ tone = "muted", children }) {
+// ─── Reply form (shown when the team asks for more information) ─────────────
+
+function ReplyForm({ requestId, onSent }) {
+  const [message, setMessage] = useState("");
+  const [newFile, setNewFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    if (message.trim().length < 2) {
+      setError("Please write a reply.");
+      return;
+    }
+    setSending(true);
+    try {
+      await api(`/document-requests/${requestId}/reply`, {
+        method: "POST",
+        body: { message: message.trim(), userFile: newFile },
+      });
+      onSent();
+    } catch (err) {
+      setError(err.message || "Could not send your reply.");
+      setSending(false);
+    }
+  }
+
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${statusToneCls[tone] || statusToneCls.muted}`}
-    >
-      {children}
-    </span>
+    <form onSubmit={handleSubmit} className="space-y-3 rounded-xl border border-danger/30 bg-danger-bg p-4">
+      <p className="text-sm font-medium text-danger-text">
+        Our team needs more information. Read the feedback above, then reply here. Your request goes back
+        into the review queue as soon as you send it.
+      </p>
+      <div>
+        <label htmlFor={`reply-${requestId}`} className={`${sectionLabel} mb-1.5 block`}>Your reply *</label>
+        <textarea
+          id={`reply-${requestId}`}
+          rows={3}
+          maxLength={2000}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Answer the team's questions or explain what you changed…"
+          className="w-full resize-y rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/40"
+        />
+        <p className="mt-1 text-right text-xs text-ink-muted">{message.length} / 2 000</p>
+      </div>
+      <DraftUploadField
+        label="Updated draft (optional)"
+        value={newFile}
+        onChange={setNewFile}
+        onUploadingChange={setUploading}
+      />
+      {error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          disabled={sending || uploading}
+          className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
+        >
+          {sending ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}
+          {sending ? "Sending…" : "Send reply"}
+        </button>
+      </div>
+    </form>
   );
 }
 
-function ConfirmDeleteDialog({ onConfirm, onCancel }) {
+// ─── One request card ───────────────────────────────────────────────────────
+
+function RequestCard({ req, onCancel, onReload }) {
+  const [isOpen, setIsOpen] = useState(req.status === "needs-info"); // open by default when action is needed
+  const hasChecklist = Array.isArray(req.checklist) && req.checklist.length > 0;
+  const hasFeedback = Boolean(req.adminFeedback);
+  const hasCorrectedFile = Boolean(req.correctedFile?.fileUrl);
+  const replies = Array.isArray(req.replies) ? req.replies : [];
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-delete-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
-    >
-      <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-xl">
-        <h2 id="confirm-delete-title" className="text-base font-semibold text-ink">
-          Cancel request?
-        </h2>
-        <p className="mt-2 text-sm text-ink-muted">
-          This action cannot be undone. Only pending requests can be cancelled.
-        </p>
-        <div className="mt-5 flex justify-end gap-3">
+    <li className="rounded-2xl border border-line bg-surface">
+      {/* Row header */}
+      <div className="flex flex-wrap items-start gap-3 p-5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
+          <FileText size={18} aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={serviceTypeTone[req.serviceType] || "muted"}>
+              {serviceTypeLabels[req.serviceType] || req.serviceType}
+            </Badge>
+            <Badge tone={requestStatusTone[req.status] || "muted"}>
+              {requestStatusLabels[req.status] || req.status}
+            </Badge>
+            {req.priority === "urgent" && <Badge tone="danger">Urgent</Badge>}
+          </div>
+          <h3 className="mt-1 text-sm font-semibold text-ink">{req.title}</h3>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            {documentTypeLabels[req.documentType] || req.documentType}
+            {req.purpose && ` · ${purposeLabels[req.purpose] || req.purpose}`}
+            {req.targetOpportunity && ` · ${req.targetOpportunity}`}
+            {req.targetDeadline && ` · Deadline: ${fmtDeadline(req.targetDeadline)}`}
+            {` · Submitted ${fmtDate(req.createdAt)}`}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {req.status === "pending" && (
+            <button
+              onClick={() => onCancel(req._id)}
+              aria-label={`Cancel request ${req.title}`}
+              className="rounded-lg p-1.5 text-ink-muted hover:bg-danger-bg hover:text-danger-text"
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
           <button
-            onClick={onCancel}
-            className="rounded-xl border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-line"
+            onClick={() => setIsOpen((open) => !open)}
+            aria-expanded={isOpen}
+            aria-controls={`request-${req._id}`}
+            aria-label={isOpen ? "Hide details" : "Show details"}
+            className="rounded-lg p-1.5 text-ink-muted hover:bg-line"
           >
-            Keep it
-          </button>
-          <button
-            onClick={onConfirm}
-            className="rounded-xl bg-danger px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-          >
-            Yes, cancel
+            {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </button>
         </div>
       </div>
-    </div>
+
+      {/* Details */}
+      {isOpen && (
+        <div id={`request-${req._id}`} className="space-y-4 border-t border-line px-5 pb-5 pt-4">
+          {req.userNotes && (
+            <div>
+              <p className={sectionLabel}>Your brief</p>
+              <p className="mt-1 whitespace-pre-line text-sm leading-6 text-ink">{req.userNotes}</p>
+            </div>
+          )}
+
+          {req.userFile?.fileUrl && (
+            <div>
+              <p className={sectionLabel}>Your uploaded draft</p>
+              <ProtectedDownload
+                apiPath={requestFilePath(req._id, "draft")}
+                fileName={req.userFile.fileName}
+                className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-brand-text hover:underline"
+              >
+                <Download size={14} aria-hidden="true" />
+                {req.userFile.fileName || "Download draft"}
+              </ProtectedDownload>
+            </div>
+          )}
+
+          {req.score != null && (
+            <div>
+              <p className={sectionLabel}>Score</p>
+              <div className="mt-2 flex items-center gap-3">
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-line" role="presentation">
+                  <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${req.score}%` }} />
+                </div>
+                <span className="text-sm font-semibold text-ink">{req.score}/100</span>
+              </div>
+            </div>
+          )}
+
+          {hasChecklist && (
+            <div>
+              <p className={sectionLabel}>Review checklist</p>
+              <ul className="mt-2 space-y-1.5">
+                {req.checklist.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2 text-sm">
+                    <CheckCircle2
+                      size={15}
+                      className={`mt-0.5 shrink-0 ${item.passed ? "text-brand-text" : "text-ink-muted opacity-40"}`}
+                      aria-hidden="true"
+                    />
+                    <span className={item.passed ? "text-ink" : "text-ink-muted"}>
+                      <span className="sr-only">{item.passed ? "Passed: " : "Needs work: "}</span>
+                      {item.label}
+                      {item.note && <span className="ml-1 text-xs text-ink-muted">— {item.note}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {hasFeedback && (
+            <div>
+              <p className={sectionLabel}>Expert feedback</p>
+              <p className="mt-1 whitespace-pre-line rounded-xl bg-page p-4 text-sm leading-6 text-ink">{req.adminFeedback}</p>
+            </div>
+          )}
+
+          {replies.length > 0 && (
+            <div>
+              <p className={sectionLabel}>Your replies</p>
+              <ul className="mt-2 space-y-2">
+                {replies.map((reply, idx) => (
+                  <li key={idx} className="rounded-xl border border-line bg-page p-3 text-sm">
+                    <p className="flex items-center gap-1.5 text-xs text-ink-muted">
+                      <MessageSquare size={12} aria-hidden="true" />
+                      {reply.createdAt ? fmtDate(reply.createdAt) : "Sent"}
+                      {reply.replacedFile && " · new draft uploaded"}
+                    </p>
+                    <p className="mt-1 whitespace-pre-line leading-6 text-ink">{reply.message}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {hasCorrectedFile && (
+            <div className="rounded-xl border border-brand/30 bg-brand-soft p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand-text">
+                {req.serviceType === "make" ? "Your created document is ready" : "Corrected document ready"}
+              </p>
+              <ProtectedDownload
+                apiPath={requestFilePath(req._id, "corrected")}
+                fileName={req.correctedFile.fileName}
+                className="mt-2 inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
+              >
+                <Download size={14} aria-hidden="true" /> Download document
+              </ProtectedDownload>
+            </div>
+          )}
+
+          {req.status === "needs-info" ? (
+            <ReplyForm requestId={req._id} onSent={onReload} />
+          ) : (
+            !hasFeedback && !hasCorrectedFile && (
+              <p className="text-sm text-ink-muted">
+                {req.status === "completed"
+                  ? "Review completed."
+                  : "Our team is working on your request. We'll update this page when done."}
+              </p>
+            )
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 
 // ─── My Requests tab ────────────────────────────────────────────────────────
 
 function MyRequestsTab({ reloadKey, onReload }) {
-  const [result, setResult] = useState({ key: -1, requests: null, total: 0, error: "" });
   const [page, setPage] = useState(1);
-  const [expanded, setExpanded] = useState({});
-  const [deleting, setDeleting] = useState(null); // id being confirmed
-  const [deleteError, setDeleteError] = useState("");
+  // The answer remembers which load it belongs to ("reloadKey:page"), so changing the page
+  // or reloading shows the skeleton until the matching answer arrives.
+  const loadKey = `${reloadKey}:${page}`;
+  const [result, setResult] = useState({ key: "", requests: null, total: 0, error: "" });
+  const [cancelId, setCancelId] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
 
   useEffect(() => {
     let ignore = false;
-    api(`/document-requests?page=${page}&limit=10`)
-      .then((data) => {
-        if (!ignore)
-          setResult({ key: reloadKey, requests: data.requests, total: data.total, error: "" });
-      })
-      .catch((err) => {
-        if (!ignore) setResult({ key: reloadKey, requests: null, total: 0, error: err.message });
-      });
+    api(`/document-requests?page=${page}&limit=${PAGE_SIZE}`)
+      .then((data) => { if (!ignore) setResult({ key: loadKey, requests: data.requests, total: data.total, error: "" }); })
+      .catch((err) => { if (!ignore) setResult({ key: loadKey, requests: null, total: 0, error: err.message }); });
     return () => { ignore = true; };
-  }, [reloadKey, page]);
+  }, [loadKey, page]);
 
-  const loading = result.key !== reloadKey;
+  const loading = result.key !== loadKey;
   const requests = useMemo(() => result.requests || [], [result.requests]);
 
-  function toggleExpand(id) {
-    setExpanded((c) => ({ ...c, [id]: !c[id] }));
-  }
-
-  async function handleDelete(id) {
-    setDeleteError("");
+  async function confirmCancel() {
+    setCancelError("");
+    setCancelling(true);
     try {
-      await api(`/document-requests/${id}`, { method: "DELETE" });
-      setDeleting(null);
+      await api(`/document-requests/${cancelId}`, { method: "DELETE" });
       onReload();
     } catch (err) {
-      setDeleteError(err.message || "Could not cancel request.");
-      setDeleting(null);
+      setCancelError(err.message || "Could not cancel the request.");
     }
+    setCancelling(false);
+    setCancelId(null);
   }
 
+  let content;
   if (loading) {
-    return (
-      <ul className="space-y-3 mt-6">
+    content = (
+      <ul className="mt-6 space-y-3" aria-busy="true">
         {Array.from({ length: 3 }).map((_, i) => (
           <li key={i} className="h-24 animate-pulse rounded-2xl bg-line" />
         ))}
       </ul>
     );
-  }
-
-  if (result.error) {
-    return (
+  } else if (result.error) {
+    content = (
       <div className="mt-6 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text" role="alert">
         <span>{result.error}</span>
-        <button onClick={onReload} className="font-semibold underline">Retry</button>
+        <button onClick={onReload} className="font-semibold underline">Try again</button>
       </div>
     );
-  }
-
-  if (requests.length === 0) {
-    return (
+  } else if (requests.length === 0) {
+    content = (
       <div className="mt-8 rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
-        <Clock size={28} className="mx-auto text-ink-muted" aria-hidden />
+        <Clock size={28} className="mx-auto text-ink-muted" aria-hidden="true" />
         <h2 className="mt-3 text-base font-semibold text-ink">No requests yet</h2>
         <p className="mx-auto mt-2 max-w-sm text-sm text-ink-muted">
-          Browse the template library and hit{" "}
-          <strong>"Request a Review"</strong> on any template, or use the button above to get
-          started.
+          Choose <strong>"Request a review"</strong> on any template, or use the <strong>New request</strong>{" "}
+          button above to get started.
         </p>
       </div>
+    );
+  } else {
+    content = (
+      <>
+        <ul className="mt-4 space-y-3">
+          {requests.map((req) => (
+            <RequestCard key={req._id} req={req} onCancel={setCancelId} onReload={onReload} />
+          ))}
+        </ul>
+        {result.total > PAGE_SIZE && (
+          <div className="mt-6 flex justify-center gap-2">
+            <button
+              disabled={page === 1}
+              onClick={() => setPage((p) => p - 1)}
+              className="rounded-lg border border-line px-4 py-2 text-sm text-ink hover:bg-line disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              disabled={page * PAGE_SIZE >= result.total}
+              onClick={() => setPage((p) => p + 1)}
+              className="rounded-lg border border-line px-4 py-2 text-sm text-ink hover:bg-line disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        )}
+      </>
     );
   }
 
   return (
     <>
-      {deleteError && (
-        <p className="mt-4 rounded-lg bg-danger-bg px-4 py-2 text-sm text-danger-text" role="alert">
-          {deleteError}
-        </p>
+      {cancelError && (
+        <p className="mt-4 rounded-lg bg-danger-bg px-4 py-2 text-sm text-danger-text" role="alert">{cancelError}</p>
       )}
-      <ul className="mt-4 space-y-3">
-        {requests.map((req) => {
-          const isOpen = Boolean(expanded[req._id]);
-          const hasChecklist = Array.isArray(req.checklist) && req.checklist.length > 0;
-          const hasFeedback = Boolean(req.adminFeedback);
-          const hasCorrectedFile = Boolean(req.correctedFile?.fileUrl);
-
-          return (
-            <li
-              key={req._id}
-              className="rounded-2xl border border-line bg-surface"
-            >
-              {/* Row header */}
-              <div className="flex flex-wrap items-start gap-3 p-5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
-                  <FileText size={18} aria-hidden />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={serviceTypeTone[req.serviceType] || "muted"}>
-                      {serviceTypeLabels[req.serviceType] || req.serviceType}
-                    </Badge>
-                    <Badge tone={requestStatusTone[req.status] || "muted"}>
-                      {requestStatusLabels[req.status] || req.status}
-                    </Badge>
-                    {req.priority === "urgent" && (
-                      <Badge tone="danger">Urgent</Badge>
-                    )}
-                  </div>
-                  <h3 className="mt-1 text-sm font-semibold text-ink">{req.title}</h3>
-                  <p className="mt-0.5 text-xs text-ink-muted">
-                    {documentTypeLabels[req.documentType] || req.documentType}
-                    {req.purpose && ` · ${purposeLabels[req.purpose] || req.purpose}`}
-                    {req.targetOpportunity && ` · ${req.targetOpportunity}`}
-                    {req.targetDeadline && ` · Deadline: ${fmtDeadline(req.targetDeadline)}`}
-                    {` · Submitted ${fmtDate(req.createdAt)}`}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {/* Cancel — only for pending */}
-                  {req.status === "pending" && (
-                    <button
-                      onClick={() => setDeleting(req._id)}
-                      aria-label="Cancel request"
-                      className="rounded-lg p-1.5 text-ink-muted hover:bg-danger-bg hover:text-danger-text"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  )}
-                  <button
-                    onClick={() => toggleExpand(req._id)}
-                    aria-expanded={isOpen}
-                    aria-label={isOpen ? "Collapse details" : "Expand details"}
-                    className="rounded-lg p-1.5 text-ink-muted hover:bg-line"
-                  >
-                    {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Expanded detail panel */}
-              {isOpen && (
-                <div className="border-t border-line px-5 pb-5 pt-4 space-y-4">
-                  {/* User notes */}
-                  {req.userNotes && (
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Your brief</p>
-                      <p className="mt-1 text-sm leading-6 text-ink whitespace-pre-line">{req.userNotes}</p>
-                    </div>
-                  )}
-
-                  {/* Uploaded draft */}
-                  {req.userFile?.fileUrl && (
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Your uploaded draft</p>
-                      <ProtectedDownload
-                        apiPath={requestFilePath(req._id, "draft")}
-                        fileName={req.userFile.fileName}
-                        className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-brand-text hover:underline"
-                      >
-                        <Download size={14} aria-hidden />
-                        {req.userFile.fileName || "Download draft"}
-                      </ProtectedDownload>
-                    </div>
-                  )}
-
-                  {/* Score */}
-                  {req.score != null && (
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Score</p>
-                      <div className="mt-2 flex items-center gap-3">
-                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">
-                          <div
-                            className="h-full rounded-full bg-brand transition-all"
-                            style={{ width: `${req.score}%` }}
-                          />
-                        </div>
-                        <span className="text-sm font-semibold text-ink">{req.score}/100</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Checklist */}
-                  {hasChecklist && (
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Review checklist</p>
-                      <ul className="mt-2 space-y-1.5">
-                        {req.checklist.map((item, idx) => (
-                          <li key={idx} className="flex items-start gap-2 text-sm">
-                            <CheckCircle2
-                              size={15}
-                              className={`mt-0.5 shrink-0 ${item.passed ? "text-brand-text" : "text-ink-muted opacity-40"}`}
-                              aria-hidden
-                            />
-                            <span className={item.passed ? "text-ink" : "text-ink-muted"}>
-                              {item.label}
-                              {item.note && (
-                                <span className="ml-1 text-xs text-ink-muted">— {item.note}</span>
-                              )}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Admin feedback */}
-                  {hasFeedback && (
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Expert feedback</p>
-                      <p className="mt-1 rounded-xl bg-page p-4 text-sm leading-6 text-ink whitespace-pre-line">
-                        {req.adminFeedback}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Corrected / created file download */}
-                  {hasCorrectedFile && (
-                    <div className="rounded-xl border border-brand/30 bg-brand-soft p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-brand-text">
-                        {req.serviceType === "make" ? "Your created document is ready" : "Corrected document ready"}
-                      </p>
-                      <ProtectedDownload
-                        apiPath={requestFilePath(req._id, "corrected")}
-                        fileName={req.correctedFile.fileName}
-                        className="mt-2 inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
-                      >
-                        <Download size={14} aria-hidden /> Download document
-                      </ProtectedDownload>
-                    </div>
-                  )}
-
-                  {/* Waiting state */}
-                  {!hasFeedback && !hasCorrectedFile && req.status !== "needs-info" && (
-                    <p className="text-sm text-ink-muted">
-                      {req.status === "completed"
-                        ? "Review completed."
-                        : "Our team is working on your request. We'll update this page when done."}
-                    </p>
-                  )}
-                  {req.status === "needs-info" && (
-                    <div className="rounded-xl border border-danger/30 bg-danger-bg p-4">
-                      <p className="text-sm font-medium text-danger-text">
-                        Our team needs more information. Please check the feedback above and reply via
-                        our support channel.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
-      {/* Pagination */}
-      {result.total > 10 && (
-        <div className="mt-6 flex justify-center gap-2">
-          <button
-            disabled={page === 1}
-            onClick={() => setPage((p) => p - 1)}
-            className="rounded-lg border border-line px-4 py-2 text-sm text-ink disabled:opacity-40 hover:bg-line"
-          >
-            Previous
-          </button>
-          <button
-            disabled={page * 10 >= result.total}
-            onClick={() => setPage((p) => p + 1)}
-            className="rounded-lg border border-line px-4 py-2 text-sm text-ink disabled:opacity-40 hover:bg-line"
-          >
-            Next
-          </button>
-        </div>
-      )}
-
-      {deleting && (
-        <ConfirmDeleteDialog
-          onConfirm={() => handleDelete(deleting)}
-          onCancel={() => setDeleting(null)}
-        />
-      )}
+      {content}
+      <ConfirmDialog
+        open={Boolean(cancelId)}
+        title="Cancel request?"
+        message="This cannot be undone. Your uploaded draft for this request will be deleted."
+        confirmLabel="Yes, cancel"
+        danger
+        busy={cancelling}
+        onConfirm={confirmCancel}
+        onCancel={() => setCancelId(null)}
+      />
     </>
   );
 }
 
-// ─── Template Library tab (enhanced) ────────────────────────────────────────
+// ─── New request dialog (native <dialog>: Escape closes it, focus stays inside) ──
 
-function TemplateLibraryTab({ onRequestFromTemplate }) {
-  const [reloadKey] = useState(0);
-  const [purpose, setPurpose] = useState("");
-  const [docType, setDocType] = useState("");
-  const [openChecklist, setOpenChecklist] = useState({});
-  const [result, setResult] = useState({ key: -1, documents: null, error: "" });
+function RequestDialog({ open, template, onClose, onSuccess }) {
+  const ref = useRef(null);
 
   useEffect(() => {
-    let ignore = false;
-    api("/documents")
-      .then((data) => { if (!ignore) setResult({ key: reloadKey, documents: data.documents, error: "" }); })
-      .catch((err) => { if (!ignore) setResult({ key: reloadKey, documents: null, error: err.message }); });
-    return () => { ignore = true; };
-  }, [reloadKey]);
-
-  const loading = result.key !== reloadKey;
-  const documents = useMemo(() => result.documents || [], [result.documents]);
-
-  const availablePurposes = useMemo(() => {
-    const present = new Set(documents.map((d) => d.purpose).filter(Boolean));
-    return purposeOptions.filter((o) => present.has(o.value));
-  }, [documents]);
-
-  const availableTypes = useMemo(() => {
-    const present = new Set(documents.map((d) => d.documentType).filter(Boolean));
-    return documentTypeOptions.filter((o) => present.has(o.value));
-  }, [documents]);
-
-  const shown = useMemo(
-    () => documents.filter((d) => (!purpose || d.purpose === purpose) && (!docType || d.documentType === docType)),
-    [documents, purpose, docType]
-  );
-
-  if (loading) {
-    return (
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-48 animate-pulse rounded-2xl bg-line" />
-        ))}
-      </div>
-    );
-  }
-
-  if (result.error) {
-    return (
-      <div className="mt-6 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text" role="alert">
-        <span>{result.error}</span>
-      </div>
-    );
-  }
-
-  const chipBase = "rounded-full border px-3 py-1 text-sm font-medium transition";
-  const chipActive = "border-brand bg-brand-soft text-brand-text";
-  const chipInactive = "border-line bg-surface text-ink-muted hover:border-brand/40 hover:text-ink";
+    const dialog = ref.current;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
 
   return (
-    <>
-      {/* Filters */}
-      {availablePurposes.length > 1 && (
-        <div className="mt-5">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">By purpose</p>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => setPurpose("")} className={`${chipBase} ${!purpose ? chipActive : chipInactive}`}>All</button>
-            {availablePurposes.map((o) => (
-              <button key={o.value} onClick={() => setPurpose(o.value)} className={`${chipBase} ${purpose === o.value ? chipActive : chipInactive}`}>{o.label}</button>
-            ))}
+    <dialog
+      ref={ref}
+      aria-labelledby="request-dialog-title"
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      className="m-auto max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50"
+    >
+      {open && (
+        <>
+          <div className="flex items-center justify-between border-b border-line px-6 py-4">
+            <div>
+              <h2 id="request-dialog-title" className="text-base font-semibold text-ink">Submit a document request</h2>
+              {template && (
+                <p className="mt-0.5 text-xs text-ink-muted">Based on: <strong>{template.title}</strong></p>
+              )}
+            </div>
+            <button onClick={onClose} className="rounded-lg p-1.5 text-ink-muted hover:bg-line" aria-label="Close">
+              <X size={18} />
+            </button>
           </div>
-        </div>
-      )}
-      {availableTypes.length > 1 && (
-        <div className="mt-3">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">By document type</p>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => setDocType("")} className={`${chipBase} ${!docType ? chipActive : chipInactive}`}>All types</button>
-            {availableTypes.map((o) => (
-              <button key={o.value} onClick={() => setDocType(o.value)} className={`${chipBase} ${docType === o.value ? chipActive : chipInactive}`}>{o.label}</button>
-            ))}
+          <div className="px-6 pb-6 pt-5">
+            <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-line" />}>
+              <DocumentRequestForm
+                prefilledTemplateId={template?._id || null}
+                prefilledDocType={template?.documentType || ""}
+                prefilledPurpose={template?.purpose || ""}
+                onSuccess={onSuccess}
+                onCancel={onClose}
+              />
+            </Suspense>
           </div>
-        </div>
+        </>
       )}
-
-      {shown.length === 0 ? (
-        <div className="mt-6 text-sm text-ink-muted">
-          No templates match the selected filters.{" "}
-          <button onClick={() => { setPurpose(""); setDocType(""); }} className="font-semibold text-brand-text hover:underline">Clear filters</button>
-        </div>
-      ) : (
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-          {shown.map((doc) => {
-            const hasGuidelines = Array.isArray(doc.guidelines) && doc.guidelines.length > 0;
-            const isExpanded = Boolean(openChecklist[doc._id]);
-            return (
-              <li key={doc._id} className="flex flex-col rounded-2xl border border-line bg-surface p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
-                    <FileText size={19} aria-hidden />
-                  </span>
-                  <div className="flex flex-wrap justify-end gap-1.5">
-                    {doc.isFeatured && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-warm px-2.5 py-0.5 text-[11px] font-medium text-[#282333]">
-                        <Sparkles size={10} aria-hidden /> Starter
-                      </span>
-                    )}
-                    <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[11px] font-medium text-brand-text">
-                      {documentTypeLabels[doc.documentType] || doc.category || "Template"}
-                    </span>
-                    {doc.purpose && (
-                      <span className="rounded-full border border-line bg-page px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
-                        {purposeLabels[doc.purpose] || doc.purpose}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <h2 className="mt-3 text-base font-semibold text-ink">{doc.title}</h2>
-                {doc.versionLabel && <p className="mt-0.5 text-[11px] font-medium text-brand-text">{doc.versionLabel}</p>}
-                {doc.description && <p className="mt-1.5 text-sm leading-6 text-ink-muted">{doc.description}</p>}
-
-                {hasGuidelines && (
-                  <div className="mt-3">
-                    <button
-                      type="button"
-                      onClick={() => setOpenChecklist((c) => ({ ...c, [doc._id]: !c[doc._id] }))}
-                      aria-expanded={isExpanded}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline"
-                    >
-                      {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                      {isExpanded ? "Hide key checklist" : `Key checklist (${doc.guidelines.length} tips)`}
-                    </button>
-                    {isExpanded && (
-                      <ul className="mt-2 space-y-1.5 rounded-xl bg-page p-3 text-xs leading-5 text-ink">
-                        {doc.guidelines.map((tip, i) => (
-                          <li key={i} className="flex items-start gap-2">
-                            <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-brand-text" aria-hidden />
-                            <span>{tip}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-                  <p className="text-xs text-ink-muted">
-                    {fileFormatLabel(doc.fileType, doc.fileName)}
-                    {formatFileSize(doc.fileSize) && ` · ${formatFileSize(doc.fileSize)}`}
-                    {doc.updatedAt && ` · Updated ${fmtDate(doc.updatedAt)}`}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <a
-                      href={assetUrl(doc.fileUrl)}
-                      download={doc.fileName}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-ink hover:bg-line"
-                    >
-                      <Download size={13} aria-hidden /> Download
-                    </a>
-                    <button
-                      onClick={() => onRequestFromTemplate(doc)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-hover"
-                    >
-                      <Plus size={13} aria-hidden /> Request a review
-                    </button>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </>
+    </dialog>
   );
 }
 
 // ─── Main page ───────────────────────────────────────────────────────────────
 
-export default function DocumentStudioPage() {
-  const [activeTab, setActiveTab] = useState("templates"); // "templates" | "my-requests"
-  const [reloadKey, setReloadKey] = useState(0);
+const TABS = [
+  { id: "templates", label: "Template Library" },
+  { id: "my-requests", label: "My Requests" },
+];
 
-  // Request form modal state
+export default function DocumentStudioPage() {
+  const [activeTab, setActiveTab] = useState("templates");
+  const [reloadKey, setReloadKey] = useState(0);
   const [formOpen, setFormOpen] = useState(false);
-  const [prefilledTemplate, setPrefilledTemplate] = useState(null);
+  const [template, setTemplate] = useState(null); // template the request is based on, if any
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
-  function openFormFromTemplate(doc) {
-    setPrefilledTemplate(doc);
-    setFormOpen(true);
-  }
-
-  function openFormBlank() {
-    setPrefilledTemplate(null);
+  function openForm(doc = null) {
+    setTemplate(doc);
     setFormOpen(true);
   }
 
   function handleFormSuccess() {
     setFormOpen(false);
-    setPrefilledTemplate(null);
+    setTemplate(null);
     setActiveTab("my-requests");
     reload();
   }
-
-  const TAB = [
-    { id: "templates", label: "Template Library" },
-    { id: "my-requests", label: "My Requests" },
-  ];
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
@@ -603,38 +474,32 @@ export default function DocumentStudioPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
           <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">Document Studio</p>
-          <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">
-            Professional document help
-          </h1>
+          <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">Professional document help</h1>
           <p className="mt-3 leading-7 text-ink-muted">
             Download our expert templates or submit your draft for a detailed review, correction, or
             full-draft creation — tailored for scholarships, PhD applications, and international jobs.
           </p>
         </div>
         <button
-          onClick={openFormBlank}
+          onClick={() => openForm()}
           className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover"
         >
-          <Plus size={16} aria-hidden /> New request
+          <Plus size={16} aria-hidden="true" /> New request
         </button>
       </div>
 
       {/* Tabs */}
-      <div
-        role="tablist"
-        aria-label="Document studio tabs"
-        className="mt-8 flex gap-1 rounded-xl bg-line p-1 w-fit"
-      >
-        {TAB.map((t) => (
+      <div role="tablist" aria-label="Document Studio sections" className="mt-8 flex w-fit gap-1 rounded-xl bg-line p-1">
+        {TABS.map((t) => (
           <button
             key={t.id}
+            id={`tab-${t.id}`}
             role="tab"
             aria-selected={activeTab === t.id}
+            aria-controls={`panel-${t.id}`}
             onClick={() => setActiveTab(t.id)}
             className={`rounded-lg px-5 py-2 text-sm font-medium transition ${
-              activeTab === t.id
-                ? "bg-surface text-ink shadow-sm"
-                : "text-ink-muted hover:text-ink"
+              activeTab === t.id ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink"
             }`}
           >
             {t.label}
@@ -642,57 +507,29 @@ export default function DocumentStudioPage() {
         ))}
       </div>
 
-      {/* Tab panels */}
-      <div role="tabpanel">
+      <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
         {activeTab === "templates" ? (
-          <TemplateLibraryTab onRequestFromTemplate={openFormFromTemplate} />
+          <TemplateLibrary
+            renderExtraAction={(doc) => (
+              <button
+                onClick={() => openForm(doc)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-hover"
+              >
+                <Plus size={14} aria-hidden="true" /> Request a review
+              </button>
+            )}
+          />
         ) : (
           <MyRequestsTab reloadKey={reloadKey} onReload={reload} />
         )}
       </div>
 
-      {/* New request modal */}
-      {formOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Submit document request"
-          className="fixed inset-0 z-50 overflow-y-auto bg-black/40 p-4 backdrop-blur-sm"
-        >
-          <div className="mx-auto my-10 w-full max-w-2xl rounded-2xl border border-line bg-surface shadow-2xl">
-            {/* Modal header */}
-            <div className="flex items-center justify-between border-b border-line px-6 py-4">
-              <div>
-                <h2 className="text-base font-semibold text-ink">Submit a document request</h2>
-                {prefilledTemplate && (
-                  <p className="mt-0.5 text-xs text-ink-muted">
-                    Based on: <strong>{prefilledTemplate.title}</strong>
-                  </p>
-                )}
-              </div>
-              <button
-                onClick={() => setFormOpen(false)}
-                className="rounded-lg p-1.5 text-ink-muted hover:bg-line"
-                aria-label="Close"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            {/* Modal body */}
-            <div className="px-6 pb-6 pt-5">
-              <Suspense fallback={<div className="h-40 animate-pulse rounded-xl bg-line" />}>
-                <DocumentRequestForm
-                  prefilledTemplateId={prefilledTemplate?._id || null}
-                  prefilledDocType={prefilledTemplate?.documentType || ""}
-                  prefilledPurpose={prefilledTemplate?.purpose || ""}
-                  onSuccess={handleFormSuccess}
-                  onCancel={() => setFormOpen(false)}
-                />
-              </Suspense>
-            </div>
-          </div>
-        </div>
-      )}
+      <RequestDialog
+        open={formOpen}
+        template={template}
+        onClose={() => setFormOpen(false)}
+        onSuccess={handleFormSuccess}
+      />
     </div>
   );
 }

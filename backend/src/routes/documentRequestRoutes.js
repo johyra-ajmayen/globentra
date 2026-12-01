@@ -8,6 +8,7 @@ import {
   getMyDocumentRequest,
   deleteMyDocumentRequest,
   downloadDocumentRequestFile,
+  replyToDocumentRequest,
 } from "../controllers/documentRequestUserController.js";
 
 const router = express.Router();
@@ -38,6 +39,9 @@ router.get("/", listMyDocumentRequests);
 
 // Download the draft or the returned file (owner or admin only)
 router.get("/:id/files/:kind", downloadDocumentRequestFile);
+
+// Answer a "needs-info" request (message + optional new draft); it goes back to "pending"
+router.post("/:id/reply", replyToDocumentRequest);
 
 // Get one request with full admin feedback (checklist, corrected file, score)
 router.get("/:id", getMyDocumentRequest);

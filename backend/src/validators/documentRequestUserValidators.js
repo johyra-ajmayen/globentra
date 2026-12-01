@@ -75,3 +75,23 @@ export const createDocumentRequestSchema = z.object({
 
   priority: z.enum(REQUEST_PRIORITIES).optional().default("normal"),
 });
+
+// The applicant's answer when the team marks a request "needs-info".
+// A new draft is optional (for example when the team asked for a corrected version).
+export const replyDocumentRequestSchema = z.object({
+  message: z
+    .string({ error: "Please write a reply" })
+    .trim()
+    .min(2, "Please write a reply")
+    .max(2000, "Reply is too long (max 2 000 characters)"),
+  userFile: z
+    .object({
+      fileUrl: privateFile,
+      fileName: z.string().trim().min(1, "File name is required").max(200),
+      fileSize: z.number().int().min(0).optional(),
+      fileType: z.string().trim().max(100).optional(),
+    })
+    .nullable()
+    .optional()
+    .default(null),
+});

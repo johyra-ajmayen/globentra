@@ -292,6 +292,7 @@ export default function DocumentRequestsPanel({ onCountsChange }) {
                       ? ` · Uploaded ${fileFormatLabel(req.userFile.fileType, req.userFile.fileName)}`
                       : " · Brief only"}
                     {req.correctedFile?.fileUrl && " · Returned file ready"}
+                    {req.replies?.length > 0 && ` · Applicant replied (${req.replies.length})`}
                     {` · Submitted ${formatDate(req.createdAt)}`}
                   </p>
                 </div>
