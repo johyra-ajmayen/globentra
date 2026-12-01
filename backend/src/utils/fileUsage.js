@@ -26,7 +26,8 @@ export async function countFileUsage(storedPath) {
 // Call it AFTER the record that used to point at the file has been changed or deleted.
 export async function deleteUploadIfUnused(storedPath) {
   if (!storedPath) return;
-  if ((await countFileUsage(storedPath)) === 0) deleteLocalUpload(storedPath);
+  // Wait for the deletion to finish, so the file is really gone when the request answers.
+  if ((await countFileUsage(storedPath)) === 0) await deleteLocalUpload(storedPath);
 }
 
 // Size and MIME type read from the real file on disk, so we never have to trust

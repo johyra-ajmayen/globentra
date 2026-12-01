@@ -145,7 +145,12 @@ export function isOwnPrivateFile(storedPath, userId) {
 // Only touches files inside our two upload folders; external or /images paths are ignored.
 // IMPORTANT: call this only after checking nobody else uses the file
 // (see deleteUploadIfUnused in utils/fileUsage.js).
-export function deleteLocalUpload(storedPath) {
+// It returns a promise that finishes when the file is really gone, so callers can wait for it.
+// (A file that is already missing is not an error.)
+export async function deleteLocalUpload(storedPath) {
   const full = resolveStoredFile(storedPath);
-  if (full) fs.unlink(full, () => {});
+  if (!full) return;
+  await fs.promises.unlink(full).catch((error) => {
+    if (error.code !== "ENOENT") console.error("Could not delete upload:", error.message);
+  });
 }
