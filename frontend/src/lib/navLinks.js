@@ -1,4 +1,4 @@
-import { LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings } from "lucide-react";
+import { LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings, Sparkles } from "lucide-react";
 
 // Links in the top bar.
 // "to" opens another page. "href" scrolls to a section of the homepage.
@@ -16,6 +16,7 @@ export const userLinks = [
   { label: "Saved Opportunities", to: "/saved", icon: Bookmark },
   // Document Studio: full hub where users can browse templates, submit requests and track reviews.
   { label: "Document Studio", to: "/document-studio", icon: FileText },
+  { label: "AI Guide", to: "/assistant", icon: Sparkles },
   { label: "Orders & Payments", to: "/orders", icon: CreditCard },
   { label: "Profile & Settings", to: "/settings", icon: Settings },
 ];

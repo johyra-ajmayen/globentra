@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { MessageCircle, ShieldCheck, FileText, ListChecks, Send, Sparkles } from "lucide-react";
 import Reveal from "../Reveal";
 import Badge from "../Badge";
+import { useAuth } from "../../context/AuthContext";
 
 // Example questions students might ask (shown as plain labels, not buttons)
 const questions = [
@@ -35,6 +36,7 @@ function GuideBubble({ children }) {
 }
 
 const AiGuidance = () => {
+  const { user } = useAuth();
   return (
     // id lets the hero button and the navbar link scroll here
     <section id="ai-assistant" className="bg-page py-12 md:py-16">
@@ -44,7 +46,7 @@ const AiGuidance = () => {
         <Reveal>
           <div className="flex items-center gap-3">
             <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">AI guidance</p>
-            <Badge tone="warm">Launching soon</Badge>
+            <Badge tone="warm">Demo</Badge>
           </div>
 
           <h2 className="mt-3 text-balance text-3xl font-semibold text-ink md:text-4xl">
@@ -76,8 +78,9 @@ const AiGuidance = () => {
           </ul>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Link to="/register" className="rounded-full bg-brand px-6 py-3 font-medium text-white transition hover:bg-brand-hover">
-              Create a free account
+            {/* Signed-in users go straight to the guide; visitors create a free account first. */}
+            <Link to={user ? "/assistant" : "/register"} className="rounded-full bg-brand px-6 py-3 font-medium text-white transition hover:bg-brand-hover">
+              {user ? "Try the AI guide" : "Create a free account"}
             </Link>
             <Link to="/opportunities" className="rounded-full border border-brand-text px-6 py-3 font-medium text-brand-text transition hover:bg-brand-soft">
               Browse opportunities

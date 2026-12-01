@@ -84,6 +84,20 @@ person chooses "successful" or "failed" to demonstrate both paths.
   A real provider (SSLCommerz, bKash, Stripe…) must be added in `backend/src/utils/payments.js`
   with **server-side verification of the provider's callback/webhook signature** before going live.
 
+## AI guide (mock / demo mode)
+
+The AI guide (`/assistant`) runs in **mock mode** by default (`AI_PROVIDER` unset or `mock`).
+It answers only from GLOBENTRA's own data: published opportunities, published FAQs and fixed
+general guidance. It never invents requirements, deadlines or visa rules, and costs nothing.
+
+- Signed-in users only. There are two per-user limits: 20 messages per 10 minutes and 100 per day.
+- Conversations are not stored on the server. The browser keeps them in that tab only.
+- Replies are plain text, and links are internal paths only.
+- Setting `AI_PROVIDER` to anything else returns 501 until a real provider is implemented in
+  `backend/src/utils/aiAssistant.js`. When adding one: keep the API key in the backend
+  environment only, ground answers in the same data, keep the per-user limits (each message
+  costs money), and keep the "confirm on the official page" rule.
+
 ## Still to add before public launch
 
 - Email verification and password reset (needs an email provider).

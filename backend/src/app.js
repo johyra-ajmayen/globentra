@@ -17,6 +17,7 @@ import dashboardRoutes from "./routes/dashboardRoutes.js";
 import applicationRoutes from "./routes/applicationRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import pricingRoutes from "./routes/pricingRoutes.js";
+import assistantRoutes from "./routes/assistantRoutes.js";
 import { uploadsDir } from "./middleware/uploadMiddleware.js";
 
 const app = express();
@@ -55,6 +56,7 @@ app.use("/api/dashboard", dashboardRoutes);        // the logged-in user's own d
 app.use("/api/applications", applicationRoutes);   // the logged-in user's application tracker
 app.use("/api/orders", orderRoutes);               // the logged-in user's orders + sandbox checkout
 app.use("/api/pricing", pricingRoutes);            // public service prices
+app.use("/api/assistant", assistantRoutes);        // AI guide (mock/demo mode by default)
 
 // Serve PUBLIC uploaded files (images and document templates). Filenames are unique and
 // never overwritten, so they can be cached by the browser for a long time.

@@ -15,6 +15,7 @@ const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
 const OrdersPage = lazy(() => import("./pages/OrdersPage"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
+const AssistantPage = lazy(() => import("./pages/AssistantPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
 const DocumentStudioPage = lazy(() => import("./pages/DocumentStudioPage"));
@@ -59,6 +60,7 @@ function App() {
             <Route path="/applications" element={<ApplicationsPage />} />
             <Route path="/orders" element={<OrdersPage />} />
             <Route path="/checkout/:orderId" element={<CheckoutPage />} />
+            <Route path="/assistant" element={<AssistantPage />} />
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             {/* Document Studio — full service hub for logged-in users */}
