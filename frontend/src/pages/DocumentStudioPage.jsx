@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { CheckCircle2, ChevronDown, ChevronUp, Clock, Download, FileText, Loader2, MessageSquare, Plus, Send, Trash2, X } from "lucide-react";
 import { api } from "../lib/api";
 import { requestFilePath } from "../lib/downloadFile";
@@ -449,7 +450,9 @@ const TABS = [
 ];
 
 export default function DocumentStudioPage() {
-  const [activeTab, setActiveTab] = useState("templates");
+  // "?tab=requests" (used by the dashboard) opens straight on "My Requests".
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get("tab") === "requests" ? "my-requests" : "templates");
   const [reloadKey, setReloadKey] = useState(0);
   const [formOpen, setFormOpen] = useState(false);
   const [template, setTemplate] = useState(null); // template the request is based on, if any

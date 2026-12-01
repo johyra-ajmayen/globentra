@@ -1,0 +1,270 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import {
+  AlertCircle, ArrowRight, Bookmark, CalendarClock, Compass, Download, FileText, Hourglass, Plus, Settings,
+} from "lucide-react";
+import { api } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
+import Badge from "../components/Badge";
+import SaveButton from "../components/SaveButton";
+import { flagFor } from "../lib/countries";
+import { deadlineInfo, formatDate, typeLabels } from "../lib/opportunityOptions";
+import {
+  documentTypeLabels, requestStatusLabels, requestStatusTone, serviceTypeLabels,
+} from "../lib/documentOptions";
+
+const STUDIO_REQUESTS = "/document-studio?tab=requests";
+
+const fmtDay = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+// ─── small building blocks ──────────────────────────────────────────────────
+
+// One headline number. The whole tile is a link to the page where the number comes from.
+function StatTile({ label, value, hint, icon: Icon, to }) {
+  return (
+    <Link
+      to={to}
+      className="group flex flex-col rounded-2xl border border-line bg-surface p-5 transition hover:border-brand-text"
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-sm text-ink-muted">{label}</span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
+          <Icon size={16} aria-hidden="true" />
+        </span>
+      </span>
+      <span className="mt-2 font-sans text-3xl font-semibold tabular-nums text-ink">{value}</span>
+      <span className="mt-1 text-xs text-ink-muted">{hint}</span>
+    </Link>
+  );
+}
+
+// A titled card with an optional "see all" link.
+function Panel({ title, linkTo, linkLabel, children }) {
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-sans text-base font-semibold text-ink">{title}</h2>
+        {linkTo && (
+          <Link to={linkTo} className="inline-flex items-center gap-1 text-sm font-medium text-brand-text hover:underline">
+            {linkLabel} <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function EmptyNote({ children }) {
+  return <div className="rounded-xl border border-dashed border-line bg-page p-5 text-center text-sm text-ink-muted">{children}</div>;
+}
+
+// One opportunity row: flag, title, country/type, deadline badge.
+function OpportunityRow({ item, showSave = false }) {
+  const deadline = deadlineInfo(item.deadline);
+  return (
+    <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-page text-xl" aria-hidden="true">
+        {flagFor(item.country)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <Link to={`/opportunities/${item._id}`} className="block truncate text-sm font-medium text-ink hover:text-brand-text">
+          {item.title}
+        </Link>
+        <p className="truncate text-xs text-ink-muted">
+          {item.country}
+          {item.type && ` · ${typeLabels[item.type] || item.type}`}
+          {item.deadline && ` · ${formatDate(item.deadline)}`}
+        </p>
+      </div>
+      <Badge tone={deadline.tone}>{deadline.label}</Badge>
+      {showSave && <SaveButton opportunityId={item._id} title={item.title} />}
+    </li>
+  );
+}
+
+// One document request row.
+function RequestRow({ req }) {
+  return (
+    <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
+        <FileText size={18} aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <Link to={STUDIO_REQUESTS} className="block truncate text-sm font-medium text-ink hover:text-brand-text">
+          {req.title}
+        </Link>
+        <p className="truncate text-xs text-ink-muted">
+          {serviceTypeLabels[req.serviceType] || req.serviceType}
+          {req.documentType && ` · ${documentTypeLabels[req.documentType] || req.documentType}`}
+          {` · Updated ${fmtDay(req.updatedAt)}`}
+          {req.hasReturnedFile && " · File ready"}
+        </p>
+      </div>
+      <Badge tone={requestStatusTone[req.status] || "muted"}>{requestStatusLabels[req.status] || req.status}</Badge>
+    </li>
+  );
+}
+
+// ─── page ───────────────────────────────────────────────────────────────────
+
+export default function DashboardPage() {
+  const { user } = useAuth();
+  const [reloadKey, setReloadKey] = useState(0);
+  // The answer remembers which load it belongs to, so "loading" needs no manual switch.
+  const [result, setResult] = useState({ key: -1, data: null, error: "" });
+  const loading = result.key !== reloadKey;
+
+  useEffect(() => {
+    let ignore = false;
+    api("/dashboard")
+      .then((data) => { if (!ignore) setResult({ key: reloadKey, data, error: "" }); })
+      .catch((err) => { if (!ignore) setResult({ key: reloadKey, data: null, error: err.message }); });
+    return () => { ignore = true; };
+  }, [reloadKey]);
+
+  const firstName = (user?.fullName || "").split(" ")[0];
+  const data = result.data;
+
+  return (
+    <div className="mx-auto max-w-7xl px-6 py-8">
+      {/* Welcome + quick actions */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">My dashboard</p>
+          <h1 className="mt-1 text-3xl font-semibold text-ink md:text-4xl">Welcome back, {firstName}.</h1>
+          <p className="mt-2 text-sm text-ink-muted">Your saved opportunities, deadlines and document reviews in one place.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/opportunities" className="inline-flex items-center gap-2 rounded-full border border-brand-text px-4 py-2 text-sm font-medium text-brand-text transition hover:bg-brand-soft">
+            <Compass size={16} aria-hidden="true" /> Explore opportunities
+          </Link>
+          <Link to="/document-studio" className="inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover">
+            <Plus size={16} aria-hidden="true" /> Document help
+          </Link>
+        </div>
+      </div>
+
+      {loading && (
+        <div className="mt-8 space-y-6" aria-busy="true">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-32 animate-pulse rounded-2xl bg-line" />)}
+          </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="h-64 animate-pulse rounded-2xl bg-line" />
+            <div className="h-64 animate-pulse rounded-2xl bg-line" />
+          </div>
+        </div>
+      )}
+
+      {!loading && result.error && (
+        <div role="alert" className="mt-8 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
+          <span>{result.error}</span>
+          <button onClick={() => setReloadKey((k) => k + 1)} className="font-semibold underline">Try again</button>
+        </div>
+      )}
+
+      {!loading && data && (
+        <>
+          {/* Action needed: the team is waiting for an answer */}
+          {data.requests.needsReply.length > 0 && (
+            <div role="status" className="mt-8 rounded-2xl border border-danger/30 bg-danger-bg p-5">
+              <p className="flex items-center gap-2 text-sm font-semibold text-danger-text">
+                <AlertCircle size={17} aria-hidden="true" />
+                Our team needs more information on {data.requests.needsReply.length === 1 ? "1 request" : `${data.requests.needsReply.length} requests`}
+              </p>
+              <ul className="mt-2 space-y-1 text-sm text-ink">
+                {data.requests.needsReply.map((req) => <li key={req._id}>• {req.title}</li>)}
+              </ul>
+              <Link to={STUDIO_REQUESTS} className="mt-3 inline-flex items-center gap-1 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
+                Reply now <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+          )}
+
+          {/* Headline numbers */}
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatTile
+              label="Saved opportunities"
+              value={data.saved.count}
+              hint={data.saved.upcomingDeadlines.length ? `${data.saved.upcomingDeadlines.length} closing in the next 60 days` : "Your shortlist"}
+              icon={Bookmark}
+              to="/saved"
+            />
+            <StatTile
+              label="Requests in progress"
+              value={data.requests.pending + data.requests.inReview}
+              hint={`${data.requests.pending} pending · ${data.requests.inReview} in review`}
+              icon={Hourglass}
+              to={STUDIO_REQUESTS}
+            />
+            <StatTile
+              label="Waiting for your reply"
+              value={data.requests.needsInfo}
+              hint={data.requests.needsInfo ? "The team asked a question" : "Nothing to answer"}
+              icon={AlertCircle}
+              to={STUDIO_REQUESTS}
+            />
+            <StatTile
+              label="Files ready to download"
+              value={data.requests.readyFiles}
+              hint={`${data.requests.completed} completed review${data.requests.completed === 1 ? "" : "s"}`}
+              icon={Download}
+              to={STUDIO_REQUESTS}
+            />
+          </div>
+
+          {/* Deadlines + requests */}
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <Panel title="Upcoming deadlines on your list" linkTo="/saved" linkLabel="All saved">
+              {data.saved.upcomingDeadlines.length ? (
+                <ul className="divide-y divide-line">
+                  {data.saved.upcomingDeadlines.map((item) => <OpportunityRow key={item._id} item={item} />)}
+                </ul>
+              ) : (
+                <EmptyNote>
+                  <CalendarClock size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
+                  No saved deadlines in the next 60 days.{" "}
+                  <Link to="/opportunities" className="font-semibold text-brand-text hover:underline">Find opportunities</Link>{" "}
+                  and bookmark them to see their deadlines here.
+                </EmptyNote>
+              )}
+            </Panel>
+
+            <Panel title="Your document requests" linkTo={STUDIO_REQUESTS} linkLabel="Open Document Studio">
+              {data.requests.recent.length ? (
+                <ul className="divide-y divide-line">
+                  {data.requests.recent.map((req) => <RequestRow key={req._id} req={req} />)}
+                </ul>
+              ) : (
+                <EmptyNote>
+                  <FileText size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
+                  No requests yet. Our team can check, correct or write your CV, SOP and other documents.{" "}
+                  <Link to="/document-studio" className="font-semibold text-brand-text hover:underline">Start a request</Link>
+                </EmptyNote>
+              )}
+            </Panel>
+          </div>
+
+          {/* Suggestions: real published opportunities closing soon that are not saved yet */}
+          {data.closingSoon.length > 0 && (
+            <div className="mt-6">
+              <Panel title="Closing soon, not on your list yet" linkTo="/opportunities" linkLabel="Explore all">
+                <ul className="divide-y divide-line">
+                  {data.closingSoon.map((item) => <OpportunityRow key={item._id} item={item} showSave />)}
+                </ul>
+              </Panel>
+            </div>
+          )}
+
+          <p className="mt-8 text-center text-xs text-ink-muted">
+            Always confirm deadlines on the official page.{" "}
+            <Link to="/settings" className="inline-flex items-center gap-1 font-medium text-brand-text hover:underline">
+              <Settings size={12} aria-hidden="true" /> Profile &amp; settings
+            </Link>
+          </p>
+        </>
+      )}
+    </div>
+  );
+}

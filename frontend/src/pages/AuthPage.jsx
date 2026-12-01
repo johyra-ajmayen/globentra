@@ -52,8 +52,9 @@ export default function AuthPage({ initialMode = "login" }) {
         ? await register(form.fullName, form.email, form.password)
         : await login(form.email, form.password);
 
-            // Admins go to the dashboard. Everyone else returns to where they came from (or the homepage).
-      navigate(user.role === "admin" ? "/admin" : from ? `${from.pathname}${from.search}` : "/");
+      // Admins go to the admin area. Everyone else returns to where they came from,
+      // or to their own dashboard.
+      navigate(user.role === "admin" ? "/admin" : from ? `${from.pathname}${from.search}` : "/dashboard");
     } catch (err) {
       setError(err.message); // e.g. "Invalid email or password"
     } finally {

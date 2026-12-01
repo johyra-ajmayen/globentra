@@ -11,6 +11,7 @@ const AuthPage = lazy(() => import("./pages/AuthPage"));
 const OpportunitiesPage = lazy(() => import("./pages/OpportunitiesPage"));
 const OpportunityDetail = lazy(() => import("./pages/OpportunityDetail"));
 const SavedPage = lazy(() => import("./pages/SavedPage"));
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
 const DocumentStudioPage = lazy(() => import("./pages/DocumentStudioPage"));
@@ -49,6 +50,7 @@ function App() {
         {/* Pages for any logged-in user (students and admins) */}
         <Route element={<RequireAuth />}>
           <Route element={<PublicLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             {/* Document Studio — full service hub for logged-in users */}
