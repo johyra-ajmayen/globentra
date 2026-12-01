@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
-import { CheckCircle2, ChevronDown, ChevronUp, Clock, Download, FileText, Loader2, MessageSquare, Plus, Send, Trash2, X } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import { CheckCircle2, ChevronDown, ChevronUp, Clock, Download, FileText, Loader2, Lock, MessageSquare, Plus, Send, Trash2, X } from "lucide-react";
 import { api } from "../lib/api";
 import { requestFilePath } from "../lib/downloadFile";
 import Badge from "../components/Badge";
@@ -39,6 +39,13 @@ const fmtDeadline = (iso) => {
 };
 
 const sectionLabel = "text-xs font-semibold uppercase tracking-wide text-ink-muted";
+
+// Payment state of a paid service ("not-required" = free, so no badge).
+const PAYMENT_BADGES = {
+  unpaid: { label: "Awaiting payment", tone: "warm" },
+  paid: { label: "Paid", tone: "brand" },
+  refunded: { label: "Refunded", tone: "muted" },
+};
 
 // ─── Reply form (shown when the team asks for more information) ─────────────
 
@@ -117,6 +124,8 @@ function RequestCard({ req, onCancel, onReload }) {
   const hasFeedback = Boolean(req.adminFeedback);
   const hasCorrectedFile = Boolean(req.correctedFile?.fileUrl);
   const replies = Array.isArray(req.replies) ? req.replies : [];
+  // The finished document of a paid service unlocks after payment (the server enforces this too).
+  const fileLocked = ["unpaid", "refunded"].includes(req.paymentStatus);
 
   return (
     <li className="rounded-2xl border border-line bg-surface">
@@ -134,6 +143,9 @@ function RequestCard({ req, onCancel, onReload }) {
               {requestStatusLabels[req.status] || req.status}
             </Badge>
             {req.priority === "urgent" && <Badge tone="danger">Urgent</Badge>}
+            {PAYMENT_BADGES[req.paymentStatus] && (
+              <Badge tone={PAYMENT_BADGES[req.paymentStatus].tone}>{PAYMENT_BADGES[req.paymentStatus].label}</Badge>
+            )}
           </div>
           <h3 className="mt-1 text-sm font-semibold text-ink">{req.title}</h3>
           <p className="mt-0.5 text-xs text-ink-muted">
@@ -165,6 +177,14 @@ function RequestCard({ req, onCancel, onReload }) {
           </button>
         </div>
       </div>
+
+      {/* Payment needed before the team starts (paid services only) */}
+      {req.paymentStatus === "unpaid" && (
+        <div className="mx-5 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warm bg-warm/30 px-4 py-2.5 text-sm text-ink">
+          <span>Payment is needed before our team starts on this request.</span>
+          <Link to="/orders" className="rounded-lg bg-brand px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">Pay now</Link>
+        </div>
+      )}
 
       {/* Details */}
       {isOpen && (
@@ -254,13 +274,22 @@ function RequestCard({ req, onCancel, onReload }) {
               <p className="text-xs font-semibold uppercase tracking-wide text-brand-text">
                 {req.serviceType === "make" ? "Your created document is ready" : "Corrected document ready"}
               </p>
-              <ProtectedDownload
-                apiPath={requestFilePath(req._id, "corrected")}
-                fileName={req.correctedFile.fileName}
-                className="mt-2 inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
-              >
-                <Download size={14} aria-hidden="true" /> Download document
-              </ProtectedDownload>
+              {fileLocked ? (
+                <p className="mt-2 flex items-center gap-2 text-sm text-ink">
+                  <Lock size={14} aria-hidden="true" />
+                  {req.paymentStatus === "refunded"
+                    ? "This order was refunded, so the document is no longer available."
+                    : <>Complete payment to download it. <Link to="/orders" className="font-semibold text-brand-text hover:underline">Pay now</Link></>}
+                </p>
+              ) : (
+                <ProtectedDownload
+                  apiPath={requestFilePath(req._id, "corrected")}
+                  fileName={req.correctedFile.fileName}
+                  className="mt-2 inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
+                >
+                  <Download size={14} aria-hidden="true" /> Download document
+                </ProtectedDownload>
+              )}
             </div>
           )}
 

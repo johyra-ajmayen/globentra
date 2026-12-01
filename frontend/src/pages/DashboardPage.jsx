@@ -204,6 +204,16 @@ export default function DashboardPage() {
             </div>
           )}
 
+          {/* Paid services waiting for payment (the team starts after payment) */}
+          {data.requests.awaitingPayment > 0 && (
+            <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warm bg-warm/30 px-5 py-3 text-sm text-ink">
+              <span>
+                {data.requests.awaitingPayment === 1 ? "1 document request is" : `${data.requests.awaitingPayment} document requests are`} waiting for payment.
+              </span>
+              <Link to="/orders" className="rounded-lg bg-brand px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">Pay now</Link>
+            </div>
+          )}
+
           {/* Headline numbers */}
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile

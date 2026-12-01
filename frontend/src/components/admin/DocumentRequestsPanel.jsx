@@ -284,6 +284,9 @@ export default function DocumentRequestsPanel({ onCountsChange }) {
                       {requestStatusLabels[req.status] || req.status}
                     </Badge>
                     {req.priority === "urgent" && <Badge tone="danger">Urgent</Badge>}
+                    {req.paymentStatus === "unpaid" && <Badge tone="warm">Awaiting payment</Badge>}
+                    {req.paymentStatus === "paid" && <Badge tone="brand">Paid</Badge>}
+                    {req.paymentStatus === "refunded" && <Badge tone="muted">Refunded</Badge>}
                   </div>
                   <p className="mt-1 truncate text-xs text-ink-muted">
                     {req.user?.fullName || "Applicant"} ({req.user?.email || "—"})

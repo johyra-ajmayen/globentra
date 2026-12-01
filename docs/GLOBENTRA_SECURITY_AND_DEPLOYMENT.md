@@ -68,6 +68,22 @@ Local disk is fine for one server, but it is not durable on stateless platforms
 etc.). The rest of the app only stores and reads the returned path, so no other
 file needs to change.
 
+## Payments (sandbox / test mode)
+
+Document Studio services can be priced by admins (Admin → Pricing). A service without an
+active price stays free. Payments currently run in **sandbox mode** (`PAYMENT_PROVIDER`
+unset or `sandbox`): no real money moves, and the checkout page has no card fields. The
+person chooses "successful" or "failed" to demonstrate both paths.
+
+- Amounts are calculated on the server from the price list when a request is submitted.
+  The browser never sends a price.
+- Paying and refunding use one atomic update, so an order can't be paid or refunded twice.
+- The returned document unlocks only after payment. Cancelling a pending request cancels an
+  unpaid order, or refunds a paid one.
+- Setting `PAYMENT_PROVIDER` to anything else makes the sandbox checkout refuse with 501.
+  A real provider (SSLCommerz, bKash, Stripe…) must be added in `backend/src/utils/payments.js`
+  with **server-side verification of the provider's callback/webhook signature** before going live.
+
 ## Still to add before public launch
 
 - Email verification and password reset (needs an email provider).

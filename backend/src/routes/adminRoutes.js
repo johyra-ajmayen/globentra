@@ -30,6 +30,12 @@ import {
   deleteAdminDocumentRequest,
 } from "../controllers/documentRequestController.js";
 import {
+  listAdminPricing,
+  saveServicePrice,
+  listAdminOrders,
+  refundOrder,
+} from "../controllers/paymentController.js";
+import {
   listAdminGuidance,
   createGuidance,
   updateGuidance,
@@ -80,6 +86,12 @@ router.get("/document-requests", listAdminDocumentRequests);
 router.get("/document-requests/:id", getAdminDocumentRequest);
 router.put("/document-requests/:id", updateAdminDocumentRequest);
 router.delete("/document-requests/:id", deleteAdminDocumentRequest);
+
+// Pricing and orders (sandbox payments)
+router.get("/pricing", listAdminPricing);
+router.put("/pricing/:serviceType", saveServicePrice);
+router.get("/orders", listAdminOrders);
+router.post("/orders/:id/refund", refundOrder);
 
 // FAQs and guidance articles
 router.get("/guidance", listAdminGuidance);

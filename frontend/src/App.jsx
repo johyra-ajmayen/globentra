@@ -13,6 +13,8 @@ const OpportunityDetail = lazy(() => import("./pages/OpportunityDetail"));
 const SavedPage = lazy(() => import("./pages/SavedPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
+const OrdersPage = lazy(() => import("./pages/OrdersPage"));
+const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
 const DocumentStudioPage = lazy(() => import("./pages/DocumentStudioPage"));
@@ -27,6 +29,8 @@ const AdminCategories = lazy(() => import("./pages/admin/AdminCategories"));
 const AdminHomepage = lazy(() => import("./pages/admin/AdminHomepage"));
 const AdminDocuments = lazy(() => import("./pages/admin/AdminDocuments"));
 const AdminGuidance = lazy(() => import("./pages/admin/AdminGuidance"));
+const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
+const AdminPricing = lazy(() => import("./pages/admin/AdminPricing"));
 const OpportunityForm = lazy(() => import("./pages/admin/OpportunityForm"));
 const AdminPlaceholder = lazy(() => import("./pages/admin/AdminPlaceholder"));
 
@@ -53,6 +57,8 @@ function App() {
           <Route element={<PublicLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/applications" element={<ApplicationsPage />} />
+            <Route path="/orders" element={<OrdersPage />} />
+            <Route path="/checkout/:orderId" element={<CheckoutPage />} />
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             {/* Document Studio — full service hub for logged-in users */}
@@ -73,6 +79,8 @@ function App() {
             <Route path="homepage" element={<AdminHomepage />} />
             <Route path="documents" element={<AdminDocuments />} />
             <Route path="guidance" element={<AdminGuidance />} />
+            <Route path="orders" element={<AdminOrders />} />
+            <Route path="pricing" element={<AdminPricing />} />
             <Route path="*" element={<AdminPlaceholder />} />
           </Route>
         </Route>

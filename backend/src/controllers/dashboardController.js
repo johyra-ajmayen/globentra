@@ -7,7 +7,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 // Only the fields the dashboard shows, so the answer stays small.
 const OPPORTUNITY_FIELDS = "title type country organization deadline image fundingType";
-const REQUEST_FIELDS = "title serviceType documentType status priority targetDeadline correctedFile.fileUrl updatedAt createdAt";
+const REQUEST_FIELDS = "title serviceType documentType status priority paymentStatus targetDeadline correctedFile.fileUrl updatedAt createdAt";
 
 // GET /api/dashboard  (protected: any logged-in user)
 // Everything on "My Dashboard", built from REAL data that belongs to the logged-in user.
@@ -36,6 +36,7 @@ export const getMyDashboard = async (req, res) => {
       closingSoon,
       applicationStatusCounts,
       applicationDeadlines,
+      awaitingPayment,
     ] = await Promise.all([
       // Saved opportunities that are still visible to the public (drafts/archived are not counted).
       Opportunity.countDocuments({ _id: { $in: savedIds }, status: "published" }),
@@ -89,6 +90,9 @@ export const getMyDashboard = async (req, res) => {
         .limit(5)
         .select("title organization country status deadline checklist")
         .lean(),
+
+      // Paid services the user has not paid for yet (the team starts after payment).
+      DocumentRequest.countDocuments({ user: userId, paymentStatus: "unpaid" }),
     ]);
 
     const appsByStatus = Object.fromEntries(applicationStatusCounts.map((row) => [row._id, row.count]));
@@ -113,6 +117,7 @@ export const getMyDashboard = async (req, res) => {
         needsInfo: byStatus["needs-info"] || 0,
         completed: byStatus.completed || 0,
         readyFiles,
+        awaitingPayment,
         needsReply: needsReply.map(summarize),
         recent: recentRequests.map(summarize),
       },

@@ -1,0 +1,214 @@
+import mongoose from "mongoose";
+import ServicePrice from "../models/servicePrice.js";
+import Order, { ORDER_STATUSES, PAYABLE_STATUSES } from "../models/order.js";
+import DocumentRequest, { SERVICE_TYPES } from "../models/documentRequest.js";
+import User from "../models/user.js";
+import { refundSchema, sandboxPaySchema, servicePriceSchema } from "../validators/paymentValidators.js";
+import { isSandbox, sandboxCharge } from "../utils/payments.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
+import { text } from "../utils/requestHelpers.js";
+
+const firstIssue = (result) => result.error.issues[0].message;
+const invalidId = (res, what = "order") => res.status(400).json({ message: `Invalid ${what} id` });
+
+// ---------- PUBLIC ----------
+
+// GET /api/pricing -> active prices, so the request form can show the cost before submitting.
+export const getPublicPricing = async (req, res) => {
+  try {
+    const prices = await ServicePrice.find({ isActive: true }).select("serviceType title description amount urgentSurcharge currency");
+    res.json({ prices, testMode: isSandbox() });
+  } catch (error) {
+    console.error("Public pricing error:", error.message);
+    res.status(500).json({ message: "Could not load prices" });
+  }
+};
+
+// ---------- USER (protected: own orders only) ----------
+
+// GET /api/orders
+export const listMyOrders = async (req, res) => {
+  try {
+    const orders = await Order.find({ user: req.user._id })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .populate("documentRequest", "title status");
+    res.json({ orders, testMode: isSandbox() });
+  } catch (error) {
+    console.error("List my orders error:", error.message);
+    res.status(500).json({ message: "Could not load your orders" });
+  }
+};
+
+// GET /api/orders/:id
+export const getMyOrder = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return invalidId(res);
+    const order = await Order.findOne({ _id: req.params.id, user: req.user._id })
+      .populate("documentRequest", "title status serviceType documentType");
+    if (!order) return res.status(404).json({ message: "Order not found" });
+    res.json({ order, testMode: isSandbox() });
+  } catch (error) {
+    console.error("Get my order error:", error.message);
+    res.status(500).json({ message: "Could not load the order" });
+  }
+};
+
+// POST /api/orders/:id/pay   body: { outcome: "success" | "fail" }   (SANDBOX ONLY)
+export const payMyOrder = async (req, res) => {
+  try {
+    // A real provider would redirect to its own secure page instead. Until one is added,
+    // this endpoint refuses to work outside test mode, so it can never "fake" a real payment.
+    if (!isSandbox()) {
+      return res.status(501).json({ message: "Online payment is not available yet." });
+    }
+    if (!mongoose.isValidObjectId(req.params.id)) return invalidId(res);
+    const parsed = sandboxPaySchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+
+    const order = await Order.findOne({ _id: req.params.id, user: req.user._id });
+    if (!order) return res.status(404).json({ message: "Order not found" });
+    if (!PAYABLE_STATUSES.includes(order.status)) {
+      return res.status(409).json({ message: `This order is already ${order.status}.` });
+    }
+
+    // The request must still exist and still belong to this user.
+    const request = order.documentRequest
+      ? await DocumentRequest.findOne({ _id: order.documentRequest, user: req.user._id }).select("_id")
+      : null;
+    if (!request) {
+      await Order.updateOne({ _id: order._id, status: { $in: PAYABLE_STATUSES } }, { $set: { status: "cancelled", cancelledAt: new Date() } });
+      return res.status(409).json({ message: "This request no longer exists, so the order was cancelled." });
+    }
+
+    const charge = sandboxCharge(parsed.data.outcome);
+    // Atomic update: only changes the order if it is STILL payable. Two clicks at once can never
+    // both succeed, and an order can never be "paid" twice.
+    const update = charge.ok
+      ? { $set: { status: "paid", paymentRef: charge.paymentRef, paidAt: new Date(), failureReason: "" }, $inc: { attempts: 1 } }
+      : { $set: { status: "failed", failureReason: charge.failureReason }, $inc: { attempts: 1 } };
+    const updated = await Order.findOneAndUpdate(
+      { _id: order._id, status: { $in: PAYABLE_STATUSES } },
+      update,
+      { returnDocument: "after" }
+    );
+    if (!updated) return res.status(409).json({ message: "This order was just updated. Please refresh the page." });
+
+    if (charge.ok) await DocumentRequest.updateOne({ _id: request._id }, { $set: { paymentStatus: "paid" } });
+
+    res.status(charge.ok ? 200 : 402).json({
+      message: charge.ok ? "Payment successful (test mode)" : charge.failureReason,
+      order: updated,
+    });
+  } catch (error) {
+    console.error("Pay order error:", error.message);
+    res.status(500).json({ message: "Could not process the payment" });
+  }
+};
+
+// ---------- ADMIN (protected by protect + adminOnly) ----------
+
+// GET /api/admin/pricing -> one entry per service (unsaved services come back as null)
+export const listAdminPricing = async (req, res) => {
+  try {
+    const prices = await ServicePrice.find();
+    const byService = Object.fromEntries(prices.map((p) => [p.serviceType, p]));
+    res.json({ services: SERVICE_TYPES.map((serviceType) => ({ serviceType, price: byService[serviceType] || null })), testMode: isSandbox() });
+  } catch (error) {
+    console.error("Admin pricing error:", error.message);
+    res.status(500).json({ message: "Could not load prices" });
+  }
+};
+
+// PUT /api/admin/pricing/:serviceType -> create or update that service's price.
+// Existing orders keep the amount they were created with.
+export const saveServicePrice = async (req, res) => {
+  try {
+    const { serviceType } = req.params;
+    if (!SERVICE_TYPES.includes(serviceType)) return res.status(404).json({ message: "Unknown service" });
+    const parsed = servicePriceSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+
+    const price = await ServicePrice.findOneAndUpdate(
+      { serviceType },
+      { $set: { ...parsed.data, serviceType, updatedBy: req.user._id } },
+      { upsert: true, returnDocument: "after", runValidators: true, setDefaultsOnInsert: true }
+    );
+    res.json({ price });
+  } catch (error) {
+    console.error("Save price error:", error.message);
+    res.status(500).json({ message: "Could not save the price" });
+  }
+};
+
+// GET /api/admin/orders?status=&search=&page=
+export const listAdminOrders = async (req, res) => {
+  try {
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = 15;
+    const status = text(req.query.status);
+    const search = text(req.query.search);
+
+    const filter = {};
+    if (ORDER_STATUSES.includes(status)) filter.status = status;
+    if (search) {
+      const pattern = { $regex: escapeRegex(search), $options: "i" };
+      const users = await User.find({ $or: [{ fullName: pattern }, { email: pattern }] }).select("_id").lean();
+      filter.$or = [{ itemTitle: pattern }, { paymentRef: pattern }, ...(users.length ? [{ user: { $in: users.map((u) => u._id) } }] : [])];
+    }
+
+    const [orders, total, statusCounts, revenue] = await Promise.all([
+      Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
+        .populate("user", "fullName email")
+        .populate("documentRequest", "title status"),
+      Order.countDocuments(filter),
+      Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+      // Money actually kept: paid orders only (refunded ones are excluded), per currency.
+      Order.aggregate([{ $match: { status: "paid" } }, { $group: { _id: "$currency", amount: { $sum: "$amount" } } }]),
+    ]);
+
+    const counts = Object.fromEntries(ORDER_STATUSES.map((s) => [s, 0]));
+    for (const row of statusCounts) counts[row._id] = row.count;
+
+    res.json({
+      orders,
+      total,
+      page,
+      pages: Math.ceil(total / limit) || 1,
+      counts,
+      revenue: revenue.map((r) => ({ currency: r._id, amount: r.amount })),
+      testMode: isSandbox(),
+    });
+  } catch (error) {
+    console.error("Admin orders error:", error.message);
+    res.status(500).json({ message: "Could not load orders" });
+  }
+};
+
+// POST /api/admin/orders/:id/refund   body: { reason }
+export const refundOrder = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return invalidId(res);
+    const parsed = refundSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+
+    // Atomic: only a PAID order can be refunded, and only once.
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, status: "paid" },
+      { $set: { status: "refunded", refundedAt: new Date(), refundReason: parsed.data.reason } },
+      { returnDocument: "after" }
+    ).populate("user", "fullName email");
+    if (!order) {
+      const exists = await Order.exists({ _id: req.params.id });
+      return res.status(exists ? 409 : 404).json({ message: exists ? "Only paid orders can be refunded." : "Order not found" });
+    }
+
+    if (order.documentRequest) {
+      await DocumentRequest.updateOne({ _id: order.documentRequest }, { $set: { paymentStatus: "refunded" } });
+    }
+    res.json({ message: isSandbox() ? "Refunded (test mode, no real money moved)" : "Refunded", order });
+  } catch (error) {
+    console.error("Refund error:", error.message);
+    res.status(500).json({ message: "Could not refund the order" });
+  }
+};

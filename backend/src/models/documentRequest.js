@@ -8,6 +8,8 @@ import { DOCUMENT_PURPOSES, DOCUMENT_TYPES } from "./documentTemplate.js";
 export const SERVICE_TYPES = ["check", "correction", "make"];
 export const REQUEST_STATUSES = ["pending", "in-review", "needs-info", "completed"];
 export const REQUEST_PRIORITIES = ["normal", "urgent"];
+// not-required = free service (no active price when the request was made, or made before pricing existed)
+export const PAYMENT_STATUSES = ["not-required", "unpaid", "paid", "refunded"];
 
 const fileSubSchema = new mongoose.Schema(
   {
@@ -66,6 +68,10 @@ const documentRequestSchema = new mongoose.Schema(
     targetDeadline: { type: Date, default: null },
     priority: { type: String, enum: REQUEST_PRIORITIES, default: "normal" },
     status: { type: String, enum: REQUEST_STATUSES, default: "pending" },
+
+    // Payment for this request (see models/order.js). Older requests have no value saved and
+    // read as "not-required", so they keep working exactly as before.
+    paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: "not-required" },
 
     // Admin review outputs
     score: { type: Number, min: 0, max: 100, default: null },

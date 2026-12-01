@@ -7,6 +7,8 @@ import {
 } from "../validators/documentRequestUserValidators.js";
 import { isOwnPrivateFile, resolveStoredFile } from "../middleware/uploadMiddleware.js";
 import { deleteUploadIfUnused, privateFileInfo } from "../utils/fileUsage.js";
+import { createOrderForRequest } from "../utils/payments.js";
+import Order, { PAYABLE_STATUSES } from "../models/order.js";
 import { text } from "../utils/requestHelpers.js";
 
 // ---------- helpers ----------
@@ -61,7 +63,25 @@ export async function createDocumentRequest(req, res) {
       status: "pending",
     });
 
-    res.status(201).json({ message: "Request submitted successfully", request });
+    // Paid services get an order. The amount comes from the admin's price list on the server.
+    // Free services (no active price) return no order and work exactly as before.
+    let order = null;
+    try {
+      order = await createOrderForRequest(request);
+    } catch (orderError) {
+      await request.deleteOne(); // never leave a paid service without its order
+      throw orderError;
+    }
+    if (order) {
+      request.paymentStatus = "unpaid";
+      await request.save();
+    }
+
+    res.status(201).json({
+      message: order ? "Request submitted. Please complete payment so our team can start." : "Request submitted successfully",
+      request,
+      order,
+    });
   } catch (error) {
     console.error("Create document request error:", error.message);
     res.status(500).json({ message: "Could not submit your request" });
@@ -141,11 +161,21 @@ export async function downloadDocumentRequestFile(req, res) {
       return res.status(404).json({ message: "Not found" });
     }
 
-    const request = await DocumentRequest.findById(id).select("user userFile correctedFile");
+    const request = await DocumentRequest.findById(id).select("user userFile correctedFile paymentStatus");
     const isOwner = request && String(request.user) === String(req.user._id);
+    const isAdmin = req.user.role === "admin";
     // The same "not found" answer for "missing" and "not yours", so ids cannot be probed.
-    if (!request || (!isOwner && req.user.role !== "admin")) {
+    if (!request || (!isOwner && !isAdmin)) {
       return res.status(404).json({ message: "File not found" });
+    }
+
+    // The finished document of a PAID service is unlocked by payment (admins can always open it).
+    if (kind === "corrected" && !isAdmin && ["unpaid", "refunded"].includes(request.paymentStatus)) {
+      return res.status(402).json({
+        message: request.paymentStatus === "refunded"
+          ? "This order was refunded, so the document is no longer available."
+          : "Please complete payment to download your document.",
+      });
     }
 
     const file = kind === "draft" ? request.userFile : request.correctedFile;
@@ -243,6 +273,18 @@ export async function deleteMyDocumentRequest(req, res) {
     // Delete the record FIRST, so the usage check below no longer counts it.
     await request.deleteOne();
 
+    // Its order: an unpaid one is cancelled; a paid one is refunded, because the team had not
+    // started yet (only pending requests can be cancelled). Orders are kept as records.
+    const now = new Date();
+    await Order.updateMany(
+      { documentRequest: request._id, status: { $in: PAYABLE_STATUSES } },
+      { $set: { status: "cancelled", cancelledAt: now } }
+    );
+    const refunded = await Order.updateMany(
+      { documentRequest: request._id, status: "paid" },
+      { $set: { status: "refunded", refundedAt: now, refundReason: "Request cancelled before review" } }
+    );
+
     // SECURITY: a user may only cause deletion of a private file they uploaded themselves.
     // Older records may point at shared "/uploads/..." files, which are never deleted from here.
     const draftUrl = request.userFile?.fileUrl;
@@ -252,7 +294,11 @@ export async function deleteMyDocumentRequest(req, res) {
     // A returned file can only have been set by an admin; remove it if nothing else uses it.
     await deleteUploadIfUnused(request.correctedFile?.fileUrl);
 
-    res.json({ message: "Request cancelled successfully" });
+    res.json({
+      message: refunded.modifiedCount
+        ? "Request cancelled. Your payment has been refunded."
+        : "Request cancelled successfully",
+    });
   } catch (error) {
     console.error("Cancel document request error:", error.message);
     res.status(500).json({ message: "Could not cancel the request" });

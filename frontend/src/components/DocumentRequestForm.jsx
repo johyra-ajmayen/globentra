@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { api } from "../lib/api";
+import { formatMoney } from "../lib/money";
 import DraftUploadField from "./DraftUploadField";
 import {
   documentTypeOptions,
@@ -38,6 +40,22 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const navigate = useNavigate();
+
+  // Prices set by admins (a service without a price is free). Shown for information only:
+  // the server calculates the real amount when the request is submitted.
+  const [prices, setPrices] = useState({});
+  const [priority, setPriority] = useState("normal");
+  useEffect(() => {
+    let ignore = false;
+    api("/pricing")
+      .then((data) => { if (!ignore) setPrices(Object.fromEntries(data.prices.map((p) => [p.serviceType, p]))); })
+      .catch(() => {}); // if prices cannot load, the server still calculates the correct amount
+    return () => { ignore = true; };
+  }, []);
+  const price = prices[serviceType] || null;
+  const surcharge = price?.urgentSurcharge || 0;
+  const total = price ? price.amount + (priority === "urgent" ? surcharge : 0) : 0;
 
   // "check" and "correction" need a user file; "make" does not.
   const fileRequired = serviceType === "check" || serviceType === "correction";
@@ -65,7 +83,7 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
 
     setSubmitting(true);
     try {
-      await api("/document-requests", {
+      const data = await api("/document-requests", {
         method: "POST",
         body: {
           serviceType,
@@ -76,12 +94,15 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
           templateId: prefilledTemplateId || null,
           userNotes: userNotes.trim(),
           userFile: uploadedFile || null,
+          priority: surcharge > 0 ? priority : "normal",
           targetDeadline: targetDeadline
             ? new Date(targetDeadline).toISOString()
             : null,
         },
       });
-      onSuccess?.();
+      // A paid service goes straight to checkout; a free one just closes the form.
+      if (data.order) navigate(`/checkout/${data.order._id}`);
+      else onSuccess?.();
     } catch (err) {
       setSubmitError(err.message || "Submission failed. Please try again.");
     } finally {
@@ -115,6 +136,9 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
               <span className="text-sm font-semibold text-ink">{opt.label}</span>
               <span className="text-xs leading-5 text-ink-muted">
                 {SERVICE_DESCRIPTIONS[opt.value]}
+              </span>
+              <span className="mt-1 text-xs font-semibold text-brand-text">
+                {prices[opt.value] ? formatMoney(prices[opt.value].amount, prices[opt.value].currency) : "Free"}
               </span>
             </label>
           ))}
@@ -235,6 +259,40 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
         />
       </div>
 
+      {/* Urgent handling: only offered when an admin set a surcharge for this service */}
+      {surcharge > 0 && (
+        <fieldset>
+          <legend className={labelCls}>Turnaround</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              { value: "normal", label: "Standard", extra: "Included" },
+              { value: "urgent", label: "Urgent", extra: `+ ${formatMoney(surcharge, price.currency)}` },
+            ].map((opt) => (
+              <label
+                key={opt.value}
+                className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 text-sm transition ${
+                  priority === opt.value ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-brand/40"
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <input type="radio" name="priority" value={opt.value} checked={priority === opt.value} onChange={() => setPriority(opt.value)} className="accent-brand" />
+                  <span className="font-medium text-ink">{opt.label}</span>
+                </span>
+                <span className="text-xs text-ink-muted">{opt.extra}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {/* Cost summary for paid services */}
+      {price && (
+        <div className="flex items-center justify-between rounded-xl border border-line bg-page px-4 py-3 text-sm">
+          <span className="text-ink-muted">Total to pay after submitting</span>
+          <span className="text-base font-semibold tabular-nums text-ink">{formatMoney(total, price.currency)}</span>
+        </div>
+      )}
+
       {/* Error */}
       {submitError && (
         <p className="flex items-center gap-1.5 rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger-text" role="alert">
@@ -260,7 +318,7 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
           className="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
         >
           {submitting && <Loader2 size={15} className="animate-spin" aria-hidden />}
-          {submitting ? "Submitting…" : "Submit request"}
+          {submitting ? "Submitting…" : price ? "Submit & continue to payment" : "Submit request"}
         </button>
       </div>
     </form>

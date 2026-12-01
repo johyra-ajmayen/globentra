@@ -6,6 +6,7 @@ import { adminUpdateDocumentRequestSchema } from "../validators/documentRequestV
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { isOwnPrivateFile } from "../middleware/uploadMiddleware.js";
 import { deleteUploadIfUnused, privateFileInfo } from "../utils/fileUsage.js";
+import Order, { PAYABLE_STATUSES } from "../models/order.js";
 import { text, stripUndefined } from "../utils/requestHelpers.js";
 
 // ---------- helpers ----------
@@ -187,6 +188,12 @@ export const deleteAdminDocumentRequest = async (req, res) => {
     await Promise.all([
       deleteUploadIfUnused(request.userFile?.fileUrl),
       deleteUploadIfUnused(request.correctedFile?.fileUrl),
+      // An unpaid order can no longer be paid. A PAID order is left as it is: refunds are a
+      // deliberate admin decision, made on the Orders page.
+      Order.updateMany(
+        { documentRequest: request._id, status: { $in: PAYABLE_STATUSES } },
+        { $set: { status: "cancelled", cancelledAt: new Date() } }
+      ),
     ]);
 
     res.json({ message: "Document request deleted" });
