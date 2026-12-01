@@ -4,7 +4,7 @@ import Category from "../models/category.js";
 import SavedOpportunity from "../models/savedOpportunity.js";
 import { opportunityCreateSchema, opportunityUpdateSchema } from "../validators/opportunityValidators.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
-import { deleteLocalUpload } from "../middleware/uploadMiddleware.js";
+import { deleteUploadIfUnused } from "../utils/fileUsage.js";
 
 // ---------- helpers ----------
 
@@ -191,9 +191,10 @@ export const updateOpportunity = async (req, res) => {
     );
     if (!opportunity) return res.status(404).json({ message: "Opportunity not found" });
 
-    // If the cover image changed, delete the previous LOCAL upload (external/shared files are kept).
+    // If the cover image changed, delete the previous upload, but only when no other
+    // record (another opportunity, the homepage...) still uses it.
     if (data.image !== undefined && data.image !== existing.image) {
-      deleteLocalUpload(existing.image);
+      await deleteUploadIfUnused(existing.image);
     }
     res.json({ opportunity });
   } catch (error) {
@@ -213,6 +214,9 @@ export const deleteOpportunity = async (req, res) => {
 
     // Remove every student's saved copy of it, so no broken links are left behind
     await SavedOpportunity.deleteMany({ opportunity: opportunity._id });
+
+    // Remove its uploaded cover image too, unless something else still uses it.
+    await deleteUploadIfUnused(opportunity.image);
 
     res.json({ message: "Opportunity deleted" });
   } catch (error) {

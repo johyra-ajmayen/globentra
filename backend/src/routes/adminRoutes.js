@@ -9,7 +9,13 @@ import {
   deleteOpportunity,
 } from "../controllers/opportunityController.js";
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
-import { uploadImage, uploadDocument } from "../middleware/uploadMiddleware.js";
+import {
+  uploadImage,
+  uploadDocument,
+  uploadPrivateDocument,
+  documentUploadHandler,
+  PRIVATE_PREFIX,
+} from "../middleware/uploadMiddleware.js";
 import { getAdminHomepage, updateHomepage } from "../controllers/homepageController.js";
 import {
   listAdminDocuments,
@@ -61,25 +67,15 @@ router.put("/homepage", updateHomepage);
 router.get("/documents", listAdminDocuments);
 router.post("/documents", createDocument);
 // The upload route must come before "/documents/:id" style routes.
-router.post("/documents/upload", (req, res) => {
-  uploadDocument(req, res, (err) => {
-    if (err) {
-      const message = err.code === "LIMIT_FILE_SIZE" ? "File is too large (max 10 MB)" : err.message;
-      return res.status(400).json({ message });
-    }
-    if (!req.file) return res.status(400).json({ message: "No file received" });
-    res.status(201).json({
-      fileUrl: `/uploads/${req.file.filename}`,
-      fileName: req.file.originalname,
-      fileSize: req.file.size,
-      fileType: req.file.mimetype,
-    });
-  });
-});
+// Public template files go to the PUBLIC uploads folder (anyone may download a template).
+router.post("/documents/upload", documentUploadHandler(uploadDocument, "/uploads/"));
 router.put("/documents/:id", updateDocument);
 router.delete("/documents/:id", deleteDocument);
 
 // User document submissions & admin reviews (check, correction, make one)
+// Files returned to an applicant are personal, so they go to PRIVATE storage.
+// They are downloaded through GET /api/document-requests/:id/files/corrected (owner or admin).
+router.post("/document-requests/upload", documentUploadHandler(uploadPrivateDocument, PRIVATE_PREFIX));
 router.get("/document-requests", listAdminDocumentRequests);
 router.get("/document-requests/:id", getAdminDocumentRequest);
 router.put("/document-requests/:id", updateAdminDocumentRequest);

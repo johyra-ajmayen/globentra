@@ -7,7 +7,9 @@ import { uploadDocumentFile, validateDocumentFile } from "../../lib/uploadDocume
 // It uses the shared admin upload endpoint (via uploadDocumentFile) so there is only
 // one document upload system in the app. onChange receives
 // { fileUrl, fileName, fileSize, fileType } or null when removed.
-export default function DocumentPicker({ value, onChange, label = "File", hint, required = false }) {
+// uploadEndpoint: leave it out for public templates; pass "/admin/document-requests/upload"
+// for private files returned to an applicant.
+export default function DocumentPicker({ value, onChange, label = "File", hint, required = false, uploadEndpoint }) {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
@@ -21,7 +23,7 @@ export default function DocumentPicker({ value, onChange, label = "File", hint, 
     }
     setUploading(true);
     setProgress(0);
-    uploadDocumentFile(file, setProgress)
+    uploadDocumentFile(file, setProgress, uploadEndpoint)
       .then((data) => onChange(data))
       .catch((err) => setError(err.message))
       .finally(() => setUploading(false));

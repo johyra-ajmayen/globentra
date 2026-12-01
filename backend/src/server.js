@@ -14,6 +14,7 @@ import documentRoutes from "./routes/documentRoutes.js";
 import guidanceRoutes from "./routes/guidanceRoutes.js";
 import documentRequestRoutes from "./routes/documentRequestRoutes.js";
 import { uploadsDir } from "./middleware/uploadMiddleware.js";
+import { cleanupOrphanPrivateUploads } from "./utils/fileUsage.js";
 
 // Stop early with a clear message if the server is missing important settings.
 try {
@@ -56,8 +57,10 @@ app.use("/api/documents", documentRoutes);          // public document templates
 app.use("/api/guidance", guidanceRoutes);           // public FAQs and guidance
 app.use("/api/document-requests", documentRequestRoutes); // user document submission & review
 
-// Serve locally uploaded files (images and documents). Filenames are unique and
+// Serve PUBLIC uploaded files (images and document templates). Filenames are unique and
 // never overwritten, so they can be cached by the browser for a long time.
+// Applicants' private files live in a different folder that is NOT served here; they are
+// only downloadable through GET /api/document-requests/:id/files/:kind (login checked).
 app.use(
   "/uploads",
   express.static(uploadsDir, { dotfiles: "deny", maxAge: "30d", fallthrough: true })
@@ -91,4 +94,13 @@ const PORT = process.env.PORT || 5000;
 // Connect to the database first, then start listening
 connectDB().then(() => {
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+  // Remove private uploads that were never attached to a request (older than a day).
+  // Runs once now and then every hour. ".unref()" lets the process exit normally.
+  const runCleanup = () =>
+    cleanupOrphanPrivateUploads()
+      .then((removed) => removed > 0 && console.log(`Removed ${removed} unused private upload(s)`))
+      .catch((error) => console.error("Private upload cleanup failed:", error.message));
+  runCleanup();
+  setInterval(runCleanup, 60 * 60 * 1000).unref();
 });

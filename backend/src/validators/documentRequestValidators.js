@@ -1,12 +1,16 @@
 import { z } from "zod";
 import { REQUEST_PRIORITIES, REQUEST_STATUSES } from "../models/documentRequest.js";
 import { localFile } from "./documentValidators.js";
+import { privateFile } from "./documentRequestUserValidators.js";
 
+// A returned file is normally a new PRIVATE upload. An older "/uploads/..." path is still
+// accepted here, but the controller allows it only when it is the file already saved on this
+// request (so old reviews can be re-saved without re-uploading).
 const uploadedFileObject = z.object({
-  fileUrl: localFile,
+  fileUrl: z.union([privateFile, localFile], { error: "Please upload the file again before saving." }),
   fileName: z.string().trim().min(1, "File name is required").max(200, "File name is too long"),
-  fileSize: z.number().int().min(0).max(10 * 1024 * 1024, "File is too large"),
-  fileType: z.string().trim().max(100),
+  fileSize: z.number().int().min(0).max(10 * 1024 * 1024, "File is too large").optional(),
+  fileType: z.string().trim().max(100).optional(),
 });
 
 const checklistItem = z.object({

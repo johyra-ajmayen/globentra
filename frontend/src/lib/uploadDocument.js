@@ -1,11 +1,12 @@
 import { getToken, API_URL } from "./api";
 
-// Uploads one document file to the shared admin uploads endpoint and reports progress 0-100.
-// Reused by the document form so there is only ONE document upload system in the app.
-export function uploadDocumentFile(file, onProgress = () => {}) {
+// Uploads one document file and reports progress 0-100.
+// endpoint: "/admin/documents/upload" (public templates, the default) or
+// "/admin/document-requests/upload" (private files returned to an applicant).
+export function uploadDocumentFile(file, onProgress = () => {}, endpoint = "/admin/documents/upload") {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${API_URL}/admin/documents/upload`);
+    xhr.open("POST", `${API_URL}${endpoint}`);
     const token = getToken();
     if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
     xhr.upload.onprogress = (event) => {

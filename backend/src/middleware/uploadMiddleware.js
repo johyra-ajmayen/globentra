@@ -62,11 +62,90 @@ export const uploadDocument = multer({
   limits: { fileSize: 10 * 1024 * 1024, files: 1 },
 }).single("file");
 
-// Deletes a locally uploaded file by its public path ("/uploads/<name>").
-// Only touches files inside uploadsDir; external or /images paths are ignored.
-export function deleteLocalUpload(publicPath) {
-  if (!publicPath || !publicPath.startsWith("/uploads/")) return;
-  const fileName = path.basename(publicPath); // strips any traversal
-  const full = path.join(uploadsDir, fileName);
-  if (full.startsWith(uploadsDir)) fs.unlink(full, () => {});
+// ---------- PRIVATE APPLICANT DOCUMENTS ----------
+// Applicants' drafts and the corrected files we return to them contain personal details,
+// so they are NOT stored in the public uploads folder. They live in a separate folder that
+// Express never serves directly. They can only be downloaded through a route that checks
+// the login (see documentRequestRoutes.js).
+//
+// Stored paths look like "/private/<userId>-<time>-<random>.pdf".
+// The user id at the start of the name records WHO uploaded the file, so the server can
+// refuse a file that belongs to somebody else.
+export const PRIVATE_PREFIX = "/private/";
+
+export const privateUploadsDir = process.env.PRIVATE_UPLOADS_DIR
+  ? path.resolve(process.env.PRIVATE_UPLOADS_DIR)
+  : path.join(process.cwd(), "private-uploads");
+
+// Safety check: if the private folder were inside the public one, every private file
+// would be downloadable by anyone. Stop the server instead.
+const relativeToPublic = path.relative(uploadsDir, privateUploadsDir);
+if (!relativeToPublic.startsWith("..") && !path.isAbsolute(relativeToPublic)) {
+  throw new Error("PRIVATE_UPLOADS_DIR must not be inside UPLOADS_DIR (private files would become public).");
+}
+fs.mkdirSync(privateUploadsDir, { recursive: true });
+
+// Exact shape of a private file name we generate: 24-character user id, time, random part, extension.
+export const PRIVATE_FILE_PATTERN = /^\/private\/([a-f0-9]{24})-\d+-[a-f0-9]{16}\.(pdf|doc|docx)$/;
+
+const privateStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, privateUploadsDir),
+  filename: (req, file, cb) => {
+    // req.user is set by the "protect" middleware, which always runs before this upload.
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `${req.user._id}-${Date.now()}-${crypto.randomBytes(8).toString("hex")}${ext}`);
+  },
+});
+
+// Accepts a single field named "file" (PDF/DOC/DOCX, 10 MB) into the PRIVATE folder.
+export const uploadPrivateDocument = multer({
+  storage: privateStorage,
+  fileFilter: documentFilter,
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+}).single("file");
+
+// One route handler for every document upload (public templates and private files).
+// It runs the given multer uploader and answers with the details the frontend saves later.
+export function documentUploadHandler(uploader, folderPrefix) {
+  return (req, res) => {
+    uploader(req, res, (err) => {
+      if (err) {
+        const message = err.code === "LIMIT_FILE_SIZE" ? "File is too large (max 10 MB)" : err.message || "Upload failed";
+        return res.status(400).json({ message });
+      }
+      if (!req.file) return res.status(400).json({ message: "No file received" });
+      res.status(201).json({
+        fileUrl: `${folderPrefix}${req.file.filename}`,
+        fileName: req.file.originalname,
+        fileSize: req.file.size,
+        fileType: req.file.mimetype,
+      });
+    });
+  };
+}
+
+// Turns a stored path into the real file location on disk, or null if the path is not
+// one of ours. Works for both "/uploads/..." (public) and "/private/..." (private).
+// path.basename removes any "../" tricks, so the result is always inside our folders.
+export function resolveStoredFile(storedPath) {
+  if (typeof storedPath !== "string") return null;
+  if (storedPath.startsWith("/uploads/")) return path.join(uploadsDir, path.basename(storedPath));
+  if (storedPath.startsWith(PRIVATE_PREFIX)) return path.join(privateUploadsDir, path.basename(storedPath));
+  return null;
+}
+
+// True only when the path is a private file that THIS user uploaded and it really exists.
+export function isOwnPrivateFile(storedPath, userId) {
+  const match = PRIVATE_FILE_PATTERN.exec(storedPath || "");
+  if (!match || match[1] !== String(userId)) return false;
+  return fs.existsSync(resolveStoredFile(storedPath));
+}
+
+// Deletes a stored file by its path ("/uploads/<name>" or "/private/<name>").
+// Only touches files inside our two upload folders; external or /images paths are ignored.
+// IMPORTANT: call this only after checking nobody else uses the file
+// (see deleteUploadIfUnused in utils/fileUsage.js).
+export function deleteLocalUpload(storedPath) {
+  const full = resolveStoredFile(storedPath);
+  if (full) fs.unlink(full, () => {});
 }

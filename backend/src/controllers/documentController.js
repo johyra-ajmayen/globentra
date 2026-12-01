@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import DocumentTemplate, { DOCUMENT_PURPOSES, DOCUMENT_TYPES } from "../models/documentTemplate.js";
 import { documentCreateSchema, documentUpdateSchema } from "../validators/documentValidators.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
-import { deleteLocalUpload } from "../middleware/uploadMiddleware.js";
+import { deleteUploadIfUnused } from "../utils/fileUsage.js";
 
 // ---------- helpers ----------
 
@@ -26,13 +26,6 @@ const uniqueSlug = async (title) => {
     number += 1;
   }
   return slug;
-};
-
-// Deletes the stored file only when no other template still points at it.
-const deleteFileIfUnused = async (fileUrl) => {
-  if (!fileUrl) return;
-  const stillUsed = await DocumentTemplate.countDocuments({ fileUrl });
-  if (stillUsed === 0) deleteLocalUpload(fileUrl);
 };
 
 // ---------- ADMIN handlers (routes are protected by protect + adminOnly) ----------
@@ -153,7 +146,7 @@ export const updateDocument = async (req, res) => {
 
     // If the file changed, remove the previous local upload when nothing else uses it.
     if (data.fileUrl !== undefined && data.fileUrl !== existing.fileUrl) {
-      await deleteFileIfUnused(existing.fileUrl);
+      await deleteUploadIfUnused(existing.fileUrl);
     }
 
     res.json({ document });
@@ -172,7 +165,7 @@ export const deleteDocument = async (req, res) => {
     const document = await DocumentTemplate.findByIdAndDelete(req.params.id);
     if (!document) return res.status(404).json({ message: "Template not found" });
 
-    await deleteFileIfUnused(document.fileUrl);
+    await deleteUploadIfUnused(document.fileUrl);
     res.json({ message: "Template deleted" });
   } catch (error) {
     console.error("Delete document error:", error.message);

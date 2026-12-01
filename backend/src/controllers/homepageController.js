@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import Homepage, { HOMEPAGE_ID } from "../models/homepage.js";
 import Opportunity from "../models/opportunity.js";
 import { homepageUpdateSchema } from "../validators/homepageValidators.js";
-import { deleteLocalUpload } from "../middleware/uploadMiddleware.js";
+import { deleteUploadIfUnused } from "../utils/fileUsage.js";
 
 // The default content shown when nothing has been saved yet.
 // The hero image is intentionally empty so the existing signature illustration is used.
@@ -84,9 +84,10 @@ export const updateHomepage = async (req, res) => {
       { returnDocument: "after", runValidators: true }
     );
 
-    // If the hero image changed, delete the previous LOCAL upload (external/shared files are kept).
+    // If the hero image changed, delete the previous upload, but only when no other
+    // record (for example an opportunity) still uses the same file.
     if (data.heroImage !== undefined && data.heroImage !== existing.heroImage) {
-      deleteLocalUpload(existing.heroImage);
+      await deleteUploadIfUnused(existing.heroImage);
     }
 
     res.json({ homepage });

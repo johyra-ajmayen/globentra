@@ -41,6 +41,27 @@ are written by `multer` to `UPLOADS_DIR` (default: `backend/uploads`) and served
 from `/uploads` with a 30-day cache. `UPLOADS_DIR` can point at a mounted
 persistent volume.
 
+### Private applicant files
+
+Applicants' drafts and the files admins return to them contain personal details, so
+they are stored in a separate folder, `PRIVATE_UPLOADS_DIR` (default:
+`backend/private-uploads`), which is **never** served by `express.static`. The server
+refuses to start if this folder is inside `UPLOADS_DIR`. They can only be downloaded
+through `GET /api/document-requests/:id/files/draft|corrected`, which allows the
+request's owner and admins, and sends `Cache-Control: private, no-store`.
+
+- Each private file name starts with the uploader's user id. A request can only use a
+  file its submitter uploaded, and an admin can only attach a returned file they uploaded.
+- Applicant uploads are limited to 20 per user per hour.
+- Private files older than one day that no request uses are removed automatically
+  (on start-up and every hour).
+- Before a file is deleted, every collection (opportunities, homepage, templates,
+  requests) is checked, so a shared file is never removed while still in use
+  (`backend/src/utils/fileUsage.js`).
+- Drafts uploaded before this change are still in the public `uploads` folder. They keep
+  working, but anyone who has their link can still open them. Moving them needs a one-time
+  migration that updates their database records.
+
 Local disk is fine for one server, but it is not durable on stateless platforms
 (containers, serverless). For those, replace the multer storage in
 `backend/src/middleware/uploadMiddleware.js` with object storage (S3, Cloudinary,

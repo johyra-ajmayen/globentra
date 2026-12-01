@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckSquare, Download, FileText, Plus, Trash2, X } from "lucide-react";
-import { api, assetUrl } from "../../lib/api";
+import { api } from "../../lib/api";
+import { requestFilePath } from "../../lib/downloadFile";
 import Badge from "../Badge";
+import ProtectedDownload from "../ProtectedDownload";
 import DocumentPicker from "./DocumentPicker";
 import {
   defaultChecklistByType,
@@ -169,15 +171,13 @@ function DocumentRequestForm({ request, onClose, onSaved, saving, setSaving }) {
                 </p>
               </div>
             </div>
-            <a
-              href={assetUrl(request.userFile.fileUrl)}
-              download={request.userFile.fileName}
-              target="_blank"
-              rel="noreferrer"
+            <ProtectedDownload
+              apiPath={requestFilePath(request._id, "draft")}
+              fileName={request.userFile.fileName}
               className="inline-flex items-center gap-1.5 rounded-lg border border-brand-text px-3 py-1.5 text-xs font-semibold text-brand-text transition hover:bg-brand-soft"
             >
               <Download size={14} aria-hidden="true" /> Download applicant file
-            </a>
+            </ProtectedDownload>
           </div>
         ) : (
           <p className="text-xs italic text-ink-muted">
@@ -344,7 +344,8 @@ function DocumentRequestForm({ request, onClose, onSaved, saving, setSaving }) {
               ? "Created document file (returned to applicant)"
               : "Corrected / annotated file (returned to applicant)"
           }
-          hint="Upload the polished PDF or Word document once ready."
+          hint="Upload the polished PDF or Word document once ready. Only this applicant and admins can download it."
+          uploadEndpoint="/admin/document-requests/upload"
         />
       </div>
 

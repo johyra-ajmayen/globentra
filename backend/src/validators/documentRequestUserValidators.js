@@ -1,7 +1,16 @@
 import { z } from "zod";
 import { SERVICE_TYPES, REQUEST_PRIORITIES } from "../models/documentRequest.js";
 import { DOCUMENT_TYPES, DOCUMENT_PURPOSES } from "../models/documentTemplate.js";
-import { localFile } from "./documentValidators.js";
+import { PRIVATE_FILE_PATTERN } from "../middleware/uploadMiddleware.js";
+
+// A draft must be a file uploaded through POST /api/document-requests/upload, which stores it
+// privately. The controller then also checks that the logged-in user is the one who uploaded it.
+// (Before, any "/uploads/..." path was accepted, including other people's files.)
+export const privateFile = z
+  .string()
+  .trim()
+  .max(300)
+  .regex(PRIVATE_FILE_PATTERN, "Please upload your file again before submitting.");
 
 // User-submitted document request schema.
 // The user can request three service types: check, correction, or make (create from scratch).
@@ -45,11 +54,12 @@ export const createDocumentRequestSchema = z.object({
   // Uploaded draft (populated after user uploads a file; sent as the returned file object)
   userFile: z
     .object({
-      // Must be a file uploaded to our own server, not an external website link.
-      fileUrl: localFile,
+      fileUrl: privateFile,
       fileName: z.string().trim().min(1, "File name is required").max(200),
-      fileSize: z.number().int().min(0).max(10 * 1024 * 1024, "File is too large"),
-      fileType: z.string().trim().max(100),
+      // Size and type are read again from the real file by the server; these are only accepted
+      // so older browser tabs keep working.
+      fileSize: z.number().int().min(0).max(10 * 1024 * 1024, "File is too large").optional(),
+      fileType: z.string().trim().max(100).optional(),
     })
     .nullable()
     .optional()

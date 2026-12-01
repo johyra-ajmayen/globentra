@@ -4,7 +4,8 @@ import { DOCUMENT_PURPOSES, DOCUMENT_TYPES } from "../models/documentTemplate.js
 import User from "../models/user.js";
 import { adminUpdateDocumentRequestSchema } from "../validators/documentRequestValidators.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
-import { deleteLocalUpload } from "../middleware/uploadMiddleware.js";
+import { isOwnPrivateFile } from "../middleware/uploadMiddleware.js";
+import { deleteUploadIfUnused, privateFileInfo } from "../utils/fileUsage.js";
 
 // ---------- helpers ----------
 
@@ -12,15 +13,6 @@ const text = (value) => (typeof value === "string" ? value.trim() : "");
 
 const stripUndefined = (object) =>
   Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
-
-// Deletes a locally uploaded request file only when no other request still references it.
-const deleteRequestFileIfUnused = async (fileUrl) => {
-  if (!fileUrl) return;
-  const stillUsed = await DocumentRequest.countDocuments({
-    $or: [{ "userFile.fileUrl": fileUrl }, { "correctedFile.fileUrl": fileUrl }],
-  });
-  if (stillUsed === 0) deleteLocalUpload(fileUrl);
-};
 
 // ---------- ADMIN handlers (protected by protect + adminOnly) ----------
 
@@ -138,6 +130,23 @@ export const updateAdminDocumentRequest = async (req, res) => {
 
     const previousCorrectedUrl = existing.correctedFile?.fileUrl || "";
 
+    // SECURITY: a returned file is either the one already saved on this request (unchanged), or a
+    // NEW private file uploaded by this admin. This stops a request from being pointed at another
+    // applicant's private draft, which would hand that draft to the wrong person.
+    if (data.correctedFile && data.correctedFile.fileUrl !== previousCorrectedUrl) {
+      if (!isOwnPrivateFile(data.correctedFile.fileUrl, req.user._id)) {
+        return res.status(400).json({ message: "Please upload the returned file again before saving." });
+      }
+      data.correctedFile = {
+        fileUrl: data.correctedFile.fileUrl,
+        fileName: data.correctedFile.fileName,
+        ...privateFileInfo(data.correctedFile.fileUrl), // real size and type from disk
+      };
+    } else if (data.correctedFile) {
+      // Unchanged: keep the stored details exactly as they are.
+      data.correctedFile = existing.correctedFile.toObject();
+    }
+
     const request = await DocumentRequest.findByIdAndUpdate(
       req.params.id,
       {
@@ -153,14 +162,14 @@ export const updateAdminDocumentRequest = async (req, res) => {
       .populate("templateId", "title documentType purpose")
       .populate("reviewedBy", "fullName email");
 
-    // Clean up replaced or removed corrected file if nothing else points to it.
+    // Clean up a replaced or removed returned file if nothing anywhere still points to it.
     const nextCorrectedUrl = data.correctedFile === null ? "" : data.correctedFile?.fileUrl;
     if (
       data.correctedFile !== undefined &&
       previousCorrectedUrl &&
       previousCorrectedUrl !== nextCorrectedUrl
     ) {
-      await deleteRequestFileIfUnused(previousCorrectedUrl);
+      await deleteUploadIfUnused(previousCorrectedUrl);
     }
 
     res.json({ request });
@@ -180,8 +189,8 @@ export const deleteAdminDocumentRequest = async (req, res) => {
     if (!request) return res.status(404).json({ message: "Document request not found" });
 
     await Promise.all([
-      deleteRequestFileIfUnused(request.userFile?.fileUrl),
-      deleteRequestFileIfUnused(request.correctedFile?.fileUrl),
+      deleteUploadIfUnused(request.userFile?.fileUrl),
+      deleteUploadIfUnused(request.correctedFile?.fileUrl),
     ]);
 
     res.json({ message: "Document request deleted" });

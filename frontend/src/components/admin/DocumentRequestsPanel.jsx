@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { ClipboardCheck, Download, FileText, Search, Trash2, X } from "lucide-react";
-import { api, assetUrl } from "../../lib/api";
+import { api } from "../../lib/api";
+import { requestFilePath } from "../../lib/downloadFile";
 import Badge from "../Badge";
 import ConfirmDialog from "../ConfirmDialog";
+import ProtectedDownload from "../ProtectedDownload";
 import DocumentRequestModal from "./DocumentRequestModal";
 import {
   documentTypeLabels,
@@ -296,17 +298,15 @@ export default function DocumentRequestsPanel({ onCountsChange }) {
 
                 <div className="flex shrink-0 items-center gap-2">
                   {req.userFile?.fileUrl && (
-                    <a
-                      href={assetUrl(req.userFile.fileUrl)}
-                      download={req.userFile.fileName}
-                      target="_blank"
-                      rel="noreferrer"
+                    <ProtectedDownload
+                      apiPath={requestFilePath(req._id, "draft")}
+                      fileName={req.userFile.fileName}
                       aria-label={`Download ${req.title}`}
                       title="Download applicant file"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-muted transition hover:bg-brand-soft hover:text-brand-text"
                     >
                       <Download size={15} />
-                    </a>
+                    </ProtectedDownload>
                   )}
                   <button
                     type="button"

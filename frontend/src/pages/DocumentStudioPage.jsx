@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { api, assetUrl } from "../lib/api";
+import { requestFilePath } from "../lib/downloadFile";
+import ProtectedDownload from "../components/ProtectedDownload";
 import {
   CheckCircle2,
   ChevronDown,
@@ -254,16 +256,14 @@ function MyRequestsTab({ reloadKey, onReload }) {
                   {req.userFile?.fileUrl && (
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Your uploaded draft</p>
-                      <a
-                        href={assetUrl(req.userFile.fileUrl)}
-                        download={req.userFile.fileName}
-                        target="_blank"
-                        rel="noreferrer"
+                      <ProtectedDownload
+                        apiPath={requestFilePath(req._id, "draft")}
+                        fileName={req.userFile.fileName}
                         className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-brand-text hover:underline"
                       >
                         <Download size={14} aria-hidden />
                         {req.userFile.fileName || "Download draft"}
-                      </a>
+                      </ProtectedDownload>
                     </div>
                   )}
 
@@ -323,15 +323,13 @@ function MyRequestsTab({ reloadKey, onReload }) {
                       <p className="text-xs font-semibold uppercase tracking-wide text-brand-text">
                         {req.serviceType === "make" ? "Your created document is ready" : "Corrected document ready"}
                       </p>
-                      <a
-                        href={assetUrl(req.correctedFile.fileUrl)}
-                        download={req.correctedFile.fileName}
-                        target="_blank"
-                        rel="noreferrer"
+                      <ProtectedDownload
+                        apiPath={requestFilePath(req._id, "corrected")}
+                        fileName={req.correctedFile.fileName}
                         className="mt-2 inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
                       >
                         <Download size={14} aria-hidden /> Download document
-                      </a>
+                      </ProtectedDownload>
                     </div>
                   )}
 
