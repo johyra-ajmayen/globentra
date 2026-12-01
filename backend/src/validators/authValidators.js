@@ -18,6 +18,20 @@ export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Please enter a valid email"),
   password: z.string().min(1, "Password is required").max(200, "Invalid email or password"),
 });
+// Account recovery (Module 9)
+const newPassword = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(72, "Password is too long (maximum 72 characters)");
+// Tokens from email links: exactly 64 hex characters (anything else cannot be one of ours).
+const emailToken = z.string({ error: "This link is invalid" }).trim().regex(/^[a-f0-9]{64}$/, "This link is invalid or incomplete");
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().max(254).email("Please enter a valid email"),
+});
+export const resetPasswordSchema = z.object({ token: emailToken, password: newPassword });
+export const verifyEmailSchema = z.object({ token: emailToken });
+
 // Rules for editing the profile
 export const updateProfileSchema = z.object({
   fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(80, "Full name is too long"),

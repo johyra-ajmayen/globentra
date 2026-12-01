@@ -8,6 +8,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import Badge from "../components/Badge";
 import SaveButton from "../components/SaveButton";
+import VerifyEmailBanner from "../components/VerifyEmailBanner";
 import { flagFor } from "../lib/countries";
 import { deadlineInfo, formatDate, typeLabels } from "../lib/opportunityOptions";
 import {
@@ -166,6 +167,8 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      <VerifyEmailBanner className="mt-6" />
 
       {loading && (
         <div className="mt-8 space-y-6" aria-busy="true">

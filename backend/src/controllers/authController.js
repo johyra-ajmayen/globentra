@@ -5,7 +5,45 @@ import {
   loginSchema,
   updateProfileSchema,
   changePasswordSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  verifyEmailSchema,
 } from "../validators/authValidators.js";
+import { appLink, createEmailToken, devInboxEnabled, emailProvider, hashEmailToken, sendEmail } from "../utils/email.js";
+
+// The user details the browser is allowed to see (never the password or token hashes).
+const publicUser = (user) => ({
+  id: user._id,
+  fullName: user.fullName,
+  email: user.email,
+  role: user.role,
+  emailVerified: Boolean(user.emailVerified),
+});
+
+const HOUR = 60 * 60 * 1000;
+
+// Creates a new verification link (valid 24 hours) and emails it.
+// Returns false if the email could not be sent; the caller decides whether that matters.
+async function sendVerificationEmail(user) {
+  const { raw, hash } = createEmailToken();
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { emailVerificationTokenHash: hash, emailVerificationExpires: new Date(Date.now() + 24 * HOUR) } }
+  );
+  try {
+    await sendEmail({
+      to: user.email,
+      subject: "Verify your GLOBENTRA email",
+      text:
+        `Hi ${user.fullName},\n\nPlease confirm that this is your email address by opening this link:\n` +
+        `${appLink("/verify-email", raw)}\n\nThe link works for 24 hours. If you did not create a GLOBENTRA account, you can ignore this email.`,
+    });
+    return true;
+  } catch (error) {
+    console.error("Verification email error:", error.message);
+    return false;
+  }
+}
 
 // POST /api/auth/register
 export const registerUser = async (req, res) => {
@@ -27,10 +65,14 @@ export const registerUser = async (req, res) => {
     // Note: role is NOT taken from the request, so everyone starts as "applicant"
     const user = await User.create({ fullName, email, password });
 
+    // Ask them to verify their email. Registration still succeeds if the email cannot be sent:
+    // they can ask for a new link later from their dashboard or settings.
+    await sendVerificationEmail(user);
+
     // 4. Send back a token and safe user info (never the password)
     res.status(201).json({
       token: generateToken(user),
-      user: { id: user._id, fullName: user.fullName, email: user.email, role: user.role },
+      user: publicUser(user),
     });
   } catch (error) {
     // Two signups can pass the findOne check at the same time and then collide
@@ -66,7 +108,7 @@ export const loginUser = async (req, res) => {
 
     res.json({
       token: generateToken(user),
-      user: { id: user._id, fullName: user.fullName, email: user.email, role: user.role },
+      user: publicUser(user),
     });
   } catch (error) {
     console.error("Login error:", error.message);
@@ -79,7 +121,7 @@ export const getMe = async (req, res) => {
   // req.user is attached by the "protect" middleware (we write it next)
   const user = req.user;
   res.json({
-    user: { id: user._id, fullName: user.fullName, email: user.email, role: user.role },
+    user: publicUser(user),
   });
 };
 // PATCH /api/auth/profile  (protected)
@@ -98,7 +140,7 @@ export const updateProfile = async (req, res) => {
       { returnDocument: "after", runValidators: true }
     );
 
-    res.json({ user: { id: user._id, fullName: user.fullName, email: user.email, role: user.role } });
+    res.json({ user: publicUser(user) });
   } catch (error) {
     console.error("Update profile error:", error.message);
     res.status(500).json({ message: "Could not update your profile" });
@@ -131,5 +173,111 @@ export const changePassword = async (req, res) => {
   } catch (error) {
     console.error("Change password error:", error.message);
     res.status(500).json({ message: "Could not change your password" });
+  }
+};
+// ---------- ACCOUNT RECOVERY (Module 9) ----------
+
+// The same answer whether or not the email exists, so nobody can test which emails are registered.
+const FORGOT_MESSAGE = "If an account exists for that email, we've sent a link to reset the password. It works for 1 hour.";
+
+// GET /api/auth/email-status (public) -> lets the frontend explain test mode honestly
+export const getEmailStatus = (req, res) => {
+  res.json({ mode: emailProvider(), devInbox: devInboxEnabled() });
+};
+
+// POST /api/auth/forgot-password  { email }
+export const forgotPassword = async (req, res) => {
+  try {
+    const result = forgotPasswordSchema.safeParse(req.body ?? {});
+    if (!result.success) return res.status(400).json({ message: result.error.issues[0].message });
+
+    const user = await User.findOne({ email: result.data.email });
+    // Blocked accounts get no link (they could not sign in afterwards anyway).
+    if (user && user.isActive) {
+      const { raw, hash } = createEmailToken();
+      await User.updateOne(
+        { _id: user._id },
+        { $set: { passwordResetTokenHash: hash, passwordResetExpires: new Date(Date.now() + HOUR) } }
+      );
+      try {
+        await sendEmail({
+          to: user.email,
+          subject: "Reset your GLOBENTRA password",
+          text:
+            `Hi ${user.fullName},\n\nSomeone (hopefully you) asked to reset your GLOBENTRA password. Open this link to choose a new one:\n` +
+            `${appLink("/reset-password", raw)}\n\nThe link works for 1 hour and only once. If you did not ask for this, ignore this email: your password stays the same.`,
+        });
+      } catch (error) {
+        // Still give the same answer, so the response never reveals whether the account exists.
+        console.error("Reset email error:", error.message);
+      }
+    }
+    res.json({ message: FORGOT_MESSAGE });
+  } catch (error) {
+    console.error("Forgot password error:", error.message);
+    res.status(500).json({ message: "Something went wrong. Please try again." });
+  }
+};
+
+// POST /api/auth/reset-password  { token, password }
+export const resetPassword = async (req, res) => {
+  try {
+    const result = resetPasswordSchema.safeParse(req.body ?? {});
+    if (!result.success) return res.status(400).json({ message: result.error.issues[0].message });
+
+    const user = await User.findOne({
+      passwordResetTokenHash: hashEmailToken(result.data.token),
+      passwordResetExpires: { $gt: new Date() },
+    }).select("+password +passwordResetTokenHash");
+    if (!user || !user.isActive) {
+      return res.status(400).json({ message: "This reset link is invalid or has expired. Please ask for a new one." });
+    }
+
+    user.password = result.data.password;                // hashed automatically when saving
+    user.passwordChangedAt = new Date();
+    user.tokenVersion = (user.tokenVersion || 0) + 1;    // signs out every device
+    user.passwordResetTokenHash = undefined;             // the link works only once
+    user.passwordResetExpires = undefined;
+    user.emailVerified = true;                           // opening the emailed link proves they own the address
+    await user.save();
+
+    res.json({ message: "Your password has been changed. Please sign in with your new password." });
+  } catch (error) {
+    console.error("Reset password error:", error.message);
+    res.status(500).json({ message: "Could not reset the password. Please try again." });
+  }
+};
+
+// POST /api/auth/verify-email  { token }
+export const verifyEmail = async (req, res) => {
+  try {
+    const result = verifyEmailSchema.safeParse(req.body ?? {});
+    if (!result.success) return res.status(400).json({ message: result.error.issues[0].message });
+
+    const user = await User.findOneAndUpdate(
+      { emailVerificationTokenHash: hashEmailToken(result.data.token), emailVerificationExpires: { $gt: new Date() } },
+      { $set: { emailVerified: true }, $unset: { emailVerificationTokenHash: "", emailVerificationExpires: "" } },
+      { returnDocument: "after" }
+    );
+    if (!user) {
+      return res.status(400).json({ message: "This verification link is invalid or has expired. You can ask for a new one after signing in." });
+    }
+    res.json({ message: "Thank you! Your email is verified.", user: publicUser(user) });
+  } catch (error) {
+    console.error("Verify email error:", error.message);
+    res.status(500).json({ message: "Could not verify your email. Please try again." });
+  }
+};
+
+// POST /api/auth/resend-verification  (signed in)
+export const resendVerification = async (req, res) => {
+  try {
+    if (req.user.emailVerified) return res.json({ message: "Your email is already verified." });
+    const sent = await sendVerificationEmail(req.user);
+    if (!sent) return res.status(503).json({ message: "We couldn't send the email right now. Please try again later." });
+    res.json({ message: `We've sent a new verification link to ${req.user.email}.` });
+  } catch (error) {
+    console.error("Resend verification error:", error.message);
+    res.status(500).json({ message: "Could not send the verification email." });
   }
 };

@@ -6,6 +6,7 @@ import DocumentTemplate from "../models/documentTemplate.js";
 import DocumentRequest from "../models/documentRequest.js";
 import { slugify, stripUndefined, text } from "../utils/requestHelpers.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
+import { devInboxEnabled, emailProvider, getMockOutbox } from "../utils/email.js";
 import { categoryCreateSchema, categoryUpdateSchema } from "../validators/categoryValidators.js";
 
 // An empty icon means "keep the current one / use the default", so it is not saved.
@@ -220,4 +221,14 @@ export const deleteCategory = async (req, res) => {
     console.error("Delete category error:", error.message);
     res.status(500).json({ message: "Could not delete the category" });
   }
+};
+// ---------- DEV INBOX (mock email mode only) ----------
+
+// GET /api/admin/dev/emails -> the emails the mock provider "sent" (newest first).
+// They contain working reset links, so this exists ONLY in mock mode and never in production.
+export const listDevEmails = (req, res) => {
+  if (!devInboxEnabled()) {
+    return res.status(404).json({ message: "The developer inbox is only available in mock email mode (not in production)." });
+  }
+  res.json({ emails: getMockOutbox(), mode: emailProvider() });
 };

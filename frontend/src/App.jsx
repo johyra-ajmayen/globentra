@@ -16,6 +16,10 @@ const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
 const OrdersPage = lazy(() => import("./pages/OrdersPage"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
 const AssistantPage = lazy(() => import("./pages/AssistantPage"));
+const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
+const AdminDevInbox = lazy(() => import("./pages/admin/AdminDevInbox"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
 const DocumentStudioPage = lazy(() => import("./pages/DocumentStudioPage"));
@@ -51,6 +55,10 @@ function App() {
           <Route path="/opportunities/:id" element={<OpportunityDetail />} />
           <Route path="/document-templates" element={<DocumentsPage />} />
           <Route path="/guidance" element={<GuidancePage />} />
+          {/* Account recovery: opened from email links, so no login is required */}
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
         </Route>
 
         {/* Pages for any logged-in user (students and admins) */}
@@ -83,6 +91,7 @@ function App() {
             <Route path="guidance" element={<AdminGuidance />} />
             <Route path="orders" element={<AdminOrders />} />
             <Route path="pricing" element={<AdminPricing />} />
+            <Route path="dev-inbox" element={<AdminDevInbox />} />
             <Route path="*" element={<AdminPlaceholder />} />
           </Route>
         </Route>

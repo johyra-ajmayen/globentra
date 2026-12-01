@@ -98,9 +98,25 @@ general guidance. It never invents requirements, deadlines or visa rules, and co
   environment only, ground answers in the same data, keep the per-user limits (each message
   costs money), and keep the "confirm on the official page" rule.
 
+## Password reset and email verification (mock email)
+
+- **Forgot password** gives the same answer whether or not the email exists. The link works
+  for 1 hour and only once, and resetting signs out every device (`tokenVersion`).
+- **Email verification** is sent on sign-up and can be re-sent from the dashboard or settings.
+  It does not block signing in.
+- Link tokens are 32 random bytes. Only their SHA-256 hash is stored (hidden fields), so a
+  database leak would not reveal working links.
+- Rate limits: forgot password 5 per hour per IP; using a token 20 per 15 minutes; re-sending
+  verification 3 per hour per user.
+- `EMAIL_PROVIDER` is unset or `mock` by default: nothing is sent. The emails appear in
+  **Admin → Dev inbox** (in memory, newest 50). The dev inbox is refused when
+  `NODE_ENV=production`, because it shows working links. Set `NODE_ENV=production` on real
+  servers. Any other provider value fails clearly until it is implemented in
+  `backend/src/utils/email.js`. Registration still succeeds if an email can't be sent.
+
 ## Still to add before public launch
 
-- Email verification and password reset (needs an email provider).
+- A real email provider (SMTP, Resend, SendGrid…) in `backend/src/utils/email.js`.
 - A Content-Security-Policy for the frontend build.
 - A persistent rate-limit store if the API runs on more than one instance.
 - Automated backups and a restore test for MongoDB Atlas.

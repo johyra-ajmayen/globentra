@@ -4,6 +4,7 @@ import { useTheme } from "../context/ThemeContext";
 import Badge from "../components/Badge";
 import ProfileForm from "../components/settings/ProfileForm";
 import PasswordForm from "../components/settings/PasswordForm";
+import VerifyEmailBanner from "../components/VerifyEmailBanner";
 
 // One settings block: a short explanation on the left, the form in a card on the right
 function Section({ title, description, children }) {
@@ -42,9 +43,14 @@ export default function SettingsPage() {
       </div>
       <p className="mt-1 text-sm text-ink-muted">Manage your account details, password and appearance.</p>
 
+      <VerifyEmailBanner className="mt-5" />
+
       <div className="mt-4 divide-y divide-line">
         <Section title="Profile" description="Your name appears in the menu and on your documents.">
           <ProfileForm />
+          <p className="mt-3 text-xs text-ink-muted">
+            Email {user.email} · {user.emailVerified ? "verified" : "not verified yet"}
+          </p>
         </Section>
 
         <Section title="Password" description="Changing your password signs you out of all your other devices.">

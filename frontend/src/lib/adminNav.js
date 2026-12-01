@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, GraduationCap, FileText, HelpCircle, CreditCard, Tag, LayoutTemplate } from "lucide-react";
+import { LayoutDashboard, Users, GraduationCap, FileText, HelpCircle, CreditCard, Tag, LayoutTemplate, Inbox } from "lucide-react";
 
 export const adminNav = [
   {
@@ -25,5 +25,10 @@ export const adminNav = [
       { label: "Orders & Payments", to: "/admin/orders", icon: CreditCard },
       { label: "Pricing", to: "/admin/pricing", icon: Tag },
     ],
+  },
+  {
+    title: "Testing",
+    // Emails "sent" in mock email mode (the page explains when it is unavailable).
+    items: [{ label: "Dev inbox", to: "/admin/dev-inbox", icon: Inbox }],
   },
 ];

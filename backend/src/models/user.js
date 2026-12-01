@@ -32,6 +32,17 @@ const userSchema = new mongoose.Schema(
     // was made with, so every older token stops working at once, even within the same second
     // (passwordChangedAt alone could not tell apart two tokens made in the same second).
     tokenVersion: { type: Number, default: 0 },
+
+    // Email verification (Module 9). It does not block signing in; the site asks the person
+    // to verify. Accounts made before this existed read as "not verified yet".
+    emailVerified: { type: Boolean, default: false },
+
+    // One-time links sent by email. Only the HASH of each token is stored, never the token itself,
+    // and these fields are hidden from every query unless asked for (select: false).
+    emailVerificationTokenHash: { type: String, select: false },
+    emailVerificationExpires: { type: Date, select: false },
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpires: { type: Date, select: false },
   },
   { timestamps: true } // Mongoose adds createdAt and updatedAt automatically
 );

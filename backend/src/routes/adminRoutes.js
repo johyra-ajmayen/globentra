@@ -1,5 +1,5 @@
 import express from "express";
-import { getStats, getUsers, toggleUserStatus, listCategories, createCategory, updateCategory, deleteCategory } from "../controllers/adminController.js";
+import { getStats, getUsers, toggleUserStatus, listCategories, createCategory, updateCategory, deleteCategory, listDevEmails } from "../controllers/adminController.js";
 import {
   listAdminOpportunities,
   getAdminFacets,
@@ -92,6 +92,9 @@ router.get("/pricing", listAdminPricing);
 router.put("/pricing/:serviceType", saveServicePrice);
 router.get("/orders", listAdminOrders);
 router.post("/orders/:id/refund", refundOrder);
+
+// Developer inbox: emails "sent" in mock email mode (never available in production)
+router.get("/dev/emails", listDevEmails);
 
 // FAQs and guidance articles
 router.get("/guidance", listAdminGuidance);
