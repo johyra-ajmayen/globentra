@@ -58,9 +58,13 @@ request's owner and admins, and sends `Cache-Control: private, no-store`.
 - Before a file is deleted, every collection (opportunities, homepage, templates,
   requests) is checked, so a shared file is never removed while still in use
   (`backend/src/utils/fileUsage.js`).
-- Drafts uploaded before this change are still in the public `uploads` folder. They keep
-  working, but anyone who has their link can still open them. Moving them needs a one-time
-  migration that updates their database records.
+- Request files uploaded before this change were saved in the public `uploads` folder. The
+  one-time migration `npm run migrate:private-drafts` moves them to private storage. It is a
+  dry run by default; `-- --apply` migrates and writes a log to `migration-logs/`, and
+  `-- --rollback <log>` undoes it. It copies first, only updates records that still point at
+  the old file, and deletes a public copy only when nothing else (such as a template) uses it.
+  The local development database had nothing to migrate when this was checked (Dec 2026).
+  **Run it on any other copy of the database (for example a server) before going live.**
 
 Local disk is fine for one server, but it is not durable on stateless platforms
 (containers, serverless). For those, replace the multer storage in
@@ -166,5 +170,5 @@ The single-page app also needs a "rewrite all paths to /index.html" rule, so lin
 - [ ] Put uploads on a persistent volume (`UPLOADS_DIR`, `PRIVATE_UPLOADS_DIR`) or move them to object storage
 - [ ] Turn on MongoDB Atlas automated backups and test a restore once
 - [ ] Use a shared rate-limit store (e.g. Redis) if the API runs as more than one instance
-- [ ] Decide whether to move applicant drafts uploaded before Module 1 out of the public folder (a one-time migration that updates their records)
+- [ ] On any server copy of the database, run `npm run migrate:private-drafts` (dry run), then `-- --apply` if it lists files
 - [ ] Do a manual browser pass on phone and desktop: sign-up, verification, reset, request + payment, review, tracker, AI guide

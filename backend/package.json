@@ -12,7 +12,8 @@
     "seed:categories": "node src/seed/seedCategories.js",
     "seed:documents": "node src/seed/seedDocumentTemplates.js",
     "import:opportunities": "node src/seed/importOpportunities.js",
-    "cleanup:test": "node src/seed/removeTestData.js"
+    "cleanup:test": "node src/seed/removeTestData.js",
+    "migrate:private-drafts": "node src/seed/migratePrivateDrafts.js"
   },
   "keywords": [],
   "author": "",
