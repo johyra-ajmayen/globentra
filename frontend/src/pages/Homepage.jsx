@@ -1,5 +1,6 @@
 import NavBar from "../components/NavBar";
 import Footer from "../components/Footer";
+import SkipLink from "../components/SkipLink";
 import Reveal from "../components/Reveal";
 import Banner from "../components/home/Banner";
 import GlobalOrbit from "../components/home/GlobalOrbit";
@@ -23,25 +24,29 @@ const Homepage = () => {
 
   return (
     <>
+      <SkipLink />
       {announcement && (
         <div role="region" aria-label="Announcement" className="bg-brand px-4 py-2 text-center text-sm text-white">
           {announcement}
         </div>
       )}
       <NavBar />
-      <Banner />
-      <GlobalOrbit />
-      <Reveal>
-        <TrustIntro />
-      </Reveal>
-      <Reveal>
-        <Opportunities />
-      </Reveal>
-      <Destinations />
-      <HowItWorks />
-      <AiGuidance />
-      <DocumentAssistance />
-      <FinalCta />
+      {/* The page content, as one landmark screen readers can jump to */}
+      <main id="main-content" tabIndex={-1} className="focus:outline-none">
+        <Banner />
+        <GlobalOrbit />
+        <Reveal>
+          <TrustIntro />
+        </Reveal>
+        <Reveal>
+          <Opportunities />
+        </Reveal>
+        <Destinations />
+        <HowItWorks />
+        <AiGuidance />
+        <DocumentAssistance />
+        <FinalCta />
+      </main>
       <Footer />
     </>
   );

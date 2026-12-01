@@ -7,6 +7,9 @@ const REQUIRED_ENV_VARS = [
   "CLIENT_URL",
 ];
 
+// In production a short JWT secret could be guessed, which would let anyone forge logins.
+const MIN_PRODUCTION_SECRET_LENGTH = 32;
+
 export function validateEnv() {
   const missing = REQUIRED_ENV_VARS.filter((name) => {
     const value = process.env[name];
@@ -19,6 +22,29 @@ export function validateEnv() {
         "Add them to backend/.env before starting the server."
     );
   }
+
+  if (process.env.NODE_ENV === "production" && process.env.JWT_SECRET.length < MIN_PRODUCTION_SECRET_LENGTH) {
+    throw new Error(
+      `JWT_SECRET is too short for production (at least ${MIN_PRODUCTION_SECRET_LENGTH} characters). ` +
+        "Generate one with: node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\""
+    );
+  }
+}
+
+// A one-line summary of the demo/real modes, printed at start-up so nobody forgets that
+// payments, AI or email are still simulated. No secret values are printed.
+export function describeModes() {
+  const payments = process.env.PAYMENT_PROVIDER || "sandbox";
+  const ai = process.env.AI_PROVIDER || "mock";
+  const email = process.env.EMAIL_PROVIDER || "mock";
+  const env = process.env.NODE_ENV || "development";
+  const simulated = [payments === "sandbox" && "payments", ai === "mock" && "AI guide", email === "mock" && "email"].filter(Boolean);
+
+  const lines = [`Environment: ${env} | Payments: ${payments} | AI guide: ${ai} | Email: ${email}`];
+  if (env === "production" && simulated.length) {
+    lines.push(`WARNING: ${simulated.join(", ")} still run in test/demo mode in production.`);
+  }
+  return lines;
 }
 
 export default validateEnv;

@@ -10,17 +10,9 @@
       content="GLOBENTRA is your gateway to global opportunities — discover international scholarships, universities and study destinations, and prepare your application with confidence."
     />
     <title>GLOBENTRA — Your Gateway to Global Opportunities</title>
-    <!-- Sets the theme BEFORE the page is drawn, so there is no flash of the wrong colours.
-     Saved choice wins; if there is none, we follow the computer's own setting. -->
-<script>
-  (function () {
-    try {
-      var saved = localStorage.getItem("globentra_theme");
-      var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
-      if (dark) document.documentElement.classList.add("dark");
-    } catch (e) {}
-  })();
-</script>
+    <!-- Sets the theme BEFORE the page is drawn (no flash of the wrong colours).
+         A normal blocking script from our own site, so the security policy needs no inline scripts. -->
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

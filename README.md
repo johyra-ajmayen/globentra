@@ -1,0 +1,137 @@
+# GLOBENTRA
+
+**Your gateway to global opportunities.** GLOBENTRA helps students discover international
+scholarships and programmes, prepare their application documents, track their applications,
+and get guidance, all in one place.
+
+Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB/Mongoose**
+(backend), with JWT authentication and bcrypt password hashing.
+
+---
+
+## Features
+
+**For students**
+- **Opportunities:** search and filter published scholarships, fellowships and programmes, save favourites, and see verified official links and deadlines.
+- **My Dashboard:** saved deadlines, application progress, document requests, and alerts for anything waiting on you.
+- **My Applications:** track every application from planning to result, with a checklist built from each opportunity's required documents.
+- **Document Studio:** download templates, or request a document check, correction or full draft from the team. Private uploads, replies when the team needs more information, and downloadable results.
+- **Orders & Payments:** pay for document services (sandbox / test mode).
+- **AI Guide:** ask questions; the demo guide answers only from GLOBENTRA data and never invents requirements, deadlines or visa rules.
+- **Account:** profile, password change, password reset by email, email verification, and light/dark theme.
+
+**For admins**
+- Dashboard with real statistics; users (activate/deactivate); opportunities; categories; homepage content; FAQs & guidance.
+- Document templates and the review queue (status, score, checklist, feedback, returned file).
+- Pricing and orders (refunds); dev inbox for test emails.
+
+## Demo modes (no external services needed)
+
+| Part | Setting | Default | What it does |
+|---|---|---|---|
+| Payments | `PAYMENT_PROVIDER` | `sandbox` | Simulated checkout with "success / fail" buttons. No real money and no card fields. |
+| AI guide | `AI_PROVIDER` | `mock` | Rule-based guide using published opportunities, FAQs and fixed guidance. |
+| Email | `EMAIL_PROVIDER` | `mock` | Emails are not sent; they appear in **Admin → Dev inbox** (not available in production). |
+
+The server prints the active modes when it starts. Setting a real provider name before it is
+implemented makes that feature refuse clearly (it never pretends). See
+[docs/GLOBENTRA_SECURITY_AND_DEPLOYMENT.md](docs/GLOBENTRA_SECURITY_AND_DEPLOYMENT.md).
+
+---
+
+## Getting started (local development)
+
+**Requirements:** Node.js 20+ and a MongoDB database (e.g. a free MongoDB Atlas cluster).
+
+```bash
+# 1. Backend
+cd backend
+npm install
+cp .env.example .env        # then fill in MONGODB_URI, JWT_SECRET, CLIENT_URL...
+npm run seed:admin          # creates the admin from ADMIN_EMAIL / ADMIN_PASSWORD
+                            # (if that admin already exists, it RESETS its password)
+npm run dev                 # http://localhost:5000  (health check: /api/health)
+
+# 2. Frontend (in a second terminal)
+cd frontend
+npm install
+cp .env.example .env        # VITE_API_URL=http://localhost:5000/api
+npm run dev                 # http://localhost:5173
+```
+
+Optional starter content (each one only ADDS data; run them only if you want sample data):
+
+```bash
+npm run seed:categories      # opportunity categories
+npm run seed:documents       # starter document templates (.docx files)
+npm run import:opportunities # sample opportunities from src/seed/data
+```
+
+## Scripts
+
+| Where | Command | What it does |
+|---|---|---|
+| backend | `npm run dev` | Start the API with auto-restart |
+| backend | `npm start` | Start the API (production) |
+| backend | `npm test` | Run the automated tests (in-memory database, never touches real data) |
+| frontend | `npm run dev` | Start the website |
+| frontend | `npm run build` | Production build (adds the Content-Security-Policy) |
+| frontend | `npm run lint` | Check the code with ESLint |
+
+## Tests
+
+```bash
+cd backend && npm test
+```
+
+The backend suite (Node's built-in test runner, supertest and mongodb-memory-server) covers:
+- authentication and admin protection
+- privacy between users
+- uploads and private files
+- document requests and replies
+- the dashboard and applications tracker
+- pricing, orders and the sandbox checkout
+- the AI guide, password reset and email verification
+- start-up configuration
+
+It uses a temporary in-memory database and temporary folders, and never reads `.env`.
+The first run downloads a small MongoDB binary.
+
+Continuous integration (`.github/workflows/ci.yml`) runs the backend tests and the frontend lint and build on every push and pull request.
+
+## Project structure
+
+```
+backend/
+  src/
+    app.js            Express app: middleware + routes (used by the server and the tests)
+    server.js         start-up: settings check, database, listen, cleanup job
+    config/           settings check, database connection
+    models/           Mongoose models (User, Opportunity, DocumentRequest, Application, Order...)
+    controllers/      request handlers
+    routes/           URL -> handler mapping (admin routes are protected server-side)
+    validators/       zod input rules
+    middleware/       login check, uploads
+    utils/            helpers (files, payments, AI guide, email...)
+    seed/             one-off setup scripts (run manually)
+  tests/              automated tests
+frontend/
+  src/
+    pages/            one file per page (admin pages in pages/admin)
+    components/       shared building blocks
+    context/          auth, saved items, theme, homepage content
+    lib/              API client, labels, helpers
+docs/                 security & deployment notes, asset guides
+```
+
+## Security highlights
+
+- Passwords are hashed with bcrypt. JWTs are invalidated on a password change or reset (`tokenVersion`).
+- Every input is validated with zod, and query filters block MongoDB operators.
+- Role checks happen on the server.
+- Applicants' documents are stored privately and downloadable only by the owner or an admin.
+- Rate limits on login, registration, uploads, payments, the AI guide and account recovery.
+- Helmet security headers, CORS restricted to `CLIENT_URL`, and a Content-Security-Policy on the production build.
+- Email links use one-time tokens; only their hashes are stored.
+
+Details and the pre-launch checklist: [docs/GLOBENTRA_SECURITY_AND_DEPLOYMENT.md](docs/GLOBENTRA_SECURITY_AND_DEPLOYMENT.md).

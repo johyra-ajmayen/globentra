@@ -114,9 +114,57 @@ general guidance. It never invents requirements, deadlines or visa rules, and co
   servers. Any other provider value fails clearly until it is implemented in
   `backend/src/utils/email.js`. Registration still succeeds if an email can't be sent.
 
-## Still to add before public launch
+## Frontend Content-Security-Policy
 
-- A real email provider (SMTP, Resend, SendGrid…) in `backend/src/utils/email.js`.
-- A Content-Security-Policy for the frontend build.
-- A persistent rate-limit store if the API runs on more than one instance.
-- Automated backups and a restore test for MongoDB Atlas.
+`npm run build` adds a Content-Security-Policy `<meta>` tag to `dist/index.html`
+(`frontend/vite.config.js`):
+
+- Scripts may come only from the site itself. There are no inline scripts: the theme setter
+  is `public/theme-init.js`.
+- Styles may come from the site, Google Fonts' stylesheet, and inline style attributes.
+- Images and API calls may come from the site and the backend origin taken from `VITE_API_URL`.
+- `object-src 'none'`, `base-uri 'self'` and `form-action 'self'`.
+
+**Set `VITE_API_URL` to the real API address before building**, because the policy uses it.
+Some protections only work as HTTP headers, so set these on the web host (Netlify `_headers`,
+Vercel `vercel.json`, Nginx…):
+
+```
+Content-Security-Policy: frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+```
+
+The single-page app also needs a "rewrite all paths to /index.html" rule, so links such as
+`/reset-password?token=…` from emails open correctly.
+
+## Start-up checks
+
+- The server refuses to start if a required setting is missing, naming only the variable.
+- When `NODE_ENV=production`, it also refuses a `JWT_SECRET` shorter than 32 characters.
+- It prints which modes are active (payments / AI guide / email), and warns if any are still
+  in demo mode in production.
+
+## Pre-launch checklist
+
+**Done in the code**
+- [x] Input validation, NoSQL-injection protection, server-side role checks
+- [x] Private storage for applicants' documents; owner/admin-only downloads
+- [x] Rate limits (login, register, uploads, payments, AI guide, account recovery)
+- [x] Password reset and email verification (one-time hashed tokens)
+- [x] Content-Security-Policy on the production build; Helmet headers on the API
+- [x] Automated backend tests plus CI (`.github/workflows/ci.yml`)
+- [x] `.env.example` files (placeholders only)
+
+**To do when deploying for real**
+- [ ] Set `NODE_ENV=production`, a long random `JWT_SECRET`, the real `CLIENT_URL`, and `TRUST_PROXY=1` behind a proxy
+- [ ] Serve both sites over HTTPS and add the host headers above
+- [ ] Connect a real email provider (`backend/src/utils/email.js`), or accept that emails are not sent
+- [ ] Connect a real payment provider with **verified webhooks** (`backend/src/utils/payments.js`), or keep sandbox mode and label it as a demo
+- [ ] Optional: connect a real AI provider (`backend/src/utils/aiAssistant.js`), keeping the limits and grounding
+- [ ] Put uploads on a persistent volume (`UPLOADS_DIR`, `PRIVATE_UPLOADS_DIR`) or move them to object storage
+- [ ] Turn on MongoDB Atlas automated backups and test a restore once
+- [ ] Use a shared rate-limit store (e.g. Redis) if the API runs as more than one instance
+- [ ] Decide whether to move applicant drafts uploaded before Module 1 out of the public folder (a one-time migration that updates their records)
+- [ ] Do a manual browser pass on phone and desktop: sign-up, verification, reset, request + payment, review, tracker, AI guide

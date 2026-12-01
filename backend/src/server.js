@@ -1,6 +1,6 @@
 import "dotenv/config"; // loads the values from .env into process.env (must stay the first import)
 import connectDB from "./config/db.js";
-import validateEnv from "./config/env.js";
+import validateEnv, { describeModes } from "./config/env.js";
 import app from "./app.js"; // the Express app: middleware, routes and error handlers
 import { cleanupOrphanPrivateUploads } from "./utils/fileUsage.js";
 
@@ -11,6 +11,14 @@ try {
   console.error("Configuration error:", error.message);
   process.exit(1);
 }
+
+// Say clearly which parts are simulated (sandbox payments, mock AI, mock email).
+for (const line of describeModes()) (line.startsWith("WARNING") ? console.warn : console.log)(line);
+
+// Log unexpected async errors instead of failing silently.
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason instanceof Error ? reason.message : reason);
+});
 
 const PORT = process.env.PORT || 5000;
 

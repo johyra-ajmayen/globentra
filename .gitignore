@@ -5,6 +5,8 @@
 node_modules/
 .env
 .env.*
+# ...but the example files (placeholders only, no secrets) ARE committed
+!.env.example
 
 # Local code dumps and notes made while debugging. They are not part of the app.
 dump-*.txt

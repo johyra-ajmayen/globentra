@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { adminNav } from "../lib/adminNav";
 import ThemeToggle from "../components/ThemeToggle";
 import BrandLoader from "../components/BrandLoader";
+import SkipLink from "../components/SkipLink";
 // The sidebar content. Used twice: fixed on large screens, and inside a drawer on phones.
 // It lives OUTSIDE AdminLayout so React does not rebuild it on every render.
 function SidebarContent({ onNavigate }) {
@@ -90,6 +91,7 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-page">
+      <SkipLink />
 
       {/* Large screens: fixed sidebar on the left */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-line bg-surface lg:block">
@@ -129,9 +131,9 @@ export default function AdminLayout() {
       )}
 
       {/* Page content. lg:pl-60 leaves room for the fixed sidebar. */}
-      <main className="lg:pl-60">
+      <main id="main-content" tabIndex={-1} className="focus:outline-none lg:pl-60">
         <div className="mx-auto max-w-6xl p-4 sm:p-6">
-                    <Suspense fallback={<BrandLoader />}>
+          <Suspense fallback={<BrandLoader />}>
             <Outlet />
           </Suspense>
         </div>
