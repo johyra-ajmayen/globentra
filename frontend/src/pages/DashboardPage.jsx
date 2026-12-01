@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
-  AlertCircle, ArrowRight, Bookmark, CalendarClock, Compass, Download, FileText, Hourglass, Plus, Settings,
+  AlertCircle, ArrowRight, Bookmark, CalendarClock, Compass, Download, FileText, Hourglass, ListChecks, Plus, Settings,
 } from "lucide-react";
+import { applicationStatusLabels, applicationStatusTone } from "../lib/applicationOptions";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import Badge from "../components/Badge";
@@ -79,6 +80,27 @@ function OpportunityRow({ item, showSave = false }) {
       </div>
       <Badge tone={deadline.tone}>{deadline.label}</Badge>
       {showSave && <SaveButton opportunityId={item._id} title={item.title} />}
+    </li>
+  );
+}
+
+// One tracked application row: status, deadline and how many documents are ready.
+function ApplicationRow({ app }) {
+  const deadline = deadlineInfo(app.deadline);
+  return (
+    <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
+        <ListChecks size={18} aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <Link to="/applications" className="block truncate text-sm font-medium text-ink hover:text-brand-text">{app.title}</Link>
+        <p className="truncate text-xs text-ink-muted">
+          {applicationStatusLabels[app.status] || app.status}
+          {app.checklistTotal > 0 && ` · ${app.checklistDone}/${app.checklistTotal} documents ready`}
+          {app.country && ` · ${app.country}`}
+        </p>
+      </div>
+      <Badge tone={deadline.tone || applicationStatusTone[app.status]}>{deadline.label}</Badge>
     </li>
   );
 }
@@ -192,17 +214,21 @@ export default function DashboardPage() {
               to="/saved"
             />
             <StatTile
-              label="Requests in progress"
-              value={data.requests.pending + data.requests.inReview}
-              hint={`${data.requests.pending} pending · ${data.requests.inReview} in review`}
-              icon={Hourglass}
-              to={STUDIO_REQUESTS}
+              label="Applications in progress"
+              value={data.applications.active + data.applications.waiting}
+              hint={`${data.applications.active} preparing · ${data.applications.waiting} awaiting a decision${data.applications.offers ? ` · ${data.applications.offers} offer${data.applications.offers === 1 ? "" : "s"}` : ""}`}
+              icon={ListChecks}
+              to="/applications"
             />
             <StatTile
-              label="Waiting for your reply"
-              value={data.requests.needsInfo}
-              hint={data.requests.needsInfo ? "The team asked a question" : "Nothing to answer"}
-              icon={AlertCircle}
+              label="Document requests in progress"
+              value={data.requests.pending + data.requests.inReview + data.requests.needsInfo}
+              hint={
+                data.requests.needsInfo
+                  ? `${data.requests.needsInfo} waiting for your reply`
+                  : `${data.requests.pending} pending · ${data.requests.inReview} in review`
+              }
+              icon={Hourglass}
               to={STUDIO_REQUESTS}
             />
             <StatTile
@@ -241,6 +267,25 @@ export default function DashboardPage() {
                   <FileText size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
                   No requests yet. Our team can check, correct or write your CV, SOP and other documents.{" "}
                   <Link to="/document-studio" className="font-semibold text-brand-text hover:underline">Start a request</Link>
+                </EmptyNote>
+              )}
+            </Panel>
+          </div>
+
+          {/* Applications the student is still preparing, nearest deadline first */}
+          <div className="mt-6">
+            <Panel title="Application deadlines" linkTo="/applications" linkLabel="My applications">
+              {data.applications.upcomingDeadlines.length ? (
+                <ul className="divide-y divide-line">
+                  {data.applications.upcomingDeadlines.map((app) => <ApplicationRow key={app._id} app={app} />)}
+                </ul>
+              ) : (
+                <EmptyNote>
+                  <ListChecks size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
+                  {data.applications.total
+                    ? "No deadlines in the next 60 days for applications you are preparing."
+                    : "Track your applications to see their deadlines and document progress here."}{" "}
+                  <Link to="/applications" className="font-semibold text-brand-text hover:underline">Open My Applications</Link>
                 </EmptyNote>
               )}
             </Panel>

@@ -1,6 +1,7 @@
 import Opportunity from "../models/opportunity.js";
 import SavedOpportunity from "../models/savedOpportunity.js";
 import DocumentRequest from "../models/documentRequest.js";
+import Application, { ACTIVE_STATUSES, WAITING_STATUSES } from "../models/application.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -33,6 +34,8 @@ export const getMyDashboard = async (req, res) => {
       recentRequests,
       readyFiles,
       closingSoon,
+      applicationStatusCounts,
+      applicationDeadlines,
     ] = await Promise.all([
       // Saved opportunities that are still visible to the public (drafts/archived are not counted).
       Opportunity.countDocuments({ _id: { $in: savedIds }, status: "published" }),
@@ -73,7 +76,23 @@ export const getMyDashboard = async (req, res) => {
         .limit(3)
         .select(OPPORTUNITY_FIELDS)
         .lean(),
+
+      // The user's applications per status (My Applications tracker).
+      Application.aggregate([
+        { $match: { user: userId } },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
+
+      // Applications the user is still working on, with the nearest deadlines first.
+      Application.find({ user: userId, status: { $in: ACTIVE_STATUSES }, deadline: { $gte: stillOpen, $lte: in60Days } })
+        .sort({ deadline: 1 })
+        .limit(5)
+        .select("title organization country status deadline checklist")
+        .lean(),
     ]);
+
+    const appsByStatus = Object.fromEntries(applicationStatusCounts.map((row) => [row._id, row.count]));
+    const sumOf = (statuses) => statuses.reduce((sum, s) => sum + (appsByStatus[s] || 0), 0);
 
     // The dashboard only needs to know IF a returned file exists, never its private path.
     const summarize = ({ correctedFile, ...rest }) => ({ ...rest, hasReturnedFile: Boolean(correctedFile?.fileUrl) });
@@ -96,6 +115,18 @@ export const getMyDashboard = async (req, res) => {
         readyFiles,
         needsReply: needsReply.map(summarize),
         recent: recentRequests.map(summarize),
+      },
+      applications: {
+        total: Object.values(appsByStatus).reduce((sum, count) => sum + count, 0),
+        active: sumOf(ACTIVE_STATUSES),     // planning + preparing
+        waiting: sumOf(WAITING_STATUSES),   // submitted + interview
+        offers: appsByStatus.offer || 0,
+        // Only progress numbers, not the full checklist, are sent to the dashboard.
+        upcomingDeadlines: applicationDeadlines.map(({ checklist = [], ...app }) => ({
+          ...app,
+          checklistDone: checklist.filter((item) => item.done).length,
+          checklistTotal: checklist.length,
+        })),
       },
       closingSoon,
     });

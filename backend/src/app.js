@@ -14,6 +14,7 @@ import documentRoutes from "./routes/documentRoutes.js";
 import guidanceRoutes from "./routes/guidanceRoutes.js";
 import documentRequestRoutes from "./routes/documentRequestRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+import applicationRoutes from "./routes/applicationRoutes.js";
 import { uploadsDir } from "./middleware/uploadMiddleware.js";
 
 const app = express();
@@ -49,6 +50,7 @@ app.use("/api/documents", documentRoutes);          // public document templates
 app.use("/api/guidance", guidanceRoutes);           // public FAQs and guidance
 app.use("/api/document-requests", documentRequestRoutes); // user document submission & review
 app.use("/api/dashboard", dashboardRoutes);        // the logged-in user's own dashboard
+app.use("/api/applications", applicationRoutes);   // the logged-in user's application tracker
 
 // Serve PUBLIC uploaded files (images and document templates). Filenames are unique and
 // never overwritten, so they can be cached by the browser for a long time.

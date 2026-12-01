@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Opportunity from "../models/opportunity.js";
 import Category from "../models/category.js";
 import SavedOpportunity from "../models/savedOpportunity.js";
+import Application from "../models/application.js";
 import { opportunityCreateSchema, opportunityUpdateSchema } from "../validators/opportunityValidators.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { deleteUploadIfUnused } from "../utils/fileUsage.js";
@@ -207,6 +208,10 @@ export const deleteOpportunity = async (req, res) => {
 
     // Remove every student's saved copy of it, so no broken links are left behind
     await SavedOpportunity.deleteMany({ opportunity: opportunity._id });
+
+    // Students who tracked it keep their application (title, deadline, notes were copied),
+    // but the link to the deleted opportunity is removed so it never points at nothing.
+    await Application.updateMany({ opportunity: opportunity._id }, { $set: { opportunity: null } });
 
     // Remove its uploaded cover image too, unless something else still uses it.
     await deleteUploadIfUnused(opportunity.image);

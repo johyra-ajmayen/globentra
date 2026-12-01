@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ExternalLink, CalendarClock, ShieldCheck, Shield
 import { api } from "../lib/api";
 import Badge from "../components/Badge";
 import SaveButton from "../components/SaveButton";
+import TrackApplicationButton from "../components/TrackApplicationButton";
 import OpportunityVisual from "../components/OpportunityVisual";
 import OpportunityCard from "../components/OpportunityCard";
 import EmptyStateArt from "../assets/illustrations/EmptyStateArt";
@@ -248,8 +249,9 @@ export default function OpportunityDetail() {
             <p className="mt-2 text-center text-xs text-ink-muted">
               You will leave GLOBENTRA and go to the website of the provider.
             </p>
-            <div className="mt-3">
+            <div className="mt-3 space-y-2">
               <SaveButton opportunityId={o._id} title={o.title} variant="button" />
+              <TrackApplicationButton opportunityId={o._id} />
             </div>
           </div>
 
