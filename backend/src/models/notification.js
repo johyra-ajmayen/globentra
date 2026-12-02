@@ -9,6 +9,7 @@ export const NOTIFICATION_TYPES = [
   "payment-success",    // a payment went through
   "payment-refund",     // an order was refunded
   "application-deadline", // a tracked application's deadline is close
+  "opportunity-match",  // a newly published opportunity matches a saved search
 ];
 
 const NINETY_DAYS = 90 * 24 * 60 * 60;

@@ -6,6 +6,7 @@ import Application from "../models/application.js";
 import DocumentRequest from "../models/documentRequest.js";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
 import Notification from "../models/notification.js";
+import SavedSearch from "../models/savedSearch.js";
 import { privateUploadsDir, PRIVATE_PREFIX } from "../middleware/uploadMiddleware.js";
 import { deleteUploadIfUnused } from "../utils/fileUsage.js";
 
@@ -21,7 +22,7 @@ const fileFacts = (file) => (file?.fileUrl ? { fileName: file.fileName, fileSize
 export const exportMyData = async (req, res) => {
   try {
     const userId = req.user._id;
-    const [user, saved, applications, requests, orders, notifications] = await Promise.all([
+    const [user, saved, applications, requests, orders, notifications, searches] = await Promise.all([
       // The default query never includes the password or token hashes (select: false fields).
       User.findById(userId).select("fullName email role emailVerified emailNotifications isActive createdAt updatedAt").lean(),
       SavedOpportunity.find({ user: userId }).populate("opportunity", "title country").sort({ createdAt: -1 }).lean(),
@@ -29,6 +30,7 @@ export const exportMyData = async (req, res) => {
       DocumentRequest.find({ user: userId }).sort({ createdAt: -1 }).lean(),
       Order.find({ user: userId }).sort({ createdAt: -1 }).lean(),
       Notification.find({ user: userId }).sort({ createdAt: -1 }).lean(),
+      SavedSearch.find({ user: userId }).sort({ createdAt: -1 }).lean(),
     ]);
 
     const data = {
@@ -44,6 +46,7 @@ export const exportMyData = async (req, res) => {
       })),
       orders: orders.map(({ user: _u, __v, ...o }) => o),
       notifications: notifications.map(({ user: _u, __v, dedupeKey: _d, ...n }) => n),
+      savedSearches: searches.map(({ user: _u, __v, ...s }) => s),
     };
 
     const day = new Date().toISOString().slice(0, 10);
@@ -89,6 +92,7 @@ export const deleteMyAccount = async (req, res) => {
       Application.deleteMany({ user: userId }),
       Notification.deleteMany({ user: userId }),
       DocumentRequest.deleteMany({ user: userId }),
+      SavedSearch.deleteMany({ user: userId }),
     ]);
 
     // 2. Orders are financial records: unpaid ones are cancelled, and all of them are anonymised

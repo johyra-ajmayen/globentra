@@ -31,6 +31,7 @@ describe("titles on real pages", () => {
     ["/opportunities", null, "Explore opportunities · GLOBENTRA"],
     ["/dashboard", student, "My dashboard · GLOBENTRA"],
     ["/settings", student, "Profile & settings · GLOBENTRA"],
+    ["/alerts", student, "Search alerts · GLOBENTRA"],
     ["/admin/activity", admin, "Admin · Activity log · GLOBENTRA"],
   ];
   for (const [route, who, title] of cases) {

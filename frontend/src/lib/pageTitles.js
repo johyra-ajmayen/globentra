@@ -20,6 +20,7 @@ const TITLES = [
   ["/dashboard", "My dashboard"],
   ["/applications", "My applications"],
   ["/saved", "Saved opportunities"],
+  ["/alerts", "Search alerts"],
   ["/document-studio", "Document Studio"],
   ["/orders", "Orders & payments"],
   ["/checkout/:orderId", "Checkout"],

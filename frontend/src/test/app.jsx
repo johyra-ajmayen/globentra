@@ -48,6 +48,7 @@ const order = {
   amount: 500, currency: "BDT", createdAt: now, paymentRef: "", attempts: 0, documentRequest: { _id: "r1", title: "My Harvard SOP" },
   user: { _id: "u1", fullName: "Amina Rahman", email: "amina@test.local" },
 };
+const savedSearch = { _id: "s1", name: "Fully funded · Master's · Germany", filters: { funding: "fully-funded", degree: "master", country: "Germany" }, alertsEnabled: true, lastMatchedAt: null, createdAt: now };
 const notification = { _id: "n1", type: "request-status", title: "We need more information: My Harvard SOP", message: "Please reply.", link: "/document-studio?tab=requests", readAt: null, createdAt: now };
 
 const commonRoutes = {
@@ -79,6 +80,7 @@ const commonRoutes = {
   "GET /document-requests": { body: { requests: [docRequest], total: 1, page: 1, pages: 1 } },
   "GET /orders": { body: { orders: [order], testMode: true } },
   "GET /orders/o1": { body: { order, testMode: true } },
+  "GET /saved-searches": { body: { searches: [savedSearch], max: 10 } },
 };
 const adminRoutes = {
   "GET /admin/stats": {

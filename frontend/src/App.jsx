@@ -12,6 +12,7 @@ const AuthPage = lazy(() => import("./pages/AuthPage"));
 const OpportunitiesPage = lazy(() => import("./pages/OpportunitiesPage"));
 const OpportunityDetail = lazy(() => import("./pages/OpportunityDetail"));
 const SavedPage = lazy(() => import("./pages/SavedPage"));
+const SearchAlertsPage = lazy(() => import("./pages/SearchAlertsPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
 const OrdersPage = lazy(() => import("./pages/OrdersPage"));
@@ -76,6 +77,7 @@ function App() {
             <Route path="/assistant" element={<AssistantPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/saved" element={<SavedPage />} />
+            <Route path="/alerts" element={<SearchAlertsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             {/* Document Studio — full service hub for logged-in users */}
             <Route path="/document-studio" element={<DocumentStudioPage />} />

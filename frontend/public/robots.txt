@@ -5,6 +5,7 @@ Disallow: /admin
 Disallow: /dashboard
 Disallow: /applications
 Disallow: /saved
+Disallow: /alerts
 Disallow: /document-studio
 Disallow: /orders
 Disallow: /checkout

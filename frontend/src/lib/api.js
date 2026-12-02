@@ -85,8 +85,11 @@ export async function api(path, { method = "GET", body } = {}) {
 
   if (!response.ok) {
     if (response.status === 401 && token && !isLoginRequest(path)) notifySessionExpired();
-    // Our backend sends { message: "..." } on errors. Pass that message along.
-    throw new Error(data?.message || messageForStatus(response.status));
+    // Our backend sends { message: "..." } on errors. Pass that message along,
+    // plus the status code for pages that treat one case specially (e.g. 409 "already saved").
+    const error = new Error(data?.message || messageForStatus(response.status));
+    error.status = response.status;
+    throw error;
   }
   return data ?? {};
 }

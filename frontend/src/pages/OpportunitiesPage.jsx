@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { Search, X } from "lucide-react";
 import { api } from "../lib/api";
 import OpportunityCard from "../components/OpportunityCard";
+import SaveSearchButton from "../components/SaveSearchButton";
 import GlobeRoutes from "../assets/illustrations/GlobeRoutes";
 import EmptyStateArt from "../assets/illustrations/EmptyStateArt";
 import {
@@ -167,6 +168,13 @@ export default function OpportunitiesPage() {
     openOnly && { key: "open", label: "Still open" },
   ].filter(Boolean);
 
+  // The filters a search alert can be saved with ("still open" is always on for alerts,
+  // and the order does not change what matches).
+  const savableFilters = Object.fromEntries(
+    Object.entries({ search, type, country, degree, funding, category, subject, ielts }).filter(([, value]) => value)
+  );
+  const canSaveSearch = Object.keys(savableFilters).length > 0;
+
   const removeFilter = (key) => {
     if (key === "search") clearSearch();
     else if (key === "subject") { setSubjectText(""); updateParams({ subject: "" }); }
@@ -315,6 +323,8 @@ export default function OpportunitiesPage() {
               </span>
             ))}
             <button onClick={clearFilters} className="font-semibold text-brand-text hover:underline">Clear all</button>
+            {/* key: a different search gets a fresh button */}
+            {canSaveSearch && <SaveSearchButton key={JSON.stringify(savableFilters)} filters={savableFilters} />}
           </div>
         )}
 
