@@ -18,4 +18,10 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  {
+    // Test files and test helpers are never live-reloaded in the browser, so the
+    // "fast refresh" rule (files should export only components) does not apply to them.
+    files: ['src/test/**/*.{js,jsx}', '**/*.test.{js,jsx}'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

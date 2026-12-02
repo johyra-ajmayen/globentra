@@ -75,6 +75,7 @@ npm run import:opportunities # sample opportunities from src/seed/data
 | backend | `npm start` | Start the API (production) |
 | backend | `npm test` | Run the automated tests (in-memory database, never touches real data) |
 | frontend | `npm run dev` | Start the website |
+| frontend | `npm test` | Run the frontend tests (simulated browser, fake backend) |
 | frontend | `npm run build` | Production build (adds the Content-Security-Policy) |
 | frontend | `npm run lint` | Check the code with ESLint |
 
@@ -97,7 +98,22 @@ The backend suite (Node's built-in test runner, supertest and mongodb-memory-ser
 It uses a temporary in-memory database and temporary folders, and never reads `.env`.
 The first run downloads a small MongoDB binary.
 
-Continuous integration (`.github/workflows/ci.yml`) runs the backend tests and the frontend lint and build on every push and pull request.
+```bash
+cd frontend && npm test
+```
+
+The frontend suite (Vitest, React Testing Library and jsdom) runs in a simulated browser with a fake
+backend, so no server is needed. It covers:
+- the API helper (offline, error pages, expired sessions)
+- signing in and protected pages
+- the request form's prices, urgent option and checkout redirect
+- the notification bell
+- the sandbox checkout (no card fields)
+- the dashboard banners
+- the applications tracker
+- formatting helpers
+
+Continuous integration (`.github/workflows/ci.yml`) runs both test suites, the frontend lint and the build on every push and pull request.
 
 ## Project structure
 

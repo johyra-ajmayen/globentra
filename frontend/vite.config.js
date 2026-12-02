@@ -38,6 +38,15 @@ function contentSecurityPolicy(apiUrl) {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   return {
+    // Automated tests (npm test): a simulated browser (jsdom), never the real backend.
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.js'],
+      include: ['src/**/*.test.{js,jsx}'],
+      // The API address the code sees during tests (requests are always faked, never sent).
+      env: { VITE_API_URL: 'http://api.test/api' },
+      restoreMocks: true,
+    },
     plugins: [
       react(),
       tailwindcss(),
