@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { publicLinks, userLinks } from "../lib/navLinks";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
+import NotificationBell from "./NotificationBell";
 
 // One top-bar link: a router Link for pages, a plain <a> for homepage sections
 function NavItem({ link, className, onClick }) {
@@ -48,6 +49,8 @@ const NavBar = () => {
           {/* Right side: theme toggle, login area, mobile menu button */}
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            {/* Only shown when signed in (the bell hides itself for visitors) */}
+            {!loading && user && <NotificationBell />}
 
             {/* Login area: large screens only */}
             <div className="hidden items-center gap-4 lg:flex">

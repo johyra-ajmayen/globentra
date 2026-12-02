@@ -37,6 +37,11 @@ const userSchema = new mongoose.Schema(
     // to verify. Accounts made before this existed read as "not verified yet".
     emailVerified: { type: Boolean, default: false },
 
+    // Notification emails (review updates, payments, deadline reminders). In-app notifications
+    // are always shown; this only controls the emails. Security emails (password reset,
+    // verification) are always sent.
+    emailNotifications: { type: Boolean, default: true },
+
     // One-time links sent by email. Only the HASH of each token is stored, never the token itself,
     // and these fields are hidden from every query unless asked for (select: false).
     emailVerificationTokenHash: { type: String, select: false },

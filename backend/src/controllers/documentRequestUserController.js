@@ -9,6 +9,10 @@ import { isOwnPrivateFile, resolveStoredFile } from "../middleware/uploadMiddlew
 import { deleteUploadIfUnused, privateFileInfo } from "../utils/fileUsage.js";
 import { createOrderForRequest } from "../utils/payments.js";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
+import { notifyAdmins } from "../utils/notify.js";
+
+const ADMIN_QUEUE_LINK = "/admin/documents?tab=requests";
+const SERVICE_NAMES = { check: "document check", correction: "correction", make: "drafting" };
 import { text } from "../utils/requestHelpers.js";
 
 // ---------- helpers ----------
@@ -76,6 +80,14 @@ export async function createDocumentRequest(req, res) {
       request.paymentStatus = "unpaid";
       await request.save();
     }
+
+    // Let the team know (in-app, for every admin).
+    await notifyAdmins({
+      type: "request-new",
+      title: `New ${SERVICE_NAMES[serviceType] || serviceType} request`,
+      message: `${req.user.fullName}: "${title}"${order ? " (awaiting payment)" : ""}`,
+      link: ADMIN_QUEUE_LINK,
+    });
 
     res.status(201).json({
       message: order ? "Request submitted. Please complete payment so our team can start." : "Request submitted successfully",
@@ -237,6 +249,13 @@ export async function replyToDocumentRequest(req, res) {
       && isOwnPrivateFile(previousDraftUrl, req.user._id)) {
       await deleteUploadIfUnused(previousDraftUrl);
     }
+
+    await notifyAdmins({
+      type: "request-reply",
+      title: `Applicant replied: ${request.title}`,
+      message: `${req.user.fullName} answered your question${userFile ? " and uploaded a new draft" : ""}. The request is back in the queue.`,
+      link: ADMIN_QUEUE_LINK,
+    });
 
     await request.populate("templateId", "title documentType purpose");
     res.json({ message: "Reply sent", request });

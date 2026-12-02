@@ -7,6 +7,56 @@ import { escapeRegex } from "../utils/escapeRegex.js";
 import { isOwnPrivateFile } from "../middleware/uploadMiddleware.js";
 import { deleteUploadIfUnused, privateFileInfo } from "../utils/fileUsage.js";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
+import { notify } from "../utils/notify.js";
+
+const STUDIO_LINK = "/document-studio?tab=requests";
+
+// Decides which notification (if any) the applicant gets after an admin saves a review.
+// before: the request before saving; after: after saving; data: the fields that were sent.
+async function notifyApplicantOfReview(before, after, data, previousCorrectedUrl) {
+  const userId = after.user?._id || after.user;
+  const title = after.title;
+  const statusChanged = data.status !== undefined && data.status !== before.status;
+  const fileAdded = Boolean(data.correctedFile?.fileUrl) && data.correctedFile.fileUrl !== previousCorrectedUrl;
+  const hasFile = Boolean(after.correctedFile?.fileUrl);
+  const lockedNote = after.paymentStatus === "unpaid" ? " Complete the payment to download it." : "";
+
+  if (statusChanged && after.status === "needs-info") {
+    await notify(userId, {
+      type: "request-status",
+      title: `We need more information: ${title}`,
+      message: `Our team has a question about "${title}". Please read the feedback and reply in the Document Studio.`,
+      link: STUDIO_LINK,
+      email: true,
+    });
+  } else if (statusChanged && after.status === "in-review") {
+    await notify(userId, {
+      type: "request-status",
+      title: `In review: ${title}`,
+      message: `Our team has started working on "${title}".`,
+      link: STUDIO_LINK,
+    });
+  } else if (statusChanged && after.status === "completed") {
+    await notify(userId, {
+      type: "request-status",
+      title: `Review completed: ${title}`,
+      message: `Our team has finished "${title}".${hasFile ? ` Your document is ready to download.${lockedNote}` : " Read the feedback in the Document Studio."}`,
+      link: STUDIO_LINK,
+      email: true,
+    });
+    return; // the "file ready" news is already included above
+  }
+
+  if (fileAdded) {
+    await notify(userId, {
+      type: "request-file",
+      title: `Your document is ready: ${title}`,
+      message: `A ${after.serviceType === "make" ? "new" : "corrected"} file for "${title}" is ready in the Document Studio.${lockedNote}`,
+      link: STUDIO_LINK,
+      email: true,
+    });
+  }
+}
 import { text, stripUndefined } from "../utils/requestHelpers.js";
 
 // ---------- helpers ----------
@@ -158,6 +208,9 @@ export const updateAdminDocumentRequest = async (req, res) => {
       .populate("user", "fullName email")
       .populate("templateId", "title documentType purpose")
       .populate("reviewedBy", "fullName email");
+
+    // Tell the applicant what changed (in-app; important changes also by email).
+    await notifyApplicantOfReview(existing, request, data, previousCorrectedUrl);
 
     // Clean up a replaced or removed returned file if nothing anywhere still points to it.
     const nextCorrectedUrl = data.correctedFile === null ? "" : data.correctedFile?.fileUrl;

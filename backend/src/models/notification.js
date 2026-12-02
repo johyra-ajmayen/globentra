@@ -1,0 +1,42 @@
+import mongoose from "mongoose";
+
+// What a notification is about (used for its icon and for tests).
+export const NOTIFICATION_TYPES = [
+  "request-status",     // a document request changed status (in review, needs info, completed)
+  "request-file",       // a returned/created file is ready
+  "request-new",        // (admins) a new document request was submitted
+  "request-reply",      // (admins) an applicant answered "needs info"
+  "payment-success",    // a payment went through
+  "payment-refund",     // an order was refunded
+  "application-deadline", // a tracked application's deadline is close
+];
+
+const NINETY_DAYS = 90 * 24 * 60 * 60;
+
+// One in-app notification for ONE user. Private: every query includes { user }.
+const notificationSchema = new mongoose.Schema(
+  {
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    type: { type: String, enum: NOTIFICATION_TYPES, required: true },
+    title: { type: String, required: true, trim: true },
+    message: { type: String, trim: true, default: "" },
+    link: { type: String, trim: true, default: "" }, // an INTERNAL path like "/document-studio?tab=requests"
+    readAt: { type: Date, default: null },
+    // Stops the same reminder being created twice (e.g. "deadline in 7 days" for one application).
+    dedupeKey: { type: String, default: undefined },
+  },
+  {
+    timestamps: { createdAt: true, updatedAt: false },
+    id: false,
+    toJSON: { transform: (doc, ret) => { delete ret.__v; delete ret.dedupeKey; return ret; } },
+  }
+);
+
+notificationSchema.index({ user: 1, createdAt: -1 });
+notificationSchema.index({ user: 1, readAt: 1 });
+notificationSchema.index({ user: 1, dedupeKey: 1 }, { unique: true, partialFilterExpression: { dedupeKey: { $type: "string" } } });
+// Old notifications delete themselves after 90 days (MongoDB removes them automatically).
+notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: NINETY_DAYS });
+
+const Notification = mongoose.model("Notification", notificationSchema);
+export default Notification;

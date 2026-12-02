@@ -7,6 +7,10 @@ import { refundSchema, sandboxPaySchema, servicePriceSchema } from "../validator
 import { isSandbox, sandboxCharge } from "../utils/payments.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { text } from "../utils/requestHelpers.js";
+import { notify } from "../utils/notify.js";
+
+// "BDT 1,500" (whole units, same format as the website)
+const money = (amount, currency) => `${currency} ${Number(amount).toLocaleString("en-US")}`;
 
 const firstIssue = (result) => result.error.issues[0].message;
 const invalidId = (res, what = "order") => res.status(400).json({ message: `Invalid ${what} id` });
@@ -94,7 +98,18 @@ export const payMyOrder = async (req, res) => {
     );
     if (!updated) return res.status(409).json({ message: "This order was just updated. Please refresh the page." });
 
-    if (charge.ok) await DocumentRequest.updateOne({ _id: request._id }, { $set: { paymentStatus: "paid" } });
+    if (charge.ok) {
+      await DocumentRequest.updateOne({ _id: request._id }, { $set: { paymentStatus: "paid" } });
+      await notify(req.user._id, {
+        type: "payment-success",
+        title: `Payment received: ${money(updated.amount, updated.currency)}`,
+        message:
+          `We received ${money(updated.amount, updated.currency)} for "${updated.itemTitle}"` +
+          `${isSandbox() ? " (test mode, no real money)" : ""}. Reference ${updated.paymentRef}. Our team will start on your request.`,
+        link: `/checkout/${updated._id}`,
+        email: true,
+      });
+    }
 
     res.status(charge.ok ? 200 : 402).json({
       message: charge.ok ? "Payment successful (test mode)" : charge.failureReason,
@@ -205,6 +220,17 @@ export const refundOrder = async (req, res) => {
 
     if (order.documentRequest) {
       await DocumentRequest.updateOne({ _id: order.documentRequest }, { $set: { paymentStatus: "refunded" } });
+    }
+    if (order.user?._id) {
+      await notify(order.user._id, {
+        type: "payment-refund",
+        title: `Refund: ${money(order.amount, order.currency)}`,
+        message:
+          `Your payment of ${money(order.amount, order.currency)} for "${order.itemTitle}" was refunded` +
+          `${isSandbox() ? " (test mode, no real money moved)" : ""}.${order.refundReason ? ` Reason: ${order.refundReason}.` : ""}`,
+        link: "/orders",
+        email: true,
+      });
     }
     res.json({ message: isSandbox() ? "Refunded (test mode, no real money moved)" : "Refunded", order });
   } catch (error) {

@@ -20,6 +20,7 @@ const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
 const AdminDevInbox = lazy(() => import("./pages/admin/AdminDevInbox"));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
 const DocumentStudioPage = lazy(() => import("./pages/DocumentStudioPage"));
@@ -69,6 +70,7 @@ function App() {
             <Route path="/orders" element={<OrdersPage />} />
             <Route path="/checkout/:orderId" element={<CheckoutPage />} />
             <Route path="/assistant" element={<AssistantPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             {/* Document Studio — full service hub for logged-in users */}

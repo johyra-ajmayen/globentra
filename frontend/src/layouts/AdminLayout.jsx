@@ -6,6 +6,7 @@ import { adminNav } from "../lib/adminNav";
 import ThemeToggle from "../components/ThemeToggle";
 import BrandLoader from "../components/BrandLoader";
 import SkipLink from "../components/SkipLink";
+import NotificationBell from "../components/NotificationBell";
 // The sidebar content. Used twice: fixed on large screens, and inside a drawer on phones.
 // It lives OUTSIDE AdminLayout so React does not rebuild it on every render.
 function SidebarContent({ onNavigate }) {
@@ -24,8 +25,12 @@ function SidebarContent({ onNavigate }) {
         <Link to="/admin" onClick={onNavigate} className="font-display text-xl font-semibold text-brand-text">
           GLOBENTRA<span className="text-lavender">.</span>
         </Link>
-        <span className="rounded bg-brand-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-text">
-          Admin
+        <span className="flex items-center gap-1">
+          <span className="rounded bg-brand-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-text">
+            Admin
+          </span>
+          {/* Opens towards the page content (to the right of the sidebar) */}
+          {!onNavigate && <NotificationBell align="left" />}
         </span>
       </div>
 
@@ -104,13 +109,16 @@ export default function AdminLayout() {
           GLOBENTRA<span className="text-lavender">.</span>
           <span className="ml-2 text-xs font-sans font-semibold uppercase tracking-wide text-ink-muted">Admin</span>
         </span>
-        <button
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Open admin menu"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink hover:bg-brand-soft"
-        >
-          <Menu size={20} />
-        </button>
+        <span className="flex items-center gap-1">
+          <NotificationBell />
+          <button
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open admin menu"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink hover:bg-brand-soft"
+          >
+            <Menu size={20} />
+          </button>
+        </span>
       </header>
 
       {/* The phone drawer: dark backdrop + sliding panel */}
