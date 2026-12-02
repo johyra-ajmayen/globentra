@@ -1,0 +1,54 @@
+import { matchPath } from "react-router";
+
+export const SITE_NAME = "GLOBENTRA";
+export const HOME_TITLE = "GLOBENTRA — Your Gateway to Global Opportunities";
+
+// The browser-tab title of every page (WCAG 2.4.2 "Page Titled"). More specific paths come first.
+// Pages that know a better title once their data loads (an opportunity's name) set it themselves
+// with usePageTitle().
+const TITLES = [
+  ["/", null], // the homepage keeps the full brand title
+  ["/login", "Sign in"],
+  ["/register", "Create your account"],
+  ["/forgot-password", "Forgot password"],
+  ["/reset-password", "Choose a new password"],
+  ["/verify-email", "Verify your email"],
+  ["/opportunities", "Explore opportunities"],
+  ["/opportunities/:id", "Opportunity"],
+  ["/document-templates", "Document templates"],
+  ["/guidance", "FAQs & guidance"],
+  ["/dashboard", "My dashboard"],
+  ["/applications", "My applications"],
+  ["/saved", "Saved opportunities"],
+  ["/document-studio", "Document Studio"],
+  ["/orders", "Orders & payments"],
+  ["/checkout/:orderId", "Checkout"],
+  ["/assistant", "AI guide"],
+  ["/notifications", "Notifications"],
+  ["/settings", "Profile & settings"],
+  ["/admin", "Admin dashboard"],
+  ["/admin/users", "Admin · Users"],
+  ["/admin/activity", "Admin · Activity log"],
+  ["/admin/opportunities", "Admin · Opportunities"],
+  ["/admin/opportunities/new", "Admin · New opportunity"],
+  ["/admin/opportunities/:id/edit", "Admin · Edit opportunity"],
+  ["/admin/opportunities/:id", "Admin · Opportunity"],
+  ["/admin/categories", "Admin · Categories"],
+  ["/admin/homepage", "Admin · Homepage"],
+  ["/admin/documents", "Admin · Documents"],
+  ["/admin/guidance", "Admin · FAQs & guidance"],
+  ["/admin/orders", "Admin · Orders & payments"],
+  ["/admin/pricing", "Admin · Pricing"],
+  ["/admin/dev-inbox", "Admin · Dev inbox"],
+];
+
+// "Explore opportunities" -> "Explore opportunities · GLOBENTRA"; no name -> the homepage title.
+export const fullTitle = (name) => (name ? `${name} · ${SITE_NAME}` : HOME_TITLE);
+
+// The page name for a path, e.g. "/opportunities/abc" -> "Opportunity". Unknown paths -> "Page not found".
+export function pageNameFor(pathname) {
+  for (const [pattern, name] of TITLES) {
+    if (matchPath({ path: pattern, end: true }, pathname)) return name;
+  }
+  return pathname.startsWith("/admin") ? "Admin" : "Page not found";
+}

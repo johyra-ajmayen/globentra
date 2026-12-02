@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router";
 import RequireAuth from "./components/RequireAuth";
 import BrandLoader from "./components/BrandLoader";
+import RouteAnnouncer from "./components/RouteAnnouncer";
 import PublicLayout from "./layouts/PublicLayout";
 import Homepage from "./pages/Homepage"; // loaded straight away: it is the first page most visitors see
 const AdminOpportunityDetail = lazy(() => import("./pages/admin/AdminOpportunityDetail"));
@@ -45,6 +46,8 @@ function App() {
   return (
     // Suspense shows the fallback (our loader) while a lazy page is still downloading
     <Suspense fallback={<BrandLoader fullscreen />}>
+      {/* Page titles, screen-reader page announcements and focus on page change */}
+      <RouteAnnouncer />
       <Routes>
         {/* Public pages */}
         <Route path="/" element={<Homepage />} />

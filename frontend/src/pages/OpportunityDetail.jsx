@@ -6,6 +6,7 @@ import Badge from "../components/Badge";
 import SaveButton from "../components/SaveButton";
 import TrackApplicationButton from "../components/TrackApplicationButton";
 import AddToCalendarButton from "../components/AddToCalendarButton";
+import { usePageTitle } from "../lib/usePageTitle";
 import OpportunityVisual from "../components/OpportunityVisual";
 import OpportunityCard from "../components/OpportunityCard";
 import EmptyStateArt from "../assets/illustrations/EmptyStateArt";
@@ -68,6 +69,9 @@ export default function OpportunityDetail() {
       .catch(() => { if (!ignore) setRelated([]); });
     return () => { ignore = true; };
   }, [result.item]);
+
+  // Browser-tab title: the opportunity's own name once it has loaded.
+  usePageTitle(loading ? null : result.item?.title || "Opportunity not found");
 
   // The sticky mobile bar would otherwise cover the footer at the end of the page.
   // Hiding it while the footer is on screen keeps the small print readable.

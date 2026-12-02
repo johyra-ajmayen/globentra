@@ -1,0 +1,76 @@
+// Page titles (WCAG 2.4.2), screen-reader page announcements, and focus after moving to a new page.
+import { describe, it, expect } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { admin, renderApp, student, waitForPage } from "./test/app";
+import { findA11yProblems } from "./test/a11y";
+import { fullTitle, HOME_TITLE, pageNameFor } from "./lib/pageTitles";
+
+describe("page names", () => {
+  it("knows a name for every main page, and admin pages say so", () => {
+    expect(pageNameFor("/")).toBe(null);
+    expect(pageNameFor("/opportunities")).toBe("Explore opportunities");
+    expect(pageNameFor("/opportunities/abc123")).toBe("Opportunity");
+    expect(pageNameFor("/checkout/xyz")).toBe("Checkout");
+    expect(pageNameFor("/admin/opportunities/new")).toBe("Admin · New opportunity");
+    expect(pageNameFor("/admin/opportunities/abc/edit")).toBe("Admin · Edit opportunity");
+    expect(pageNameFor("/admin/something-new")).toBe("Admin");
+    expect(pageNameFor("/no-such-page")).toBe("Page not found");
+  });
+
+  it("builds full titles with the site name; the homepage keeps the brand title", () => {
+    expect(fullTitle("Sign in")).toBe("Sign in · GLOBENTRA");
+    expect(fullTitle(null)).toBe(HOME_TITLE);
+  });
+});
+
+describe("titles on real pages", () => {
+  const cases = [
+    ["/", null, HOME_TITLE],
+    ["/login", null, "Sign in · GLOBENTRA"],
+    ["/opportunities", null, "Explore opportunities · GLOBENTRA"],
+    ["/dashboard", student, "My dashboard · GLOBENTRA"],
+    ["/settings", student, "Profile & settings · GLOBENTRA"],
+    ["/admin/activity", admin, "Admin · Activity log · GLOBENTRA"],
+  ];
+  for (const [route, who, title] of cases) {
+    it(`${route} -> "${title}"`, async () => {
+      await renderApp(route, who);
+      await waitFor(() => expect(document.title).toBe(title));
+    }, 20000);
+  }
+
+  it("an opportunity page uses the opportunity's own name once it loads", async () => {
+    await renderApp("/opportunities/o1", null);
+    await waitFor(() => expect(document.title).toBe("DAAD Master Scholarship · GLOBENTRA"));
+  }, 20000);
+});
+
+describe("moving to another page", () => {
+  it("announces the new page, moves focus to its content, and stays accessible", async () => {
+    const user = userEvent.setup();
+    await renderApp("/opportunities", student);
+    expect(screen.getByTestId("route-announcer")).toHaveTextContent(""); // nothing on first load
+
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    await user.click(within(nav).getByRole("link", { name: "Document Templates" }));
+    await waitForPage();
+
+    await waitFor(() => expect(document.title).toBe("Document templates · GLOBENTRA"));
+    expect(screen.getByTestId("route-announcer")).toHaveTextContent("Document templates page");
+    await waitFor(() => expect(document.activeElement).toBe(document.getElementById("main-content")));
+
+    const problems = await findA11yProblems(document.body);
+    expect(problems, problems.join("\n")).toEqual([]);
+  }, 20000);
+
+  it("changing filters on the same page does NOT announce or move focus", async () => {
+    const user = userEvent.setup();
+    await renderApp("/opportunities", student);
+    const sort = screen.getByLabelText("Sort by");
+    await user.selectOptions(sort, "deadline");
+    await waitForPage();
+    expect(screen.getByTestId("route-announcer")).toHaveTextContent("");
+    expect(document.activeElement).toBe(sort);
+  }, 20000);
+});

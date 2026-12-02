@@ -1,0 +1,16 @@
+# GLOBENTRA: public pages may be indexed by search engines; private areas may not.
+# (These pages are protected by login anyway; this only keeps them out of search results.)
+User-agent: *
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /applications
+Disallow: /saved
+Disallow: /document-studio
+Disallow: /orders
+Disallow: /checkout
+Disallow: /assistant
+Disallow: /notifications
+Disallow: /settings
+Disallow: /reset-password
+Disallow: /verify-email
+Allow: /
