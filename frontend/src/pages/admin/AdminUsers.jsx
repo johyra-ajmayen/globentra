@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Search, X } from "lucide-react";
+import { MailCheck, MailQuestion, Search, X } from "lucide-react";
 import { api } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import Badge from "../../components/Badge";
@@ -8,6 +8,16 @@ import ConfirmDialog from "../../components/ConfirmDialog";
 // "2026-11-17T..." -> "17 Nov 2026"
 const formatDate = (iso) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+// Whether the person confirmed their email address (Module 9). Text, not colour alone.
+function VerifiedBadge({ verified }) {
+  return (
+    <Badge tone={verified ? "brand" : "muted"}>
+      {verified ? <MailCheck size={12} aria-hidden="true" /> : <MailQuestion size={12} aria-hidden="true" />}
+      {verified ? "Email verified" : "Not verified"}
+    </Badge>
+  );
+}
 
 // The Activate / Deactivate button. Your own account shows "You" (the backend blocks it too).
 function ActionButton({ u, isMe, onClick }) {
@@ -193,7 +203,12 @@ export default function AdminUsers() {
                       <p className="text-xs text-ink-muted">{u.email}</p>
                     </td>
                     <td className="px-4 py-3"><Badge tone={u.role === "admin" ? "brand" : "muted"}>{u.role}</Badge></td>
-                    <td className="px-4 py-3"><Badge tone={u.isActive ? "muted" : "danger"}>{u.isActive ? "Active" : "Deactivated"}</Badge></td>
+                    <td className="px-4 py-3">
+                      <span className="flex flex-wrap gap-1.5">
+                        <Badge tone={u.isActive ? "muted" : "danger"}>{u.isActive ? "Active" : "Deactivated"}</Badge>
+                        <VerifiedBadge verified={u.emailVerified} />
+                      </span>
+                    </td>
                     <td className="px-4 py-3 text-ink-muted">{formatDate(u.createdAt)}</td>
                     <td className="px-4 py-3 text-right">
                       <ActionButton u={u} isMe={u._id === me?._id} onClick={setTarget} />
@@ -218,6 +233,7 @@ export default function AdminUsers() {
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Badge tone={u.role === "admin" ? "brand" : "muted"}>{u.role}</Badge>
                   <Badge tone={u.isActive ? "muted" : "danger"}>{u.isActive ? "Active" : "Deactivated"}</Badge>
+                  <VerifiedBadge verified={u.emailVerified} />
                   <span className="text-xs text-ink-muted">Joined {formatDate(u.createdAt)}</span>
                 </div>
               </li>

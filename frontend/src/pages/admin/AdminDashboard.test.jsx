@@ -1,0 +1,67 @@
+// Admin dashboard: the "Services & engagement" numbers come straight from /admin/stats.
+import { describe, it, expect } from "vitest";
+import { screen, within } from "@testing-library/react";
+import { AuthProvider } from "../../context/AuthContext";
+import AdminDashboard from "./AdminDashboard";
+import { fakeBackend, renderWithRouter } from "../../test/utils";
+
+const admin = { id: "a1", fullName: "Rahim Admin", email: "admin@test.local", role: "admin", emailVerified: true };
+const baseStats = {
+  totalUsers: 5, applicants: 4, admins: 1, inactive: 0, newThisWeek: 2,
+  opportunities: { total: 3, published: 2, draft: 1, archived: 0, scholarships: 2 },
+  byType: [], recentOpportunities: [], closingSoon: [],
+  documents: { templatesTotal: 2, templatesActive: 2, requestsTotal: 4, requestsPending: 1, requestsInReview: 1 },
+  verifiedApplicants: 3,
+  business: {
+    testMode: true,
+    revenue: [{ currency: "BDT", amount: 4500 }, { currency: "USD", amount: 20 }],
+    revenueLast30Days: [{ currency: "BDT", amount: 1500 }],
+    orders: { pending: 2, paid: 3, failed: 0, cancelled: 0, refunded: 1 },
+  },
+  reviews: { pending: 1, "in-review": 1, "needs-info": 1, completed: 1, completedLast90Days: 1, avgDaysToComplete: 2.5 },
+  applications: { total: 6, inProgress: 2, awaitingDecision: 2, offers: 1, byStatus: {} },
+};
+
+function renderDashboard(stats) {
+  localStorage.setItem("globentra_token", "saved");
+  fakeBackend({
+    "GET /auth/me": { body: { user: admin } },
+    "GET /admin/stats": { body: { stats } },
+    "GET /admin/users": { body: { users: [], total: 0, page: 1, pages: 1 } },
+  });
+  renderWithRouter(<AuthProvider><AdminDashboard /></AuthProvider>, { route: "/admin" });
+}
+const card = (label) => screen.getByText(label).closest("a, div.rounded-xl");
+
+describe("AdminDashboard insights", () => {
+  it("shows revenue per currency (labelled test mode), reviews, timing, verification and applications", async () => {
+    renderDashboard(baseStats);
+    await screen.findByText("Services & engagement");
+
+    const revenue = card("Revenue (test mode)");
+    expect(within(revenue).getByText("BDT 4,500 + USD 20")).toBeInTheDocument();
+    expect(within(revenue).getByText(/Last 30 days: BDT 1,500 · 2 orders awaiting payment/)).toBeInTheDocument();
+    expect(revenue).toHaveAttribute("href", "/admin/orders");
+
+    expect(within(card("Reviews to work on")).getByText("2")).toBeInTheDocument();
+    expect(within(card("Average time to complete")).getByText("2.5 d")).toBeInTheDocument();
+    expect(within(card("Verified emails")).getByText("75%")).toBeInTheDocument();
+    expect(within(card("Verified emails")).getByText("3 of 4 applicants")).toBeInTheDocument();
+    expect(within(card("Tracked applications")).getByText("6")).toBeInTheDocument();
+  });
+
+  it("shows dashes instead of misleading numbers when there is no data yet", async () => {
+    renderDashboard({
+      ...baseStats,
+      applicants: 0,
+      verifiedApplicants: 0,
+      business: { ...baseStats.business, testMode: false, revenue: [], revenueLast30Days: [] },
+      reviews: { ...baseStats.reviews, completedLast90Days: 0, avgDaysToComplete: null },
+    });
+    await screen.findByText("Services & engagement");
+    expect(within(card("Revenue")).getByText("BDT 0")).toBeInTheDocument();
+    expect(within(card("Average time to complete")).getByText("—")).toBeInTheDocument();
+    expect(within(card("Average time to complete")).getByText("No reviews completed in the last 90 days")).toBeInTheDocument();
+    expect(within(card("Verified emails")).getByText("—")).toBeInTheDocument();
+  });
+});

@@ -4,6 +4,8 @@ import Opportunity from "../models/opportunity.js";
 import Category from "../models/category.js";
 import DocumentTemplate from "../models/documentTemplate.js";
 import DocumentRequest from "../models/documentRequest.js";
+import Order from "../models/order.js";
+import Application, { APPLICATION_STATUSES } from "../models/application.js";
 import { slugify, stripUndefined, text } from "../utils/requestHelpers.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { devInboxEnabled, emailProvider, getMockOutbox } from "../utils/email.js";
@@ -14,6 +16,62 @@ const withoutEmptyIcon = (data) => {
   if (data.icon === "") delete data.icon;
   return data;
 };
+
+// ---------- Admin insights (Module 13) ----------
+// Business and engagement numbers for the admin dashboard. All are TOTALS across everyone:
+// no individual user's applications, payments or documents are exposed here.
+const DAY = 24 * 60 * 60 * 1000;
+const countBy = (rows, keys) => Object.fromEntries(keys.map((k) => [k, rows.find((r) => r._id === k)?.count || 0]));
+
+async function getInsights(now) {
+  const days30 = new Date(now.getTime() - 30 * DAY);
+  const days90 = new Date(now.getTime() - 90 * DAY);
+
+  const [
+    verifiedApplicants, orderStatus, revenueAll, revenue30, requestStatus, completion, applicationStatus,
+  ] = await Promise.all([
+    User.countDocuments({ role: "applicant", emailVerified: true }),
+    Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+    // Money actually kept: paid orders (refunded ones are not "paid" any more), per currency.
+    Order.aggregate([{ $match: { status: "paid" } }, { $group: { _id: "$currency", amount: { $sum: "$amount" } } }]),
+    Order.aggregate([{ $match: { status: "paid", paidAt: { $gte: days30 } } }, { $group: { _id: "$currency", amount: { $sum: "$amount" } } }]),
+    DocumentRequest.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+    // Average time from submission to completion, for requests completed in the last 90 days.
+    // (reviewedAt is the time of the latest review save, which for completed requests is when it was finished.)
+    DocumentRequest.aggregate([
+      { $match: { status: "completed", reviewedAt: { $gte: days90 } } },
+      { $group: { _id: null, count: { $sum: 1 }, avgMs: { $avg: { $subtract: ["$reviewedAt", "$createdAt"] } } } },
+    ]),
+    Application.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+  ]);
+
+  const apps = countBy(applicationStatus, APPLICATION_STATUSES);
+  const completed = completion[0];
+  const money = (rows) => rows.map((r) => ({ currency: r._id, amount: r.amount })).sort((a, b) => a.currency.localeCompare(b.currency));
+
+  return {
+    verifiedApplicants,
+    business: {
+      testMode: (process.env.PAYMENT_PROVIDER || "sandbox") === "sandbox",
+      revenue: money(revenueAll),
+      revenueLast30Days: money(revenue30),
+      orders: countBy(orderStatus, ["pending", "paid", "failed", "cancelled", "refunded"]),
+    },
+    reviews: {
+      ...countBy(requestStatus, ["pending", "in-review", "needs-info", "completed"]),
+      completedLast90Days: completed?.count || 0,
+      // Rounded to one decimal; null when nothing was completed recently (shown as "—").
+      avgDaysToComplete: completed ? Math.round((completed.avgMs / DAY) * 10) / 10 : null,
+    },
+    applications: {
+      total: Object.values(apps).reduce((sum, n) => sum + n, 0),
+      byStatus: apps,
+      inProgress: apps.planning + apps.preparing,
+      awaitingDecision: apps.submitted + apps.interview,
+      offers: apps.offer,
+    },
+  };
+}
 
 // GET /api/admin/stats  -> real numbers for the dashboard (users + opportunities)
 export const getStats = async (req, res) => {
@@ -60,8 +118,11 @@ export const getStats = async (req, res) => {
       DocumentRequest.countDocuments({ status: "in-review" }),
     ]);
 
+    const insights = await getInsights(now);
+
     res.json({
       stats: {
+        ...insights,
         totalUsers, applicants, admins, inactive, newThisWeek,
         opportunities: { total: oppTotal, published, draft, archived, scholarships },
         byType: byType.map((t) => ({ type: t._id, count: t.count })),

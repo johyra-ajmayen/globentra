@@ -3,7 +3,9 @@ import { Link } from "react-router";
 import {
   Plus, Users, GraduationCap, FileText, HelpCircle, LayoutTemplate,
   ArrowRight, ExternalLink, CalendarClock, Sparkles, TrendingUp, Inbox,
+  Wallet, ClipboardCheck, Timer, MailCheck, ListChecks,
 } from "lucide-react";
+import { formatMoney } from "../../lib/money";
 import { api, assetUrl } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import Badge from "../../components/Badge";
@@ -44,21 +46,29 @@ function OpportunityThumb({ item }) {
 const statusTone = { published: "brand", draft: "warm", archived: "muted" };
 
 // A stat card. Every number comes from the /admin/stats endpoint.
+// With "to" it is a link to where the number comes from; without, a plain card.
 function StatCard({ icon: Icon, label, value, to, hint }) {
-  return (
-    <Link
-      to={to}
-      className="group rounded-xl border border-line bg-surface p-4 transition hover:border-brand-text/60 hover:shadow-md"
-    >
+  const body = (
+    <>
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs text-ink-muted">{label}</p>
         <Icon size={16} className="text-brand-text/70" aria-hidden="true" />
       </div>
-      <p className="mt-1 font-display text-3xl font-semibold text-ink">{value}</p>
+      <p className="mt-1 break-words font-display text-3xl font-semibold tabular-nums text-ink">{value}</p>
       {hint && <p className="mt-0.5 text-[11px] text-ink-muted">{hint}</p>}
-    </Link>
+    </>
+  );
+  const className = "rounded-xl border border-line bg-surface p-4";
+  return to ? (
+    <Link to={to} className={`group ${className} transition hover:border-brand-text/60 hover:shadow-md`}>{body}</Link>
+  ) : (
+    <div className={className}>{body}</div>
   );
 }
+
+// "BDT 4,500" or "BDT 4,500 + USD 20" (each currency is added up separately).
+const moneyList = (rows) => (rows?.length ? rows.map((r) => formatMoney(r.amount, r.currency)).join(" + ") : formatMoney(0));
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export default function AdminDashboard() {
   const { user } = useAuth();
@@ -123,6 +133,46 @@ export default function AdminDashboard() {
       value: stats.newThisWeek,
       hint: "Sign-ups in the last 7 days",
       to: "/admin/users",
+    },
+  ];
+
+  // Second row: services, payments and engagement (Module 13). All totals across everyone.
+  const insights = stats?.business && [
+    {
+      icon: Wallet,
+      label: stats.business.testMode ? "Revenue (test mode)" : "Revenue",
+      value: moneyList(stats.business.revenue),
+      hint: `Last 30 days: ${moneyList(stats.business.revenueLast30Days)} · ${plural(stats.business.orders.pending, "order")} awaiting payment`,
+      to: "/admin/orders",
+    },
+    {
+      icon: ClipboardCheck,
+      label: "Reviews to work on",
+      value: stats.reviews.pending + stats.reviews["in-review"],
+      hint: `${stats.reviews.pending} new · ${stats.reviews["in-review"]} in review · ${stats.reviews["needs-info"]} waiting on applicant`,
+      to: "/admin/documents?tab=requests",
+    },
+    {
+      icon: Timer,
+      label: "Average time to complete",
+      value: stats.reviews.avgDaysToComplete === null ? "—" : `${stats.reviews.avgDaysToComplete} d`,
+      hint: stats.reviews.completedLast90Days
+        ? `From submission to completion · ${plural(stats.reviews.completedLast90Days, "review")} in 90 days`
+        : "No reviews completed in the last 90 days",
+      to: "/admin/documents?tab=requests",
+    },
+    {
+      icon: MailCheck,
+      label: "Verified emails",
+      value: stats.applicants ? `${Math.round((stats.verifiedApplicants / stats.applicants) * 100)}%` : "—",
+      hint: `${stats.verifiedApplicants} of ${plural(stats.applicants, "applicant")}`,
+      to: "/admin/users",
+    },
+    {
+      icon: ListChecks,
+      label: "Tracked applications",
+      value: stats.applications.total,
+      hint: `${stats.applications.inProgress} in progress · ${stats.applications.awaitingDecision} awaiting a decision · ${plural(stats.applications.offers, "offer")}`,
     },
   ];
 
@@ -228,6 +278,20 @@ export default function AdminDashboard() {
         ) : (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {(kpis || []).map((kpi) => <StatCard key={kpi.label} {...kpi} />)}
+          </div>
+        )}
+      </section>
+
+      {/* Services & engagement */}
+      <section className="mb-6">
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">Services &amp; engagement</h2>
+        {loading ? (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-xl bg-line" />)}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {(insights || []).map((card) => <StatCard key={card.label} {...card} />)}
           </div>
         )}
       </section>
