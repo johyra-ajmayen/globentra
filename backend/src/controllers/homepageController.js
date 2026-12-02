@@ -4,6 +4,7 @@ import Opportunity from "../models/opportunity.js";
 import { homepageUpdateSchema } from "../validators/homepageValidators.js";
 import { deleteUploadIfUnused } from "../utils/fileUsage.js";
 import { stripUndefined } from "../utils/requestHelpers.js";
+import { audit, changedFields } from "../utils/audit.js";
 
 // The default content shown when nothing has been saved yet.
 // The hero image is intentionally empty so the existing signature illustration is used.
@@ -87,6 +88,7 @@ export const updateHomepage = async (req, res) => {
       await deleteUploadIfUnused(existing.heroImage);
     }
 
+    await audit(req, { action: "homepage.update", targetType: "homepage", targetId: "homepage", summary: `Updated the homepage${data.status && data.status !== existing.status ? ` (${data.status})` : ""}`, details: { changed: changedFields(data), status: homepage.status } });
     res.json({ homepage });
   } catch (error) {
     console.error("Update homepage error:", error.message);

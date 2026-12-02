@@ -3,6 +3,7 @@ import Guidance, { GUIDANCE_KINDS } from "../models/guidance.js";
 import { guidanceCreateSchema, guidanceUpdateSchema } from "../validators/guidanceValidators.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { text, stripUndefined } from "../utils/requestHelpers.js";
+import { audit, changedFields } from "../utils/audit.js";
 
 // ---------- helpers ----------
 
@@ -60,6 +61,7 @@ export const createGuidance = async (req, res) => {
       updatedBy: req.user._id,
     });
 
+    await audit(req, { action: "guidance.create", targetType: "guidance", targetId: entry._id, summary: `Created ${entry.kind === "guide" ? "guide" : "FAQ"} "${entry.title}"` });
     res.status(201).json({ entry });
   } catch (error) {
     console.error("Create guidance error:", error.message);
@@ -90,6 +92,7 @@ export const updateGuidance = async (req, res) => {
     );
     if (!entry) return res.status(404).json({ message: "Entry not found" });
 
+    await audit(req, { action: "guidance.update", targetType: "guidance", targetId: entry._id, summary: `Edited "${entry.title}"`, details: { changed: changedFields(data), isPublished: data.isPublished } });
     res.json({ entry });
   } catch (error) {
     console.error("Update guidance error:", error.message);
@@ -106,6 +109,7 @@ export const deleteGuidance = async (req, res) => {
     const entry = await Guidance.findByIdAndDelete(req.params.id);
     if (!entry) return res.status(404).json({ message: "Entry not found" });
 
+    await audit(req, { action: "guidance.delete", targetType: "guidance", targetId: entry._id, summary: `Deleted "${entry.title}"` });
     res.json({ message: "Entry deleted" });
   } catch (error) {
     console.error("Delete guidance error:", error.message);

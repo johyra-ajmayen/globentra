@@ -4,6 +4,7 @@ import { documentCreateSchema, documentUpdateSchema } from "../validators/docume
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { deleteUploadIfUnused } from "../utils/fileUsage.js";
 import { text, stripUndefined, slugify } from "../utils/requestHelpers.js";
+import { audit, changedFields } from "../utils/audit.js";
 
 // ---------- helpers ----------
 
@@ -98,6 +99,7 @@ export const createDocument = async (req, res) => {
       createdBy: req.user._id,
     });
 
+    await audit(req, { action: "template.create", targetType: "template", targetId: document._id, summary: `Added template "${document.title}"` });
     res.status(201).json({ document });
   } catch (error) {
     // 11000 = duplicate key. Two admins saving the same title at once can cause it.
@@ -140,6 +142,7 @@ export const updateDocument = async (req, res) => {
       await deleteUploadIfUnused(existing.fileUrl);
     }
 
+    await audit(req, { action: "template.update", targetType: "template", targetId: document._id, summary: `Edited template "${document.title}"`, details: { changed: changedFields(data), isActive: data.isActive } });
     res.json({ document });
   } catch (error) {
     console.error("Update document error:", error.message);
@@ -157,6 +160,7 @@ export const deleteDocument = async (req, res) => {
     if (!document) return res.status(404).json({ message: "Template not found" });
 
     await deleteUploadIfUnused(document.fileUrl);
+    await audit(req, { action: "template.delete", targetType: "template", targetId: document._id, summary: `Deleted template "${document.title}"` });
     res.json({ message: "Template deleted" });
   } catch (error) {
     console.error("Delete document error:", error.message);

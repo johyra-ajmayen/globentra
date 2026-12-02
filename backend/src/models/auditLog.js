@@ -1,0 +1,39 @@
+import mongoose from "mongoose";
+
+// What kind of thing an admin action changed (used for filtering the log).
+export const AUDIT_TARGETS = [
+  "user", "opportunity", "category", "homepage", "template", "guidance", "document-request", "price", "order",
+];
+
+const ONE_YEAR = 365 * 24 * 60 * 60;
+
+// One admin action, e.g. "Refunded BDT 1,500 for Check: My CV".
+// APPEND-ONLY: the app never edits or deletes entries (there are no routes for it); MongoDB removes
+// entries older than a year automatically. The admin's name and email are COPIED in, so the entry
+// still makes sense if that admin account is deleted later.
+// Never store secrets or personal content here: field NAMES, statuses and amounts only.
+const auditLogSchema = new mongoose.Schema(
+  {
+    actor: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    actorName: { type: String, trim: true, default: "" },
+    actorEmail: { type: String, trim: true, default: "" },
+    action: { type: String, required: true, trim: true },   // e.g. "order.refund"
+    targetType: { type: String, enum: AUDIT_TARGETS, required: true },
+    targetId: { type: String, default: "" },
+    summary: { type: String, required: true, trim: true },  // plain English, shown in the admin page
+    details: { type: mongoose.Schema.Types.Mixed, default: {} }, // small facts: changed fields, before/after
+  },
+  {
+    timestamps: { createdAt: true, updatedAt: false },
+    id: false,
+    toJSON: { transform: (doc, ret) => { delete ret.__v; return ret; } },
+  }
+);
+
+auditLogSchema.index({ createdAt: -1 });
+auditLogSchema.index({ targetType: 1, createdAt: -1 });
+auditLogSchema.index({ actor: 1, createdAt: -1 });
+auditLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: ONE_YEAR });
+
+const AuditLog = mongoose.model("AuditLog", auditLogSchema);
+export default AuditLog;

@@ -8,6 +8,7 @@ import { isSandbox, sandboxCharge } from "../utils/payments.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { text } from "../utils/requestHelpers.js";
 import { notify } from "../utils/notify.js";
+import { audit } from "../utils/audit.js";
 
 // "BDT 1,500" (whole units, same format as the website)
 const money = (amount, currency) => `${currency} ${Number(amount).toLocaleString("en-US")}`;
@@ -144,11 +145,28 @@ export const saveServicePrice = async (req, res) => {
     const parsed = servicePriceSchema.safeParse(req.body ?? {});
     if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
 
+    const before = await ServicePrice.findOne({ serviceType }).lean(); // for the activity log
     const price = await ServicePrice.findOneAndUpdate(
       { serviceType },
       { $set: { ...parsed.data, serviceType, updatedBy: req.user._id } },
       { upsert: true, returnDocument: "after", runValidators: true, setDefaultsOnInsert: true }
     );
+
+    const describe = (p) => (p && p.isActive && p.amount > 0 ? money(p.amount, p.currency) : "free");
+    await audit(req, {
+      action: "price.update",
+      targetType: "price",
+      targetId: serviceType,
+      summary: `Changed the ${price.title || serviceType} price: ${describe(before)} → ${describe(price)}`,
+      details: {
+        amountBefore: before?.amount ?? null,
+        amountAfter: price.amount,
+        urgentSurchargeBefore: before?.urgentSurcharge ?? null,
+        urgentSurchargeAfter: price.urgentSurcharge,
+        currency: price.currency,
+        isActive: price.isActive,
+      },
+    });
     res.json({ price });
   } catch (error) {
     console.error("Save price error:", error.message);
@@ -232,6 +250,7 @@ export const refundOrder = async (req, res) => {
         email: true,
       });
     }
+    await audit(req, { action: "order.refund", targetType: "order", targetId: order._id, summary: `Refunded ${money(order.amount, order.currency)} for "${order.itemTitle}"`, details: { amount: order.amount, currency: order.currency, reason: order.refundReason } });
     res.json({ message: isSandbox() ? "Refunded (test mode, no real money moved)" : "Refunded", order });
   } catch (error) {
     console.error("Refund error:", error.message);

@@ -21,6 +21,7 @@ const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
 const AdminDevInbox = lazy(() => import("./pages/admin/AdminDevInbox"));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
+const AdminActivity = lazy(() => import("./pages/admin/AdminActivity"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
 const DocumentStudioPage = lazy(() => import("./pages/DocumentStudioPage"));
@@ -94,6 +95,7 @@ function App() {
             <Route path="orders" element={<AdminOrders />} />
             <Route path="pricing" element={<AdminPricing />} />
             <Route path="dev-inbox" element={<AdminDevInbox />} />
+            <Route path="activity" element={<AdminActivity />} />
             <Route path="*" element={<AdminPlaceholder />} />
           </Route>
         </Route>

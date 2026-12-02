@@ -7,6 +7,7 @@ import { opportunityCreateSchema, opportunityUpdateSchema } from "../validators/
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { deleteUploadIfUnused } from "../utils/fileUsage.js";
 import { text, stripUndefined } from "../utils/requestHelpers.js";
+import { audit, changedFields } from "../utils/audit.js";
 
 // ---------- helpers ----------
 
@@ -148,6 +149,7 @@ export const createOpportunity = async (req, res) => {
 
     // Fields we did not send get their defaults from the model
     const opportunity = await Opportunity.create({ ...data, createdBy: req.user._id });
+    await audit(req, { action: "opportunity.create", targetType: "opportunity", targetId: opportunity._id, summary: `Created opportunity "${opportunity.title}" (${opportunity.status})` });
     res.status(201).json({ opportunity });
   } catch (error) {
     console.error("Create opportunity error:", error.message);
@@ -190,6 +192,7 @@ export const updateOpportunity = async (req, res) => {
     if (data.image !== undefined && data.image !== existing.image) {
       await deleteUploadIfUnused(existing.image);
     }
+    await audit(req, { action: "opportunity.update", targetType: "opportunity", targetId: opportunity._id, summary: `Edited opportunity "${opportunity.title}"${existing.status !== opportunity.status ? ` (${existing.status} → ${opportunity.status})` : ""}`, details: { changed: changedFields(data), statusFrom: existing.status, statusTo: opportunity.status } });
     res.json({ opportunity });
   } catch (error) {
     console.error("Update opportunity error:", error.message);
@@ -216,6 +219,7 @@ export const deleteOpportunity = async (req, res) => {
     // Remove its uploaded cover image too, unless something else still uses it.
     await deleteUploadIfUnused(opportunity.image);
 
+    await audit(req, { action: "opportunity.delete", targetType: "opportunity", targetId: opportunity._id, summary: `Deleted opportunity "${opportunity.title}"` });
     res.json({ message: "Opportunity deleted" });
   } catch (error) {
     console.error("Delete opportunity error:", error.message);

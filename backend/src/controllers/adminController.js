@@ -10,6 +10,8 @@ import { slugify, stripUndefined, text } from "../utils/requestHelpers.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { devInboxEnabled, emailProvider, getMockOutbox } from "../utils/email.js";
 import { categoryCreateSchema, categoryUpdateSchema } from "../validators/categoryValidators.js";
+import { audit, changedFields } from "../utils/audit.js";
+import AuditLog, { AUDIT_TARGETS } from "../models/auditLog.js";
 
 // An empty icon means "keep the current one / use the default", so it is not saved.
 const withoutEmptyIcon = (data) => {
@@ -184,6 +186,7 @@ export const toggleUserStatus = async (req, res) => {
     user.isActive = !user.isActive;
     await user.save();
 
+    await audit(req, { action: user.isActive ? "user.activate" : "user.deactivate", targetType: "user", targetId: user._id, summary: `${user.isActive ? "Activated" : "Deactivated"} the account of ${user.email}`, details: { isActive: user.isActive } });
     res.json({ user });
   } catch (error) {
     console.error("Status error:", error.message);
@@ -227,6 +230,7 @@ export const createCategory = async (req, res) => {
     }
     // Same defaults the admin form has always used for a new category.
     const category = await Category.create({ icon: "graduation-cap", order: 99, ...data, slug });
+    await audit(req, { action: "category.create", targetType: "category", targetId: category._id, summary: `Created category "${category.name}"`, details: { kind: category.kind } });
     res.status(201).json({ category });
   } catch (error) {
     // 11000 = duplicate slug: two admins created the same name at the same moment.
@@ -256,6 +260,7 @@ export const updateCategory = async (req, res) => {
     // The slug is NOT changed, so existing links keep working even if the name changes.
     category.set(data);
     await category.save();
+    await audit(req, { action: "category.update", targetType: "category", targetId: category._id, summary: `Edited category "${category.name}"`, details: { changed: changedFields(data) } });
     res.json({ category });
   } catch (error) {
     console.error("Update category error:", error.message);
@@ -277,6 +282,7 @@ export const deleteCategory = async (req, res) => {
       return res.status(409).json({ message: `This category is used by ${inUse} opportunity(ies). Reassign them first.` });
     }
     await category.deleteOne();
+    await audit(req, { action: "category.delete", targetType: "category", targetId: category._id, summary: `Deleted category "${category.name}"` });
     res.json({ message: "Category deleted" });
   } catch (error) {
     console.error("Delete category error:", error.message);
@@ -292,4 +298,32 @@ export const listDevEmails = (req, res) => {
     return res.status(404).json({ message: "The developer inbox is only available in mock email mode (not in production)." });
   }
   res.json({ emails: getMockOutbox(), mode: emailProvider() });
+};
+
+// ---------- ACTIVITY LOG (Module 16) ----------
+
+// GET /api/admin/activity?targetType=&actor=&page=   (read-only: entries are never edited or deleted)
+export const listActivity = async (req, res) => {
+  try {
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = 25;
+    const targetType = text(req.query.targetType);
+    const actor = text(req.query.actor);
+
+    const filter = {};
+    if (AUDIT_TARGETS.includes(targetType)) filter.targetType = targetType;
+    if (actor) {
+      const pattern = { $regex: escapeRegex(actor), $options: "i" };
+      filter.$or = [{ actorName: pattern }, { actorEmail: pattern }];
+    }
+
+    const [entries, total] = await Promise.all([
+      AuditLog.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit),
+      AuditLog.countDocuments(filter),
+    ]);
+    res.json({ entries, total, page, pages: Math.ceil(total / limit) || 1, targetTypes: AUDIT_TARGETS });
+  } catch (error) {
+    console.error("Activity log error:", error.message);
+    res.status(500).json({ message: "Could not load the activity log" });
+  }
 };

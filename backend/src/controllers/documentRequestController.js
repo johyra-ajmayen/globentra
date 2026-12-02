@@ -58,6 +58,7 @@ async function notifyApplicantOfReview(before, after, data, previousCorrectedUrl
   }
 }
 import { text, stripUndefined } from "../utils/requestHelpers.js";
+import { audit, changedFields } from "../utils/audit.js";
 
 // ---------- helpers ----------
 
@@ -222,6 +223,7 @@ export const updateAdminDocumentRequest = async (req, res) => {
       await deleteUploadIfUnused(previousCorrectedUrl);
     }
 
+    await audit(req, { action: "request.review", targetType: "document-request", targetId: request._id, summary: `Reviewed "${request.title}"${existing.status !== request.status ? ` (${existing.status} → ${request.status})` : ""}`, details: { changed: changedFields(data), statusFrom: existing.status, statusTo: request.status, score: data.score } });
     res.json({ request });
   } catch (error) {
     console.error("Update document request error:", error.message);
@@ -249,6 +251,7 @@ export const deleteAdminDocumentRequest = async (req, res) => {
       ),
     ]);
 
+    await audit(req, { action: "request.delete", targetType: "document-request", targetId: request._id, summary: `Deleted document request "${request.title}"` });
     res.json({ message: "Document request deleted" });
   } catch (error) {
     console.error("Delete document request error:", error.message);
