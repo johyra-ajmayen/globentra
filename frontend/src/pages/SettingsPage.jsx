@@ -6,6 +6,7 @@ import ProfileForm from "../components/settings/ProfileForm";
 import PasswordForm from "../components/settings/PasswordForm";
 import VerifyEmailBanner from "../components/VerifyEmailBanner";
 import NotificationSettings from "../components/settings/NotificationSettings";
+import AccountData from "../components/settings/AccountData";
 
 // One settings block: a short explanation on the left, the form in a card on the right
 function Section({ title, description, children }) {
@@ -60,6 +61,10 @@ export default function SettingsPage() {
 
         <Section title="Notifications" description="Choose whether we also email you. Security emails, like password resets, are always sent.">
           <NotificationSettings />
+        </Section>
+
+        <Section title="Your data" description="Get a copy of everything GLOBENTRA stores about you, or delete your account.">
+          <AccountData />
         </Section>
 
         <Section title="Appearance" description="Choose how GLOBENTRA looks. Your choice is remembered on this device.">

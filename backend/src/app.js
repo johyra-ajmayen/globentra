@@ -19,6 +19,7 @@ import orderRoutes from "./routes/orderRoutes.js";
 import pricingRoutes from "./routes/pricingRoutes.js";
 import assistantRoutes from "./routes/assistantRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import accountRoutes from "./routes/accountRoutes.js";
 import { uploadsDir } from "./middleware/uploadMiddleware.js";
 import { clientOrigins } from "./config/env.js";
 
@@ -62,6 +63,7 @@ app.use("/api/orders", orderRoutes);               // the logged-in user's order
 app.use("/api/pricing", pricingRoutes);            // public service prices
 app.use("/api/assistant", assistantRoutes);        // AI guide (mock/demo mode by default)
 app.use("/api/notifications", notificationRoutes); // the signed-in user's own notifications
+app.use("/api/account", accountRoutes);            // download my data / delete my account
 
 // Serve PUBLIC uploaded files (images and document templates). Filenames are unique and
 // never overwritten, so they can be cached by the browser for a long time.

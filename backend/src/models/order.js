@@ -19,7 +19,10 @@ export const PAYMENT_PROVIDERS = ["sandbox"];
 // (title and amounts are copied, so the record still makes sense).
 const orderSchema = new mongoose.Schema(
   {
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    // Who paid. Set to null if the customer deletes their account: the order stays as a financial
+    // record (amounts, dates, reference), but no longer points at a person.
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    customerDeleted: { type: Boolean, default: false },
     documentRequest: { type: mongoose.Schema.Types.ObjectId, ref: "DocumentRequest", default: null },
 
     itemTitle: { type: String, required: true, trim: true }, // e.g. "Document Check: My Harvard SOP"

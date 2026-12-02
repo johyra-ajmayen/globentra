@@ -184,7 +184,12 @@ export default function AuthPage({ initialMode = "login" }) {
 
             {/* Error message: only drawn when there is one.
                 role="alert" makes screen readers announce it immediately. */}
-            {sessionExpired && !error && (
+            {location.state?.accountDeleted && !error && (
+              <p role="status" className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-text">
+                Your account and your data have been deleted. Thank you for using GLOBENTRA.
+              </p>
+            )}
+            {sessionExpired && !error && !location.state?.accountDeleted && (
               <p role="status" className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-text">
                 Your session has ended (it expired or your password was changed). Please sign in again.
               </p>
