@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import Logo from "./Logo";
 
 // Footer link groups as data, same pattern as the sections above
 const groups = [
@@ -38,7 +39,7 @@ const Footer = () => {
           {/* Brand column */}
           <div>
             <Link to="/" className="font-display text-2xl font-semibold text-brand-text">
-              GLOBENTRA<span className="text-lavender">.</span>
+              <Logo />
             </Link>
             <p className="mt-2 max-w-xs text-sm leading-6 text-ink-muted">
               Your Gateway to Global Opportunities.
@@ -67,6 +68,7 @@ const Footer = () => {
         <div className="mt-8 flex flex-col gap-2 border-t border-line pt-5 text-xs text-ink-muted md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} GLOBENTRA. All rights reserved.</p>
           <p>Always confirm requirements and deadlines on the official university or scholarship website.</p>
+          <Link to="/photo-credits" className="transition hover:text-brand-text">Photo credits</Link>
         </div>
 
       </div>

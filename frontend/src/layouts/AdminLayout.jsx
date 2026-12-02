@@ -7,6 +7,7 @@ import ThemeToggle from "../components/ThemeToggle";
 import BrandLoader from "../components/BrandLoader";
 import SkipLink from "../components/SkipLink";
 import NotificationBell from "../components/NotificationBell";
+import Logo from "../components/Logo";
 // The sidebar content. Used twice: fixed on large screens, and inside a drawer on phones.
 // It lives OUTSIDE AdminLayout so React does not rebuild it on every render.
 function SidebarContent({ onNavigate }) {
@@ -23,7 +24,7 @@ function SidebarContent({ onNavigate }) {
       {/* Brand + Admin label */}
       <div className="flex items-center justify-between border-b border-line px-4 py-4">
         <Link to="/admin" onClick={onNavigate} className="font-display text-xl font-semibold text-brand-text">
-          GLOBENTRA<span className="text-lavender">.</span>
+          <Logo markClassName="h-8 w-8" />
         </Link>
         <span className="flex items-center gap-1">
           <span className="rounded bg-brand-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-text">
@@ -106,8 +107,9 @@ export default function AdminLayout() {
       {/* Phones and tablets: slim top bar with a menu button */}
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-line bg-surface px-4 py-3 lg:hidden">
         <span className="font-display text-lg font-semibold text-brand-text">
-          GLOBENTRA<span className="text-lavender">.</span>
-          <span className="ml-2 text-xs font-sans font-semibold uppercase tracking-wide text-ink-muted">Admin</span>
+          <Logo markClassName="h-7 w-7">
+            <span className="ml-2 text-xs font-sans font-semibold uppercase tracking-wide text-ink-muted">Admin</span>
+          </Logo>
         </span>
         <span className="flex items-center gap-1">
           <NotificationBell />

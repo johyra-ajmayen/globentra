@@ -6,6 +6,7 @@ import { publicLinks, userLinks } from "../lib/navLinks";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
 import NotificationBell from "./NotificationBell";
+import Logo from "./Logo";
 
 // One top-bar link: a router Link for pages, a plain <a> for homepage sections
 function NavItem({ link, className, onClick }) {
@@ -36,7 +37,7 @@ const NavBar = () => {
 
           {/* Brand */}
           <Link to="/" className="font-display text-2xl font-semibold text-brand-text">
-            GLOBENTRA<span className="text-lavender">.</span>
+            <Logo />
           </Link>
 
           {/* Page links: large screens only */}

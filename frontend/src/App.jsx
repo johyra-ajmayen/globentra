@@ -28,6 +28,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
 const DocumentStudioPage = lazy(() => import("./pages/DocumentStudioPage"));
 const GuidancePage = lazy(() => import("./pages/GuidancePage"));
+const PhotoCreditsPage = lazy(() => import("./pages/PhotoCreditsPage"));
 const ComingSoon = lazy(() => import("./pages/ComingSoon"));
 
 const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
@@ -61,6 +62,7 @@ function App() {
           <Route path="/opportunities/:id" element={<OpportunityDetail />} />
           <Route path="/document-templates" element={<DocumentsPage />} />
           <Route path="/guidance" element={<GuidancePage />} />
+          <Route path="/photo-credits" element={<PhotoCreditsPage />} />
           {/* Account recovery: opened from email links, so no login is required */}
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />

@@ -2,6 +2,7 @@ import { typeVisuals } from "../lib/opportunityVisuals";
 import CategoryMotif from "../assets/illustrations/CategoryMotif";
 import OpportunityScene from "../assets/illustrations/OpportunityScene";
 import { assetUrl } from "../lib/api";
+import { photoForOpportunity } from "../lib/placePhotos";
 
 // The cover of an opportunity: a real photo if one exists, otherwise an original
 // illustrated scene that is unique to its category. The illustration is always
@@ -9,7 +10,9 @@ import { assetUrl } from "../lib/api";
 // className sets size/shape (16:9). children are drawn on top (badges, buttons).
 export default function OpportunityVisual({ item, className = "", priority = false, children }) {
   const visual = typeVisuals[item.type] || typeVisuals.scholarship;
-  const src = assetUrl(item.image);
+  // 1. the photo an admin uploaded; 2. a real photo of the country (or of the topic);
+  // 3. nothing: the illustration below stays visible.
+  const src = assetUrl(item.image) || photoForOpportunity(item)?.src || "";
 
   // Deterministic variation from the id, so the same card always looks the same.
   const seed = parseInt(String(item._id || "").slice(-2), 16) || 0;

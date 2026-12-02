@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { ArrowRight, MapPin } from "lucide-react";
 import { api } from "../../lib/api";
 import { flagFor } from "../../lib/countries";
+import { countryPhoto } from "../../lib/placePhotos";
 import { useHomepage } from "../../context/HomepageContext";
 import Landmark from "../../assets/illustrations/Landmark";
 import Reveal from "../Reveal";
@@ -54,30 +55,53 @@ export default function Destinations() {
             ? Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="aspect-4/5 animate-pulse rounded-2xl bg-line" />
               ))
-            : tiles.map(({ name, label }, index) => (
+            : tiles.map(({ name, label }, index) => {
+                const photo = countryPhoto(name); // a real photo when we have one
+                return (
                 <Reveal key={name} delay={index * 80}>
                   <Link
                     to={`/opportunities?country=${encodeURIComponent(name)}`}
                     className="group relative flex aspect-4/5 flex-col justify-between overflow-hidden rounded-2xl border border-line bg-linear-to-br from-brand-soft to-surface p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-text/60 hover:shadow-lg motion-reduce:transform-none"
                   >
-                    {/* Illustrated landmark silhouette (decorative) */}
-                    <Landmark country={name} className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full text-brand-text" />
+                    {photo ? (
+                      <>
+                        {/* Decorative: the country name is written on the tile */}
+                        <img
+                          src={photo.src}
+                          alt=""
+                          width={1200}
+                          height={675}
+                          loading="lazy"
+                          decoding="async"
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
+                          onError={(e) => { e.currentTarget.style.display = "none"; }}
+                        />
+                        {/* Dark fade at the bottom keeps the white text readable on any photo */}
+                        <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-black/80 via-black/25 to-black/5" />
+                      </>
+                    ) : (
+                      /* Illustrated landmark silhouette (decorative) */
+                      <Landmark country={name} className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full text-brand-text" />
+                    )}
+                    {/* The flag only on illustrated tiles: a photo already shows the place
+                        (and Windows draws flag emoji as letters, which look odd on a photo). */}
                     <span aria-hidden="true" className="relative text-4xl leading-none drop-shadow-sm transition-transform duration-300 group-hover:scale-110 motion-reduce:transform-none sm:text-5xl">
-                      {flagFor(name)}
+                      {photo ? "" : flagFor(name)}
                     </span>
                     <div className="relative">
-                      <p className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+                      <p className={`flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide ${photo ? "text-white/85" : "text-ink-muted"}`}>
                         <MapPin size={12} aria-hidden="true" /> Study destination
                       </p>
-                      <h3 className="mt-1 font-display text-lg font-semibold leading-tight text-ink sm:text-xl">{label || name}</h3>
-                      <span className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-brand-text">
+                      <h3 className={`mt-1 font-display text-lg font-semibold leading-tight sm:text-xl ${photo ? "text-white" : "text-ink"}`}>{label || name}</h3>
+                      <span className={`mt-1 inline-flex items-center gap-1 text-sm font-medium ${photo ? "text-warm" : "text-brand-text"}`}>
                         Explore
                         <ArrowRight size={14} aria-hidden="true" className="transition group-hover:translate-x-0.5" />
                       </span>
                     </div>
                   </Link>
                 </Reveal>
-              ))}
+                );
+              })}
 
           {/* Always-present "all countries" tile */}
           {!loading && (

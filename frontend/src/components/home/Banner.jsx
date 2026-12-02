@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, CalendarClock, Bookmark, ShieldCheck } from "lucide-react";
 import Reveal from "../Reveal";
-import HeroIllustration from "../../assets/illustrations/HeroIllustration";
+import HeroPhotos from "./HeroPhotos";
 import { assetUrl } from "../../lib/api";
 import { useHomepage } from "../../context/HomepageContext";
 
@@ -25,7 +25,7 @@ const Banner = () => {
   const secondaryText = content?.secondaryCtaText || "Meet your AI guide";
   const secondaryLink = content?.secondaryCtaLink || "#ai-assistant";
 
-  // If a saved hero image cannot be loaded, we fall back to the illustration
+  // If a saved hero image cannot be loaded, we fall back to the photo collage
   // instead of leaving an empty box.
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -97,7 +97,7 @@ const Banner = () => {
             </Reveal>
           </div>
 
-          {/* RIGHT SIDE: the signature illustration, or the CMS hero image when one is set */}
+          {/* RIGHT SIDE: a collage of real destinations, or the CMS hero image when one is set */}
           <Reveal delay={200} className="relative isolate w-full">
             {heroImage && !imageFailed ? (
               <img
@@ -109,7 +109,7 @@ const Banner = () => {
                 onError={() => setImageFailed(true)}
               />
             ) : (
-              <HeroIllustration className="h-auto w-full drop-shadow-sm" />
+              <HeroPhotos />
             )}
           </Reveal>
 

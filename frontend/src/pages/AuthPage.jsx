@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
+import { LogoMark } from "../components/Logo";
 
 // One shared style for all input boxes, using our colour roles (works in light and dark)
 const inputClass =
@@ -68,9 +69,16 @@ export default function AuthPage({ initialMode = "login" }) {
       <div className="grid w-full max-w-3xl overflow-hidden rounded-2xl border border-line bg-surface shadow-lg md:grid-cols-5">
 
         {/* LEFT PANEL: only visible on medium screens and larger */}
-        <div className="hidden flex-col justify-between bg-brand p-6 text-white md:col-span-2 md:flex">
+        <div className="relative isolate hidden flex-col justify-between overflow-hidden bg-brand p-6 text-white md:col-span-2 md:flex">
+          {/* A real university library, softly behind a strong brand-colour layer (white text stays readable) */}
+          <img src="/images/places/ireland.webp" alt="" width={1200} height={675} decoding="async"
+            className="absolute inset-0 -z-20 h-full w-full object-cover"
+            onError={(e) => { e.currentTarget.style.display = "none"; }} />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-brand/90" />
           <div>
-            <Link to="/" className="font-display text-xl font-semibold tracking-wide">
+            <Link to="/" className="inline-flex items-center gap-2 font-display text-xl font-semibold tracking-wide">
+              {/* white backing so the purple logo stays visible on the purple panel */}
+              <span className="rounded-xl bg-white p-1"><LogoMark className="h-7 w-7" /></span>
               GLOBENTRA
             </Link>
             <p className="mt-1 text-sm text-warm">Your Gateway to Global Opportunities</p>
