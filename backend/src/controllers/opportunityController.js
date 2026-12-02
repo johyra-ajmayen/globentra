@@ -21,7 +21,8 @@ const DAY = 24 * 60 * 60 * 1000; // one day in milliseconds
 // Runs the query and returns one page of results plus the totals.
 // ?sort=deadline -> upcoming deadlines first (nearest first), then rolling (no deadline), then closed.
 // Otherwise newest first.
-const getPage = async (filter, query, limit) => {
+// forAdmin = also return the official-link check (hidden from students).
+const getPage = async (filter, query, limit, { forAdmin = false } = {}) => {
   const page = Math.max(parseInt(query.page) || 1, 1);
   const skip = (page - 1) * limit;
 
@@ -46,13 +47,15 @@ const getPage = async (filter, query, limit) => {
       { $sort: { _group: 1, deadline: 1, createdAt: -1, _id: 1 } },
       { $skip: skip },
       { $limit: limit },
-      { $project: { _group: 0 } },
+      // (aggregate ignores "select: false", so the admin-only link check is removed by hand)
+      { $project: forAdmin ? { _group: 0 } : { _group: 0, linkCheck: 0 } },
     ]);
     // hydrate() turns plain rows back into documents, so the response looks exactly like find()
     // (including computed fields such as deadlineState).
-    opportunities = rows.map((row) => Opportunity.hydrate(row));
+    // The projection tells hydrate() the link check was left out (otherwise it adds an empty one).
+    opportunities = rows.map((row) => Opportunity.hydrate(row, forAdmin ? undefined : { linkCheck: 0 }));
   } else {
-    opportunities = await Opportunity.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
+    opportunities = await Opportunity.find(filter).select(forAdmin ? "+linkCheck" : "").sort({ createdAt: -1 }).skip(skip).limit(limit);
   }
 
   const total = await Opportunity.countDocuments(filter);
@@ -78,7 +81,7 @@ const stampVerification = (data) => {
 // GET /api/admin/opportunities  (drafts and archived items included)
 export const listAdminOpportunities = async (req, res) => {
   try {
-    res.json(await getPage(buildFilter(req.query, { publicOnly: false }), req.query, 10));
+    res.json(await getPage(buildFilter(req.query, { publicOnly: false }), req.query, 10, { forAdmin: true }));
   } catch (error) {
     console.error("Admin list error:", error.message);
     res.status(500).json({ message: "Could not load opportunities" });
@@ -118,7 +121,7 @@ export const getAdminOpportunity = async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ message: "Invalid opportunity id" });
     }
-    const opportunity = await Opportunity.findById(req.params.id);
+    const opportunity = await Opportunity.findById(req.params.id).select("+linkCheck");
     if (!opportunity) return res.status(404).json({ message: "Opportunity not found" });
     res.json({ opportunity });
   } catch (error) {
@@ -177,7 +180,8 @@ export const updateOpportunity = async (req, res) => {
 
     const opportunity = await Opportunity.findByIdAndUpdate(
       req.params.id,
-      { $set: data },
+      // A new official link makes the old check result meaningless, so it is cleared.
+      { $set: data.officialLink !== undefined && data.officialLink !== existing.officialLink ? { ...data, linkCheck: null } : data },
       { returnDocument: "after", runValidators: true }
     );
     if (!opportunity) return res.status(404).json({ message: "Opportunity not found" });

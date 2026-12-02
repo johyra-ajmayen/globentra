@@ -12,6 +12,7 @@ import { devInboxEnabled, emailProvider, getMockOutbox } from "../utils/email.js
 import { categoryCreateSchema, categoryUpdateSchema } from "../validators/categoryValidators.js";
 import { audit, changedFields } from "../utils/audit.js";
 import AuditLog, { AUDIT_TARGETS } from "../models/auditLog.js";
+import { LINK_PROBLEMS } from "../utils/opportunityFilter.js";
 
 // An empty icon means "keep the current one / use the default", so it is not saved.
 const withoutEmptyIcon = (data) => {
@@ -31,6 +32,7 @@ async function getInsights(now) {
 
   const [
     verifiedApplicants, orderStatus, revenueAll, revenue30, requestStatus, completion, applicationStatus,
+    linkProblems, linksUnchecked,
   ] = await Promise.all([
     User.countDocuments({ role: "applicant", emailVerified: true }),
     Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
@@ -45,6 +47,9 @@ async function getInsights(now) {
       { $group: { _id: null, count: { $sum: 1 }, avgMs: { $avg: { $subtract: ["$reviewedAt", "$createdAt"] } } } },
     ]),
     Application.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+    // Official links (Module 21), ignoring archived entries
+    Opportunity.countDocuments({ status: { $ne: "archived" }, "linkCheck.status": { $in: LINK_PROBLEMS } }),
+    Opportunity.countDocuments({ status: { $ne: "archived" }, "linkCheck.status": { $exists: false } }),
   ]);
 
   const apps = countBy(applicationStatus, APPLICATION_STATUSES);
@@ -72,6 +77,7 @@ async function getInsights(now) {
       awaitingDecision: apps.submitted + apps.interview,
       offers: apps.offer,
     },
+    links: { problems: linkProblems, unchecked: linksUnchecked },
   };
 }
 

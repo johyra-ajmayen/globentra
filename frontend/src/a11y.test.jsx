@@ -22,7 +22,8 @@ const PAGES = [
   ["/opportunities?country=Germany&degree=master", student], ["/orders", student], ["/checkout/o1", student],
   ["/assistant", student], ["/notifications", student], ["/settings", student],
   ["/admin", admin], ["/admin/users", admin], ["/admin/orders", admin], ["/admin/pricing", admin],
-  ["/admin/activity", admin], ["/admin/dev-inbox", admin],
+  ["/admin/activity", admin],
+  ["/admin/opportunities", admin], ["/admin/opportunities/o1", admin], ["/admin/dev-inbox", admin],
 ];
 
 describe("accessibility (axe, WCAG 2.1 A/AA)", () => {

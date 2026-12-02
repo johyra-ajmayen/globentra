@@ -49,6 +49,7 @@ const order = {
   user: { _id: "u1", fullName: "Amina Rahman", email: "amina@test.local" },
 };
 const savedSearch = { _id: "s1", name: "Fully funded · Master's · Germany", filters: { funding: "fully-funded", degree: "master", country: "Germany" }, alertsEnabled: true, lastMatchedAt: null, createdAt: now };
+const brokenLink = { status: "broken", httpStatus: 404, finalUrl: "https://www.daad.de/example", note: "The page was not found. It may have been removed or moved.", checkedAt: now };
 const notification = { _id: "n1", type: "request-status", title: "We need more information: My Harvard SOP", message: "Please reply.", link: "/document-studio?tab=requests", readAt: null, createdAt: now };
 
 const commonRoutes = {
@@ -94,9 +95,13 @@ const adminRoutes = {
         business: { testMode: true, revenue: [{ currency: "BDT", amount: 500 }], revenueLast30Days: [], orders: { pending: 1, paid: 1, failed: 0, cancelled: 0, refunded: 0 } },
         reviews: { pending: 1, "in-review": 0, "needs-info": 1, completed: 0, completedLast90Days: 0, avgDaysToComplete: null },
         applications: { total: 1, inProgress: 1, awaitingDecision: 0, offers: 0, byStatus: {} },
+        links: { problems: 1, unchecked: 2 },
       },
     },
   },
+  "GET /admin/opportunities": { body: { opportunities: [{ ...opportunity, linkCheck: brokenLink }, { ...opportunity, _id: "o2", title: "Erasmus Mundus", linkCheck: null }], total: 2, page: 1, pages: 1 } },
+  "GET /admin/opportunities/facets": { body: { total: 2, uncategorized: 0, categories: [{ slug: "scholarships", name: "Scholarships", count: 2 }], countries: [{ name: "Germany", count: 2 }] } },
+  "GET /admin/opportunities/o1": { body: { opportunity: { ...opportunity, linkCheck: brokenLink } } },
   "GET /admin/users": { body: { users: [{ _id: "u1", fullName: "Amina Rahman", email: "amina@test.local", role: "applicant", isActive: true, emailVerified: false, createdAt: now }], total: 1, page: 1, pages: 1 } },
   "GET /admin/orders": { body: { orders: [order], total: 1, page: 1, pages: 1, counts: { pending: 1, paid: 0, failed: 0, cancelled: 0, refunded: 0 }, revenue: [], testMode: true } },
   "GET /admin/pricing": { body: { services: [{ serviceType: "check", price: { serviceType: "check", title: "Document Check", amount: 500, urgentSurcharge: 0, currency: "BDT", isActive: true } }, { serviceType: "correction", price: null }, { serviceType: "make", price: null }], testMode: true } },

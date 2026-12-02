@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { Plus, Search, X, Pencil, Trash2, ShieldCheck, Archive, Filter } from "lucide-react";
+import { Plus, Search, X, Pencil, Trash2, ShieldCheck, Archive, Filter, Link2, Loader2 } from "lucide-react";
 import { api, assetUrl } from "../../lib/api";
 import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import CategoryTabs from "../../components/admin/CategoryTabs";
+import { LinkStatusBadge } from "../../components/admin/LinkHealth";
+import { isLinkProblem } from "../../lib/linkHealth";
 import { typeOptions, typeLabels, statusLabels, formatDate, deadlineInfo } from "../../lib/opportunityOptions";
 import { typeVisuals } from "../../lib/opportunityVisuals";
 
@@ -12,7 +14,7 @@ import { typeVisuals } from "../../lib/opportunityVisuals";
 const fieldClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
 
-const emptyFilters = { category: "", country: "", type: "", status: "", verified: "", deadline: "" };
+const emptyFilters = { category: "", country: "", type: "", status: "", verified: "", deadline: "", link: "" };
 
 // Readable labels for the active-filter chips
 const filterLabels = {
@@ -22,6 +24,11 @@ const filterLabels = {
   status: "Status",
   verified: "Verification",
   deadline: "Deadline",
+  link: "Official link",
+};
+const linkFilterLabels = {
+  problems: "Needs a look", unchecked: "Not checked yet", ok: "Works", moved: "Moved",
+  unsure: "Unconfirmed", broken: "Broken", blocked: "Refused",
 };
 
 // A 44px cover thumbnail. Uses the uploaded photo when there is one, otherwise the
@@ -153,6 +160,7 @@ export default function AdminOpportunities() {
     status: searchParams.get("status") || "",
     verified: searchParams.get("verified") || "",
     deadline: searchParams.get("deadline") || "",
+    link: searchParams.get("link") || "",
   }));
   const [page, setPage] = useState(1);
 
@@ -254,13 +262,33 @@ export default function AdminOpportunities() {
       const result = await api(`/admin/opportunities/${item._id}`, { method: "PUT", body: { status } });
       setData((d) => ({
         ...d,
-        opportunities: d.opportunities.map((o) => (o._id === item._id ? result.opportunity : o)),
+        // (the saved entry comes back without the admin-only link check, so the row keeps its own)
+        opportunities: d.opportunities.map((o) => (o._id === item._id ? { ...result.opportunity, linkCheck: o.linkCheck } : o)),
       }));
       setNotice(message);
     } catch (err) {
       setError(err.message);
     }
     setTogglingId(null);
+  };
+
+  // "Check links": the server visits a batch of official links (never-checked and oldest first).
+  const [linkRun, setLinkRun] = useState({ busy: false, summary: "", error: "" });
+  const checkLinks = async () => {
+    setLinkRun({ busy: true, summary: "", error: "" });
+    try {
+      const r = await api("/admin/opportunities/check-links", { method: "POST" });
+      const look = r.counts.moved + r.counts.unsure;
+      const broken = r.counts.broken + r.counts.blocked;
+      const summary = r.checked === 0
+        ? "Every official link was checked in the last 24 hours."
+        : `Checked ${r.checked} link${r.checked === 1 ? "" : "s"}: ${r.counts.ok} working, ${look} to look at, ${broken} broken.` +
+          (r.remaining > 0 ? ` ${r.remaining} more to check: press "Check links" again.` : "");
+      setLinkRun({ busy: false, summary, error: "" });
+      setReloadKey((k) => k + 1); // show the new results in the list
+    } catch (err) {
+      setLinkRun({ busy: false, summary: "", error: err.message });
+    }
   };
 
   // Publishing something that was never verified asks for confirmation first
@@ -306,19 +334,45 @@ export default function AdminOpportunities() {
             {hasFilters && " match your filters"}
           </p>
         </div>
-        <Link
-          to="/admin/opportunities/new"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover"
-        >
-          <Plus size={16} aria-hidden="true" /> Add opportunity
-        </Link>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            onClick={checkLinks}
+            disabled={linkRun.busy}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition hover:bg-brand-soft disabled:opacity-60"
+          >
+            {linkRun.busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
+            {linkRun.busy ? "Checking links…" : "Check links"}
+          </button>
+          <Link
+            to="/admin/opportunities/new"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover"
+          >
+            <Plus size={16} aria-hidden="true" /> Add opportunity
+          </Link>
+        </div>
       </div>
+
+      {/* Result of "Check links" (stays until the next run; role=status is read out politely) */}
+      <div role="status">
+        {linkRun.summary && (
+          <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-text">
+            {linkRun.summary}
+            {filters.link !== "problems" && (
+              <button onClick={() => changeFilter("link", "problems")} className="font-semibold underline">
+                Show links that need a look
+              </button>
+            )}
+          </p>
+        )}
+      </div>
+      {linkRun.error && <p role="alert" className="mb-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{linkRun.error}</p>}
 
       {/* Category tabs, like the type tabs on the public Explorer */}
       <CategoryTabs facets={facets} value={filters.category} onChange={(value) => changeFilter("category", value)} />
 
       {/* Search + filters */}
-      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto_auto]">
+      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto_auto_auto]">
         <div className="relative sm:col-span-2 lg:col-span-1">
           <label htmlFor="opp-search" className="sr-only">Search opportunities</label>
           <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
@@ -381,6 +435,14 @@ export default function AdminOpportunities() {
             <option value="false">Not verified</option>
           </select>
         </div>
+
+        <div>
+          <label htmlFor="opp-link" className="sr-only">Filter by official link</label>
+          <select id="opp-link" value={filters.link} onChange={(e) => changeFilter("link", e.target.value)} className={fieldClass}>
+            <option value="">Any link status</option>
+            {Object.entries(linkFilterLabels).map(([value, label]) => <option key={value} value={value}>Link: {label}</option>)}
+          </select>
+        </div>
       </div>
 
       {/* Active filters, each removable without hunting through the dropdowns */}
@@ -391,13 +453,13 @@ export default function AdminOpportunities() {
           </span>
           {query && (
             <FilterChip onRemove={() => { setSearch(""); setQuery(""); setPage(1); }}>
-              “{query}”
+              {`“${query}”`}
             </FilterChip>
           )}
           {Object.entries(filters).filter(([, value]) => value).map(([key, value]) => (
+            // One plain string (not several pieces), so the "Remove ... filter" button reads correctly
             <FilterChip key={key} onRemove={() => changeFilter(key, "")}>
-              {filterLabels[key]}:{" "}
-              {key === "category"
+              {`${filterLabels[key]}: ${key === "category"
                 ? categoryName(value)
                 : key === "type"
                   ? typeLabels[value] || value
@@ -407,7 +469,9 @@ export default function AdminOpportunities() {
                       ? { soon: "Closing in 30 days", overdue: "Overdue", noddl: "No deadline" }[value] || value
                       : key === "verified"
                         ? (value === "true" ? "Verified" : "Not verified")
-                        : value}
+                        : key === "link"
+                          ? linkFilterLabels[value] || value
+                          : value}`}
             </FilterChip>
           ))}
           <button onClick={clearFilters} className="font-semibold text-brand-text hover:underline">
@@ -488,7 +552,10 @@ export default function AdminOpportunities() {
                       </div>
                     </td>
                     <td className="px-4 py-3"><Deadline deadline={o.deadline} /></td>
-                    <td className="px-4 py-3"><StatusBadge item={o} /></td>
+                    <td className="px-4 py-3">
+                      <StatusBadge item={o} />
+                      {isLinkProblem(o.linkCheck) && <div className="mt-1"><LinkStatusBadge linkCheck={o.linkCheck} /></div>}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end">
                         <RowActions item={o} toggling={togglingId === o._id} onToggle={handleToggle} onDelete={setDeleteTarget} />
@@ -521,6 +588,7 @@ export default function AdminOpportunities() {
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                   <StatusBadge item={o} />
+                  {isLinkProblem(o.linkCheck) && <LinkStatusBadge linkCheck={o.linkCheck} />}
                   <Deadline deadline={o.deadline} />
                 </div>
                 <div className="mt-2"><CategoryList names={namesOf(o)} /></div>

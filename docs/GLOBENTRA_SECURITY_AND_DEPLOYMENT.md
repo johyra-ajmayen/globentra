@@ -145,6 +145,24 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 The single-page app also needs a "rewrite all paths to /index.html" rule, so links such as
 `/reset-password?token=…` from emails open correctly.
 
+## Official-link checks (SSRF protection)
+
+Admins can ask the server to visit opportunities' official links ("Check links" / "Check link now")
+to find broken or moved pages. A server that visits addresses typed by people could be misused to
+reach private places (its own computer, the office network, or the cloud provider's secret metadata
+address `169.254.169.254`). This attack is called SSRF. `backend/src/utils/linkCheck.js` prevents it:
+
+- Only `http://` and `https://` on ports 80/443; links containing a user name or password are refused.
+- Private, loopback, link-local, carrier-NAT, multicast and reserved addresses (IPv4 and IPv6,
+  including IPv4 hidden inside IPv6) are refused, however the address is written.
+- The address check runs inside the connection's own DNS lookup, so the checked address is the one
+  used (no DNS-rebinding swap). Every redirect (at most 5) is checked again.
+- Short time limits; only the status code is read, never the page; no cookies or credentials.
+- Admin-only, rate-limited per admin (60 single checks / 20 batches per hour), and logged in the
+  activity log. Results are hidden from students.
+
+The check only says whether a page opens. Admins must still confirm the details on the official page.
+
 ## Start-up checks
 
 - The server refuses to start if a required setting is missing, naming only the variable.

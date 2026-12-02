@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import {
   Plus, Users, GraduationCap, FileText, HelpCircle, LayoutTemplate,
   ArrowRight, ExternalLink, CalendarClock, Sparkles, TrendingUp, Inbox,
-  Wallet, ClipboardCheck, Timer, MailCheck, ListChecks,
+  Wallet, ClipboardCheck, Timer, MailCheck, ListChecks, Link2Off,
 } from "lucide-react";
 import { formatMoney } from "../../lib/money";
 import { api, assetUrl } from "../../lib/api";
@@ -243,6 +243,23 @@ export default function AdminDashboard() {
           <span>Could not load the dashboard: {error}</span>
           <button onClick={retry} className="font-semibold underline">Try again</button>
         </div>
+      )}
+
+      {/* Official links that need a look (Module 21) */}
+      {stats?.links?.problems > 0 && (
+        <Link
+          to="/admin/opportunities?link=problems"
+          className="mb-5 flex items-center gap-3 rounded-xl border border-line bg-brand-soft px-4 py-3 text-sm text-ink transition hover:border-brand-text/60"
+        >
+          <Link2Off size={18} aria-hidden="true" className="shrink-0 text-brand-text" />
+          <span>
+            <span className="font-semibold">
+              {stats.links.problems} official link{stats.links.problems === 1 ? " needs" : "s need"} a look
+            </span>
+            {stats.links.unchecked > 0 && <>{" "}<span className="text-ink-muted">· {stats.links.unchecked} not checked yet</span></>}
+          </span>
+          <ArrowRight size={15} aria-hidden="true" className="ml-auto shrink-0 text-ink-muted" />
+        </Link>
       )}
 
       {/* Quick actions */}

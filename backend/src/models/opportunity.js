@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { LINK_STATUSES } from "../utils/linkCheck.js";
 
 // Allowed values, written ONCE here. The validator reuses them.
 // "type" is the broad kind of opportunity. "categories" (below) are the finer, admin-managed groups.
@@ -25,6 +26,17 @@ const linkSchema = new mongoose.Schema(
 );
 const dateItemSchema = new mongoose.Schema(
   { label: { type: String, required: true, trim: true }, date: { type: Date, required: true } },
+  { _id: false }
+);
+// The last automatic check of the official link (Module 21). Admin-only information.
+const linkCheckSchema = new mongoose.Schema(
+  {
+    status: { type: String, enum: LINK_STATUSES, required: true },
+    httpStatus: { type: Number, default: null },
+    finalUrl: { type: String, default: "" },
+    note: { type: String, default: "" },
+    checkedAt: { type: Date, required: true },
+  },
   { _id: false }
 );
 
@@ -69,6 +81,9 @@ const opportunitySchema = new mongoose.Schema(
 
     officialLink: { type: String, required: true, trim: true },
     sourceLinks: [linkSchema],
+    // select: false = left out of every query unless asked for with .select("+linkCheck"),
+    // so students never see it; only the admin pages ask for it. null = never checked.
+    linkCheck: { type: linkCheckSchema, default: null, select: false },
 
     // Can Bangladeshi applicants apply? We never assume. The default says "not checked yet".
     bangladeshEligibility: {

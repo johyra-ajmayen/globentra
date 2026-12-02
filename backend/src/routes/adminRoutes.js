@@ -1,4 +1,6 @@
 import express from "express";
+import { rateLimit } from "express-rate-limit";
+import { checkOneLink, checkLinkBatch } from "../controllers/linkCheckController.js";
 import { getStats, getUsers, toggleUserStatus, listCategories, createCategory, updateCategory, deleteCategory, listDevEmails, listActivity } from "../controllers/adminController.js";
 import {
   listAdminOpportunities,
@@ -47,6 +49,16 @@ const router = express.Router();
 // Every route in this file needs: logged in (protect) AND admin (adminOnly)
 router.use(protect, adminOnly);
 
+const perAdmin = (req) => `admin-${req.user._id}`;
+const linkCheckLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false, keyGenerator: perAdmin,
+  message: { message: "Too many link checks. Please try again in an hour." },
+});
+const linkBatchLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false, keyGenerator: perAdmin,
+  message: { message: "Too many link checks. Please try again in an hour." },
+});
+
 router.get("/stats", getStats);
 router.get("/users", getUsers);
 router.patch("/users/:id/status", toggleUserStatus);
@@ -54,6 +66,9 @@ router.patch("/users/:id/status", toggleUserStatus);
 router.get("/opportunities", listAdminOpportunities);
 // "facets" MUST come before "/:id". Otherwise "facets" would be read as an id.
 router.get("/opportunities/facets", getAdminFacets);
+// Official-link checks visit other websites, so they are limited per admin.
+router.post("/opportunities/check-links", linkBatchLimiter, checkLinkBatch);
+router.post("/opportunities/:id/check-link", linkCheckLimiter, checkOneLink);
 router.get("/opportunities/:id", getAdminOpportunity);
 router.post("/opportunities", createOpportunity);
 router.put("/opportunities/:id", updateOpportunity);

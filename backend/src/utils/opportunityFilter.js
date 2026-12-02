@@ -1,5 +1,9 @@
 import { escapeRegex } from "./escapeRegex.js";
 import { text } from "./requestHelpers.js";
+import { LINK_STATUSES } from "./linkCheck.js";
+
+// Link results an admin should look at.
+export const LINK_PROBLEMS = ["moved", "unsure", "broken", "blocked"];
 
 // Shared by the Opportunity Explorer (opportunityController) and saved-search alerts
 // (utils/searchAlerts.js), so a saved search always matches exactly what the Explorer shows.
@@ -31,6 +35,12 @@ export const buildFilter = (query, { publicOnly }) => {
   // Verified filter: ?verified=true or ?verified=false
   const verified = text(query.verified);
   if (verified === "true" || verified === "false") filter.verified = verified === "true";
+
+  // Official-link health (admin only): ?link=problems | unchecked | ok | moved | unsure | broken | blocked
+  const link = publicOnly ? "" : text(query.link);
+  if (link === "problems") filter["linkCheck.status"] = { $in: LINK_PROBLEMS };
+  else if (link === "unchecked") filter["linkCheck.status"] = { $exists: false };
+  else if (LINK_STATUSES.includes(link)) filter["linkCheck.status"] = link;
 
   // Deadline filter (admin): soon (next 30 days), overdue, or noddl (no deadline)
   const deadline = text(query.deadline);

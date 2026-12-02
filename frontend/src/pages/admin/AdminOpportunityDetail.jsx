@@ -8,6 +8,7 @@ import { api } from "../../lib/api";
 import Badge from "../../components/Badge";
 import Photo from "../../components/Photo";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import { LinkHealthPanel } from "../../components/admin/LinkHealth";
 import {
   typeLabels, degreeLabels, fundingLabels, statusLabels, bdEligibilityLabels,
   formatDate, deadlineInfo,
@@ -65,7 +66,8 @@ export default function AdminOpportunityDetail() {
     setActionError("");
     try {
       const data = await api(`/admin/opportunities/${id}`, { method: "PUT", body: changes });
-      setResult((r) => ({ ...r, item: data.opportunity }));
+      // The saved entry comes back without the link check (admin-only field): keep the one we have.
+      setResult((r) => ({ ...r, item: { ...data.opportunity, linkCheck: r.item?.linkCheck ?? null } }));
       setNotice(message);
     } catch (err) {
       setActionError(err.message);
@@ -278,7 +280,8 @@ export default function AdminOpportunityDetail() {
         </div>
 
         {/* SIDE COLUMN: facts, Bangladesh eligibility, verification, readiness */}
-        <aside className="space-y-4">
+        {/* A name, so screen readers can tell it apart from the admin menu (also an aside) */}
+        <aside aria-label="Facts and checks" className="space-y-4">
 
           <div className="rounded-2xl border border-line bg-surface p-4">
             <h2 className="font-sans text-xs font-semibold uppercase tracking-wide text-ink-muted">Key facts</h2>
@@ -305,6 +308,13 @@ export default function AdminOpportunityDetail() {
             <div className="mt-2"><Badge tone={bdTone}>{bdEligibilityLabels[o.bangladeshEligibility?.status]}</Badge></div>
             {o.bangladeshEligibility?.note && <p className="mt-2 text-sm leading-6 text-ink-muted">{o.bangladeshEligibility.note}</p>}
           </div>
+
+          <LinkHealthPanel
+            opportunityId={id}
+            officialLink={o.officialLink}
+            linkCheck={o.linkCheck}
+            onChecked={(linkCheck) => setResult((r) => ({ ...r, item: { ...r.item, linkCheck } }))}
+          />
 
           <div className="rounded-2xl border border-line bg-surface p-4">
             <h2 className="font-sans text-xs font-semibold uppercase tracking-wide text-ink-muted">Verification</h2>
