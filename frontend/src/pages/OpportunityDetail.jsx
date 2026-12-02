@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import Badge from "../components/Badge";
 import SaveButton from "../components/SaveButton";
 import TrackApplicationButton from "../components/TrackApplicationButton";
+import AddToCalendarButton from "../components/AddToCalendarButton";
 import OpportunityVisual from "../components/OpportunityVisual";
 import OpportunityCard from "../components/OpportunityCard";
 import EmptyStateArt from "../assets/illustrations/EmptyStateArt";
@@ -230,6 +231,19 @@ export default function OpportunityDetail() {
                 </span>
               </Fact>
             </dl>
+
+            {o.deadline && !isClosed(o.deadline) && (
+              <div className="mt-3">
+                <AddToCalendarButton
+                  title={o.title}
+                  deadline={o.deadline}
+                  url={o.officialLink}
+                  uid={`opportunity-${o._id}`}
+                  details={o.organization ? `${o.organization} · ${o.country}` : o.country}
+                  label="Add deadline to calendar"
+                />
+              </div>
+            )}
 
             {isClosed(o.deadline) && (
               <p className="mt-3 rounded-lg bg-page px-3 py-2 text-xs leading-5 text-ink-muted">

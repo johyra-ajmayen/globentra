@@ -11,6 +11,8 @@ import { audit, changedFields } from "../utils/audit.js";
 
 // ---------- helpers ----------
 
+const DAY = 24 * 60 * 60 * 1000; // one day in milliseconds
+
 // Builds the MongoDB filter from the URL:
 // ?search=&type=&category=&country=&degree=&funding=&status=&verified=
 // Exported so the filter logic can be tested without a database.
@@ -53,16 +55,72 @@ export const buildFilter = (query, { publicOnly }) => {
     const pattern = { $regex: escapeRegex(search), $options: "i" }; // "i" = ignore capital letters
     filter.$or = [{ title: pattern }, { organization: pattern }, { country: pattern }];
   }
+
+  // --- Module 17: student-friendly filters. Extra conditions are added to $and, so they combine
+  //     safely with the search ($or) and the "no category" filter above. ---
+  const extra = [];
+
+  // Subject: ?subject=computer -> listings whose subjects or title mention it
+  const subject = text(query.subject);
+  if (subject) {
+    const pattern = { $regex: escapeRegex(subject), $options: "i" };
+    extra.push({ $or: [{ subjects: pattern }, { title: pattern }] });
+  }
+
+  // My IELTS score: ?ielts=6.5 -> listings whose stated minimum is at or below it, plus those with
+  // no stated minimum (many programmes don't publish one single number; students should check).
+  const ielts = Number(text(query.ielts));
+  if (text(query.ielts) && Number.isFinite(ielts) && ielts >= 0 && ielts <= 9) {
+    extra.push({ $or: [{ ieltsMin: null }, { ieltsMin: { $lte: ielts } }] });
+  }
+
+  // Still open: ?open=1 -> no deadline, or a deadline that has not passed (open until the end of its day)
+  if (text(query.open) === "1") {
+    extra.push({ $or: [{ deadline: null }, { deadline: { $gte: new Date(Date.now() - DAY) } }] });
+  }
+
+  if (extra.length) filter.$and = [...(filter.$and || []), ...extra];
   return filter;
 };
 
-// Runs the query and returns one page of results plus the totals
+// Runs the query and returns one page of results plus the totals.
+// ?sort=deadline -> upcoming deadlines first (nearest first), then rolling (no deadline), then closed.
+// Otherwise newest first.
 const getPage = async (filter, query, limit) => {
   const page = Math.max(parseInt(query.page) || 1, 1);
-  const [opportunities, total] = await Promise.all([
-    Opportunity.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
-    Opportunity.countDocuments(filter),
-  ]);
+  const skip = (page - 1) * limit;
+
+  let opportunities;
+  if (text(query.sort) === "deadline") {
+    const stillOpen = new Date(Date.now() - DAY);
+    const rows = await Opportunity.aggregate([
+      { $match: filter },
+      {
+        $addFields: {
+          _group: {
+            $switch: {
+              branches: [
+                { case: { $eq: [{ $ifNull: ["$deadline", null] }, null] }, then: 1 }, // rolling
+                { case: { $gte: ["$deadline", stillOpen] }, then: 0 },               // upcoming
+              ],
+              default: 2,                                                            // closed
+            },
+          },
+        },
+      },
+      { $sort: { _group: 1, deadline: 1, createdAt: -1, _id: 1 } },
+      { $skip: skip },
+      { $limit: limit },
+      { $project: { _group: 0 } },
+    ]);
+    // hydrate() turns plain rows back into documents, so the response looks exactly like find()
+    // (including computed fields such as deadlineState).
+    opportunities = rows.map((row) => Opportunity.hydrate(row));
+  } else {
+    opportunities = await Opportunity.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
+  }
+
+  const total = await Opportunity.countDocuments(filter);
   return { opportunities, total, page, pages: Math.ceil(total / limit) || 1 };
 };
 

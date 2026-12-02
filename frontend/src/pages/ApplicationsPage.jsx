@@ -6,6 +6,7 @@ import {
 import { api } from "../lib/api";
 import Badge from "../components/Badge";
 import ConfirmDialog from "../components/ConfirmDialog";
+import AddToCalendarButton from "../components/AddToCalendarButton";
 import { deadlineInfo, formatDate } from "../lib/opportunityOptions";
 import {
   ACTIVE_APPLICATION_STATUSES, FINAL_APPLICATION_STATUSES,
@@ -331,6 +332,14 @@ function ApplicationCard({ application, onChanged, onDelete }) {
             <div>
               <label htmlFor={`deadline-${application._id}`} className={labelClass}>Deadline</label>
               <input id={`deadline-${application._id}`} type="date" value={draft.deadline} onChange={(e) => setDraft((d) => ({ ...d, deadline: e.target.value }))} className={inputClass} />
+              <AddToCalendarButton
+                title={application.title}
+                deadline={application.deadline}
+                url={/^https?:\/\//i.test(application.link || "") ? application.link : ""}
+                uid={`application-${application._id}`}
+                details={[application.organization, application.country].filter(Boolean).join(" · ")}
+                className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-brand-text hover:underline"
+              />
             </div>
             <div>
               <label htmlFor={`link-${application._id}`} className={labelClass}>Official link</label>

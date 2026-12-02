@@ -24,9 +24,14 @@ export default function OpportunitiesPage() {
   const degree = searchParams.get("degree") || "";
   const funding = searchParams.get("funding") || "";
   const category = searchParams.get("category") || "";
+  const subject = searchParams.get("subject") || "";
+  const ielts = searchParams.get("ielts") || "";
+  const openOnly = searchParams.get("open") === "1";
+  const sort = searchParams.get("sort") === "deadline" ? "deadline" : "";
   const page = Math.max(parseInt(searchParams.get("page")) || 1, 1);
 
   const [searchText, setSearchText] = useState(search); // what is typed in the box
+  const [subjectText, setSubjectText] = useState(subject); // what is typed in the subject box
   const timer = useRef(null);                            // remembers the "wait for typing to stop" timer
   const [countries, setCountries] = useState([]);        // options for the country dropdown
   const [categories, setCategories] = useState([]);      // used to show a readable category name
@@ -43,6 +48,10 @@ export default function OpportunitiesPage() {
   if (degree) query.set("degree", degree);
   if (funding) query.set("funding", funding);
   if (category) query.set("category", category);
+  if (subject) query.set("subject", subject);
+  if (ielts) query.set("ielts", ielts);
+  if (openOnly) query.set("open", "1");
+  if (sort) query.set("sort", sort);
   query.set("page", page);
   const queryString = query.toString();
   const requestKey = `${queryString}|${reloadKey}`;
@@ -101,11 +110,21 @@ export default function OpportunitiesPage() {
     updateParams({ search: "" });
   };
 
-  const hasFilters = Boolean(search || type || country || degree || funding || category);
+  // The subject box works like the search box: search 350ms after typing stops
+  const handleSubjectChange = (e) => {
+    const value = e.target.value;
+    setSubjectText(value);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => updateParams({ subject: value.trim() }), 350);
+  };
+
+  // (sort is an order, not a filter, so it does not count here)
+  const hasFilters = Boolean(search || type || country || degree || funding || category || subject || ielts || openOnly);
   const clearFilters = () => {
     clearTimeout(timer.current);
     setSearchText("");
-    setSearchParams({}); // empty address = no filters
+    setSubjectText("");
+    setSearchParams(sort ? { sort } : {}); // empty address = no filters (keep the chosen order)
   };
 
   const goToPage = (newPage) => {
@@ -143,10 +162,14 @@ export default function OpportunitiesPage() {
     degree && { key: "degree", label: degreeLabels[degree] || degree },
     funding && { key: "funding", label: fundingLabels[funding] || funding },
     category && { key: "category", label: categoryLabel },
+    subject && { key: "subject", label: `Subject: ${subject}` },
+    ielts && { key: "ielts", label: `IELTS ${ielts} or lower` },
+    openOnly && { key: "open", label: "Still open" },
   ].filter(Boolean);
 
   const removeFilter = (key) => {
     if (key === "search") clearSearch();
+    else if (key === "subject") { setSubjectText(""); updateParams({ subject: "" }); }
     else updateParams({ [key]: "" });
   };
 
@@ -239,6 +262,45 @@ export default function OpportunitiesPage() {
             Clear all filters
           </button>
         </div>
+
+        {/* Student filters (Module 17): subject, my IELTS score, still open, and the order */}
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div>
+            <label htmlFor="f-subject" className="sr-only">Subject</label>
+            <input
+              id="f-subject"
+              value={subjectText}
+              onChange={handleSubjectChange}
+              placeholder="Subject, e.g. engineering"
+              className={`${selectClass} placeholder:text-ink-muted/70`}
+            />
+          </div>
+          <div>
+            <label htmlFor="f-ielts" className="sr-only">My IELTS score</label>
+            <select id="f-ielts" value={ielts} onChange={(e) => updateParams({ ielts: e.target.value })} className={selectClass}>
+              <option value="">Any IELTS requirement</option>
+              {["5", "5.5", "6", "6.5", "7", "7.5", "8"].map((score) => (
+                <option key={score} value={score}>My IELTS score: {Number(score).toFixed(1)}</option>
+              ))}
+            </select>
+          </div>
+          <label className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink">
+            <input type="checkbox" checked={openOnly} onChange={(e) => updateParams({ open: e.target.checked ? "1" : "" })} className="h-4 w-4 accent-brand" />
+            Only still open
+          </label>
+          <div>
+            <label htmlFor="f-sort" className="sr-only">Sort by</label>
+            <select id="f-sort" value={sort} onChange={(e) => updateParams({ sort: e.target.value })} className={selectClass}>
+              <option value="">Newest first</option>
+              <option value="deadline">Deadline: soonest first</option>
+            </select>
+          </div>
+        </div>
+        {ielts && (
+          <p className="mt-2 text-xs text-ink-muted">
+            Showing listings that ask for IELTS {Number(ielts).toFixed(1)} or lower, plus those that don't state a single minimum. Always check the official requirements.
+          </p>
+        )}
 
         {/* Active filters */}
         {activeChips.length > 0 && (
