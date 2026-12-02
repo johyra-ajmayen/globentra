@@ -140,6 +140,11 @@ frontend/
 docs/                 security & deployment notes, asset guides
 ```
 
+## Deployment
+
+The website goes on **Vercel** and the API on **Render** (`render.yaml`, `frontend/vercel.json`); the
+database stays on MongoDB Atlas. Step-by-step guide: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Security highlights
 
 - Passwords are hashed with bcrypt. JWTs are invalidated on a password change or reset (`tokenVersion`).

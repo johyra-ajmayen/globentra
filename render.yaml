@@ -1,0 +1,57 @@
+# Render Blueprint for the GLOBENTRA BACKEND (the frontend is deployed on Vercel).
+# In Render: New -> Blueprint -> choose this GitHub repository. Full steps: docs/DEPLOYMENT.md
+#
+# Values marked "sync: false" are secrets/addresses that Render asks you to type in.
+# They are never stored in this file or in Git.
+services:
+  - type: web
+    name: globentra-api
+    runtime: node
+    rootDir: backend
+    region: singapore          # the closest Render region to Bangladesh
+    plan: free                 # free: sleeps after ~15 min idle and has NO persistent disk (see below)
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true           # redeploy on every push to main (CI runs the tests on GitHub too)
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY       # Render sits in front of the app; needed for correct rate limiting
+        value: "1"
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: JWT_SECRET        # Render generates a long random secret for you
+        generateValue: true
+      - key: MONGODB_URI       # your MongoDB Atlas connection string (use a separate production database)
+        sync: false
+      - key: CLIENT_URL        # your Vercel address, e.g. https://globentra.vercel.app (comma-separate several)
+        sync: false
+      # Demo modes (leave as they are for the practicum demo):
+      - key: PAYMENT_PROVIDER
+        value: sandbox
+      - key: AI_PROVIDER
+        value: mock
+      - key: EMAIL_PROVIDER
+        value: mock
+      # Optional, for an online DEMO only: lets admins read test emails (including password-reset
+      # links) in Admin -> Dev inbox even in production. Remove it once a real email provider exists.
+      # - key: ALLOW_DEV_INBOX
+      #   value: "1"
+
+    # --- Keeping uploads (images, templates, applicants' documents) ---
+    # On the FREE plan the disk is wiped on every deploy/restart, so uploaded files disappear
+    # (database records stay, but their files are gone). For anything beyond a short demo:
+    #   1. change "plan: free" above to "plan: starter" (paid), and
+    #   2. remove the "#" from the lines below.
+    # disk:
+    #   name: globentra-uploads
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # and add these two environment variables in the envVars list above:
+    #   - key: UPLOADS_DIR
+    #     value: /var/data/uploads
+    #   - key: PRIVATE_UPLOADS_DIR
+    #     value: /var/data/private-uploads

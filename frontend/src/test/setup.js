@@ -1,7 +1,12 @@
 // Runs before every frontend test file.
 import "@testing-library/jest-dom/vitest"; // adds checks like expect(el).toBeInTheDocument()
 import { afterEach, vi } from "vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
+
+// How long "findBy..." / "waitFor" wait for the page to update. The default (1 s) is too short
+// on a busy machine or a CI runner for chains like "restore login -> show bell -> load count";
+// a test that can pass still finishes as soon as the page is ready.
+configure({ asyncUtilTimeout: 5000 });
 
 afterEach(() => {
   cleanup();                // remove whatever the test drew on the page

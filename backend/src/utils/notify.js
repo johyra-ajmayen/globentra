@@ -2,8 +2,9 @@ import Notification from "../models/notification.js";
 import User from "../models/user.js";
 import Application, { ACTIVE_STATUSES } from "../models/application.js";
 import { sendEmail } from "./email.js";
+import { primaryClientUrl } from "../config/env.js";
 
-const appBase = () => (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/+$/, "");
+const appBase = () => primaryClientUrl();
 
 // Creates an in-app notification for one user and, when asked and allowed, an email too.
 // A notification must NEVER break the action that caused it (saving a review, a payment...),

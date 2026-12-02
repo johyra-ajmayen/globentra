@@ -115,7 +115,9 @@ general guidance. It never invents requirements, deadlines or visa rules, and co
 - `EMAIL_PROVIDER` is unset or `mock` by default: nothing is sent. The emails appear in
   **Admin → Dev inbox** (in memory, newest 50). The dev inbox is refused when
   `NODE_ENV=production`, because it shows working links. Set `NODE_ENV=production` on real
-  servers. Any other provider value fails clearly until it is implemented in
+  servers. For an online demo only, `ALLOW_DEV_INBOX=1` keeps it on in production (still
+  admin-only, and the server prints a warning at start-up). Any other provider value fails
+  clearly until it is implemented in
   `backend/src/utils/email.js`. Registration still succeeds if an email can't be sent.
 
 ## Frontend Content-Security-Policy
@@ -161,7 +163,7 @@ The single-page app also needs a "rewrite all paths to /index.html" rule, so lin
 - [x] Automated backend tests plus CI (`.github/workflows/ci.yml`)
 - [x] `.env.example` files (placeholders only)
 
-**To do when deploying for real**
+**To do when deploying for real** (step-by-step for Vercel + Render: [DEPLOYMENT.md](DEPLOYMENT.md))
 - [ ] Set `NODE_ENV=production`, a long random `JWT_SECRET`, the real `CLIENT_URL`, and `TRUST_PROXY=1` behind a proxy
 - [ ] Serve both sites over HTTPS and add the host headers above
 - [ ] Connect a real email provider (`backend/src/utils/email.js`), or accept that emails are not sent

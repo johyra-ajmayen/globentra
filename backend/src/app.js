@@ -20,6 +20,7 @@ import pricingRoutes from "./routes/pricingRoutes.js";
 import assistantRoutes from "./routes/assistantRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import { uploadsDir } from "./middleware/uploadMiddleware.js";
+import { clientOrigins } from "./config/env.js";
 
 const app = express();
 
@@ -40,9 +41,11 @@ app.use(
 );
 
 // Middleware: code that runs on every request before our routes
+// Only the website address(es) in CLIENT_URL may call the API (several can be comma-separated).
 // "false" means no cross-origin requests are allowed if CLIENT_URL is missing.
 // This fails closed instead of accidentally allowing every website.
-app.use(cors({ origin: process.env.CLIENT_URL || false }));
+const allowedOrigins = clientOrigins();
+app.use(cors({ origin: allowedOrigins.length ? allowedOrigins : false }));
 app.use(express.json({ limit: "1mb" }));            // lets us read JSON sent by the frontend
 app.use("/api/admin", adminRoutes);                // all routes in adminRoutes will be prefixed with /api/admin
 app.use("/api/auth", authRoutes);                  // all routes in authRoutes will be prefixed with /api/auth

@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { primaryClientUrl } from "../config/env.js";
 
 // ============================================================================
 // Sending email
@@ -14,7 +15,10 @@ import crypto from "crypto";
 
 export const emailProvider = () => process.env.EMAIL_PROVIDER || "mock";
 export const isMockEmail = () => emailProvider() === "mock";
-export const devInboxEnabled = () => isMockEmail() && process.env.NODE_ENV !== "production";
+// Off in production, unless ALLOW_DEV_INBOX=1 is set on purpose: useful for an online DEMO
+// (e.g. a practicum presentation), where no real email service exists. The inbox stays admin-only.
+export const devInboxEnabled = () =>
+  isMockEmail() && (process.env.NODE_ENV !== "production" || process.env.ALLOW_DEV_INBOX === "1");
 
 const outbox = [];
 const OUTBOX_SIZE = 50;
@@ -43,8 +47,5 @@ export function createEmailToken() {
 }
 export const hashEmailToken = (raw) => crypto.createHash("sha256").update(String(raw)).digest("hex");
 
-// Links point at the React app (CLIENT_URL), which then calls the API with the token.
-export const appLink = (path, token) => {
-  const base = (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/+$/, "");
-  return `${base}${path}?token=${encodeURIComponent(token)}`;
-};
+// Links point at the React app (the first CLIENT_URL), which then calls the API with the token.
+export const appLink = (path, token) => `${primaryClientUrl()}${path}?token=${encodeURIComponent(token)}`;

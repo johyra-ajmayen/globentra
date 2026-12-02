@@ -31,6 +31,19 @@ export function validateEnv() {
   }
 }
 
+// The website address(es) allowed to call this API (CORS). CLIENT_URL may list several,
+// separated by commas, e.g. "https://globentra.vercel.app,https://www.globentra.com".
+// Trailing slashes are removed, because browsers send origins without them.
+export function clientOrigins() {
+  return (process.env.CLIENT_URL || "")
+    .split(",")
+    .map((url) => url.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+}
+
+// The main website address (the first one), used for links in emails.
+export const primaryClientUrl = () => clientOrigins()[0] || "http://localhost:5173";
+
 // A one-line summary of the demo/real modes, printed at start-up so nobody forgets that
 // payments, AI or email are still simulated. No secret values are printed.
 export function describeModes() {
@@ -43,6 +56,9 @@ export function describeModes() {
   const lines = [`Environment: ${env} | Payments: ${payments} | AI guide: ${ai} | Email: ${email}`];
   if (env === "production" && simulated.length) {
     lines.push(`WARNING: ${simulated.join(", ")} still run in test/demo mode in production.`);
+  }
+  if (env === "production" && email === "mock" && process.env.ALLOW_DEV_INBOX === "1") {
+    lines.push("WARNING: ALLOW_DEV_INBOX=1: admins can read password-reset links in Admin -> Dev inbox (demo use only).");
   }
   return lines;
 }
