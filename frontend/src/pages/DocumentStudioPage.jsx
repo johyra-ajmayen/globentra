@@ -376,6 +376,8 @@ function MyRequestsTab({ reloadKey, onReload }) {
   } else {
     content = (
       <>
+        {/* Heard by screen readers only: gives the request cards (h3) a section heading */}
+        <h2 className="sr-only">Your document requests</h2>
         <ul className="mt-4 space-y-3">
           {requests.map((req) => (
             <RequestCard key={req._id} req={req} onCancel={setCancelId} onReload={onReload} />

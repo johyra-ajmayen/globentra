@@ -375,6 +375,8 @@ export default function OpportunitiesPage() {
         )}
 
         {/* Cards (slightly faded while a new result loads) */}
+        {/* Heard by screen readers only: gives the result cards (h3) a section heading */}
+        {items.length > 0 && <h2 className="sr-only">Search results</h2>}
         {items.length > 0 && (
           <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 ${loading ? "opacity-60 transition" : "transition"}`}>
             {items.map((item) => <OpportunityCard key={item._id} item={item} />)}

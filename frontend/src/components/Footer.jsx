@@ -48,7 +48,8 @@ const Footer = () => {
           {/* Link columns */}
           {groups.map((group) => (
             <div key={group.title}>
-              <h3 className="text-sm font-semibold text-ink">{group.title}</h3>
+              {/* h2: the footer's sections sit directly under the page title in the outline */}
+              <h2 className="font-sans text-sm font-semibold text-ink">{group.title}</h2>
               <ul className="mt-3 space-y-2 text-sm">
                 {group.links.map((link) => (
                   <li key={link.label}>

@@ -510,11 +510,15 @@ export default function ApplicationsPage() {
               Nothing with this status. <button onClick={() => setFilter("all")} className="font-semibold text-brand-text hover:underline">Show all</button>
             </p>
           ) : (
-            <ul className="mt-5 space-y-3">
-              {shown.map((application) => (
-                <ApplicationCard key={application._id} application={application} onChanged={replaceOne} onDelete={setToDelete} />
-              ))}
-            </ul>
+            // The h2 is heard by screen readers only: it gives the application cards (h3) a section heading
+            <>
+              <h2 className="sr-only">Your applications</h2>
+              <ul className="mt-5 space-y-3">
+                {shown.map((application) => (
+                  <ApplicationCard key={application._id} application={application} onChanged={replaceOne} onDelete={setToDelete} />
+                ))}
+              </ul>
+            </>
           )}
         </>
       )}

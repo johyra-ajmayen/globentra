@@ -15,6 +15,26 @@ afterEach(() => {
   vi.unstubAllGlobals();    // put back the real fetch etc.
 });
 
+// Browser features jsdom does not have, used when the WHOLE app is drawn (accessibility tests):
+// the light/dark preference, scroll-in animations, and smooth scrolling. Harmless stand-ins.
+if (!window.matchMedia) {
+  window.matchMedia = (query) => ({
+    matches: false, media: query, onchange: null,
+    addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,
+  });
+}
+if (!window.IntersectionObserver) {
+  window.IntersectionObserver = class {
+    constructor(callback) { this.callback = callback; }
+    observe(target) { this.callback([{ isIntersecting: true, target }], this); } // "already visible"
+    unobserve() {}
+    disconnect() {}
+    takeRecords() { return []; }
+  };
+}
+window.scrollTo = () => {};
+Element.prototype.scrollIntoView = function scrollIntoView() {};
+
 // jsdom has no <dialog> methods yet; give them a minimal, honest version for tests.
 if (!HTMLDialogElement.prototype.showModal) {
   HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute("open", ""); };

@@ -58,6 +58,8 @@ export default function SavedPage() {
         </div>
       )}
 
+      {/* Heard by screen readers only: gives the cards (h3) a section heading */}
+      {!loading && items.length > 0 && <h2 className="sr-only">Your saved opportunities</h2>}
       {!loading && items.length > 0 && (
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => <OpportunityCard key={item._id} item={item} />)}

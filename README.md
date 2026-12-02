@@ -113,6 +113,11 @@ backend, so no server is needed. It covers:
 - the applications tracker
 - formatting helpers
 
+**Accessibility:** `src/a11y.test.jsx` draws the real app on 26 pages (as a visitor, a student and an admin) plus 6
+opened dialogs and menus, and checks each with [axe-core](https://github.com/dequelabs/axe-core) against WCAG 2.1 A/AA
+and best-practice rules. Colour contrast can't be measured in the simulated browser, so check it by hand in a real
+browser (for example with the browser's built-in accessibility checker), in both light and dark mode.
+
 Continuous integration (`.github/workflows/ci.yml`) runs both test suites, the frontend lint and the build on every push and pull request.
 
 ## Project structure

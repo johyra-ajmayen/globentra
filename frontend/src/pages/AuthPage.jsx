@@ -63,7 +63,8 @@ export default function AuthPage({ initialMode = "login" }) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-page px-4 py-6">
+    // <main>: the sign-in page has no navbar, so the form itself is the page's main landmark
+    <main id="main-content" className="flex min-h-screen items-center justify-center bg-page px-4 py-6">
       <div className="grid w-full max-w-3xl overflow-hidden rounded-2xl border border-line bg-surface shadow-lg md:grid-cols-5">
 
         {/* LEFT PANEL: only visible on medium screens and larger */}
@@ -214,6 +215,6 @@ export default function AuthPage({ initialMode = "login" }) {
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
