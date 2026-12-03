@@ -296,3 +296,40 @@ test("users cannot change their replies through the admin review route", async (
   const res = await request(app).put(`/api/admin/document-requests/${id}`).set("Authorization", a.auth).send({ status: "completed" });
   assert.equal(res.status, 403);
 });
+
+// ---------- "My Requests": summary, filters and order (friendlier Document Studio) ----------
+test("my requests: action-needed first, a summary per group, and filters", async () => {
+  const me = await createUser();
+  const other = await createUser();
+  const make = (who, title, extra = {}) => DocumentRequest.create({
+    user: who.user._id, serviceType: "make", documentType: "sop", title, ...extra,
+  });
+  // Oldest first, so "newest first" alone would put the action-needed ones LAST.
+  await make(me, "Needs my answer", { status: "needs-info", createdAt: new Date("2026-01-01") });
+  await make(me, "Needs payment", { paymentStatus: "unpaid", createdAt: new Date("2026-01-02") });
+  await make(me, "Being reviewed", { status: "in-review", createdAt: new Date("2026-01-03") });
+  await make(me, "Finished", { status: "completed", createdAt: new Date("2026-01-04") });
+  await make(me, "Finished, not paid", { status: "completed", paymentStatus: "unpaid", createdAt: new Date("2026-01-05") });
+  await make(me, "Waiting", { createdAt: new Date("2026-01-06") });
+  await make(other, "Someone else's", { status: "needs-info" });
+
+  const list = (query = "") => request(app).get(`/api/document-requests${query}`).set("Authorization", me.auth);
+
+  const all = await list();
+  assert.equal(all.status, 200);
+  assert.deepEqual(all.body.requests.map((r) => r.title),
+    ["Finished, not paid", "Needs payment", "Needs my answer", "Waiting", "Finished", "Being reviewed"]);
+  assert.deepEqual(all.body.summary, { action: 3, progress: 2, ready: 1, all: 6 });
+
+  const titles = async (view) => (await list(`?view=${view}`)).body.requests.map((r) => r.title).sort();
+  assert.deepEqual(await titles("action"), ["Finished, not paid", "Needs my answer", "Needs payment"]);
+  assert.deepEqual(await titles("progress"), ["Being reviewed", "Waiting"]);
+  assert.deepEqual(await titles("ready"), ["Finished"]);
+  assert.equal((await list("?view=nonsense")).body.total, 6); // unknown filters are ignored
+  assert.equal((await list("?view[$ne]=x")).body.total, 6);
+
+  // Pages keep the same order.
+  const page2 = await list("?limit=4&page=2");
+  assert.deepEqual(page2.body.requests.map((r) => r.title), ["Finished", "Being reviewed"]);
+  assert.equal(page2.body.total, 6);
+});

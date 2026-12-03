@@ -20,9 +20,9 @@ const inputCls =
 
 const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-muted";
 
-export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemplateId = null, prefilledDocType = "", prefilledPurpose = "" }) {
+export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemplateId = null, prefilledDocType = "", prefilledPurpose = "", prefilledService = "" }) {
   const { t, n } = useLanguage();
-  const [serviceType, setServiceType] = useState("check");
+  const [serviceType, setServiceType] = useState(serviceTypeOptions.some((o) => o.value === prefilledService) ? prefilledService : "check");
   const [documentType, setDocumentType] = useState(prefilledDocType || "cv");
   const [purpose, setPurpose] = useState(prefilledPurpose || "scholarship");
   const [title, setTitle] = useState("");

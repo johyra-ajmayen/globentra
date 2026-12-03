@@ -1,12 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { CheckCircle2, ChevronDown, ChevronUp, Clock, Download, FileText, Loader2, Lock, MessageSquare, Plus, Send, Trash2, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, FileText, Hourglass, Inbox, Loader2, Lock, MessageSquare, Plus, Send, Trash2, X } from "lucide-react";
 import { api } from "../lib/api";
 import { requestFilePath } from "../lib/downloadFile";
 import Badge from "../components/Badge";
 import ConfirmDialog from "../components/ConfirmDialog";
 import DraftUploadField from "../components/DraftUploadField";
 import ProtectedDownload from "../components/ProtectedDownload";
+import ViewFileButton from "../components/FileViewer";
 import TemplateLibrary from "../components/TemplateLibrary";
 import { requestStatusTone, serviceTypeTone } from "../lib/documentOptions";
 import { useLanguage } from "../context/LanguageContext";
@@ -193,14 +194,22 @@ function RequestCard({ req, onCancel, onReload }) {
           {req.userFile?.fileUrl && (
             <div>
               <p className={sectionLabel}>{t("studio.draft")}</p>
-              <ProtectedDownload
-                apiPath={requestFilePath(req._id, "draft")}
-                fileName={req.userFile.fileName}
-                className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-brand-text hover:underline"
-              >
-                <Download size={14} aria-hidden="true" />
-                {req.userFile.fileName || t("studio.downloadDraft")}
-              </ProtectedDownload>
+              <div className="mt-1 flex flex-wrap items-start gap-x-4 gap-y-1">
+                <ProtectedDownload
+                  apiPath={requestFilePath(req._id, "draft")}
+                  fileName={req.userFile.fileName}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-text hover:underline"
+                >
+                  <Download size={14} aria-hidden="true" />
+                  {req.userFile.fileName || t("studio.downloadDraft")}
+                </ProtectedDownload>
+                <ViewFileButton
+                  apiPath={requestFilePath(req._id, "draft")}
+                  fileName={req.userFile.fileName}
+                  fileType={req.userFile.fileType}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-text hover:underline"
+                />
+              </div>
             </div>
           )}
 
@@ -276,13 +285,21 @@ function RequestCard({ req, onCancel, onReload }) {
                     : <>{t("studio.payToDownload")} <Link to="/orders" className="font-semibold text-brand-text hover:underline">{t("dash.payNow")}</Link></>}
                 </p>
               ) : (
-                <ProtectedDownload
-                  apiPath={requestFilePath(req._id, "corrected")}
-                  fileName={req.correctedFile.fileName}
-                  className="mt-2 inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
-                >
-                  <Download size={14} aria-hidden="true" /> {t("studio.downloadDocument")}
-                </ProtectedDownload>
+                <div className="mt-2 flex flex-wrap items-start gap-2">
+                  <ViewFileButton
+                    apiPath={requestFilePath(req._id, "corrected")}
+                    fileName={req.correctedFile.fileName}
+                    fileType={req.correctedFile.fileType}
+                    className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
+                  />
+                  <ProtectedDownload
+                    apiPath={requestFilePath(req._id, "corrected")}
+                    fileName={req.correctedFile.fileName}
+                    className="inline-flex items-center gap-2 rounded-lg border border-brand-text px-4 py-2 text-sm font-semibold text-brand-text hover:bg-surface"
+                  >
+                    <Download size={14} aria-hidden="true" /> {t("studio.downloadDocument")}
+                  </ProtectedDownload>
+                </div>
               )}
             </div>
           )}
@@ -304,24 +321,35 @@ function RequestCard({ req, onCancel, onReload }) {
 
 // ─── My Requests tab ────────────────────────────────────────────────────────
 
+// The groups at the top of "My Requests" (counted by the server; each one is also a filter).
+const VIEWS = [
+  { id: "", label: "studio.viewAll", icon: Inbox },
+  { id: "action", label: "studio.viewAction", icon: AlertCircle },
+  { id: "progress", label: "studio.viewProgress", icon: Hourglass },
+  { id: "ready", label: "studio.viewReady", icon: CheckCircle2 },
+];
+
 function MyRequestsTab({ reloadKey, onReload }) {
-  const { t } = useLanguage();
+  const { t, n } = useLanguage();
   const [page, setPage] = useState(1);
-  // The answer remembers which load it belongs to ("reloadKey:page"), so changing the page
-  // or reloading shows the skeleton until the matching answer arrives.
-  const loadKey = `${reloadKey}:${page}`;
-  const [result, setResult] = useState({ key: "", requests: null, total: 0, error: "" });
+  const [view, setView] = useState("");
+  // The answer remembers which load it belongs to ("reloadKey:view:page"), so changing the page,
+  // the filter or reloading shows the skeleton until the matching answer arrives.
+  const loadKey = `${reloadKey}:${view}:${page}`;
+  const [result, setResult] = useState({ key: "", requests: null, total: 0, summary: null, error: "" });
   const [cancelId, setCancelId] = useState(null);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState("");
 
   useEffect(() => {
     let ignore = false;
-    api(`/document-requests?page=${page}&limit=${PAGE_SIZE}`)
-      .then((data) => { if (!ignore) setResult({ key: loadKey, requests: data.requests, total: data.total, error: "" }); })
-      .catch((err) => { if (!ignore) setResult({ key: loadKey, requests: null, total: 0, error: err.message }); });
+    const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
+    if (view) params.set("view", view);
+    api(`/document-requests?${params}`)
+      .then((data) => { if (!ignore) setResult({ key: loadKey, requests: data.requests, total: data.total, summary: data.summary || null, error: "" }); })
+      .catch((err) => { if (!ignore) setResult((r) => ({ key: loadKey, requests: null, total: 0, summary: r.summary, error: err.message })); });
     return () => { ignore = true; };
-  }, [loadKey, page]);
+  }, [loadKey, page, view]);
 
   const loading = result.key !== loadKey;
   const requests = useMemo(() => result.requests || [], [result.requests]);
@@ -353,6 +381,13 @@ function MyRequestsTab({ reloadKey, onReload }) {
       <div className="mt-6 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text" role="alert">
         <span>{result.error}</span>
         <button onClick={onReload} className="font-semibold underline">{t("common.tryAgain")}</button>
+      </div>
+    );
+  } else if (requests.length === 0 && view) {
+    content = (
+      <div className="mt-6 rounded-2xl border border-dashed border-line bg-surface p-8 text-center">
+        <p className="text-sm text-ink-muted">{t(`studio.empty.${view}`)}</p>
+        <button onClick={() => { setView(""); setPage(1); }} className="mt-3 text-sm font-semibold text-brand-text hover:underline">{t("studio.showAll")}</button>
       </div>
     );
   } else if (requests.length === 0) {
@@ -398,8 +433,35 @@ function MyRequestsTab({ reloadKey, onReload }) {
     );
   }
 
+  const summary = result.summary;
   return (
     <>
+      {summary && summary.all > 0 && (
+        <div role="group" aria-label={t("studio.filterLabel")} className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {VIEWS.map(({ id, label, icon: Icon }) => {
+            const count = id ? summary[id] : summary.all;
+            const active = view === id;
+            const urgent = id === "action" && count > 0;
+            return (
+              <button
+                key={id || "all"}
+                type="button"
+                aria-pressed={active}
+                onClick={() => { setView(id); setPage(1); }}
+                className={`flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition ${
+                  active ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-brand-text"
+                }`}
+              >
+                <Icon size={18} aria-hidden="true" className={urgent ? "text-danger-text" : "text-brand-text"} />
+                <span className="min-w-0">
+                  <span className={`block text-xl font-semibold tabular-nums ${urgent ? "text-danger-text" : "text-ink"}`}>{n(count)}</span>
+                  <span className="block text-xs text-ink-muted">{t(label)}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       {cancelError && (
         <p className="mt-4 rounded-lg bg-danger-bg px-4 py-2 text-sm text-danger-text" role="alert">{cancelError}</p>
       )}
@@ -420,7 +482,7 @@ function MyRequestsTab({ reloadKey, onReload }) {
 
 // ─── New request dialog (native <dialog>: Escape closes it, focus stays inside) ──
 
-function RequestDialog({ open, template, onClose, onSuccess }) {
+function RequestDialog({ open, template, service, onClose, onSuccess }) {
   const ref = useRef(null);
   const { t } = useLanguage();
 
@@ -456,6 +518,7 @@ function RequestDialog({ open, template, onClose, onSuccess }) {
                 prefilledTemplateId={template?._id || null}
                 prefilledDocType={template?.documentType || ""}
                 prefilledPurpose={template?.purpose || ""}
+                prefilledService={service}
                 onSuccess={onSuccess}
                 onCancel={onClose}
               />
@@ -480,13 +543,17 @@ export default function DocumentStudioPage() {
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get("tab") === "requests" ? "my-requests" : "templates");
   const [reloadKey, setReloadKey] = useState(0);
-  const [formOpen, setFormOpen] = useState(false);
+  // "?service=check" (from the Pricing page) opens the request form with that service chosen.
+  const startService = ["check", "correction", "make"].includes(searchParams.get("service")) ? searchParams.get("service") : "";
+  const [formOpen, setFormOpen] = useState(Boolean(startService));
+  const [service, setService] = useState(startService);
   const [template, setTemplate] = useState(null); // template the request is based on, if any
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
   function openForm(doc = null) {
     setTemplate(doc);
+    setService("");
     setFormOpen(true);
   }
 
@@ -555,6 +622,7 @@ export default function DocumentStudioPage() {
       <RequestDialog
         open={formOpen}
         template={template}
+        service={service}
         onClose={() => setFormOpen(false)}
         onSuccess={handleFormSuccess}
       />

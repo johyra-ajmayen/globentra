@@ -103,6 +103,17 @@ export async function createDocumentRequest(req, res) {
 
 // ---------- GET /api/document-requests ----------
 // List the calling user's own requests, paginated.
+// The three groups on "My Requests" (each request is in exactly one):
+// - action:   the student must do something (answer the team's question, or pay);
+// - progress: waiting for the team (pending / in review);
+// - ready:    finished and available.
+const NEEDS_ACTION = { $or: [{ status: "needs-info" }, { paymentStatus: "unpaid" }] };
+export const REQUEST_VIEWS = {
+  action: NEEDS_ACTION,
+  progress: { status: { $in: ["pending", "in-review"] }, paymentStatus: { $ne: "unpaid" } },
+  ready: { status: "completed", paymentStatus: { $nin: ["unpaid", "refunded"] } }, // refunded = file no longer available
+};
+
 export async function listMyDocumentRequests(req, res) {
   try {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
@@ -110,25 +121,41 @@ export async function listMyDocumentRequests(req, res) {
     const skip = (page - 1) * limit;
 
     // Optional filters, accepted only when they are one of the known values
-    const filter = { user: req.user._id };
+    const own = { user: req.user._id };
+    const filter = { ...own };
     const status = text(req.query.status);
     const serviceType = text(req.query.serviceType);
     const documentType = text(req.query.documentType);
+    const view = text(req.query.view);
     if (REQUEST_STATUSES.includes(status)) filter.status = status;
     if (SERVICE_TYPES.includes(serviceType)) filter.serviceType = serviceType;
     if (DOCUMENT_TYPES.includes(documentType)) filter.documentType = documentType;
+    if (Object.hasOwn(REQUEST_VIEWS, view)) Object.assign(filter, REQUEST_VIEWS[view]);
 
-    const [requests, total] = await Promise.all([
-      DocumentRequest.find(filter)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        // Show the template title so the user can see which template they based it on
-        .populate("templateId", "title documentType purpose"),
-      DocumentRequest.countDocuments(filter),
+    // Requests that need the student's action come first, then the newest.
+    const ordered = await DocumentRequest.aggregate([
+      { $match: filter },
+      { $addFields: { needsAction: { $cond: [{ $or: [{ $eq: ["$status", "needs-info"] }, { $eq: ["$paymentStatus", "unpaid"] }] }, 1, 0] } } },
+      { $sort: { needsAction: -1, createdAt: -1, _id: -1 } },
+      { $skip: skip },
+      { $limit: limit },
+      { $project: { _id: 1 } },
     ]);
+    const ids = ordered.map((row) => row._id);
 
-    res.json({ requests, total, page, limit, pages: Math.ceil(total / limit) });
+    const [found, total, action, progress, ready, all] = await Promise.all([
+      // Show the template title so the user can see which template they based it on
+      DocumentRequest.find({ _id: { $in: ids } }).populate("templateId", "title documentType purpose"),
+      DocumentRequest.countDocuments(filter),
+      DocumentRequest.countDocuments({ ...own, ...REQUEST_VIEWS.action }),
+      DocumentRequest.countDocuments({ ...own, ...REQUEST_VIEWS.progress }),
+      DocumentRequest.countDocuments({ ...own, ...REQUEST_VIEWS.ready }),
+      DocumentRequest.countDocuments(own),
+    ]);
+    const byId = new Map(found.map((doc) => [String(doc._id), doc]));
+    const requests = ids.map((id) => byId.get(String(id))).filter(Boolean);
+
+    res.json({ requests, total, page, limit, pages: Math.ceil(total / limit), summary: { action, progress, ready, all } });
   } catch (error) {
     console.error("List my document requests error:", error.message);
     res.status(500).json({ message: "Could not load your requests" });

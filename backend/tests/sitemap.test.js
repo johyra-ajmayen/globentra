@@ -37,5 +37,6 @@ test("lists the public pages and every published opportunity, on the website's a
   assert.doesNotMatch(xml, new RegExp(String(archived._id)));
   // No private areas.
   assert.doesNotMatch(xml, /dashboard|admin|settings|applications/);
-  assert.equal((xml.match(/<url>/g) || []).length, 5 + 1);
+  assert.match(xml, /<loc>http:\/\/localhost:5173\/pricing<\/loc>/);
+  assert.equal((xml.match(/<url>/g) || []).length, 6 + 1); // 6 public pages + 1 published opportunity
 });

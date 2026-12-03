@@ -4,6 +4,7 @@ import { api } from "../../lib/api";
 import { requestFilePath } from "../../lib/downloadFile";
 import Badge from "../Badge";
 import ProtectedDownload from "../ProtectedDownload";
+import ViewFileButton from "../FileViewer";
 import DocumentPicker from "./DocumentPicker";
 import {
   defaultChecklistByType,
@@ -190,13 +191,21 @@ function DocumentRequestForm({ request, onClose, onSaved, saving, setSaving }) {
                 </p>
               </div>
             </div>
-            <ProtectedDownload
-              apiPath={requestFilePath(request._id, "draft")}
-              fileName={request.userFile.fileName}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-brand-text px-3 py-1.5 text-xs font-semibold text-brand-text transition hover:bg-brand-soft"
-            >
-              <Download size={14} aria-hidden="true" /> Download applicant file
-            </ProtectedDownload>
+            <div className="flex flex-wrap items-start gap-2">
+              <ViewFileButton
+                apiPath={requestFilePath(request._id, "draft")}
+                fileName={request.userFile.fileName}
+                fileType={request.userFile.fileType}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-hover"
+              />
+              <ProtectedDownload
+                apiPath={requestFilePath(request._id, "draft")}
+                fileName={request.userFile.fileName}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-brand-text px-3 py-1.5 text-xs font-semibold text-brand-text transition hover:bg-brand-soft"
+              >
+                <Download size={14} aria-hidden="true" /> Download applicant file
+              </ProtectedDownload>
+            </div>
           </div>
         ) : (
           <p className="text-xs italic text-ink-muted">
@@ -366,6 +375,15 @@ function DocumentRequestForm({ request, onClose, onSaved, saving, setSaving }) {
           hint="Upload the polished PDF or Word document once ready. Only this applicant and admins can download it."
           uploadEndpoint="/admin/document-requests/upload"
         />
+        {/* The returned file as SAVED on the request (what the applicant receives) */}
+        {request.correctedFile?.fileUrl && correctedFile?.fileUrl === request.correctedFile.fileUrl && (
+          <ViewFileButton
+            apiPath={requestFilePath(request._id, "corrected")}
+            fileName={request.correctedFile.fileName}
+            fileType={request.correctedFile.fileType}
+            className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-text hover:underline"
+          />
+        )}
       </div>
 
       <div className="mt-5 flex items-center justify-end gap-2 border-t border-line pt-4">

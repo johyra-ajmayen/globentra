@@ -17,6 +17,7 @@ const TITLES = [
   ["/opportunities/:id", "Opportunity"],
   ["/document-templates", "Document templates"],
   ["/guidance", "FAQs & guidance"],
+  ["/pricing", "Pricing"],
   ["/photo-credits", "Photo credits"],
   ["/dashboard", "My dashboard"],
   ["/applications", "My applications"],

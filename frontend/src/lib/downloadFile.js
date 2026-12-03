@@ -5,6 +5,21 @@ import { API_URL, getToken, inPageLanguage, messageForStatus, notifySessionExpir
 // then hand it to the browser as a download.
 // apiPath: like "/document-requests/<id>/files/draft"
 export async function downloadProtectedFile(apiPath, fileName = "document") {
+  const blob = await fetchProtectedFile(apiPath);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Give the browser a moment to start the download before freeing the memory.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Fetches a file from a PROTECTED backend route and returns it as a Blob (used for downloading
+// and for viewing on screen). Errors come back as friendly messages in the page's language.
+export async function fetchProtectedFile(apiPath) {
   const headers = {};
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -27,16 +42,7 @@ export async function downloadProtectedFile(apiPath, fileName = "document") {
     throw new Error(inPageLanguage(message));
   }
 
-  const blob = await response.blob();
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  // Give the browser a moment to start the download before freeing the memory.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return response.blob();
 }
 
 // The API path for a document request's private file. kind: "draft" or "corrected".

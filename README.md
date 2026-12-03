@@ -15,7 +15,8 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 - **Opportunities:** search and filter published scholarships, fellowships and programmes, save favourites, and see verified official links and deadlines.
 - **My Dashboard:** saved deadlines, application progress, document requests, and alerts for anything waiting on you.
 - **My Applications:** track every application from planning to result, with a checklist built from each opportunity's required documents.
-- **Document Studio:** download templates, or request a document check, correction or full draft from the team. Private uploads, replies when the team needs more information, and downloadable results.
+- **Document Studio:** download templates, or request a document check, correction or full draft from the team. Private uploads, replies when the team needs more information, and results that can be **viewed on screen** (PDF and Word .docx) or downloaded. "My Requests" shows what needs your action first, with a summary that doubles as a filter (Need your action · In progress · Ready).
+- **Pricing:** a public page (in the top bar) with each service's price, urgent surcharge and what it includes, straight from the admin's price list.
 - **Orders & Payments:** pay for document services through **SSLCommerz** (card, bKash, Nagad, Rocket, bank), or the built-in simulated checkout when no payment account is set up.
 - **AI Guide:** ask questions; the demo guide answers only from GLOBENTRA data and never invents requirements, deadlines or visa rules.
 - **Account:** profile, password change, password reset by email, email verification, and light/dark theme.
@@ -29,7 +30,7 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 
 **For admins**
 - Dashboard with real statistics; users (activate/deactivate); opportunities; categories; homepage content; FAQs & guidance.
-- Document templates and the review queue (status, score, checklist, feedback, returned file).
+- Document templates and the review queue (status, score, checklist, feedback, returned file); applicants' files open on screen with **View**.
 - Pricing and orders (refunds); dev inbox for test emails.
 
 ## Demo modes (no external services needed)

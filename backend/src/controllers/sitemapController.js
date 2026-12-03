@@ -12,6 +12,7 @@ const STATIC_PAGES = [
   { path: "/opportunities", priority: "0.9" },
   { path: "/document-templates", priority: "0.6" },
   { path: "/guidance", priority: "0.6" },
+  { path: "/pricing", priority: "0.6" },
   { path: "/photo-credits", priority: "0.2" },
 ];
 const MAX_URLS = 45000; // a sitemap file may list at most 50,000 addresses

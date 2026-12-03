@@ -1,0 +1,31 @@
+// The public Pricing page: real prices from the server, "Free" when none is set.
+import { describe, it, expect } from "vitest";
+import { screen } from "@testing-library/react";
+import PricingPage from "./PricingPage";
+import { fakeBackend, renderWithRoutes } from "../test/utils";
+
+describe("PricingPage", () => {
+  it("shows each service's price, the urgent surcharge, and Free for unpriced services", async () => {
+    fakeBackend({ "GET /pricing": { body: { prices: [
+      { serviceType: "check", amount: 500, urgentSurcharge: 0, currency: "BDT" },
+      { serviceType: "correction", amount: 1500, urgentSurcharge: 300, currency: "BDT", description: "Line-by-line editing by our team." },
+    ], testMode: false, checkout: "sslcommerz" } } });
+    renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
+
+    expect(await screen.findByText("BDT 500")).toBeInTheDocument();
+    expect(screen.getByText("BDT 1,500")).toBeInTheDocument();
+    expect(screen.getByText("+ BDT 300 for urgent handling")).toBeInTheDocument();
+    expect(screen.getByText("Line-by-line editing by our team.")).toBeInTheDocument();
+    expect(screen.getByText("Free")).toBeInTheDocument(); // "make" has no price
+    expect(screen.queryByRole("note")).not.toBeInTheDocument(); // live store: no test-mode label
+    expect(screen.getByText(/SSLCommerz's secure page/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Request this service: Make One/ })).toHaveAttribute("href", "/document-studio?service=make");
+  });
+
+  it("explains a loading problem and can try again", async () => {
+    fakeBackend({ "GET /pricing": { status: 500, body: { message: "Could not load prices" } } });
+    renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load prices");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+});

@@ -11,6 +11,7 @@ const AdminOpportunityDetail = lazy(() => import("./pages/admin/AdminOpportunity
 // Every page is a separate small file, so the first visit loads much less.
 const AuthPage = lazy(() => import("./pages/AuthPage"));
 const OpportunitiesPage = lazy(() => import("./pages/OpportunitiesPage"));
+const PricingPage = lazy(() => import("./pages/PricingPage"));
 const OpportunityDetail = lazy(() => import("./pages/OpportunityDetail"));
 const SavedPage = lazy(() => import("./pages/SavedPage"));
 const SearchAlertsPage = lazy(() => import("./pages/SearchAlertsPage"));
@@ -64,6 +65,7 @@ function App() {
           <Route path="/opportunities/:id" element={<OpportunityDetail />} />
           <Route path="/document-templates" element={<DocumentsPage />} />
           <Route path="/guidance" element={<GuidancePage />} />
+          <Route path="/pricing" element={<PricingPage />} />
           <Route path="/photo-credits" element={<PhotoCreditsPage />} />
           {/* Account recovery: opened from email links, so no login is required */}
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />

@@ -8,6 +8,8 @@ export const publicLinks = [
   // Public page with downloadable templates. The full Document Studio (reviews) is in the user menu
   // and linked from the templates page, so the two names never point at different pages.
   { label: "Document Templates", key: "nav.templates", to: "/document-templates" },
+  // What each Document Studio service costs (prices from Admin -> Pricing).
+  { label: "Pricing", key: "nav.pricing", to: "/pricing" },
 ];
 // Links for a logged-in user (shown in the user menu)
 export const userLinks = [

@@ -30,6 +30,9 @@ function contentSecurityPolicy(apiUrl) {
     "font-src 'self' https://fonts.gstatic.com data:",
     `img-src ${withApi("'self'", 'data:', 'blob:')}`,
     `connect-src ${withApi("'self'")}`,
+    // Viewing a private PDF on screen: the file is fetched with the login token and shown from a
+    // blob: address in a frame (components/FileViewer.jsx). No other frames are allowed.
+    "frame-src blob:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -66,6 +66,16 @@ request's owner and admins, and sends `Cache-Control: private, no-store`.
   The local development database had nothing to migrate when this was checked (Dec 2026).
   **Run it on any other copy of the database (for example a server) before going live.**
 
+**Viewing files on screen** (`frontend/src/components/FileViewer.jsx`): the browser fetches the
+private file with the login token, exactly like a download, so the same owner/admin and
+"paid first" checks apply. Because the file is shown inside the site (where the login token lives):
+- A PDF is always re-typed as `application/pdf` before it is shown in a frame, so a file
+  disguised as a PDF can never be opened as a web page.
+- A Word `.docx` file is drawn by the `docx-preview` library into a detached box, then cleaned
+  (`frontend/src/lib/fileViewing.js`: no scripts, frames, forms, `on...` attributes, embedded web
+  parts or outside pictures; links only to web, email or inside the document, opened in a new tab)
+  before it is shown. Tests check each of these. Old `.doc` files are download-only.
+
 Local disk is fine for one server, but it is not durable on stateless platforms
 (containers, serverless). For those, replace the multer storage in
 `backend/src/middleware/uploadMiddleware.js` with object storage (S3, Cloudinary,
@@ -141,7 +151,8 @@ general guidance. It never invents requirements, deadlines or visa rules, and co
   is `public/theme-init.js`.
 - Styles may come from the site, Google Fonts' stylesheet, and inline style attributes.
 - Images and API calls may come from the site and the backend origin taken from `VITE_API_URL`.
-- `object-src 'none'`, `base-uri 'self'` and `form-action 'self'`.
+- Frames only from `blob:` addresses (the on-screen PDF viewer), `object-src 'none'`, `base-uri 'self'`
+  and `form-action 'self'`.
 
 **Set `VITE_API_URL` to the real API address before building**, because the policy uses it.
 Some protections only work as HTTP headers, so set these on the web host (Netlify `_headers`,
