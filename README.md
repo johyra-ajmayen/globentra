@@ -122,10 +122,20 @@ backend, so no server is needed. It covers:
 
 **Accessibility:** `src/a11y.test.jsx` draws the real app on 26 pages (as a visitor, a student and an admin) plus 6
 opened dialogs and menus, and checks each with [axe-core](https://github.com/dequelabs/axe-core) against WCAG 2.1 A/AA
-and best-practice rules. Colour contrast can't be measured in the simulated browser, so check it by hand in a real
-browser (for example with the browser's built-in accessibility checker), in both light and dark mode.
+and best-practice rules. Colour contrast can't be measured in the simulated browser; the end-to-end tests below do it.
 
-Continuous integration (`.github/workflows/ci.yml`) runs both test suites, the frontend lint and the build on every push and pull request.
+```bash
+cd e2e && npm install && npm run build-site && npm test
+```
+
+The end-to-end suite runs the **real website** (a production build) against the **real backend** in a **real browser**
+(Edge or Chrome, found automatically; set `CHROME_PATH` to choose one), with an in-memory database and made-up accounts.
+It follows a student through signing up, saving and tracking an opportunity, a document request with a question from
+the team, the sandbox checkout and switching to Bangla, signs an admin in, and checks 15 pages in light and dark mode
+against WCAG 2.1 AA **including colour contrast**. It also fails on any script error or blocked request (for example
+by the security policy). It needs the backend's packages installed first (`cd backend && npm install`).
+
+Continuous integration (`.github/workflows/ci.yml`) runs all three test suites, the frontend lint and the build on every push and pull request.
 
 ## Project structure
 

@@ -103,7 +103,7 @@ export default function GlobalOrbit() {
   return (
     <section className="relative overflow-hidden border-y border-line bg-page py-16 md:py-24">
       {/* ambient glow */}
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-24 h-96 w-96 -translate-x-1/2 rounded-full bg-lavender/20 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-24 h-96 w-96 -translate-x-1/2 rounded-full bg-lavender/10 blur-3xl" />
 
       <div className="relative mx-auto max-w-6xl px-6 text-center">
         <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("orbit.eyebrow")}</p>

@@ -1,0 +1,70 @@
+// Accessibility in a REAL browser (Module 26): the same WCAG 2.1 A/AA checks as the frontend
+// tests, plus COLOUR CONTRAST, which the simulated browser (jsdom) cannot measure.
+// Light and dark mode, public, student and admin pages.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import { startStack, stopStack, openWindow, url } from "../stack.js";
+import { createUser, clearDatabase } from "../../backend/tests/helpers.js";
+
+const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"];
+
+let student, admin, opportunityId;
+before(async () => {
+  await startStack();
+  const { default: Opportunity } = await import("../../backend/src/models/opportunity.js");
+  await clearDatabase();
+  student = await createUser();
+  admin = await createUser({ role: "admin" });
+  const opp = await Opportunity.create({
+    title: "DAAD Master Scholarship", type: "scholarship", country: "Germany", status: "published",
+    organization: "DAAD", description: "A fully funded master's scholarship used by the end-to-end tests.",
+    officialLink: "https://example.com/daad", degreeLevels: ["master"], fundingType: "fully-funded",
+    requiredDocuments: ["CV"], deadline: new Date(Date.now() + 20 * 86400000), verified: true, lastVerifiedAt: new Date(),
+  });
+  opportunityId = String(opp._id);
+});
+after(stopStack);
+
+// Opens the page (signed in when asked), shows everything (scrolls, so lazy parts appear),
+// then runs axe inside the page and returns readable problems.
+async function problemsOn(path, { who = null, dark = false } = {}) {
+  const { page, context } = await openWindow({ dark });
+  await page.setBypassCSP(true); // only so the checker script can be added to the page
+  if (who) await page.evaluateOnNewDocument((token) => localStorage.setItem("globentra_token", token), who.auth.slice(7));
+  await page.goto(url(path), { waitUntil: "networkidle0" });
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); }
+    window.scrollTo(0, 0);
+  });
+  await new Promise((r) => setTimeout(r, 400)); // let fade-ins finish
+  await page.addScriptTag({ content: axeSource });
+  const violations = await page.evaluate(async (tags) => {
+    const result = await window.axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] });
+    return result.violations.map((v) => ({
+      id: v.id, help: v.help,
+      nodes: v.nodes.slice(0, 4).map((n) => `${n.target.join(" ")} :: ${(n.any[0]?.message || n.failureSummary || "").replace(/\s+/g, " ").slice(0, 160)}`),
+    }));
+  }, TAGS);
+  await context.close();
+  return violations.map((v) => `${v.id}: ${v.help}\n    ${v.nodes.join("\n    ")}`);
+}
+
+const PAGES = [
+  ["/", null], ["/opportunities", null], [() => `/opportunities/${opportunityId}`, null], ["/login", null], ["/register", null],
+  ["/document-templates", null], ["/guidance", null], ["/photo-credits", null],
+  ["/dashboard", "student"], ["/applications", "student"], ["/document-studio", "student"], ["/alerts", "student"],
+  ["/settings", "student"], ["/assistant", "student"], ["/admin", "admin"],
+];
+
+for (const dark of [false, true]) {
+  for (const [path, who] of PAGES) {
+    const label = typeof path === "function" ? "/opportunities/:id" : path;
+    test(`${label} (${who || "visitor"}, ${dark ? "dark" : "light"} mode) meets WCAG 2.1 AA, including colour contrast`, async () => {
+      const problems = await problemsOn(typeof path === "function" ? path() : path, { who: who === "student" ? student : who === "admin" ? admin : null, dark });
+      assert.deepEqual(problems, [], problems.join("\n"));
+    });
+  }
+}

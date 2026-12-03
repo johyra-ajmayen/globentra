@@ -115,7 +115,7 @@ export default function Destinations() {
                 <MapPin size={28} aria-hidden="true" className="text-warm" />
                 <div>
                   <h3 className="font-display text-lg font-semibold leading-tight sm:text-xl">{t("dest.allTitle")}</h3>
-                  <p className="mt-1 text-sm text-white/80">{t("dest.allText")}</p>
+                  <p className="mt-1 text-sm text-white/90">{t("dest.allText")}</p>
                   <span className="mt-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 transition group-hover:translate-x-1">
                     <ArrowRight size={16} aria-hidden="true" />
                   </span>

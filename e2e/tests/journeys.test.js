@@ -1,0 +1,222 @@
+// End-to-end journeys: the real website, the real backend, a real browser (Module 26).
+// Run with: cd e2e && npm run build-site && npm test
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { startStack, stopStack, openWindow, url } from "../stack.js";
+import { createUser, clearDatabase } from "../../backend/tests/helpers.js";
+
+let Opportunity, User, SavedOpportunity, Application, DocumentRequest, getMockOutbox;
+let admin, opportunity;
+
+before(async () => {
+  await startStack();
+  ({ default: Opportunity } = await import("../../backend/src/models/opportunity.js"));
+  ({ default: User } = await import("../../backend/src/models/user.js"));
+  ({ default: SavedOpportunity } = await import("../../backend/src/models/savedOpportunity.js"));
+  ({ default: Application } = await import("../../backend/src/models/application.js"));
+  ({ default: DocumentRequest } = await import("../../backend/src/models/documentRequest.js"));
+  ({ getMockOutbox } = await import("../../backend/src/utils/email.js"));
+  await clearDatabase();
+  admin = await createUser({ role: "admin" });
+  opportunity = await Opportunity.create({
+    title: "DAAD Master Scholarship", type: "scholarship", country: "Germany", status: "published",
+    organization: "DAAD", description: "A fully funded master's scholarship used by the end-to-end tests.",
+    officialLink: "https://example.com/daad", degreeLevels: ["master"], fundingType: "fully-funded",
+    requiredDocuments: ["CV", "Statement of purpose"], deadline: new Date(Date.now() + 40 * 86400000),
+    verified: true, lastVerifiedAt: new Date(),
+  });
+});
+after(stopStack);
+
+// Small helpers for driving the page by what people see (labels, button text).
+const byText = (page, selector, text) =>
+  page.waitForFunction(
+    (sel, txt) => [...document.querySelectorAll(sel)].find((el) => el.textContent.trim().includes(txt)),
+    {}, selector, text
+  ).then((handle) => handle.asElement());
+async function click(page, selector, text) {
+  const el = await byText(page, selector, text);
+  await el.click();
+}
+async function fill(page, labelText, value) {
+  const id = await page.waitForFunction(
+    (txt) => [...document.querySelectorAll("label")].find((l) => l.textContent.trim().startsWith(txt))?.htmlFor,
+    {}, labelText
+  ).then((h) => h.jsonValue());
+  await page.type(`[id="${id}"]`, value);
+}
+const textOf = (page) => page.evaluate(() => document.body.innerText);
+// Waits (up to 5 s) until a check about the database is true; slow computers need a moment.
+async function until(check, ms = 5000) {
+  const end = Date.now() + ms;
+  while (!(await check())) {
+    if (Date.now() > end) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
+test("smoke: the homepage loads from the real build, with no errors or blocked requests", async () => {
+  const { page, context, problems } = await openWindow();
+  await page.goto(url("/"), { waitUntil: "networkidle0" });
+  assert.equal(await page.title(), "GLOBENTRA — Your Gateway to Global Opportunities");
+  // The published opportunity comes from the real backend (through CORS and the security policy).
+  await byText(page, "a", "DAAD Master Scholarship");
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+// ---------- one student, followed through the main journeys ----------
+const STUDENT = { name: "Nadia Test", email: "nadia.e2e@test.local", password: "correct-horse-42" };
+let student; // { page, context, problems } shared by the journeys below, in order
+
+// Calls the real backend as the admin (the admin screens have their own smoke test below).
+const asAdmin = (path, method, body) =>
+  fetch(`http://localhost:5055/api${path}`, {
+    method, headers: { "Content-Type": "application/json", Authorization: admin.auth }, body: JSON.stringify(body),
+  }).then(async (res) => {
+    const text = await res.text(); // read once (a response body can only be read one time)
+    assert.ok(res.ok, `${method} ${path}: ${res.status} ${text}`);
+    return JSON.parse(text);
+  });
+const waitForPath = (page, pathname) => page.waitForFunction((p) => location.pathname === p, {}, pathname);
+
+test("journey: a visitor signs up from an opportunity, saves it and tracks the application", async () => {
+  student = await openWindow();
+  const { page } = student;
+  await page.goto(url(`/opportunities/${opportunity._id}`), { waitUntil: "networkidle0" });
+  await byText(page, "h1", "DAAD Master Scholarship");
+
+  // Saving needs an account: the site sends the visitor to sign in, then back here.
+  await click(page, "button", "Save for later");
+  await waitForPath(page, "/login");
+  await click(page, "button", "Create Account"); // the tab
+  await fill(page, "Full name", STUDENT.name);
+  await fill(page, "Email", STUDENT.email);
+  await fill(page, "Password", STUDENT.password);
+  await page.click("form button[type=submit]");
+  await waitForPath(page, `/opportunities/${opportunity._id}`);
+
+  await click(page, "button", "Save for later");
+  await byText(page, "button", "Saved");
+  await click(page, "button", "Track my application");
+  await byText(page, "a", "Tracking · open My Applications");
+
+  // The backend really stored it all.
+  const user = await User.findOne({ email: STUDENT.email }).lean();
+  assert.equal(user.fullName, STUDENT.name);
+  assert.equal(await SavedOpportunity.countDocuments({ user: user._id }), 1);
+  const app = await Application.findOne({ user: user._id }).lean();
+  assert.equal(String(app.opportunity), String(opportunity._id));
+  assert.deepEqual(app.checklist.map((c) => c.label), ["CV", "Statement of purpose"]);
+  assert.ok(getMockOutbox().some((m) => m.to === STUDENT.email && /Verify/.test(m.subject))); // verification email
+
+  await page.goto(url("/applications"), { waitUntil: "networkidle0" });
+  await byText(page, "h3", "DAAD Master Scholarship");
+  assert.match(await textOf(page), /0\/2 ready/);
+  assert.deepEqual(student.problems, []);
+});
+
+test("journey: a document request, the team asks a question, the student answers", async () => {
+  const { page } = student;
+  await page.goto(url("/document-studio"), { waitUntil: "networkidle0" });
+  await click(page, "button", "New request");
+  await click(page, "label", "Make One (Drafting)"); // no file needed for a new document
+  await fill(page, "Request title", "My DAAD motivation letter");
+  await click(page, "button", "Submit request");
+  await byText(page, "h3", "My DAAD motivation letter");
+
+  // The team (admin) asks for more information.
+  const request = await DocumentRequest.findOne({ title: "My DAAD motivation letter" }).lean();
+  assert.equal(request.status, "pending");
+  await asAdmin(`/admin/document-requests/${request._id}`, "PUT", { status: "needs-info", adminFeedback: "Please add your study goals." });
+
+  // The student sees it: the bell, the dashboard, and the reply form.
+  await page.goto(url("/dashboard"), { waitUntil: "networkidle0" });
+  await page.waitForSelector('button[aria-label^="Notifications, 1 unread"]');
+  await byText(page, "p", "Our team needs more information on 1 request");
+  await page.goto(url("/document-studio?tab=requests"), { waitUntil: "networkidle0" });
+  await byText(page, "p", "Please add your study goals.");
+  await fill(page, "Your reply", "I want to study renewable energy and return to work in Bangladesh.");
+  await click(page, "button", "Send reply");
+  // The button first changes to "Sending…"; wait until the form is gone AND the server has saved it.
+  await page.waitForFunction(() => !/Send reply|Sending…/.test(document.body.innerText));
+  await until(async () => (await DocumentRequest.findById(request._id).lean()).status === "pending");
+
+  const after = await DocumentRequest.findById(request._id).lean();
+  assert.equal(after.status, "pending"); // back in the team's queue
+  assert.equal(after.replies.length, 1);
+  assert.deepEqual(student.problems, []);
+});
+
+test("journey: a paid service goes through the sandbox checkout", async () => {
+  const { page } = student;
+  await asAdmin("/admin/pricing/make", "PUT", { amount: 1500 });
+  await page.goto(url("/document-studio"), { waitUntil: "networkidle0" });
+  await click(page, "button", "New request");
+  await click(page, "label", "Make One (Drafting)");
+  await fill(page, "Request title", "My CV for Chevening");
+  await byText(page, "span", "BDT 1,500"); // the price is shown before submitting
+  await click(page, "button", "Submit & continue to payment");
+  await page.waitForFunction(() => location.pathname.startsWith("/checkout/"));
+  await byText(page, "p", "Test mode.");
+  await click(page, "button", "Simulate successful payment");
+  await byText(page, "p", "Payment successful");
+
+  await page.goto(url("/orders"), { waitUntil: "networkidle0" });
+  await byText(page, "p", "My CV for Chevening");
+  assert.match(await textOf(page), /Paid/);
+  const paid = await DocumentRequest.findOne({ title: "My CV for Chevening" }).lean();
+  assert.equal(paid.paymentStatus, "paid");
+  assert.deepEqual(student.problems, []);
+});
+
+test("journey: switching to Bangla sticks after a reload and is saved on the account", async () => {
+  const { page } = student;
+  await page.goto(url("/dashboard"), { waitUntil: "networkidle0" });
+  await click(page, "button", "বাংলা");
+  await byText(page, "h1", "আবার স্বাগতম");
+  await page.reload({ waitUntil: "networkidle0" });
+  assert.equal(await page.evaluate(() => document.documentElement.lang), "bn");
+  await byText(page, "h1", "আবার স্বাগতম");
+  // Saved on the account, so the server writes to this student in Bangla.
+  await until(async () => (await User.findOne({ email: STUDENT.email }).lean()).language === "bn");
+  assert.equal((await User.findOne({ email: STUDENT.email }).lean()).language, "bn");
+  assert.deepEqual(student.problems, []);
+  await student.context.close();
+});
+
+test("journey: a new device takes the account's language; a wrong password is explained in Bangla", async () => {
+  const { page, context, problems } = await openWindow();
+  await page.goto(url("/login"), { waitUntil: "networkidle0" });
+  await click(page, "button", "বাংলা");
+  await fill(page, "ইমেইল", STUDENT.email);
+  await fill(page, "পাসওয়ার্ড", "not-the-password");
+  await page.click("form button[type=submit]");
+  await byText(page, "[role=alert]", "ইমেইল বা পাসওয়ার্ড ভুল");
+  await context.close();
+
+  // A brand-new device (no choice made there) signs in and gets Bangla from the account.
+  const fresh = await openWindow();
+  await fresh.page.goto(url("/login"), { waitUntil: "networkidle0" });
+  await fill(fresh.page, "Email", STUDENT.email);
+  await fill(fresh.page, "Password", STUDENT.password);
+  await fresh.page.click("form button[type=submit]");
+  await waitForPath(fresh.page, "/dashboard");
+  await byText(fresh.page, "h1", "আবার স্বাগতম");
+  assert.deepEqual([...problems, ...fresh.problems], []);
+  await fresh.context.close();
+});
+
+test("admin smoke: the admin signs in and sees the dashboard and the review queue", async () => {
+  const { page, context, problems } = await openWindow();
+  await page.goto(url("/login"), { waitUntil: "networkidle0" });
+  await fill(page, "Email", admin.user.email);
+  await fill(page, "Password", admin.password);
+  await page.click("form button[type=submit]");
+  await waitForPath(page, "/admin");
+  await byText(page, "h2", "At a glance");
+  await page.goto(url("/admin/documents?tab=requests"), { waitUntil: "networkidle0" });
+  await byText(page, "body", "My DAAD motivation letter");
+  assert.deepEqual(problems, []);
+  await context.close();
+});

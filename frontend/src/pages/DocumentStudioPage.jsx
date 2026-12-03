@@ -527,7 +527,7 @@ export default function DocumentStudioPage() {
             aria-controls={`panel-${tab.id}`}
             onClick={() => setActiveTab(tab.id)}
             className={`rounded-lg px-5 py-2 text-sm font-medium transition ${
-              activeTab === tab.id ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink"
+              activeTab === tab.id ? "bg-surface text-ink shadow-sm" : "text-ink hover:text-brand-text"
             }`}
           >
             {t(tab.label)}
