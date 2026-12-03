@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { LANGUAGES } from "../utils/messages.js";
+
+const language = z.enum(LANGUAGES, { error: "Unknown language" });
 
 // Rules for the registration form. Zod checks the data BEFORE we touch the database.
 // Same limits as the profile and password forms below.
@@ -11,6 +14,7 @@ export const registerSchema = z.object({
     .string()
     .min(8, "Password must be at least 8 characters")
     .max(72, "Password is too long (maximum 72 characters)"),
+  language: language.optional(), // the language they were using when they signed up
 });
 
 // Rules for the login form (we will use this in the next step)
@@ -33,9 +37,14 @@ export const resetPasswordSchema = z.object({ token: emailToken, password: newPa
 export const verifyEmailSchema = z.object({ token: emailToken });
 
 // Rules for editing the profile
-export const updateProfileSchema = z.object({
-  fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(80, "Full name is too long"),
-});
+// Either field may be sent alone (the language switch sends only "language").
+export const updateProfileSchema = z
+  .object({
+    fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(80, "Full name is too long"),
+    language,
+  })
+  .partial()
+  .refine((data) => data.fullName !== undefined || data.language !== undefined, { message: "Nothing to update" });
 
 // Rules for changing the password.
 // max(72): the hashing method only uses the first 72 characters, so longer passwords add nothing.

@@ -103,10 +103,11 @@ export const payMyOrder = async (req, res) => {
       await DocumentRequest.updateOne({ _id: request._id }, { $set: { paymentStatus: "paid" } });
       await notify(req.user._id, {
         type: "payment-success",
-        title: `Payment received: ${money(updated.amount, updated.currency)}`,
-        message:
-          `We received ${money(updated.amount, updated.currency)} for "${updated.itemTitle}"` +
-          `${isSandbox() ? " (test mode, no real money)" : ""}. Reference ${updated.paymentRef}. Our team will start on your request.`,
+        title: (t) => t("payment.received.title", { amount: money(updated.amount, updated.currency) }),
+        message: (t) => t("payment.received.message", {
+          amount: money(updated.amount, updated.currency), item: updated.itemTitle,
+          test: isSandbox() ? t("payment.testMode") : "", ref: updated.paymentRef,
+        }),
         link: `/checkout/${updated._id}`,
         email: true,
       });
@@ -242,10 +243,12 @@ export const refundOrder = async (req, res) => {
     if (order.user?._id) {
       await notify(order.user._id, {
         type: "payment-refund",
-        title: `Refund: ${money(order.amount, order.currency)}`,
-        message:
-          `Your payment of ${money(order.amount, order.currency)} for "${order.itemTitle}" was refunded` +
-          `${isSandbox() ? " (test mode, no real money moved)" : ""}.${order.refundReason ? ` Reason: ${order.refundReason}.` : ""}`,
+        title: (t) => t("payment.refund.title", { amount: money(order.amount, order.currency) }),
+        message: (t) => t("payment.refund.message", {
+          amount: money(order.amount, order.currency), item: order.itemTitle,
+          test: isSandbox() ? t("payment.refund.testMode") : "",
+          reason: order.refundReason ? t("payment.refund.reason", { reason: order.refundReason }) : "",
+        }),
         link: "/orders",
         email: true,
       });

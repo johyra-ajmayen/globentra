@@ -1,4 +1,4 @@
-import { API_URL, getToken, messageForStatus, notifySessionExpired, OFFLINE_MESSAGE } from "./api";
+import { API_URL, getToken, inPageLanguage, messageForStatus, notifySessionExpired, OFFLINE_MESSAGE } from "./api";
 
 // Downloads a file from a PROTECTED backend route (one that needs the login token).
 // A normal <a href> link cannot send the token, so we fetch the file ourselves,
@@ -13,7 +13,7 @@ export async function downloadProtectedFile(apiPath, fileName = "document") {
   try {
     response = await fetch(`${API_URL}${apiPath}`, { headers });
   } catch {
-    throw new Error(OFFLINE_MESSAGE);
+    throw new Error(inPageLanguage(OFFLINE_MESSAGE));
   }
   if (!response.ok) {
     if (response.status === 401 && token) notifySessionExpired();
@@ -24,7 +24,7 @@ export async function downloadProtectedFile(apiPath, fileName = "document") {
     } catch {
       /* keep the friendly default message */
     }
-    throw new Error(message);
+    throw new Error(inPageLanguage(message));
   }
 
   const blob = await response.blob();

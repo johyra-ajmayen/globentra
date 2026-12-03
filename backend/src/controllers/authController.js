@@ -10,6 +10,7 @@ import {
   verifyEmailSchema,
 } from "../validators/authValidators.js";
 import { appLink, createEmailToken, devInboxEnabled, emailProvider, hashEmailToken, sendEmail } from "../utils/email.js";
+import { translator } from "../utils/messages.js";
 
 // The user details the browser is allowed to see (never the password or token hashes).
 const publicUser = (user) => ({
@@ -18,6 +19,7 @@ const publicUser = (user) => ({
   email: user.email,
   role: user.role,
   emailVerified: Boolean(user.emailVerified),
+  language: user.language || "en",
 });
 
 const HOUR = 60 * 60 * 1000;
@@ -30,13 +32,12 @@ async function sendVerificationEmail(user) {
     { _id: user._id },
     { $set: { emailVerificationTokenHash: hash, emailVerificationExpires: new Date(Date.now() + 24 * HOUR) } }
   );
+  const t = translator(user.language); // in the person's language
   try {
     await sendEmail({
       to: user.email,
-      subject: "Verify your GLOBENTRA email",
-      text:
-        `Hi ${user.fullName},\n\nPlease confirm that this is your email address by opening this link:\n` +
-        `${appLink("/verify-email", raw)}\n\nThe link works for 24 hours. If you did not create a GLOBENTRA account, you can ignore this email.`,
+      subject: t("verify.subject"),
+      text: `${t("email.hi", { name: user.fullName })}\n\n${t("verify.body", { link: appLink("/verify-email", raw) })}`,
     });
     return true;
   } catch (error) {
@@ -53,7 +54,7 @@ export const registerUser = async (req, res) => {
     if (!result.success) {
       return res.status(400).json({ message: result.error.issues[0].message });
     }
-    const { fullName, email, password } = result.data;
+    const { fullName, email, password, language } = result.data;
 
     // 2. Stop if this email is already registered
     const existing = await User.findOne({ email });
@@ -63,7 +64,7 @@ export const registerUser = async (req, res) => {
 
     // 3. Create the user (the password is hashed automatically by the model)
     // Note: role is NOT taken from the request, so everyone starts as "applicant"
-    const user = await User.create({ fullName, email, password });
+    const user = await User.create({ fullName, email, password, ...(language && { language }) });
 
     // Ask them to verify their email. Registration still succeeds if the email cannot be sent:
     // they can ask for a new link later from their dashboard or settings.
@@ -132,11 +133,14 @@ export const updateProfile = async (req, res) => {
       return res.status(400).json({ message: result.error.issues[0].message });
     }
 
-    // We update ONLY fullName. Even if someone sends { "role": "admin" } in the request,
+    // We update ONLY fullName and language. Even if someone sends { "role": "admin" } in the request,
     // it is ignored, because we never pass req.body straight to the database.
+    const changes = {};
+    if (result.data.fullName !== undefined) changes.fullName = result.data.fullName;
+    if (result.data.language !== undefined) changes.language = result.data.language;
     const user = await User.findByIdAndUpdate(
       req.user._id,
-      { fullName: result.data.fullName },
+      changes,
       { returnDocument: "after", runValidators: true }
     );
 
@@ -202,10 +206,8 @@ export const forgotPassword = async (req, res) => {
       try {
         await sendEmail({
           to: user.email,
-          subject: "Reset your GLOBENTRA password",
-          text:
-            `Hi ${user.fullName},\n\nSomeone (hopefully you) asked to reset your GLOBENTRA password. Open this link to choose a new one:\n` +
-            `${appLink("/reset-password", raw)}\n\nThe link works for 1 hour and only once. If you did not ask for this, ignore this email: your password stays the same.`,
+          subject: translator(user.language)("reset.subject"),
+          text: `${translator(user.language)("email.hi", { name: user.fullName })}\n\n${translator(user.language)("reset.body", { link: appLink("/reset-password", raw) })}`,
         });
       } catch (error) {
         // Still give the same answer, so the response never reveals whether the account exists.

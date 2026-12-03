@@ -19,28 +19,30 @@ async function notifyApplicantOfReview(before, after, data, previousCorrectedUrl
   const statusChanged = data.status !== undefined && data.status !== before.status;
   const fileAdded = Boolean(data.correctedFile?.fileUrl) && data.correctedFile.fileUrl !== previousCorrectedUrl;
   const hasFile = Boolean(after.correctedFile?.fileUrl);
-  const lockedNote = after.paymentStatus === "unpaid" ? " Complete the payment to download it." : "";
+  // Text is written in the applicant's language by notify() (t = their translator).
+  const lockedNote = (t) => (after.paymentStatus === "unpaid" ? t("review.locked") : "");
 
   if (statusChanged && after.status === "needs-info") {
     await notify(userId, {
       type: "request-status",
-      title: `We need more information: ${title}`,
-      message: `Our team has a question about "${title}". Please read the feedback and reply in the Document Studio.`,
+      title: (t) => t("review.needsInfo.title", { title }),
+      message: (t) => t("review.needsInfo.message", { title }),
       link: STUDIO_LINK,
       email: true,
     });
   } else if (statusChanged && after.status === "in-review") {
     await notify(userId, {
       type: "request-status",
-      title: `In review: ${title}`,
-      message: `Our team has started working on "${title}".`,
+      title: (t) => t("review.inReview.title", { title }),
+      message: (t) => t("review.inReview.message", { title }),
       link: STUDIO_LINK,
     });
   } else if (statusChanged && after.status === "completed") {
     await notify(userId, {
       type: "request-status",
-      title: `Review completed: ${title}`,
-      message: `Our team has finished "${title}".${hasFile ? ` Your document is ready to download.${lockedNote}` : " Read the feedback in the Document Studio."}`,
+      title: (t) => t("review.completed.title", { title }),
+      message: (t) => t("review.completed.message", { title }) +
+        (hasFile ? t("review.completed.fileReady") + lockedNote(t) : t("review.completed.readFeedback")),
       link: STUDIO_LINK,
       email: true,
     });
@@ -50,8 +52,8 @@ async function notifyApplicantOfReview(before, after, data, previousCorrectedUrl
   if (fileAdded) {
     await notify(userId, {
       type: "request-file",
-      title: `Your document is ready: ${title}`,
-      message: `A ${after.serviceType === "make" ? "new" : "corrected"} file for "${title}" is ready in the Document Studio.${lockedNote}`,
+      title: (t) => t("review.file.title", { title }),
+      message: (t) => t(after.serviceType === "make" ? "review.file.newMessage" : "review.file.correctedMessage", { title }) + lockedNote(t),
       link: STUDIO_LINK,
       email: true,
     });

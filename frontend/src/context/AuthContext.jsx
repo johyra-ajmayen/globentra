@@ -59,8 +59,11 @@ export function AuthProvider({ children }) {
   const login = async (email, password) =>
     saveSession(await api("/auth/login", { method: "POST", body: { email, password } }));
 
-  const register = async (fullName, email, password) =>
-    saveSession(await api("/auth/register", { method: "POST", body: { fullName, email, password } }));
+  // The account starts in the language the page is shown in (for its emails and notifications).
+  const register = async (fullName, email, password) => {
+    const language = document.documentElement.lang === "bn" ? "bn" : "en";
+    return saveSession(await api("/auth/register", { method: "POST", body: { fullName, email, password, language } }));
+  };
 
   const logout = () => {
     localStorage.removeItem("globentra_token");

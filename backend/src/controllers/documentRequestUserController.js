@@ -84,8 +84,9 @@ export async function createDocumentRequest(req, res) {
     // Let the team know (in-app, for every admin).
     await notifyAdmins({
       type: "request-new",
-      title: `New ${SERVICE_NAMES[serviceType] || serviceType} request`,
-      message: `${req.user.fullName}: "${title}"${order ? " (awaiting payment)" : ""}`,
+      // Each admin reads it in their own language.
+      title: (t, lang) => t("admin.newRequest.title", { service: lang === "en" ? SERVICE_NAMES[serviceType] || serviceType : t(`service.${serviceType}`) }),
+      message: (t) => t("admin.newRequest.message", { name: req.user.fullName, title, awaiting: order ? t("admin.newRequest.awaiting") : "" }),
       link: ADMIN_QUEUE_LINK,
     });
 
@@ -252,8 +253,8 @@ export async function replyToDocumentRequest(req, res) {
 
     await notifyAdmins({
       type: "request-reply",
-      title: `Applicant replied: ${request.title}`,
-      message: `${req.user.fullName} answered your question${userFile ? " and uploaded a new draft" : ""}. The request is back in the queue.`,
+      title: (t) => t("admin.reply.title", { title: request.title }),
+      message: (t) => t("admin.reply.message", { name: req.user.fullName, newDraft: userFile ? t("admin.reply.newDraft") : "" }),
       link: ADMIN_QUEUE_LINK,
     });
 

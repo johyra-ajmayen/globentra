@@ -6,18 +6,21 @@ import { formatDate } from "../lib/opportunityOptions";
 // Components call: const { t, lang, setLang } = useLanguage();  then  t("nav.signIn")
 // Also: n(25) -> "২৫", country("Germany") -> "জার্মানি", date(iso) -> "৩১ মার্চ, ২০২৭" (in Bangla).
 
+// The saved choice on this device, or null if the person never chose here.
 const readSaved = () => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return isLanguage(saved) ? saved : DEFAULT_LANGUAGE;
+    return isLanguage(saved) ? saved : null;
   } catch {
-    return DEFAULT_LANGUAGE; // storage blocked: English
+    return null; // storage blocked: English
   }
 };
 
-const valueFor = (lang, setLang) => ({
+// chosen: true once a language was picked ON THIS DEVICE (then it also wins over the account's).
+const valueFor = (lang, setLang, chosen = false) => ({
   lang,
   setLang,
+  chosen,
   t: (key, vars) => translate(lang, key, vars),
   n: (value, options) => formatNumber(lang, value, options),
   country: (name) => countryLabel(lang, name),
@@ -28,12 +31,16 @@ const valueFor = (lang, setLang) => ({
 const LanguageContext = createContext(valueFor(DEFAULT_LANGUAGE, () => {}));
 
 export function LanguageProvider({ children }) {
-  const [lang, setLangState] = useState(readSaved);
+  const [state, setState] = useState(() => {
+    const saved = readSaved();
+    return { lang: saved || DEFAULT_LANGUAGE, chosen: Boolean(saved) };
+  });
+  const { lang, chosen } = state;
 
   const setLang = useCallback((next) => {
     if (!isLanguage(next)) return;
     try { localStorage.setItem(STORAGE_KEY, next); } catch { /* storage blocked: still switch */ }
-    setLangState(next);
+    setState({ lang: next, chosen: true });
   }, []);
 
   // <html lang="bn">: screen readers pronounce the text correctly, browsers pick the right
@@ -42,7 +49,7 @@ export function LanguageProvider({ children }) {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  const value = useMemo(() => valueFor(lang, setLang), [lang, setLang]);
+  const value = useMemo(() => valueFor(lang, setLang, chosen), [lang, setLang, chosen]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 

@@ -3,6 +3,7 @@ import SavedSearch from "../models/savedSearch.js";
 import User from "../models/user.js";
 import { buildFilter } from "./opportunityFilter.js";
 import { notify } from "./notify.js";
+import { formatDay, translator } from "./messages.js";
 
 // ============================================================================
 // Saved-search alerts (Module 20). When an admin PUBLISHES an opportunity, every student whose
@@ -11,13 +12,6 @@ import { notify } from "./notify.js";
 // "it would appear in that search on the Explorer page".
 // ============================================================================
 
-const DEGREE_NAMES = { bachelor: "Bachelor's", master: "Master's", phd: "PhD", other: "Other degree" };
-const FUNDING_NAMES = {
-  "fully-funded": "Fully funded",
-  "partially-funded": "Partly funded",
-  "self-funded": "Self-funded",
-  "not-applicable": "Funding not applicable",
-};
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const words = (slug) => capital(String(slug).replace(/-/g, " "));
 
@@ -29,19 +23,22 @@ export const asQuery = (filters = {}) =>
       .map(([k, v]) => [k, String(v).trim()])
   );
 
-// A readable name for a search, e.g. "Fully funded · Master's · Germany".
-export function describeFilters(filters = {}) {
+// A readable name for a search, e.g. "Fully funded · Master's · Germany" (in the person's language;
+// country and subject stay as typed).
+export function describeFilters(filters = {}, lang = "en") {
+  const t = translator(lang);
+  const known = (key, fallback) => { const text = t(key); return text === key ? fallback : text; };
   const f = asQuery(filters);
   const parts = [];
-  if (f.funding) parts.push(FUNDING_NAMES[f.funding] || words(f.funding));
-  if (f.degree) parts.push(DEGREE_NAMES[f.degree] || words(f.degree));
+  if (f.funding) parts.push(known(`funding.${f.funding}`, words(f.funding)));
+  if (f.degree) parts.push(known(`degree.${f.degree}`, words(f.degree)));
   if (f.type) parts.push(words(f.type));
   if (f.country) parts.push(f.country);
   if (f.subject) parts.push(f.subject);
-  if (f.category) parts.push(f.category === "none" ? "No category" : words(f.category));
-  if (f.ielts) parts.push(`IELTS ${f.ielts} or less`);
+  if (f.category) parts.push(f.category === "none" ? t("search.noCategory") : words(f.category));
+  if (f.ielts) parts.push(t("search.ielts", { score: f.ielts }));
   if (f.search) parts.push(`"${f.search}"`);
-  const name = parts.join(" · ") || "All opportunities";
+  const name = parts.join(" · ") || t("search.all");
   return name.length > 80 ? `${name.slice(0, 79)}…` : name;
 }
 
@@ -51,7 +48,6 @@ export const sameFilters = (a, b) => {
   return norm(a) === norm(b);
 };
 
-const formatDay = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 // Tells everyone whose saved search matches this (just published) opportunity.
 // Never throws: publishing must never fail because of an alert. Returns how many were alerted.
@@ -85,10 +81,10 @@ export async function notifyMatchingSearches(opportunity) {
 
       const created = await notify(search.user, {
         type: "opportunity-match",
-        title: `New match: ${opportunity.title}`,
-        message:
-          `"${opportunity.title}"${opportunity.country ? ` (${opportunity.country})` : ""} matches your saved search "${search.name}".` +
-          (opportunity.deadline ? ` Deadline: ${formatDay(opportunity.deadline)}.` : ""),
+        title: (t) => t("match.title", { title: opportunity.title }),
+        message: (t, lang) =>
+          t("match.message", { title: opportunity.title, country: opportunity.country ? ` (${opportunity.country})` : "", search: search.name }) +
+          (opportunity.deadline ? t("match.deadline", { date: formatDay(opportunity.deadline, lang) }) : ""),
         link: `/opportunities/${opportunity._id}`,
         dedupeKey: `match-${opportunity._id}`,
         email: true,

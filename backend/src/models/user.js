@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import { LANGUAGES } from "../utils/messages.js";
 
 // A schema describes the shape of one document (one user) in MongoDB
 const userSchema = new mongoose.Schema(
@@ -41,6 +42,10 @@ const userSchema = new mongoose.Schema(
     // are always shown; this only controls the emails. Security emails (password reset,
     // verification) are always sent.
     emailNotifications: { type: Boolean, default: true },
+
+    // The language the person reads GLOBENTRA in (Module 25): notifications and emails the
+    // server writes for them use it. Chosen on the site; saved here so it follows them.
+    language: { type: String, enum: LANGUAGES, default: "en" },
 
     // One-time links sent by email. Only the HASH of each token is stored, never the token itself,
     // and these fields are hidden from every query unless asked for (select: false).

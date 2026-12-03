@@ -20,7 +20,7 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 - **AI Guide:** ask questions; the demo guide answers only from GLOBENTRA data and never invents requirements, deadlines or visa rules.
 - **Account:** profile, password change, password reset by email, email verification, and light/dark theme.
 - **Search alerts:** save an Explorer search and be told when a matching opportunity is published.
-- **English and বাংলা (Bangla):** a switch in the top bar (also under Profile & settings). Every student page is translated; the admin area stays in English. Text written by people or by the server (opportunity details, notification messages, error messages) is shown as written, and the demo AI guide answers in English. The choice is remembered in the browser.
+- **English and বাংলা (Bangla):** a switch in the top bar (also under Profile & settings). Every student page is translated; the admin area stays in English. The choice is saved on the account, so notifications and emails (review updates, payments, deadline reminders, new matches, verification and password reset) are written in each person's language, and common server error messages are shown in Bangla. Text typed by people (opportunity details, feedback) is shown as written, and the demo AI guide answers in English.
 
 **Adding or translating text (developers):** student-facing text lives in `frontend/src/i18n/en.js` and
 `bn.js` under the same key. In a component: `const { t } = useLanguage();` then `t("nav.signIn")`

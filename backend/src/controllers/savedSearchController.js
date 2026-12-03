@@ -37,7 +37,7 @@ export const createSearch = async (req, res) => {
 
   const search = await SavedSearch.create({
     user: req.user._id,
-    name: result.data.name || describeFilters(filters),
+    name: result.data.name || describeFilters(filters, req.user.language),
     filters,
     alertsEnabled: result.data.alertsEnabled,
   });

@@ -3,6 +3,7 @@ import User from "../models/user.js";
 import Application, { ACTIVE_STATUSES } from "../models/application.js";
 import { sendEmail } from "./email.js";
 import { primaryClientUrl } from "../config/env.js";
+import { formatDay, formatNumber, normalizeLanguage, translator } from "./messages.js";
 
 const appBase = () => primaryClientUrl();
 
@@ -12,9 +13,23 @@ const appBase = () => primaryClientUrl();
 //
 // userId: who receives it
 // note:   { type, title, message, link (internal path), dedupeKey?, email? (true = also email) }
+// title and message are text, OR a function (t, lang) => text that writes them in the
+// recipient's language (Module 25). The notification is saved in that language.
 export async function notify(userId, { type, title, message = "", link = "", dedupeKey, email = false }) {
+  let user = null;
   try {
-    await Notification.create({ user: userId, type, title, message, link, dedupeKey });
+    user = await User.findById(userId).select("email fullName emailNotifications isActive language").lean();
+  } catch (error) {
+    console.error("Notification user lookup error:", error.message);
+  }
+  const lang = normalizeLanguage(user?.language);
+  const t = translator(lang);
+  const write = (value) => (typeof value === "function" ? value(t, lang) : value);
+  const finalTitle = write(title);
+  const finalMessage = write(message);
+
+  try {
+    await Notification.create({ user: userId, type, title: finalTitle, message: finalMessage, link, dedupeKey });
   } catch (error) {
     if (error.code === 11000) return false; // this reminder was already created: nothing to do
     console.error("Notification error:", error.message);
@@ -23,15 +38,14 @@ export async function notify(userId, { type, title, message = "", link = "", ded
 
   if (email) {
     try {
-      const user = await User.findById(userId).select("email fullName emailNotifications isActive").lean();
       if (user?.isActive && user.emailNotifications !== false) {
         await sendEmail({
           to: user.email,
-          subject: `GLOBENTRA: ${title}`,
+          subject: t("email.subject", { title: finalTitle }),
           text:
-            `Hi ${user.fullName},\n\n${message}\n\n` +
-            (link ? `Open GLOBENTRA: ${appBase()}${link}\n\n` : "") +
-            "You can turn off these emails in Profile & settings.",
+            `${t("email.hi", { name: user.fullName })}\n\n${finalMessage}\n\n` +
+            (link ? `${t("email.open", { link: `${appBase()}${link}` })}\n\n` : "") +
+            t("email.optOut"),
         });
       }
     } catch (error) {
@@ -53,15 +67,14 @@ export async function notifyAdmins(note) {
 
 // ---------- deadline reminders for tracked applications ----------
 const DAY = 24 * 60 * 60 * 1000;
-const formatDay = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 // Reminds students about applications they are still preparing whose deadline is 7 days or
 // 1 day away. Safe to run as often as you like: each reminder is created only once (dedupeKey).
 export async function sendDeadlineReminders(now = new Date()) {
   let created = 0;
   const windows = [
-    { label: "7", min: 1 * DAY, max: 7 * DAY, text: "in about a week" },
-    { label: "1", min: -1 * DAY, max: 1 * DAY, text: "tomorrow or today" },
+    { label: "7", min: 1 * DAY, max: 7 * DAY, text: "deadline.week" },
+    { label: "1", min: -1 * DAY, max: 1 * DAY, text: "deadline.day" },
   ];
   for (const w of windows) {
     const apps = await Application.find({
@@ -74,11 +87,11 @@ export async function sendDeadlineReminders(now = new Date()) {
       const missing = (app.checklist || []).filter((item) => !item.done).length;
       const ok = await notify(app.user, {
         type: "application-deadline",
-        title: `Deadline ${w.text}: ${app.title}`,
-        message:
-          `The deadline for "${app.title}" is ${formatDay(app.deadline)}.` +
-          (missing ? ` ${missing} item${missing === 1 ? "" : "s"} on your checklist ${missing === 1 ? "is" : "are"} not ready yet.` : "") +
-          " Always confirm the deadline on the official page.",
+        title: (t) => t("deadline.title", { when: t(w.text), title: app.title }),
+        message: (t, lang) =>
+          t("deadline.message", { title: app.title, date: formatDay(app.deadline, lang) }) +
+          (missing === 1 ? t("deadline.missingOne") : missing > 1 ? t("deadline.missingMany", { count: formatNumber(missing, lang) }) : "") +
+          t("deadline.confirm"),
         link: "/applications",
         dedupeKey: `deadline-${app._id}-${w.label}`,
         email: true,

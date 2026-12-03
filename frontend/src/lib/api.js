@@ -1,6 +1,8 @@
 // One small helper for talking to our backend.
 // Every page uses this instead of repeating fetch() code.
 
+import { serverMessageInBangla } from "../i18n/serverMessages";
+
 export const API_URL = import.meta.env.VITE_API_URL || "";
 
 // Origin of the backend (e.g. http://localhost:5000) derived from VITE_API_URL.
@@ -35,6 +37,11 @@ export function notifySessionExpired() {
 const isLoginRequest = (path) => path.startsWith("/auth/login") || path.startsWith("/auth/register");
 
 // ---------- friendly messages ----------
+// Error messages are shown in the page's language: when the page is in Bangla, known server
+// messages are translated (i18n/serverMessages.js); unknown ones stay as the server wrote them.
+export const inPageLanguage = (message) =>
+  typeof document !== "undefined" && document.documentElement.lang === "bn" ? serverMessageInBangla(message) : message;
+
 export const OFFLINE_MESSAGE =
   "We can't reach the GLOBENTRA server right now. Check your internet connection and try again.";
 
@@ -78,7 +85,7 @@ export async function api(path, { method = "GET", body } = {}) {
     });
   } catch {
     // fetch only throws when there is no answer at all: offline, server down, wrong address.
-    throw new Error(OFFLINE_MESSAGE);
+    throw new Error(inPageLanguage(OFFLINE_MESSAGE));
   }
 
   const data = await readJson(response);
@@ -87,7 +94,7 @@ export async function api(path, { method = "GET", body } = {}) {
     if (response.status === 401 && token && !isLoginRequest(path)) notifySessionExpired();
     // Our backend sends { message: "..." } on errors. Pass that message along,
     // plus the status code for pages that treat one case specially (e.g. 409 "already saved").
-    const error = new Error(data?.message || messageForStatus(response.status));
+    const error = new Error(inPageLanguage(data?.message || messageForStatus(response.status)));
     error.status = response.status;
     throw error;
   }

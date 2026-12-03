@@ -1,0 +1,163 @@
+// Text the SERVER writes to people (notifications and emails), in English and Bangla (Module 25).
+// Each person's language is saved on their account (User.language); a notification is written in
+// the recipient's language when it is created. Usage:
+//   const t = translator(user.language);   t("notify.inReview.title", { title })
+// {name} parts are filled in. A missing Bangla text falls back to English.
+
+export const LANGUAGES = ["en", "bn"];
+
+const en = {
+  // email wrapper (notify.js)
+  "email.hi": "Hi {name},",
+  "email.open": "Open GLOBENTRA: {link}",
+  "email.optOut": "You can turn off these emails in Profile & settings.",
+  "email.subject": "GLOBENTRA: {title}",
+
+  // account emails
+  "verify.subject": "Verify your GLOBENTRA email",
+  "verify.body": "Please confirm that this is your email address by opening this link:\n{link}\n\nThe link works for 24 hours. If you did not create a GLOBENTRA account, you can ignore this email.",
+  "reset.subject": "Reset your GLOBENTRA password",
+  "reset.body": "Someone (hopefully you) asked to reset your GLOBENTRA password. Open this link to choose a new one:\n{link}\n\nThe link works for 1 hour and only once. If you did not ask for this, ignore this email: your password stays the same.",
+
+  // document reviews (to the applicant)
+  "review.needsInfo.title": "We need more information: {title}",
+  "review.needsInfo.message": "Our team has a question about \"{title}\". Please read the feedback and reply in the Document Studio.",
+  "review.inReview.title": "In review: {title}",
+  "review.inReview.message": "Our team has started working on \"{title}\".",
+  "review.completed.title": "Review completed: {title}",
+  "review.completed.message": "Our team has finished \"{title}\".",
+  "review.completed.fileReady": " Your document is ready to download.",
+  "review.completed.readFeedback": " Read the feedback in the Document Studio.",
+  "review.locked": " Complete the payment to download it.",
+  "review.file.title": "Your document is ready: {title}",
+  "review.file.newMessage": "A new file for \"{title}\" is ready in the Document Studio.",
+  "review.file.correctedMessage": "A corrected file for \"{title}\" is ready in the Document Studio.",
+
+  // document requests (to admins)
+  "admin.newRequest.title": "New {service} request",
+  "admin.newRequest.message": "{name}: \"{title}\"{awaiting}",
+  "admin.newRequest.awaiting": " (awaiting payment)",
+  "admin.reply.title": "Applicant replied: {title}",
+  "admin.reply.message": "{name} answered your question{newDraft}. The request is back in the queue.",
+  "admin.reply.newDraft": " and uploaded a new draft",
+
+  // payments
+  "payment.received.title": "Payment received: {amount}",
+  "payment.received.message": "We received {amount} for \"{item}\"{test}. Reference {ref}. Our team will start on your request.",
+  "payment.testMode": " (test mode, no real money)",
+  "payment.refund.title": "Refund: {amount}",
+  "payment.refund.message": "Your payment of {amount} for \"{item}\" was refunded{test}.{reason}",
+  "payment.refund.testMode": " (test mode, no real money moved)",
+  "payment.refund.reason": " Reason: {reason}.",
+
+  // deadline reminders
+  "deadline.week": "in about a week",
+  "deadline.day": "tomorrow or today",
+  "deadline.title": "Deadline {when}: {title}",
+  "deadline.message": "The deadline for \"{title}\" is {date}.",
+  "deadline.missingOne": " 1 item on your checklist is not ready yet.",
+  "deadline.missingMany": " {count} items on your checklist are not ready yet.",
+  "deadline.confirm": " Always confirm the deadline on the official page.",
+
+  // saved-search alerts
+  "match.title": "New match: {title}",
+  "match.message": "\"{title}\"{country} matches your saved search \"{search}\".",
+  "match.deadline": " Deadline: {date}.",
+
+  // service names (used in admin notifications)
+  "service.check": "Document Check",
+  "service.correction": "Correction & Editing",
+  "service.make": "Make One (Drafting)",
+
+  // saved-search names (searchAlerts.js)
+  "search.all": "All opportunities",
+  "search.ielts": "IELTS {score} or less",
+  "search.noCategory": "No category",
+  "degree.bachelor": "Bachelor's", "degree.master": "Master's", "degree.phd": "PhD", "degree.other": "Other degree",
+  "funding.fully-funded": "Fully funded", "funding.partially-funded": "Partly funded",
+  "funding.self-funded": "Self-funded", "funding.not-applicable": "Funding not applicable",
+};
+
+const bn = {
+  "email.hi": "প্রিয় {name},",
+  "email.open": "GLOBENTRA খুলুন: {link}",
+  "email.optOut": "Profile & settings থেকে এই ইমেইলগুলো বন্ধ করতে পারেন।",
+  "email.subject": "GLOBENTRA: {title}",
+
+  "verify.subject": "আপনার GLOBENTRA ইমেইল যাচাই করুন",
+  "verify.body": "এই ইমেইল ঠিকানাটি যে আপনার, তা নিশ্চিত করতে এই লিংকটি খুলুন:\n{link}\n\nলিংকটি ২৪ ঘণ্টা কাজ করবে। আপনি GLOBENTRA-তে অ্যাকাউন্ট না খুলে থাকলে এই ইমেইলটি উপেক্ষা করুন।",
+  "reset.subject": "আপনার GLOBENTRA পাসওয়ার্ড রিসেট করুন",
+  "reset.body": "কেউ (সম্ভবত আপনি) আপনার GLOBENTRA পাসওয়ার্ড রিসেট করতে চেয়েছেন। নতুন পাসওয়ার্ড দিতে এই লিংকটি খুলুন:\n{link}\n\nলিংকটি ১ ঘণ্টা আর মাত্র একবার কাজ করবে। আপনি এটি না চেয়ে থাকলে ইমেইলটি উপেক্ষা করুন: আপনার পাসওয়ার্ড আগের মতোই থাকবে।",
+
+  "review.needsInfo.title": "আরও তথ্য প্রয়োজন: {title}",
+  "review.needsInfo.message": "\"{title}\" নিয়ে আমাদের টিমের একটি প্রশ্ন আছে। মতামত পড়ে ডকুমেন্ট স্টুডিওতে উত্তর দিন।",
+  "review.inReview.title": "রিভিউ চলছে: {title}",
+  "review.inReview.message": "আমাদের টিম \"{title}\" নিয়ে কাজ শুরু করেছে।",
+  "review.completed.title": "রিভিউ সম্পন্ন: {title}",
+  "review.completed.message": "আমাদের টিম \"{title}\"-এর কাজ শেষ করেছে।",
+  "review.completed.fileReady": " আপনার ডকুমেন্ট ডাউনলোডের জন্য প্রস্তুত।",
+  "review.completed.readFeedback": " ডকুমেন্ট স্টুডিওতে মতামত পড়ুন।",
+  "review.locked": " ডাউনলোড করতে পেমেন্ট সম্পন্ন করুন।",
+  "review.file.title": "আপনার ডকুমেন্ট প্রস্তুত: {title}",
+  "review.file.newMessage": "\"{title}\"-এর নতুন ফাইল ডকুমেন্ট স্টুডিওতে প্রস্তুত।",
+  "review.file.correctedMessage": "\"{title}\"-এর সংশোধিত ফাইল ডকুমেন্ট স্টুডিওতে প্রস্তুত।",
+
+  "admin.newRequest.title": "নতুন অনুরোধ: {service}",
+  "admin.newRequest.message": "{name}: \"{title}\"{awaiting}",
+  "admin.newRequest.awaiting": " (পেমেন্টের অপেক্ষায়)",
+  "admin.reply.title": "আবেদনকারী উত্তর দিয়েছেন: {title}",
+  "admin.reply.message": "{name} আপনার প্রশ্নের উত্তর দিয়েছেন{newDraft}। অনুরোধটি আবার তালিকায় ফিরে এসেছে।",
+  "admin.reply.newDraft": " এবং নতুন ড্রাফট আপলোড করেছেন",
+
+  "payment.received.title": "পেমেন্ট পাওয়া গেছে: {amount}",
+  "payment.received.message": "\"{item}\"-এর জন্য {amount} পাওয়া গেছে{test}। রেফারেন্স {ref}। আমাদের টিম আপনার অনুরোধ নিয়ে কাজ শুরু করবে।",
+  "payment.testMode": " (টেস্ট মোড, আসল টাকা নয়)",
+  "payment.refund.title": "রিফান্ড: {amount}",
+  "payment.refund.message": "\"{item}\"-এর জন্য আপনার {amount} পেমেন্ট রিফান্ড করা হয়েছে{test}।{reason}",
+  "payment.refund.testMode": " (টেস্ট মোড, আসল টাকা লেনদেন হয়নি)",
+  "payment.refund.reason": " কারণ: {reason}।",
+
+  "deadline.week": "প্রায় এক সপ্তাহ পর",
+  "deadline.day": "আজ বা কাল",
+  "deadline.title": "ডেডলাইন {when}: {title}",
+  "deadline.message": "\"{title}\"-এর ডেডলাইন {date}।",
+  "deadline.missingOne": " আপনার চেকলিস্টের ১টি কাজ এখনও বাকি।",
+  "deadline.missingMany": " আপনার চেকলিস্টের {count}টি কাজ এখনও বাকি।",
+  "deadline.confirm": " ডেডলাইন সবসময় অফিসিয়াল পাতায় মিলিয়ে নিন।",
+
+  "match.title": "নতুন মিল: {title}",
+  "match.message": "\"{title}\"{country} আপনার সংরক্ষিত সার্চ \"{search}\"-এর সাথে মিলেছে।",
+  "match.deadline": " ডেডলাইন: {date}।",
+
+  "service.check": "ডকুমেন্ট যাচাই",
+  "service.correction": "সংশোধন ও এডিটিং",
+  "service.make": "নতুন করে তৈরি (ড্রাফটিং)",
+
+  "search.all": "সব সুযোগ",
+  "search.ielts": "আইইএলটিএস {score} বা কম",
+  "search.noCategory": "কোনো বিভাগ নেই",
+  "degree.bachelor": "স্নাতক", "degree.master": "স্নাতকোত্তর", "degree.phd": "পিএইচডি", "degree.other": "অন্যান্য ডিগ্রি",
+  "funding.fully-funded": "সম্পূর্ণ অর্থায়িত", "funding.partially-funded": "আংশিক অর্থায়িত",
+  "funding.self-funded": "নিজ খরচে", "funding.not-applicable": "ফান্ডিং প্রযোজ্য নয়",
+};
+
+export const DICTIONARIES = { en, bn };
+
+export const normalizeLanguage = (lang) => (LANGUAGES.includes(lang) ? lang : "en");
+
+// A function t(key, vars) for one language.
+export function translator(lang) {
+  const dict = DICTIONARIES[normalizeLanguage(lang)];
+  return (key, vars = {}) => {
+    const text = dict[key] ?? en[key] ?? key;
+    return text.replace(/\{(\w+)\}/g, (match, name) => (vars[name] ?? match).toString());
+  };
+}
+
+// Dates and numbers in the person's language ("31 Mar 2027" / "৩১ মার্চ, ২০২৭").
+export const formatDay = (date, lang) =>
+  new Date(date).toLocaleDateString(normalizeLanguage(lang) === "bn" ? "bn-BD" : "en-GB", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  });
+export const formatNumber = (value, lang) =>
+  new Intl.NumberFormat(normalizeLanguage(lang) === "bn" ? "bn-BD" : "en-GB").format(value);

@@ -24,7 +24,7 @@ export const exportMyData = async (req, res) => {
     const userId = req.user._id;
     const [user, saved, applications, requests, orders, notifications, searches] = await Promise.all([
       // The default query never includes the password or token hashes (select: false fields).
-      User.findById(userId).select("fullName email role emailVerified emailNotifications isActive createdAt updatedAt").lean(),
+      User.findById(userId).select("fullName email role emailVerified emailNotifications language isActive createdAt updatedAt").lean(),
       SavedOpportunity.find({ user: userId }).populate("opportunity", "title country").sort({ createdAt: -1 }).lean(),
       Application.find({ user: userId }).sort({ createdAt: -1 }).lean(),
       DocumentRequest.find({ user: userId }).sort({ createdAt: -1 }).lean(),
