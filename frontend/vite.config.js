@@ -1,4 +1,6 @@
 import process from 'node:process'
+import fs from 'node:fs'
+import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
@@ -34,6 +36,46 @@ function contentSecurityPolicy(apiUrl) {
   ].join('; ')
 }
 
+// Search engines and link previews (Module 27). When the website's public address is known
+// (VITE_SITE_URL, e.g. https://globentra.vercel.app, set on the web host), the build adds:
+// - the full address of the preview picture and page (WhatsApp, Facebook and LinkedIn need
+//   complete addresses; they do not run the site's JavaScript),
+// - a "Sitemap:" line in robots.txt pointing at the backend's /api/sitemap.xml (search engines
+//   accept a sitemap on another server when robots.txt names it), so they find every public page.
+// Without VITE_SITE_URL nothing changes.
+function siteAddress(siteUrl, apiUrl) {
+  let site = ''
+  try {
+    if (/^https?:\/\//i.test(siteUrl || '')) site = new URL(siteUrl).origin
+  } catch {
+    site = ''
+  }
+  return {
+    name: 'globentra-site-address',
+    apply: 'build',
+    transformIndexHtml(html) {
+      if (!site) return html
+      const tags = [
+        `<meta property="og:url" content="${site}/" />`,
+        `<meta property="og:image" content="${site}/og-image.jpg" />`,
+        '<meta property="og:image:width" content="1200" />',
+        '<meta property="og:image:height" content="630" />',
+        '<meta property="og:image:alt" content="GLOBENTRA — Your gateway to global opportunities" />',
+        `<meta name="twitter:image" content="${site}/og-image.jpg" />`,
+      ].join('\n    ')
+      return html
+        .replace('<meta name="twitter:card" content="summary" />', '<meta name="twitter:card" content="summary_large_image" />')
+        .replace('</head>', `    ${tags}\n  </head>`)
+    },
+    writeBundle(options) {
+      if (!site) return
+      const robots = path.join(options.dir, 'robots.txt')
+      const api = /^https?:\/\//i.test(apiUrl || '') ? apiUrl.replace(/\/+$/, '') : ''
+      if (api && fs.existsSync(robots)) fs.appendFileSync(robots, `\nSitemap: ${api}/sitemap.xml\n`)
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
@@ -61,6 +103,7 @@ export default defineConfig(({ mode }) => {
           )
         },
       },
+      siteAddress(env.VITE_SITE_URL, env.VITE_API_URL),
     ],
   }
 })

@@ -3,6 +3,15 @@ import { useLocation } from "react-router";
 import { SITE_NAME, pageNameFor } from "../lib/pageTitles";
 import { useLanguage } from "../context/LanguageContext";
 import { translateTitle } from "../i18n/translate";
+import { setCanonical, setDescription, setStructuredData } from "../lib/pageMeta";
+
+// Page descriptions shown under search results, by the page's English name (lib/pageTitles.js).
+const DESCRIPTIONS = {
+  "Explore opportunities": "meta.explore",
+  "Document templates": "meta.templates",
+  "FAQs & guidance": "meta.guidance",
+  "Photo credits": "meta.credits",
+};
 
 // On every page change (a new address path, not just new filters in the "?…" part):
 // 1. sets the browser-tab title (WCAG 2.4.2 "Page Titled"), in the chosen language,
@@ -23,6 +32,23 @@ export default function RouteAnnouncer() {
   useEffect(() => {
     document.title = name ? `${name} · ${SITE_NAME}` : t("page.homeTitle");
   }, [name, t]);
+
+  // 1b. For search engines (Module 27): the page description, the canonical address, and on the
+  // homepage a short description of GLOBENTRA itself. An opportunity's page writes its own
+  // description once its content has loaded.
+  useEffect(() => {
+    const englishName = pageNameFor(pathname);
+    if (!pathname.startsWith("/opportunities/")) setDescription(t(DESCRIPTIONS[englishName] || "meta.default"));
+    setCanonical(`${window.location.origin}${pathname}`);
+    setStructuredData("ld-organization", pathname === "/" ? {
+      "@context": "https://schema.org",
+      "@type": "EducationalOrganization",
+      name: SITE_NAME,
+      url: `${window.location.origin}/`,
+      logo: `${window.location.origin}/apple-touch-icon.png`,
+      description: t("meta.default"),
+    } : null);
+  }, [pathname, t]);
 
   // 2 + 3. Announcement and focus: only on a new page.
   useEffect(() => {

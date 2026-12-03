@@ -12,6 +12,8 @@ import OpportunityCard from "../components/OpportunityCard";
 import EmptyStateArt from "../assets/illustrations/EmptyStateArt";
 import { deadlineInfo, isClosed } from "../lib/opportunityOptions";
 import { useLanguage } from "../context/LanguageContext";
+import { setDescription, setStructuredData, shortText } from "../lib/pageMeta";
+import { translateTitle } from "../i18n/translate";
 
 // One section of the page. It shows only when it has something to show:
 // give it "text" (plain paragraph text) or "children" (a list, for example).
@@ -72,6 +74,26 @@ export default function OpportunityDetail() {
 
   // Browser-tab title: the opportunity's own name once it has loaded.
   usePageTitle(loading ? null : result.item?.title || t("detail.notFoundTab"));
+
+  // For search engines (Module 27): this opportunity's own description, and its place in the
+  // site ("breadcrumbs": Home › Explore opportunities › this one). Removed when leaving the page.
+  useEffect(() => {
+    const item = result.item;
+    if (!item) return;
+    const where = [item.organization, country(item.country)].filter(Boolean).join(", ");
+    setDescription(shortText(item.description || `${item.title}${where ? ` — ${where}` : ""}`));
+    const origin = window.location.origin;
+    setStructuredData("ld-breadcrumbs", {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "GLOBENTRA", item: `${origin}/` },
+        { "@type": "ListItem", position: 2, name: translateTitle(lang.lang, "Explore opportunities"), item: `${origin}/opportunities` },
+        { "@type": "ListItem", position: 3, name: item.title, item: `${origin}/opportunities/${item._id}` },
+      ],
+    });
+    return () => setStructuredData("ld-breadcrumbs", null);
+  }, [result.item, lang.lang, country]);
 
   // The sticky mobile bar would otherwise cover the footer at the end of the page.
   // Hiding it while the footer is on screen keeps the small print readable.

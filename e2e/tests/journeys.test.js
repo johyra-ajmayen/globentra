@@ -65,6 +65,20 @@ test("smoke: the homepage loads from the real build, with no errors or blocked r
   await context.close();
 });
 
+test("search engines: an opportunity page describes itself, with no security-policy complaints", async () => {
+  const { page, context, problems } = await openWindow();
+  await page.goto(url(`/opportunities/${opportunity._id}`), { waitUntil: "networkidle0" });
+  await page.waitForFunction(() => document.querySelector('meta[name="description"]')?.content.startsWith("A fully funded master's"));
+  const crumbs = await page.evaluate(() => JSON.parse(document.getElementById("ld-breadcrumbs").textContent));
+  assert.equal(crumbs.itemListElement[2].name, "DAAD Master Scholarship");
+  assert.equal(await page.evaluate(() => document.querySelector('link[rel="canonical"]').href), url(`/opportunities/${opportunity._id}`));
+  // The sitemap the backend serves lists this published opportunity.
+  const sitemap = await (await fetch("http://localhost:5055/api/sitemap.xml")).text();
+  assert.match(sitemap, new RegExp(`/opportunities/${opportunity._id}</loc>`));
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
 // ---------- one student, followed through the main journeys ----------
 const STUDENT = { name: "Nadia Test", email: "nadia.e2e@test.local", password: "correct-horse-42" };
 let student; // { page, context, problems } shared by the journeys below, in order

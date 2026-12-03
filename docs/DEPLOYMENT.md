@@ -85,6 +85,12 @@ Then **close that terminal**, so the production password isn't left in it. Value
 
 > `VITE_API_URL` is built into the website. If the backend address ever changes, update it in Vercel and **redeploy**. The security policy is built from it too.
 
+6. Once you know the address, add a second variable and **redeploy**:
+   - `VITE_SITE_URL` = your website's address, for example `https://globentra.vercel.app`
+
+   It gives link previews (WhatsApp, Facebook, LinkedIn) the GLOBENTRA picture and adds a `Sitemap:` line to
+   `robots.txt` that points at the backend's list of public pages (`/api/sitemap.xml`). The site works without it.
+
 ## Step 5: Connect the two
 
 In Render → **globentra-api → Environment**, set **CLIENT_URL** to your exact Vercel address, then save. Render redeploys by itself.
@@ -104,6 +110,13 @@ The first address is used in links inside emails.
 - [ ] Open **AI Guide** and ask "fully funded master's scholarships".
 - [ ] As admin, set a price. As the student, submit a request and use the sandbox checkout.
 - [ ] Open `/reset-password?token=x` directly in the address bar. It should show "This link doesn't work", not a 404. That confirms deep links work.
+
+**Be found on Google (optional, free):**
+1. Open **search.google.com/search-console**, add your website's address as a property and verify it (Vercel
+   addresses verify with the "HTML tag" method: add the tag to `frontend/index.html`, push, then click Verify).
+2. Under **Sitemaps**, submit `https://<your-service>.onrender.com/api/sitemap.xml`. It lists the public pages and
+   every **published** opportunity, and updates by itself when you publish more.
+3. Paste one opportunity's link into the **URL inspection** box to see how Google reads it.
 
 **Email in the demo:** with mock email, nothing is sent. In production the Dev inbox is off. To demonstrate verification and password reset online, add `ALLOW_DEV_INBOX` = `1` in Render's environment. Admins can then read test emails in **Admin → Dev inbox**. Remove it once a real email provider is connected.
 

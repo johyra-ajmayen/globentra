@@ -814,6 +814,12 @@ const en = {
   "checkout.allOrders": "All orders",
   "testMode.title": "Test mode.",
   "testMode.text": "Payments are simulated for demonstration. No real money is charged, and you will never be asked for card details.",
+  // Search-result descriptions (Module 27)
+  "meta.default": "GLOBENTRA is your gateway to global opportunities — discover international scholarships, universities and study destinations, and prepare your application with confidence.",
+  "meta.explore": "Search international scholarships, universities and study opportunities by country, degree level, funding, subject and IELTS score, each with its official link.",
+  "meta.templates": "Free templates for CVs, statements of purpose, recommendation letters and research proposals, for scholarships, PhD programmes and international jobs.",
+  "meta.guidance": "Clear answers to the questions students ask most about studying abroad, scholarships, applications and documents.",
+  "meta.credits": "Credits for the destination photos used on GLOBENTRA, with each photographer, licence and source.",
 };
 
 export default en;
