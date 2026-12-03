@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ChevronDown, ShieldCheck, LogOut } from "lucide-react";
 import { userLinks } from "../lib/navLinks";
+import { useLanguage } from "../context/LanguageContext";
 
 // Style shared by every row in the dropdown
 const itemClass =
@@ -27,6 +28,7 @@ export default function UserMenu({ user, onLogout }) {
     };
   }, []);
 
+  const { t } = useLanguage();
   const firstName = user.fullName.split(" ")[0];
 
   return (
@@ -56,19 +58,19 @@ export default function UserMenu({ user, onLogout }) {
           {/* Admin shortcut, only for admins */}
           {user.role === "admin" && (
             <Link to="/admin" onClick={() => setOpen(false)} role="menuitem" className={itemClass}>
-              <ShieldCheck size={16} /> Admin Dashboard
+              <ShieldCheck size={16} /> {t("nav.adminDashboard")}
             </Link>
           )}
 
-          {userLinks.map(({ label, to, icon: Icon }) => (
+          {userLinks.map(({ key, to, icon: Icon }) => (
             <Link key={to} to={to} onClick={() => setOpen(false)} role="menuitem" className={itemClass}>
-              <Icon size={16} /> {label}
+              <Icon size={16} /> {t(key)}
             </Link>
           ))}
 
           <div className="my-1 border-t border-line" />
           <button onClick={onLogout} role="menuitem" className={itemClass}>
-            <LogOut size={16} /> Log out
+            <LogOut size={16} /> {t("nav.logout")}
           </button>
         </div>
       )}

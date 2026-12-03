@@ -5,6 +5,7 @@ import {
   ArrowRight, Sparkles,
 } from "lucide-react";
 import { flagFor } from "../../lib/countries";
+import { useLanguage } from "../../context/LanguageContext";
 
 // "The Global Opportunity Orbit" — GLOBENTRA's signature interactive centerpiece.
 // A CSS/SVG globe with opportunity cards orbiting at different speeds, glowing
@@ -13,14 +14,14 @@ import { flagFor } from "../../lib/countries";
 // replaced by a compact globe with a static card grid.
 
 // Each card links to the EXISTING explorer using filters the page already
-// supports (category for stored categories, degree for level shortcuts).
+// supports (category for stored categories, degree for level shortcuts). "label" is a translation key.
 const CARDS = [
-  { label: "Scholarships", icon: GraduationCap, to: "/opportunities?category=scholarships", tint: "bg-brand-soft text-brand-text", T: "38s", delay: "0s" },
-  { label: "Undergraduate", icon: BookOpen, to: "/opportunities?degree=bachelor", tint: "bg-warm/30 text-[#282333]", T: "46s", delay: "-8s" },
-  { label: "Master's", icon: Library, to: "/opportunities?degree=master", tint: "bg-lavender/20 text-brand-text", T: "54s", delay: "-16s" },
-  { label: "PhD & Research", icon: Microscope, to: "/opportunities?degree=phd", tint: "bg-brand-soft text-brand-text", T: "42s", delay: "-24s" },
-  { label: "Internships", icon: Briefcase, to: "/opportunities?category=fellowships-internships", tint: "bg-warm/30 text-[#282333]", T: "50s", delay: "-32s" },
-  { label: "Exchange", icon: ArrowLeftRight, to: "/opportunities?category=exchange-programs", tint: "bg-lavender/20 text-brand-text", T: "58s", delay: "-40s" },
+  { label: "orbit.scholarships", icon: GraduationCap, to: "/opportunities?category=scholarships", tint: "bg-brand-soft text-brand-text", T: "38s", delay: "0s" },
+  { label: "orbit.undergraduate", icon: BookOpen, to: "/opportunities?degree=bachelor", tint: "bg-warm/30 text-[#282333]", T: "46s", delay: "-8s" },
+  { label: "orbit.masters", icon: Library, to: "/opportunities?degree=master", tint: "bg-lavender/20 text-brand-text", T: "54s", delay: "-16s" },
+  { label: "orbit.phd", icon: Microscope, to: "/opportunities?degree=phd", tint: "bg-brand-soft text-brand-text", T: "42s", delay: "-24s" },
+  { label: "orbit.internships", icon: Briefcase, to: "/opportunities?category=fellowships-internships", tint: "bg-warm/30 text-[#282333]", T: "50s", delay: "-32s" },
+  { label: "orbit.exchange", icon: ArrowLeftRight, to: "/opportunities?category=exchange-programs", tint: "bg-lavender/20 text-brand-text", T: "58s", delay: "-40s" },
 ];
 
 const MARKERS = [
@@ -97,6 +98,7 @@ function useReducedMotion() {
 export default function GlobalOrbit() {
   const reduced = useReducedMotion();
   const [active, setActive] = useState(null); // active country marker
+  const { t, country } = useLanguage();
 
   return (
     <section className="relative overflow-hidden border-y border-line bg-page py-16 md:py-24">
@@ -104,14 +106,14 @@ export default function GlobalOrbit() {
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-24 h-96 w-96 -translate-x-1/2 rounded-full bg-lavender/20 blur-3xl" />
 
       <div className="relative mx-auto max-w-6xl px-6 text-center">
-        <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">The Global Opportunity Orbit</p>
-        <h2 className="mt-3 text-balance text-3xl font-semibold text-ink md:text-5xl">Your Next Opportunity Is Out There.</h2>
+        <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("orbit.eyebrow")}</p>
+        <h2 className="mt-3 text-balance text-3xl font-semibold text-ink md:text-5xl">{t("orbit.heading")}</h2>
         <p className="mx-auto mt-4 max-w-xl leading-7 text-ink-muted">
-          Explore scholarships, universities, and global opportunities from one place.
+          {t("orbit.text")}
         </p>
         <div className="mt-6 flex justify-center">
           <Link to="/opportunities" className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 font-medium text-white transition hover:bg-brand-hover">
-            Explore Opportunities <ArrowRight size={17} aria-hidden="true" />
+            {t("orbit.button")} <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>
       </div>
@@ -149,8 +151,8 @@ export default function GlobalOrbit() {
                     <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${c.tint}`}>
                       <c.icon size={18} aria-hidden="true" />
                     </span>
-                    <span className="mt-2 block text-sm font-semibold leading-tight text-ink">{c.label}</span>
-                    <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-brand-text">Explore <ArrowRight size={11} aria-hidden="true" /></span>
+                    <span className="mt-2 block text-sm font-semibold leading-tight text-ink">{t(c.label)}</span>
+                    <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-brand-text">{t("orbit.explore")} <ArrowRight size={11} aria-hidden="true" /></span>
                   </Link>
                 </div>
               </div>
@@ -164,11 +166,11 @@ export default function GlobalOrbit() {
                 style={{ left: m.x, top: m.y }}
                 onClick={() => setActive(active === m.country ? null : m.country)}
                 onMouseEnter={() => setActive(m.country)}
-                aria-label={`Show ${m.country}`}
+                aria-label={t("orbit.show", { country: country(m.country) })}
                 className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-line bg-surface px-2 py-1 text-xs shadow-md transition hover:scale-110"
               >
                 <span aria-hidden="true">{flagFor(m.country)}</span>
-                <span className="sr-only">{m.country}</span>
+                <span className="sr-only">{country(m.country)}</span>
               </button>
             ))}
 
@@ -176,10 +178,10 @@ export default function GlobalOrbit() {
             {active && (
               <div className="absolute bottom-1 left-1/2 z-30 w-56 -translate-x-1/2 rounded-xl border border-line bg-raised p-3 text-left shadow-xl">
                 <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <span aria-hidden="true">{flagFor(active)}</span> {active}
+                  <span aria-hidden="true">{flagFor(active)}</span> {country(active)}
                 </p>
                 <Link to={`/opportunities?country=${encodeURIComponent(active)}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-text hover:underline">
-                  Explore destinations <ArrowRight size={12} aria-hidden="true" />
+                  {t("orbit.destinations")} <ArrowRight size={12} aria-hidden="true" />
                 </Link>
               </div>
             )}
@@ -204,7 +206,7 @@ export default function GlobalOrbit() {
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${c.tint}`}>
                     <c.icon size={18} aria-hidden="true" />
                   </span>
-                  <span className="text-sm font-semibold leading-tight text-ink">{c.label}</span>
+                  <span className="text-sm font-semibold leading-tight text-ink">{t(c.label)}</span>
                 </Link>
               ))}
             </div>

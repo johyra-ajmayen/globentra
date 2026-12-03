@@ -1,16 +1,18 @@
 import { Sun, Moon } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useLanguage();
   const isDark = theme === "dark";
 
   return (
     <button
       onClick={toggleTheme}
       // aria-label is what screen readers announce for an icon-only button
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      title={isDark ? "Light mode" : "Dark mode"}
+      aria-label={isDark ? t("theme.toLight") : t("theme.toDark")}
+      title={isDark ? t("theme.light") : t("theme.dark")}
       className="flex h-9 w-9 items-center justify-center rounded-full text-ink-muted transition hover:bg-brand-soft hover:text-brand-text"
     >
       {/* Show the icon of the mode you will switch TO */}

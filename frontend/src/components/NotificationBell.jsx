@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { Bell, Loader2 } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { iconFor, timeAgo } from "../lib/notificationIcons";
 
 const POLL_MS = 60 * 1000; // check for new notifications once a minute
@@ -11,6 +12,7 @@ const POLL_MS = 60 * 1000; // check for new notifications once a minute
 // It only appears for signed-in users. align: which side the dropdown opens towards.
 export default function NotificationBell({ align = "right" }) {
   const { user } = useAuth();
+  const { t, n } = useLanguage();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -67,7 +69,7 @@ export default function NotificationBell({ align = "right" }) {
     setList((l) => ({ ...l, items: l.items.map((n) => ({ ...n, readAt: n.readAt || new Date().toISOString() })) }));
   }
 
-  const label = unread ? `Notifications, ${unread} unread` : "Notifications";
+  const label = unread ? t("bell.unread", { count: n(unread) }) : t("bell.label");
 
   return (
     <div ref={boxRef} className="relative">

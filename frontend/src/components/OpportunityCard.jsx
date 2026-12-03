@@ -5,10 +5,13 @@ import SaveButton from "./SaveButton";
 import TiltCard from "./TiltCard";
 import OpportunityVisual from "./OpportunityVisual";
 import { flagFor } from "../lib/countries";
-import { typeLabels, degreeLabels, fundingLabels, deadlineInfo } from "../lib/opportunityOptions";
+import { deadlineInfo } from "../lib/opportunityOptions";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function OpportunityCard({ item }) {
-  const deadline = deadlineInfo(item.deadline);
+  const lang = useLanguage();
+  const { t, country } = lang;
+  const deadline = deadlineInfo(item.deadline, lang);
   const degrees = item.degreeLevels || [];
 
   return (
@@ -20,7 +23,7 @@ export default function OpportunityCard({ item }) {
 
         {/* Type label, on top of the cover */}
         <span className="absolute left-3 top-3 rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-brand-text shadow-sm backdrop-blur-sm">
-          {typeLabels[item.type]}
+          {t(`type.${item.type}`)}
         </span>
 
         {/* Save button. z-10 puts it ABOVE the invisible overlay that makes the whole card clickable. */}
@@ -33,7 +36,7 @@ export default function OpportunityCard({ item }) {
             <span aria-hidden="true">{flagFor(item.country)}</span>
             <span className="inline-flex min-w-0 items-center gap-1">
               <MapPin size={11} aria-hidden="true" className="shrink-0" />
-              <span className="truncate">{[item.country, item.organization].filter(Boolean).join(" · ")}</span>
+              <span className="truncate">{[country(item.country), item.organization].filter(Boolean).join(" · ")}</span>
             </span>
           </p>
 
@@ -52,12 +55,12 @@ export default function OpportunityCard({ item }) {
           {/* Verification, funding and degree levels */}
           <div className="mt-3 flex flex-wrap gap-1.5">
             {item.verified && (
-              <Badge tone="brand"><ShieldCheck size={12} aria-hidden="true" /> Verified</Badge>
+              <Badge tone="brand"><ShieldCheck size={12} aria-hidden="true" /> {t("card.verified")}</Badge>
             )}
             {item.fundingType && item.fundingType !== "not-applicable" && (
-              <Badge tone={item.fundingType === "fully-funded" ? "brand" : "muted"}>{fundingLabels[item.fundingType]}</Badge>
+              <Badge tone={item.fundingType === "fully-funded" ? "brand" : "muted"}>{t(`funding.${item.fundingType}`)}</Badge>
             )}
-            {degrees.map((d) => <Badge key={d}>{degreeLabels[d]}</Badge>)}
+            {degrees.map((d) => <Badge key={d}>{t(`degree.${d}`)}</Badge>)}
           </div>
 
           {/* Deadline row. mt-auto pushes it to the bottom, so every card in a row lines up. */}
@@ -67,7 +70,7 @@ export default function OpportunityCard({ item }) {
                 <CalendarClock size={13} aria-hidden="true" /> {deadline.label}
               </Badge>
               <span className="inline-flex items-center gap-1 text-sm font-medium text-brand-text">
-                Details <ArrowRight size={14} aria-hidden="true" className="transition group-hover:translate-x-0.5" />
+                {t("card.details")} <ArrowRight size={14} aria-hidden="true" className="transition group-hover:translate-x-0.5" />
               </span>
             </div>
           </div>

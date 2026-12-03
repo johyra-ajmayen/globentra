@@ -1,6 +1,8 @@
 /* Fonts: Fraunces for big headings, Inter for everything else.
    Font imports must come before everything else. */
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap");
+/* Hind Siliguri: Bangla letters (Inter and Fraunces have none). Google serves it in parts, so the
+   Bangla part is downloaded only when Bangla text is on the page. */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Hind+Siliguri:wght@400;500;600&family=Inter:wght@400;500;600&display=swap");
 @import "tailwindcss";
 
 /* Dark styles apply when the <html> element has the class "dark" */
@@ -48,8 +50,8 @@
 /* Tailwind CSS v4 directive; not a standard CSS at-rule. */
 /* stylelint-disable-next-line at-rule-no-unknown */
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Inter", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", "Hind Siliguri", Georgia, serif;
 
   --color-page: var(--page);
   --color-surface: var(--surface);

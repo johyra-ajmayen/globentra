@@ -7,11 +7,14 @@ import { AuthProvider } from './context/AuthContext.jsx'
 import { ThemeProvider } from './context/ThemeContext.jsx'
 import { SavedProvider } from './context/SavedContext.jsx' // new
 import { HomepageProvider } from './context/HomepageProvider.jsx'
+import { LanguageProvider } from './context/LanguageContext.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <ThemeProvider>
+        {/* The chosen language (English or Bangla) for every page */}
+        <LanguageProvider>
         <AuthProvider>
           {/* SavedProvider must be INSIDE AuthProvider, because it needs to know who is logged in */}
           <SavedProvider>
@@ -21,6 +24,7 @@ createRoot(document.getElementById('root')).render(
             </HomepageProvider>
           </SavedProvider>
         </AuthProvider>
+        </LanguageProvider>
       </ThemeProvider>
     </BrowserRouter>
   </StrictMode>,

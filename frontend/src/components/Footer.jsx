@@ -1,36 +1,38 @@
 import { Link } from "react-router";
 import Logo from "./Logo";
+import { useLanguage } from "../context/LanguageContext";
 
-// Footer link groups as data, same pattern as the sections above
+// Footer link groups as data. "title" and "label" are translation keys (i18n/en.js, bn.js).
 const groups = [
   {
-    title: "Explore",
+    title: "footer.explore",
     links: [
-      { label: "Scholarships", to: "/opportunities?type=scholarship" },
-      { label: "Universities", to: "/opportunities?type=university" },
-      { label: "Study Destinations", to: "/opportunities?type=destination" },
+      { label: "footer.scholarships", to: "/opportunities?type=scholarship" },
+      { label: "footer.universities", to: "/opportunities?type=university" },
+      { label: "footer.destinations", to: "/opportunities?type=destination" },
     ],
   },
   {
-    title: "Tools",
+    title: "footer.tools",
     links: [
-      { label: "AI Assistant", to: "/assistant" },
-      { label: "Document Templates", to: "/document-templates" },
-      { label: "FAQs & Guidance", to: "/guidance" },
-      { label: "Application Tracker", to: "/applications" },
+      { label: "nav.ai", to: "/assistant" },
+      { label: "nav.templates", to: "/document-templates" },
+      { label: "footer.faqs", to: "/guidance" },
+      { label: "footer.tracker", to: "/applications" },
     ],
   },
   {
-    title: "Account",
+    title: "footer.account",
     links: [
-      { label: "Sign In", to: "/login" },
-      { label: "Create Account", to: "/register" },
-      { label: "Pricing", to: "/pricing" },
+      { label: "nav.signIn", to: "/login" },
+      { label: "footer.createAccount", to: "/register" },
+      { label: "footer.pricing", to: "/pricing" },
     ],
   },
 ];
 
 const Footer = () => {
+  const { t } = useLanguage();
   return (
     <footer className="border-t border-line bg-surface">
       <div className="mx-auto max-w-7xl px-6 py-10">
@@ -42,7 +44,7 @@ const Footer = () => {
               <Logo />
             </Link>
             <p className="mt-2 max-w-xs text-sm leading-6 text-ink-muted">
-              Your Gateway to Global Opportunities.
+              {t("footer.tagline")}
             </p>
           </div>
 
@@ -50,12 +52,12 @@ const Footer = () => {
           {groups.map((group) => (
             <div key={group.title}>
               {/* h2: the footer's sections sit directly under the page title in the outline */}
-              <h2 className="font-sans text-sm font-semibold text-ink">{group.title}</h2>
+              <h2 className="font-sans text-sm font-semibold text-ink">{t(group.title)}</h2>
               <ul className="mt-3 space-y-2 text-sm">
                 {group.links.map((link) => (
                   <li key={link.label}>
                     <Link to={link.to} className="text-ink-muted transition hover:text-brand-text">
-                      {link.label}
+                      {t(link.label)}
                     </Link>
                   </li>
                 ))}
@@ -66,9 +68,9 @@ const Footer = () => {
 
         {/* Bottom bar */}
         <div className="mt-8 flex flex-col gap-2 border-t border-line pt-5 text-xs text-ink-muted md:flex-row md:items-center md:justify-between">
-          <p>© {new Date().getFullYear()} GLOBENTRA. All rights reserved.</p>
-          <p>Always confirm requirements and deadlines on the official university or scholarship website.</p>
-          <Link to="/photo-credits" className="transition hover:text-brand-text">Photo credits</Link>
+          <p>{t("footer.rights", { year: new Date().getFullYear() })}</p>
+          <p>{t("footer.confirm")}</p>
+          <Link to="/photo-credits" className="transition hover:text-brand-text">{t("footer.photoCredits")}</Link>
         </div>
 
       </div>

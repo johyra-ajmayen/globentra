@@ -4,7 +4,8 @@ import { ArrowRight, CalendarClock, MapPin, Sparkles } from "lucide-react";
 import { api } from "../../lib/api";
 import { useHomepage } from "../../context/HomepageContext";
 import { flagFor } from "../../lib/countries";
-import { typeLabels, fundingLabels, deadlineInfo, isClosed } from "../../lib/opportunityOptions";
+import { deadlineInfo, isClosed } from "../../lib/opportunityOptions";
+import { useLanguage } from "../../context/LanguageContext";
 import OpportunityCard from "../OpportunityCard";
 import OpportunityVisual from "../OpportunityVisual";
 import Badge from "../Badge";
@@ -15,6 +16,8 @@ import EmptyStateArt from "../../assets/illustrations/EmptyStateArt";
 // shown first (in the chosen order). Otherwise the newest published are used.
 export default function Opportunities() {
   const { featured } = useHomepage();
+  const lang = useLanguage();
+  const { t, country } = lang;
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,7 +59,7 @@ export default function Opportunities() {
   })();
 
   const rest = shown.filter((item) => item._id !== spotlight?._id).slice(0, 6);
-  const spotlightDeadline = spotlight ? deadlineInfo(spotlight.deadline) : null;
+  const spotlightDeadline = spotlight ? deadlineInfo(spotlight.deadline, lang) : null;
 
   return (
     <section id="opportunities" className="bg-page py-12 md:py-16">
@@ -66,19 +69,18 @@ export default function Opportunities() {
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="flex flex-wrap items-center gap-2 text-sm font-semibold uppercase tracking-widest text-brand-text">
-              Explore your possibilities
-              {featured?.length > 0 && <Badge tone="brand">Featured by our team</Badge>}
+              {t("opps.eyebrow")}
+              {featured?.length > 0 && <Badge tone="brand">{t("opps.featured")}</Badge>}
             </p>
             <h2 className="mt-3 text-3xl font-semibold text-ink md:text-4xl">
-              Find your next opportunity.
+              {t("opps.heading")}
             </h2>
             <p className="mt-3 max-w-xl leading-7 text-ink-muted">
-              Discover scholarships, universities and study destinations published by our team,
-              each with an official link so you can confirm the details yourself.
+              {t("opps.intro")}
             </p>
           </div>
           <Link to="/opportunities" className="inline-flex items-center gap-1.5 font-semibold text-brand-text hover:underline">
-            Explore all opportunities <ArrowRight size={16} aria-hidden="true" />
+            {t("opps.all")} <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
 
@@ -109,9 +111,9 @@ export default function Opportunities() {
         {/* Error */}
         {error && !loading && (
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
-            <span>We could not load opportunities right now.</span>
+            <span>{t("opps.error")}</span>
             <button onClick={retry} className="font-semibold underline">
-              Try again
+              {t("common.tryAgain")}
             </button>
           </div>
         )}
@@ -121,12 +123,12 @@ export default function Opportunities() {
           <div className="mt-8 grid items-center gap-6 rounded-2xl border border-dashed border-line bg-surface p-8 text-center sm:grid-cols-[auto_1fr] sm:text-left">
             <EmptyStateArt className="mx-auto h-28 w-40" />
             <div>
-              <p className="font-medium text-ink">No opportunities have been published yet</p>
+              <p className="font-medium text-ink">{t("opps.emptyTitle")}</p>
               <p className="mt-1 text-sm text-ink-muted">
-                Our team is checking the first listings. In the meantime, browse the guidance library.
+                {t("opps.emptyText")}
               </p>
               <Link to="/guidance" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-text hover:underline">
-                Read FAQs &amp; guidance <ArrowRight size={14} aria-hidden="true" />
+                {t("opps.readFaqs")} <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -139,14 +141,14 @@ export default function Opportunities() {
 
             <div className="flex flex-col justify-center p-6 md:p-8">
               <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-brand-text">
-                <Sparkles size={13} aria-hidden="true" /> Spotlight
+                <Sparkles size={13} aria-hidden="true" /> {t("opps.spotlight")}
               </p>
 
               <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                 <span aria-hidden="true" className="text-base leading-none">{flagFor(spotlight.country)}</span>
-                <span className="inline-flex items-center gap-1"><MapPin size={12} aria-hidden="true" /> {spotlight.country}</span>
+                <span className="inline-flex items-center gap-1"><MapPin size={12} aria-hidden="true" /> {country(spotlight.country)}</span>
                 <span aria-hidden="true">·</span>
-                <span>{typeLabels[spotlight.type]}</span>
+                <span>{t(`type.${spotlight.type}`)}</span>
               </p>
 
               <h3 className="mt-2 text-2xl font-semibold leading-tight text-ink md:text-3xl">
@@ -167,13 +169,13 @@ export default function Opportunities() {
                 )}
                 {spotlight.fundingType && spotlight.fundingType !== "not-applicable" && (
                   <Badge tone={spotlight.fundingType === "fully-funded" ? "brand" : "muted"}>
-                    {fundingLabels[spotlight.fundingType]}
+                    {t(`funding.${spotlight.fundingType}`)}
                   </Badge>
                 )}
               </div>
 
               <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-text">
-                View details <ArrowRight size={15} aria-hidden="true" className="transition group-hover:translate-x-0.5" />
+                {t("opps.viewDetails")} <ArrowRight size={15} aria-hidden="true" className="transition group-hover:translate-x-0.5" />
               </span>
             </div>
           </article>

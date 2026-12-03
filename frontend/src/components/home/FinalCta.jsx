@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { ArrowRight, GraduationCap, BookOpen, MapPin, Send } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 import Photo from "../Photo";
 import Reveal from "../Reveal";
 
@@ -15,6 +16,7 @@ const floaters = [
 
 export default function FinalCta() {
   const { user } = useAuth(); // logged-in visitors should not be asked to create an account again
+  const { t } = useLanguage();
 
   return (
     <section className="bg-page px-6 py-12 md:py-16">
@@ -47,14 +49,12 @@ export default function FinalCta() {
         ))}
 
         <div className="relative max-w-xl px-6 py-12 text-white sm:px-12 md:py-16">
-          <p className="text-sm font-semibold uppercase tracking-widest text-warm">Ready when you are</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-warm">{t("final.eyebrow")}</p>
           <h2 className="mt-3 text-balance text-3xl font-semibold md:text-4xl">
-            Your next chapter starts with one search.
+            {t("final.heading")}
           </h2>
           <p className="mt-3 leading-7 text-white/80">
-            {user
-              ? "Pick up where you left off and keep building your shortlist."
-              : "Create a free account to save opportunities and keep your shortlist in one place."}
+            {user ? t("final.textUser") : t("final.textVisitor")}
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -62,7 +62,7 @@ export default function FinalCta() {
               to={user ? "/opportunities" : "/register"}
               className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-medium text-[#282333] transition hover:bg-warm"
             >
-              {user ? "Browse opportunities" : "Create a free account"}
+              {user ? t("common.browse") : t("common.createAccount")}
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
             {!user && (
@@ -70,7 +70,7 @@ export default function FinalCta() {
                 to="/opportunities"
                 className="rounded-full border border-white/60 px-6 py-3 font-medium text-white transition hover:bg-white/10"
               >
-                Browse opportunities
+                {t("common.browse")}
               </Link>
             )}
           </div>

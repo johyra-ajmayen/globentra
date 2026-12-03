@@ -8,6 +8,7 @@ import { AuthProvider } from "../context/AuthContext";
 import { ThemeProvider } from "../context/ThemeContext";
 import { SavedProvider } from "../context/SavedContext";
 import { HomepageProvider } from "../context/HomepageProvider";
+import { LanguageProvider } from "../context/LanguageContext";
 import { fakeBackend } from "./utils";
 
 const now = new Date().toISOString();
@@ -120,13 +121,17 @@ export async function waitForPage() {
 }
 
 // Draws the real app at `route` as a visitor (null), student or admin, and waits until it has loaded.
-export async function renderApp(route, who = null) {
+// lang: "en" (default) or "bn" to start in Bangla, as if the visitor had chosen it before.
+export async function renderApp(route, who = null, { lang = "en" } = {}) {
   localStorage.clear();
+  document.documentElement.lang = "en";
+  if (lang !== "en") localStorage.setItem("globentra_lang", lang);
   if (who) localStorage.setItem("globentra_token", "saved");
   const fake = fakeBackend({ ...commonRoutes, ...(who === admin ? adminRoutes : {}), "GET /auth/me": who ? { body: { user: who } } : { status: 401, body: {} } });
   render(
     <MemoryRouter initialEntries={[route]}>
       <ThemeProvider>
+        <LanguageProvider>
         <AuthProvider>
           <SavedProvider>
             <HomepageProvider>
@@ -134,6 +139,7 @@ export async function renderApp(route, who = null) {
             </HomepageProvider>
           </SavedProvider>
         </AuthProvider>
+        </LanguageProvider>
       </ThemeProvider>
     </MemoryRouter>
   );

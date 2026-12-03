@@ -19,6 +19,13 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 - **Orders & Payments:** pay for document services (sandbox / test mode).
 - **AI Guide:** ask questions; the demo guide answers only from GLOBENTRA data and never invents requirements, deadlines or visa rules.
 - **Account:** profile, password change, password reset by email, email verification, and light/dark theme.
+- **Search alerts:** save an Explorer search and be told when a matching opportunity is published.
+- **English and বাংলা (Bangla):** a switch in the top bar. The homepage, navigation, sign-in, Explorer and opportunity cards are translated; the choice is remembered in the browser.
+
+**Adding or translating text (developers):** student-facing text lives in `frontend/src/i18n/en.js` and
+`bn.js` under the same key. In a component: `const { t } = useLanguage();` then `t("nav.signIn")`
+(values: `t("explore.pageOf", { page, pages })`). A test fails if a key is missing in Bangla or the
+`{placeholders}` differ. Text typed by admins (opportunity details, homepage editor) stays as written.
 
 **For admins**
 - Dashboard with real statistics; users (activate/deactivate); opportunities; categories; homepage content; FAQs & guidance.

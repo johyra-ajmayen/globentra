@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
 import { LogoMark } from "../components/Logo";
+import LanguageToggle from "../components/LanguageToggle";
+import { useLanguage } from "../context/LanguageContext";
 
 // One shared style for all input boxes, using our colour roles (works in light and dark)
 const inputClass =
@@ -10,6 +12,7 @@ const inputClass =
 // initialMode decides which tab is open first: "login" or "register"
 export default function AuthPage({ initialMode = "login" }) {
   const { login, register, sessionExpired } = useAuth(); // functions and state from our AuthContext
+  const { t } = useLanguage();
   const navigate = useNavigate();        // lets us move to another page by code
     const location = useLocation();
   const from = location.state?.from; // the page we came from, if any
@@ -40,11 +43,11 @@ export default function AuthPage({ initialMode = "login" }) {
     setError("");
 
     // Quick friendly checks (the backend checks again, this is only for convenience)
-    if (isRegister && form.fullName.trim().length < 2) return setError("Please enter your full name");
-    if (!form.email.includes("@")) return setError("Please enter a valid email");
-    if (isRegister && form.password.length < 8) return setError("Password must be at least 8 characters");
-    if (isRegister && form.password.length > 72) return setError("Password is too long (maximum 72 characters)");
-    if (isRegister && form.fullName.trim().length > 80) return setError("Full name is too long");
+    if (isRegister && form.fullName.trim().length < 2) return setError(t("auth.err.name"));
+    if (!form.email.includes("@")) return setError(t("auth.err.email"));
+    if (isRegister && form.password.length < 8) return setError(t("auth.err.short"));
+    if (isRegister && form.password.length > 72) return setError(t("auth.err.long"));
+    if (isRegister && form.fullName.trim().length > 80) return setError(t("auth.err.nameLong"));
 
     setSubmitting(true);
     try {
@@ -81,13 +84,13 @@ export default function AuthPage({ initialMode = "login" }) {
               <span className="rounded-xl bg-white p-1"><LogoMark className="h-7 w-7" /></span>
               GLOBENTRA
             </Link>
-            <p className="mt-1 text-sm text-warm">Your Gateway to Global Opportunities</p>
+            <p className="mt-1 text-sm text-warm">{t("auth.tagline")}</p>
           </div>
 
           <ul className="space-y-3 text-sm">
-            <li className="flex gap-2"><span className="text-warm">✓</span> Explore scholarships and universities</li>
-            <li className="flex gap-2"><span className="text-warm">✓</span> Get guidance from the AI assistant</li>
-            <li className="flex gap-2"><span className="text-warm">✓</span> Prepare documents and track applications</li>
+            <li className="flex gap-2"><span className="text-warm">✓</span> {t("auth.b1")}</li>
+            <li className="flex gap-2"><span className="text-warm">✓</span> {t("auth.b2")}</li>
+            <li className="flex gap-2"><span className="text-warm">✓</span> {t("auth.b3")}</li>
           </ul>
         </div>
 
@@ -102,7 +105,7 @@ export default function AuthPage({ initialMode = "login" }) {
               aria-pressed={!isRegister}
               className={`rounded-md py-2 transition ${!isRegister ? "bg-surface text-brand-text shadow-sm" : "text-ink-muted"}`}
             >
-              Sign In
+              {t("auth.signIn")}
             </button>
             <button
               type="button"
@@ -110,15 +113,15 @@ export default function AuthPage({ initialMode = "login" }) {
               aria-pressed={isRegister}
               className={`rounded-md py-2 transition ${isRegister ? "bg-surface text-brand-text shadow-sm" : "text-ink-muted"}`}
             >
-              Create Account
+              {t("auth.createAccount")}
             </button>
           </div>
 
           <h1 className="text-2xl font-semibold text-ink">
-            {isRegister ? "Start your journey" : "Welcome back"}
+            {isRegister ? t("auth.startJourney") : t("auth.welcomeBack")}
           </h1>
           <p className="mb-4 text-sm text-ink-muted">
-            {isRegister ? "Create a free account in under a minute." : "Sign in to continue."}
+            {isRegister ? t("auth.registerText") : t("auth.signInText")}
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-3">
@@ -128,7 +131,7 @@ export default function AuthPage({ initialMode = "login" }) {
             {isRegister && (
               <div>
                 <label htmlFor="fullName" className="mb-1 block text-sm font-medium text-ink">
-                  Full name
+                  {t("auth.fullName")}
                 </label>
                 <input
                   id="fullName"
@@ -136,7 +139,7 @@ export default function AuthPage({ initialMode = "login" }) {
                   autoComplete="name"
                   value={form.fullName}
                   onChange={handleChange}
-                  placeholder="Your full name"
+                  placeholder={t("auth.fullNamePlaceholder")}
                   className={inputClass}
                 />
               </div>
@@ -144,7 +147,7 @@ export default function AuthPage({ initialMode = "login" }) {
 
             <div>
               <label htmlFor="email" className="mb-1 block text-sm font-medium text-ink">
-                Email
+                {t("auth.email")}
               </label>
               <input
                 id="email"
@@ -161,11 +164,11 @@ export default function AuthPage({ initialMode = "login" }) {
             <div>
               <div className="mb-1 flex items-center justify-between">
                 <label htmlFor="password" className="block text-sm font-medium text-ink">
-                  Password
+                  {t("auth.password")}
                 </label>
                 {!isRegister && (
                   <Link to="/forgot-password" className="text-xs font-medium text-brand-text hover:underline">
-                    Forgot password?
+                    {t("auth.forgot")}
                   </Link>
                 )}
               </div>
@@ -177,16 +180,16 @@ export default function AuthPage({ initialMode = "login" }) {
                   autoComplete={isRegister ? "new-password" : "current-password"}
                   value={form.password}
                   onChange={handleChange}
-                  placeholder={isRegister ? "At least 8 characters" : "Your password"}
+                  placeholder={isRegister ? t("auth.newPasswordPlaceholder") : t("auth.passwordPlaceholder")}
                   className={`${inputClass} pr-14`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-medium text-brand-text"
                 >
-                  {showPassword ? "Hide" : "Show"}
+                  {showPassword ? t("auth.hide") : t("auth.show")}
                 </button>
               </div>
             </div>
@@ -195,12 +198,12 @@ export default function AuthPage({ initialMode = "login" }) {
                 role="alert" makes screen readers announce it immediately. */}
             {location.state?.accountDeleted && !error && (
               <p role="status" className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-text">
-                Your account and your data have been deleted. Thank you for using GLOBENTRA.
+                {t("auth.deleted")}
               </p>
             )}
             {sessionExpired && !error && !location.state?.accountDeleted && (
               <p role="status" className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-text">
-                Your session has ended (it expired or your password was changed). Please sign in again.
+                {t("auth.expired")}
               </p>
             )}
             {error && (
@@ -214,13 +217,15 @@ export default function AuthPage({ initialMode = "login" }) {
               disabled={submitting}
               className="w-full rounded-lg bg-brand py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
             >
-              {submitting ? "Please wait..." : isRegister ? "Create Account" : "Sign In"}
+              {submitting ? t("auth.wait") : isRegister ? t("auth.createAccount") : t("auth.signIn")}
             </button>
           </form>
 
           <Link to="/" className="mt-4 block text-center text-sm text-ink-muted hover:text-brand-text">
-            ← Back to home
+            {t("auth.backHome")}
           </Link>
+          {/* This page has no top bar, so the language switch is here */}
+          <div className="mt-3 flex justify-center"><LanguageToggle /></div>
         </div>
       </div>
     </main>

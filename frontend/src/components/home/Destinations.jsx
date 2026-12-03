@@ -4,6 +4,7 @@ import { ArrowRight, MapPin } from "lucide-react";
 import { api } from "../../lib/api";
 import { flagFor } from "../../lib/countries";
 import { countryPhoto } from "../../lib/placePhotos";
+import { useLanguage } from "../../context/LanguageContext";
 import { useHomepage } from "../../context/HomepageContext";
 import Landmark from "../../assets/illustrations/Landmark";
 import Reveal from "../Reveal";
@@ -13,6 +14,7 @@ import Reveal from "../Reveal";
 // are shown. Otherwise the country list comes from the live backend (countries that
 // actually have published opportunities). Flags are Unicode emoji (no image files).
 export default function Destinations() {
+  const { t, country } = useLanguage();
   const { content } = useHomepage();
   const [countries, setCountries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -43,10 +45,10 @@ export default function Destinations() {
       <div className="mx-auto max-w-7xl px-6">
 
         <Reveal className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">Study destinations</p>
-          <h2 className="mt-3 text-3xl font-semibold text-ink md:text-4xl">Where will you go?</h2>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("dest.eyebrow")}</p>
+          <h2 className="mt-3 text-3xl font-semibold text-ink md:text-4xl">{t("dest.heading")}</h2>
           <p className="mt-3 leading-7 text-ink-muted">
-            Choose a country to see the scholarships and universities published for it.
+            {t("dest.intro")}
           </p>
         </Reveal>
 
@@ -90,11 +92,11 @@ export default function Destinations() {
                     </span>
                     <div className="relative">
                       <p className={`flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide ${photo ? "text-white/85" : "text-ink-muted"}`}>
-                        <MapPin size={12} aria-hidden="true" /> Study destination
+                        <MapPin size={12} aria-hidden="true" /> {t("dest.tile")}
                       </p>
-                      <h3 className={`mt-1 font-display text-lg font-semibold leading-tight sm:text-xl ${photo ? "text-white" : "text-ink"}`}>{label || name}</h3>
+                      <h3 className={`mt-1 font-display text-lg font-semibold leading-tight sm:text-xl ${photo ? "text-white" : "text-ink"}`}>{label || country(name)}</h3>
                       <span className={`mt-1 inline-flex items-center gap-1 text-sm font-medium ${photo ? "text-warm" : "text-brand-text"}`}>
-                        Explore
+                        {t("dest.explore")}
                         <ArrowRight size={14} aria-hidden="true" className="transition group-hover:translate-x-0.5" />
                       </span>
                     </div>
@@ -112,8 +114,8 @@ export default function Destinations() {
               >
                 <MapPin size={28} aria-hidden="true" className="text-warm" />
                 <div>
-                  <h3 className="font-display text-lg font-semibold leading-tight sm:text-xl">See every country</h3>
-                  <p className="mt-1 text-sm text-white/80">Browse all published opportunities.</p>
+                  <h3 className="font-display text-lg font-semibold leading-tight sm:text-xl">{t("dest.allTitle")}</h3>
+                  <p className="mt-1 text-sm text-white/80">{t("dest.allText")}</p>
                   <span className="mt-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 transition group-hover:translate-x-1">
                     <ArrowRight size={16} aria-hidden="true" />
                   </span>

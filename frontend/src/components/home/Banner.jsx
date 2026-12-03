@@ -5,24 +5,28 @@ import Reveal from "../Reveal";
 import HeroPhotos from "./HeroPhotos";
 import { assetUrl } from "../../lib/api";
 import { useHomepage } from "../../context/HomepageContext";
+import { useLanguage } from "../../context/LanguageContext";
 
 // Three short facts, all of which are TRUE of the product today
 const points = [
-  { icon: ShieldCheck, text: "Official links on every listing" },
-  { icon: CalendarClock, text: "Deadlines at a glance" },
-  { icon: Bookmark, text: "Save and compare" },
+  { icon: ShieldCheck, text: "hero.point1" },
+  { icon: CalendarClock, text: "hero.point2" },
+  { icon: Bookmark, text: "hero.point3" },
 ];
 
 const Banner = () => {
   // Published CMS content, with the original copy as the fallback.
   const { content } = useHomepage();
-  const heading = content?.heroHeading || "Your dreams deserve a global destination.";
-  const subtitle = content?.heroSubtitle ||
-    "Discover international scholarships, explore universities and prepare your application documents with guidance designed around your future.";
+  const { t, lang } = useLanguage();
+  // The homepage editor holds English text only, so in Bangla the built-in Bangla text is used
+  // (the editor's image and button links still apply).
+  const words = lang === "en" ? content : null;
+  const heading = words?.heroHeading || t("hero.heading");
+  const subtitle = words?.heroSubtitle || t("hero.subtitle");
   const heroImage = content?.heroImage ? assetUrl(content.heroImage) : "";
-  const primaryText = content?.primaryCtaText || "Explore opportunities";
+  const primaryText = words?.primaryCtaText || t("hero.primary");
   const primaryLink = content?.primaryCtaLink || "/opportunities";
-  const secondaryText = content?.secondaryCtaText || "Meet your AI guide";
+  const secondaryText = words?.secondaryCtaText || t("hero.secondary");
   const secondaryLink = content?.secondaryCtaLink || "#ai-assistant";
 
   // If a saved hero image cannot be loaded, we fall back to the photo collage
@@ -51,7 +55,7 @@ const Banner = () => {
           <div>
             <Reveal>
               <p className="mb-4 text-sm font-semibold uppercase tracking-widest text-brand-text">
-                Your journey starts here
+                {t("hero.eyebrow")}
               </p>
             </Reveal>
 
@@ -90,7 +94,7 @@ const Banner = () => {
               <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
                 {points.map(({ icon: Icon, text }) => (
                   <li key={text} className="flex items-center gap-2">
-                    <Icon size={16} className="text-brand-text" aria-hidden="true" /> {text}
+                    <Icon size={16} className="text-brand-text" aria-hidden="true" /> {t(text)}
                   </li>
                 ))}
               </ul>
