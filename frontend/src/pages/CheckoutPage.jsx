@@ -4,10 +4,11 @@ import { ArrowLeft, CheckCircle2, CircleX, Loader2, Receipt } from "lucide-react
 import { api } from "../lib/api";
 import Badge from "../components/Badge";
 import TestModeNotice from "../components/TestModeNotice";
-import { formatMoney, orderStatusLabels, orderStatusTone, PAYABLE_ORDER_STATUSES } from "../lib/money";
+import { formatMoney, orderStatusTone, PAYABLE_ORDER_STATUSES } from "../lib/money";
+import { useLanguage } from "../context/LanguageContext";
 
-const fmtDateTime = (iso) =>
-  new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const fmtDateTime = (iso, lang) =>
+  new Date(iso).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // One line of the summary table.
 function Row({ label, value, strong = false }) {
@@ -23,6 +24,7 @@ function Row({ label, value, strong = false }) {
 // There are deliberately no card fields: a test page must never collect real card details.
 export default function CheckoutPage() {
   const { orderId } = useParams();
+  const { t, lang } = useLanguage();
   const [result, setResult] = useState({ forId: null, order: null, testMode: true, error: "" });
   const [paying, setPaying] = useState(null); // "success" | "fail" while waiting
   const [message, setMessage] = useState({ tone: "", text: "" });
@@ -45,7 +47,7 @@ export default function CheckoutPage() {
     try {
       const data = await api(`/orders/${orderId}/pay`, { method: "POST", body: { outcome } });
       setResult((r) => ({ ...r, order: data.order }));
-      setMessage({ tone: "success", text: "Payment successful. Our team will start on your request." });
+      setMessage({ tone: "success", text: t("checkout.success") });
     } catch (err) {
       // A simulated decline answers 402 with the reason; reload the order to show its new status.
       setMessage({ tone: "error", text: err.message });
@@ -57,9 +59,9 @@ export default function CheckoutPage() {
   return (
     <div className="mx-auto max-w-xl px-6 py-10">
       <Link to="/orders" className="inline-flex items-center gap-1 text-sm font-medium text-brand-text hover:underline">
-        <ArrowLeft size={15} aria-hidden="true" /> Orders &amp; payments
+        <ArrowLeft size={15} aria-hidden="true" /> {t("orders.eyebrow")}
       </Link>
-      <h1 className="mt-3 text-3xl font-semibold text-ink">Checkout</h1>
+      <h1 className="mt-3 text-3xl font-semibold text-ink">{t("checkout.title")}</h1>
 
       {loading && <div className="mt-6 h-72 animate-pulse rounded-2xl bg-line" aria-busy="true" />}
 
@@ -79,16 +81,16 @@ export default function CheckoutPage() {
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-ink">{order.itemTitle}</p>
-                  <p className="text-xs text-ink-muted">Order created {fmtDateTime(order.createdAt)}</p>
+                  <p className="text-xs text-ink-muted">{t("checkout.created", { date: fmtDateTime(order.createdAt, lang) })}</p>
                 </div>
               </div>
-              <Badge tone={orderStatusTone[order.status]}>{orderStatusLabels[order.status]}</Badge>
+              <Badge tone={orderStatusTone[order.status]}>{t(`orderStatus.${order.status}`)}</Badge>
             </div>
 
             <dl className="mt-5 divide-y divide-line border-t border-line text-sm">
-              <Row label="Service" value={formatMoney(order.baseAmount, order.currency)} />
-              {order.surchargeAmount > 0 && <Row label="Urgent handling" value={formatMoney(order.surchargeAmount, order.currency)} />}
-              <Row label="Total" value={formatMoney(order.amount, order.currency)} strong />
+              <Row label={t("checkout.service")} value={formatMoney(order.baseAmount, order.currency)} />
+              {order.surchargeAmount > 0 && <Row label={t("checkout.urgent")} value={formatMoney(order.surchargeAmount, order.currency)} />}
+              <Row label={t("checkout.total")} value={formatMoney(order.amount, order.currency)} strong />
             </dl>
 
             {message.text && (
@@ -112,7 +114,7 @@ export default function CheckoutPage() {
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
                 >
                   {paying === "success" && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-                  Simulate successful payment · {formatMoney(order.amount, order.currency)}
+                  {t("checkout.simulateSuccess", { amount: formatMoney(order.amount, order.currency) })}
                 </button>
                 <button
                   type="button"
@@ -121,31 +123,31 @@ export default function CheckoutPage() {
                   className="flex w-full items-center justify-center gap-2 rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-line disabled:opacity-60"
                 >
                   {paying === "fail" && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-                  Simulate failed payment
+                  {t("checkout.simulateFail")}
                 </button>
               </div>
             )}
 
             {payable && !result.testMode && (
-              <p className="mt-6 rounded-lg bg-page px-3 py-2 text-sm text-ink-muted">Online payment is not available yet.</p>
+              <p className="mt-6 rounded-lg bg-page px-3 py-2 text-sm text-ink-muted">{t("checkout.notAvailable")}</p>
             )}
 
             {order.status === "paid" && (
               <p className="mt-5 text-xs text-ink-muted">
-                Paid {order.paidAt && fmtDateTime(order.paidAt)} · Reference <span className="font-mono">{order.paymentRef}</span>
+                {t("checkout.paid", { date: order.paidAt ? fmtDateTime(order.paidAt, lang) : "" })} <span className="font-mono">{order.paymentRef}</span>
               </p>
             )}
             {order.status === "refunded" && (
               <p className="mt-5 text-xs text-ink-muted">
-                Refunded {order.refundedAt && fmtDateTime(order.refundedAt)}{order.refundReason && ` · ${order.refundReason}`}
+                {t("checkout.refunded", { date: order.refundedAt ? fmtDateTime(order.refundedAt, lang) : "" })}{order.refundReason && ` · ${order.refundReason}`}
               </p>
             )}
           </section>
 
           <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm">
-            <Link to="/document-studio?tab=requests" className="font-semibold text-brand-text hover:underline">Go to my requests</Link>
+            <Link to="/document-studio?tab=requests" className="font-semibold text-brand-text hover:underline">{t("checkout.myRequests")}</Link>
             <span className="text-ink-muted" aria-hidden="true">·</span>
-            <Link to="/orders" className="font-semibold text-brand-text hover:underline">All orders</Link>
+            <Link to="/orders" className="font-semibold text-brand-text hover:underline">{t("checkout.allOrders")}</Link>
           </div>
         </>
       )}

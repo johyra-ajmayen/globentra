@@ -8,14 +8,8 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import DraftUploadField from "../components/DraftUploadField";
 import ProtectedDownload from "../components/ProtectedDownload";
 import TemplateLibrary from "../components/TemplateLibrary";
-import {
-  documentTypeLabels,
-  purposeLabels,
-  requestStatusLabels,
-  requestStatusTone,
-  serviceTypeLabels,
-  serviceTypeTone,
-} from "../lib/documentOptions";
+import { requestStatusTone, serviceTypeTone } from "../lib/documentOptions";
+import { useLanguage } from "../context/LanguageContext";
 
 // The request form is loaded only when someone opens it.
 const DocumentRequestForm = lazy(() => import("../components/DocumentRequestForm"));
@@ -24,17 +18,15 @@ const PAGE_SIZE = 10;
 
 // ─── tiny helpers ───────────────────────────────────────────────────────────
 
-const fmtDate = (iso) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-
-const fmtDeadline = (iso) => {
+// The target deadline with a short warning, in the chosen language: "12 Dec (in 3d ⚠)".
+const fmtDeadline = (iso, { t, n, lang }) => {
   if (!iso) return null;
   const d = new Date(iso);
   const diff = Math.ceil((d - Date.now()) / 86_400_000);
-  const label = d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  if (diff < 0) return `${label} (past)`;
-  if (diff === 0) return `${label} (today!)`;
-  if (diff <= 7) return `${label} (in ${diff}d ⚠)`;
+  const label = d.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short" });
+  if (diff < 0) return t("studio.past", { date: label });
+  if (diff === 0) return t("studio.today", { date: label });
+  if (diff <= 7) return t("studio.inDays", { date: label, n: n(diff) });
   return label;
 };
 
@@ -42,14 +34,15 @@ const sectionLabel = "text-xs font-semibold uppercase tracking-wide text-ink-mut
 
 // Payment state of a paid service ("not-required" = free, so no badge).
 const PAYMENT_BADGES = {
-  unpaid: { label: "Awaiting payment", tone: "warm" },
-  paid: { label: "Paid", tone: "brand" },
-  refunded: { label: "Refunded", tone: "muted" },
+  unpaid: { label: "studio.awaitingPayment", tone: "warm" },
+  paid: { label: "studio.paid", tone: "brand" },
+  refunded: { label: "studio.refunded", tone: "muted" },
 };
 
 // ─── Reply form (shown when the team asks for more information) ─────────────
 
 function ReplyForm({ requestId, onSent }) {
+  const { t, n } = useLanguage();
   const [message, setMessage] = useState("");
   const [newFile, setNewFile] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -60,7 +53,7 @@ function ReplyForm({ requestId, onSent }) {
     e.preventDefault();
     setError("");
     if (message.trim().length < 2) {
-      setError("Please write a reply.");
+      setError(t("studio.replyRequired"));
       return;
     }
     setSending(true);
@@ -71,7 +64,7 @@ function ReplyForm({ requestId, onSent }) {
       });
       onSent();
     } catch (err) {
-      setError(err.message || "Could not send your reply.");
+      setError(err.message || t("studio.replyFailed"));
       setSending(false);
     }
   }
@@ -79,24 +72,23 @@ function ReplyForm({ requestId, onSent }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-3 rounded-xl border border-danger/30 bg-danger-bg p-4">
       <p className="text-sm font-medium text-danger-text">
-        Our team needs more information. Read the feedback above, then reply here. Your request goes back
-        into the review queue as soon as you send it.
+        {t("studio.replyIntro")}
       </p>
       <div>
-        <label htmlFor={`reply-${requestId}`} className={`${sectionLabel} mb-1.5 block`}>Your reply *</label>
+        <label htmlFor={`reply-${requestId}`} className={`${sectionLabel} mb-1.5 block`}>{t("studio.yourReply")}</label>
         <textarea
           id={`reply-${requestId}`}
           rows={3}
           maxLength={2000}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Answer the team's questions or explain what you changed…"
+          placeholder={t("studio.replyPlaceholder")}
           className="w-full resize-y rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand/40"
         />
-        <p className="mt-1 text-right text-xs text-ink-muted">{message.length} / 2 000</p>
+        <p className="mt-1 text-right text-xs text-ink-muted">{n(message.length)} / {n(2000)}</p>
       </div>
       <DraftUploadField
-        label="Updated draft (optional)"
+        label={t("studio.updatedDraft")}
         value={newFile}
         onChange={setNewFile}
         onUploadingChange={setUploading}
@@ -109,7 +101,7 @@ function ReplyForm({ requestId, onSent }) {
           className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
         >
           {sending ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}
-          {sending ? "Sending…" : "Send reply"}
+          {sending ? t("studio.sending") : t("studio.sendReply")}
         </button>
       </div>
     </form>
@@ -119,6 +111,8 @@ function ReplyForm({ requestId, onSent }) {
 // ─── One request card ───────────────────────────────────────────────────────
 
 function RequestCard({ req, onCancel, onReload }) {
+  const lang = useLanguage();
+  const { t, n, date } = lang;
   const [isOpen, setIsOpen] = useState(req.status === "needs-info"); // open by default when action is needed
   const hasChecklist = Array.isArray(req.checklist) && req.checklist.length > 0;
   const hasFeedback = Boolean(req.adminFeedback);
@@ -137,30 +131,30 @@ function RequestCard({ req, onCancel, onReload }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={serviceTypeTone[req.serviceType] || "muted"}>
-              {serviceTypeLabels[req.serviceType] || req.serviceType}
+              {t(`service.${req.serviceType}`)}
             </Badge>
             <Badge tone={requestStatusTone[req.status] || "muted"}>
-              {requestStatusLabels[req.status] || req.status}
+              {t(`reqStatus.${req.status}`)}
             </Badge>
-            {req.priority === "urgent" && <Badge tone="danger">Urgent</Badge>}
+            {req.priority === "urgent" && <Badge tone="danger">{t("studio.urgent")}</Badge>}
             {PAYMENT_BADGES[req.paymentStatus] && (
-              <Badge tone={PAYMENT_BADGES[req.paymentStatus].tone}>{PAYMENT_BADGES[req.paymentStatus].label}</Badge>
+              <Badge tone={PAYMENT_BADGES[req.paymentStatus].tone}>{t(PAYMENT_BADGES[req.paymentStatus].label)}</Badge>
             )}
           </div>
           <h3 className="mt-1 text-sm font-semibold text-ink">{req.title}</h3>
           <p className="mt-0.5 text-xs text-ink-muted">
-            {documentTypeLabels[req.documentType] || req.documentType}
-            {req.purpose && ` · ${purposeLabels[req.purpose] || req.purpose}`}
+            {t(`docType.${req.documentType}`)}
+            {req.purpose && ` · ${t(`purpose.${req.purpose}`)}`}
             {req.targetOpportunity && ` · ${req.targetOpportunity}`}
-            {req.targetDeadline && ` · Deadline: ${fmtDeadline(req.targetDeadline)}`}
-            {` · Submitted ${fmtDate(req.createdAt)}`}
+            {req.targetDeadline && t("studio.deadlineOn", { date: fmtDeadline(req.targetDeadline, lang) })}
+            {t("studio.submittedOn", { date: date(req.createdAt) })}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {req.status === "pending" && (
             <button
               onClick={() => onCancel(req._id)}
-              aria-label={`Cancel request ${req.title}`}
+              aria-label={t("studio.cancelRequest", { title: req.title })}
               className="rounded-lg p-1.5 text-ink-muted hover:bg-danger-bg hover:text-danger-text"
             >
               <Trash2 size={15} />
@@ -170,7 +164,7 @@ function RequestCard({ req, onCancel, onReload }) {
             onClick={() => setIsOpen((open) => !open)}
             aria-expanded={isOpen}
             aria-controls={`request-${req._id}`}
-            aria-label={isOpen ? "Hide details" : "Show details"}
+            aria-label={isOpen ? t("apps.hideDetails") : t("apps.showDetails")}
             className="rounded-lg p-1.5 text-ink-muted hover:bg-line"
           >
             {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -181,8 +175,8 @@ function RequestCard({ req, onCancel, onReload }) {
       {/* Payment needed before the team starts (paid services only) */}
       {req.paymentStatus === "unpaid" && (
         <div className="mx-5 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warm bg-warm/30 px-4 py-2.5 text-sm text-ink">
-          <span>Payment is needed before our team starts on this request.</span>
-          <Link to="/orders" className="rounded-lg bg-brand px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">Pay now</Link>
+          <span>{t("studio.payFirst")}</span>
+          <Link to="/orders" className="rounded-lg bg-brand px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">{t("dash.payNow")}</Link>
         </div>
       )}
 
@@ -191,40 +185,40 @@ function RequestCard({ req, onCancel, onReload }) {
         <div id={`request-${req._id}`} className="space-y-4 border-t border-line px-5 pb-5 pt-4">
           {req.userNotes && (
             <div>
-              <p className={sectionLabel}>Your brief</p>
+              <p className={sectionLabel}>{t("studio.brief")}</p>
               <p className="mt-1 whitespace-pre-line text-sm leading-6 text-ink">{req.userNotes}</p>
             </div>
           )}
 
           {req.userFile?.fileUrl && (
             <div>
-              <p className={sectionLabel}>Your uploaded draft</p>
+              <p className={sectionLabel}>{t("studio.draft")}</p>
               <ProtectedDownload
                 apiPath={requestFilePath(req._id, "draft")}
                 fileName={req.userFile.fileName}
                 className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-brand-text hover:underline"
               >
                 <Download size={14} aria-hidden="true" />
-                {req.userFile.fileName || "Download draft"}
+                {req.userFile.fileName || t("studio.downloadDraft")}
               </ProtectedDownload>
             </div>
           )}
 
           {req.score != null && (
             <div>
-              <p className={sectionLabel}>Score</p>
+              <p className={sectionLabel}>{t("studio.score")}</p>
               <div className="mt-2 flex items-center gap-3">
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-line" role="presentation">
                   <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${req.score}%` }} />
                 </div>
-                <span className="text-sm font-semibold text-ink">{req.score}/100</span>
+                <span className="text-sm font-semibold text-ink">{n(req.score)}/{n(100)}</span>
               </div>
             </div>
           )}
 
           {hasChecklist && (
             <div>
-              <p className={sectionLabel}>Review checklist</p>
+              <p className={sectionLabel}>{t("studio.checklist")}</p>
               <ul className="mt-2 space-y-1.5">
                 {req.checklist.map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2 text-sm">
@@ -234,7 +228,7 @@ function RequestCard({ req, onCancel, onReload }) {
                       aria-hidden="true"
                     />
                     <span className={item.passed ? "text-ink" : "text-ink-muted"}>
-                      <span className="sr-only">{item.passed ? "Passed: " : "Needs work: "}</span>
+                      <span className="sr-only">{item.passed ? t("studio.passed") : t("studio.needsWork")}</span>
                       {item.label}
                       {item.note && <span className="ml-1 text-xs text-ink-muted">— {item.note}</span>}
                     </span>
@@ -246,21 +240,21 @@ function RequestCard({ req, onCancel, onReload }) {
 
           {hasFeedback && (
             <div>
-              <p className={sectionLabel}>Expert feedback</p>
+              <p className={sectionLabel}>{t("studio.feedback")}</p>
               <p className="mt-1 whitespace-pre-line rounded-xl bg-page p-4 text-sm leading-6 text-ink">{req.adminFeedback}</p>
             </div>
           )}
 
           {replies.length > 0 && (
             <div>
-              <p className={sectionLabel}>Your replies</p>
+              <p className={sectionLabel}>{t("studio.replies")}</p>
               <ul className="mt-2 space-y-2">
                 {replies.map((reply, idx) => (
                   <li key={idx} className="rounded-xl border border-line bg-page p-3 text-sm">
                     <p className="flex items-center gap-1.5 text-xs text-ink-muted">
                       <MessageSquare size={12} aria-hidden="true" />
-                      {reply.createdAt ? fmtDate(reply.createdAt) : "Sent"}
-                      {reply.replacedFile && " · new draft uploaded"}
+                      {reply.createdAt ? date(reply.createdAt) : t("studio.sent")}
+                      {reply.replacedFile && t("studio.newDraft")}
                     </p>
                     <p className="mt-1 whitespace-pre-line leading-6 text-ink">{reply.message}</p>
                   </li>
@@ -272,14 +266,14 @@ function RequestCard({ req, onCancel, onReload }) {
           {hasCorrectedFile && (
             <div className="rounded-xl border border-brand/30 bg-brand-soft p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-brand-text">
-                {req.serviceType === "make" ? "Your created document is ready" : "Corrected document ready"}
+                {req.serviceType === "make" ? t("studio.createdReady") : t("studio.correctedReady")}
               </p>
               {fileLocked ? (
                 <p className="mt-2 flex items-center gap-2 text-sm text-ink">
                   <Lock size={14} aria-hidden="true" />
                   {req.paymentStatus === "refunded"
-                    ? "This order was refunded, so the document is no longer available."
-                    : <>Complete payment to download it. <Link to="/orders" className="font-semibold text-brand-text hover:underline">Pay now</Link></>}
+                    ? t("studio.refundedFile")
+                    : <>{t("studio.payToDownload")} <Link to="/orders" className="font-semibold text-brand-text hover:underline">{t("dash.payNow")}</Link></>}
                 </p>
               ) : (
                 <ProtectedDownload
@@ -287,7 +281,7 @@ function RequestCard({ req, onCancel, onReload }) {
                   fileName={req.correctedFile.fileName}
                   className="mt-2 inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
                 >
-                  <Download size={14} aria-hidden="true" /> Download document
+                  <Download size={14} aria-hidden="true" /> {t("studio.downloadDocument")}
                 </ProtectedDownload>
               )}
             </div>
@@ -298,9 +292,7 @@ function RequestCard({ req, onCancel, onReload }) {
           ) : (
             !hasFeedback && !hasCorrectedFile && (
               <p className="text-sm text-ink-muted">
-                {req.status === "completed"
-                  ? "Review completed."
-                  : "Our team is working on your request. We'll update this page when done."}
+                {req.status === "completed" ? t("studio.completed") : t("studio.working")}
               </p>
             )
           )}
@@ -313,6 +305,7 @@ function RequestCard({ req, onCancel, onReload }) {
 // ─── My Requests tab ────────────────────────────────────────────────────────
 
 function MyRequestsTab({ reloadKey, onReload }) {
+  const { t } = useLanguage();
   const [page, setPage] = useState(1);
   // The answer remembers which load it belongs to ("reloadKey:page"), so changing the page
   // or reloading shows the skeleton until the matching answer arrives.
@@ -340,7 +333,7 @@ function MyRequestsTab({ reloadKey, onReload }) {
       await api(`/document-requests/${cancelId}`, { method: "DELETE" });
       onReload();
     } catch (err) {
-      setCancelError(err.message || "Could not cancel the request.");
+      setCancelError(err.message || t("studio.cancelFailed"));
     }
     setCancelling(false);
     setCancelId(null);
@@ -359,17 +352,17 @@ function MyRequestsTab({ reloadKey, onReload }) {
     content = (
       <div className="mt-6 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text" role="alert">
         <span>{result.error}</span>
-        <button onClick={onReload} className="font-semibold underline">Try again</button>
+        <button onClick={onReload} className="font-semibold underline">{t("common.tryAgain")}</button>
       </div>
     );
   } else if (requests.length === 0) {
     content = (
       <div className="mt-8 rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
         <Clock size={28} className="mx-auto text-ink-muted" aria-hidden="true" />
-        <h2 className="mt-3 text-base font-semibold text-ink">No requests yet</h2>
+        <h2 className="mt-3 text-base font-semibold text-ink">{t("studio.noRequests")}</h2>
         <p className="mx-auto mt-2 max-w-sm text-sm text-ink-muted">
-          Choose <strong>"Request a review"</strong> on any template, or use the <strong>New request</strong>{" "}
-          button above to get started.
+          {t("studio.noRequestsBefore")} <strong>"{t("studio.requestReview")}"</strong> {t("studio.noRequestsMiddle")} <strong>{t("studio.newRequest")}</strong>{" "}
+          {t("studio.noRequestsAfter")}
         </p>
       </div>
     );
@@ -377,7 +370,7 @@ function MyRequestsTab({ reloadKey, onReload }) {
     content = (
       <>
         {/* Heard by screen readers only: gives the request cards (h3) a section heading */}
-        <h2 className="sr-only">Your document requests</h2>
+        <h2 className="sr-only">{t("studio.listHeading")}</h2>
         <ul className="mt-4 space-y-3">
           {requests.map((req) => (
             <RequestCard key={req._id} req={req} onCancel={setCancelId} onReload={onReload} />
@@ -390,14 +383,14 @@ function MyRequestsTab({ reloadKey, onReload }) {
               onClick={() => setPage((p) => p - 1)}
               className="rounded-lg border border-line px-4 py-2 text-sm text-ink hover:bg-line disabled:opacity-40"
             >
-              Previous
+              {t("explore.previous")}
             </button>
             <button
               disabled={page * PAGE_SIZE >= result.total}
               onClick={() => setPage((p) => p + 1)}
               className="rounded-lg border border-line px-4 py-2 text-sm text-ink hover:bg-line disabled:opacity-40"
             >
-              Next
+              {t("explore.next")}
             </button>
           </div>
         )}
@@ -413,9 +406,9 @@ function MyRequestsTab({ reloadKey, onReload }) {
       {content}
       <ConfirmDialog
         open={Boolean(cancelId)}
-        title="Cancel request?"
-        message="This cannot be undone. Your uploaded draft for this request will be deleted."
-        confirmLabel="Yes, cancel"
+        title={t("studio.cancelTitle")}
+        message={t("studio.cancelText")}
+        confirmLabel={t("studio.cancelYes")}
         danger
         busy={cancelling}
         onConfirm={confirmCancel}
@@ -429,6 +422,7 @@ function MyRequestsTab({ reloadKey, onReload }) {
 
 function RequestDialog({ open, template, onClose, onSuccess }) {
   const ref = useRef(null);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -447,12 +441,12 @@ function RequestDialog({ open, template, onClose, onSuccess }) {
         <>
           <div className="flex items-center justify-between border-b border-line px-6 py-4">
             <div>
-              <h2 id="request-dialog-title" className="text-base font-semibold text-ink">Submit a document request</h2>
+              <h2 id="request-dialog-title" className="text-base font-semibold text-ink">{t("studio.dialogTitle")}</h2>
               {template && (
-                <p className="mt-0.5 text-xs text-ink-muted">Based on: <strong>{template.title}</strong></p>
+                <p className="mt-0.5 text-xs text-ink-muted">{t("studio.basedOn")} <strong>{template.title}</strong></p>
               )}
             </div>
-            <button onClick={onClose} className="rounded-lg p-1.5 text-ink-muted hover:bg-line" aria-label="Close">
+            <button onClick={onClose} className="rounded-lg p-1.5 text-ink-muted hover:bg-line" aria-label={t("apps.close")}>
               <X size={18} />
             </button>
           </div>
@@ -476,11 +470,12 @@ function RequestDialog({ open, template, onClose, onSuccess }) {
 // ─── Main page ───────────────────────────────────────────────────────────────
 
 const TABS = [
-  { id: "templates", label: "Template Library" },
-  { id: "my-requests", label: "My Requests" },
+  { id: "templates", label: "studio.tabTemplates" },
+  { id: "my-requests", label: "studio.tabRequests" },
 ];
 
 export default function DocumentStudioPage() {
+  const { t } = useLanguage();
   // "?tab=requests" (used by the dashboard) opens straight on "My Requests".
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get("tab") === "requests" ? "my-requests" : "templates");
@@ -507,36 +502,35 @@ export default function DocumentStudioPage() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">Document Studio</p>
-          <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">Professional document help</h1>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("studio.eyebrow")}</p>
+          <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">{t("studio.heading")}</h1>
           <p className="mt-3 leading-7 text-ink-muted">
-            Download our expert templates or submit your draft for a detailed review, correction, or
-            full-draft creation — tailored for scholarships, PhD applications, and international jobs.
+            {t("studio.intro")}
           </p>
         </div>
         <button
           onClick={() => openForm()}
           className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover"
         >
-          <Plus size={16} aria-hidden="true" /> New request
+          <Plus size={16} aria-hidden="true" /> {t("studio.newRequest")}
         </button>
       </div>
 
       {/* Tabs */}
-      <div role="tablist" aria-label="Document Studio sections" className="mt-8 flex w-fit gap-1 rounded-xl bg-line p-1">
-        {TABS.map((t) => (
+      <div role="tablist" aria-label={t("studio.sections")} className="mt-8 flex w-fit gap-1 rounded-xl bg-line p-1">
+        {TABS.map((tab) => (
           <button
-            key={t.id}
-            id={`tab-${t.id}`}
+            key={tab.id}
+            id={`tab-${tab.id}`}
             role="tab"
-            aria-selected={activeTab === t.id}
-            aria-controls={`panel-${t.id}`}
-            onClick={() => setActiveTab(t.id)}
+            aria-selected={activeTab === tab.id}
+            aria-controls={`panel-${tab.id}`}
+            onClick={() => setActiveTab(tab.id)}
             className={`rounded-lg px-5 py-2 text-sm font-medium transition ${
-              activeTab === t.id ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink"
+              activeTab === tab.id ? "bg-surface text-ink shadow-sm" : "text-ink-muted hover:text-ink"
             }`}
           >
-            {t.label}
+            {t(tab.label)}
           </button>
         ))}
       </div>
@@ -549,7 +543,7 @@ export default function DocumentStudioPage() {
                 onClick={() => openForm(doc)}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-hover"
               >
-                <Plus size={14} aria-hidden="true" /> Request a review
+                <Plus size={14} aria-hidden="true" /> {t("studio.requestReview")}
               </button>
             )}
           />

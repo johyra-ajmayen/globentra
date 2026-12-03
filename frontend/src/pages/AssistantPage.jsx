@@ -3,14 +3,17 @@ import { Link } from "react-router";
 import { ArrowRight, Loader2, MessageCircle, RotateCcw, Send, Sparkles } from "lucide-react";
 import { api } from "../lib/api";
 import Badge from "../components/Badge";
+import { useLanguage } from "../context/LanguageContext";
 
 // The conversation lives only in this browser tab (sessionStorage), never on the server.
 const STORAGE_KEY = "globentra_assistant_chat";
 const MAX_HISTORY = 11; // the server accepts 12 messages: 11 earlier ones + the new question
 const MAX_LENGTH = 2000;
 
+// "welcome: true" lets the page show it in the chosen language (the text here is the English one).
 const WELCOME = {
   role: "assistant",
+  welcome: true,
   content:
     "Hi! I'm the GLOBENTRA guide. Ask me to find scholarships and programmes we list, which documents applications usually need, or how to structure your SOP or CV.",
   suggestions: [
@@ -49,6 +52,7 @@ function UserBubble({ children }) {
 }
 
 function GuideMessage({ message, isLast, onSuggestion, disabled }) {
+  const { t } = useLanguage();
   return (
     <div className="flex max-w-[92%] gap-2.5">
       <span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-white" aria-hidden="true">
@@ -56,7 +60,7 @@ function GuideMessage({ message, isLast, onSuggestion, disabled }) {
       </span>
       <div className="min-w-0">
         <div className="whitespace-pre-line rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-2.5 text-sm leading-6 text-ink">
-          {message.content}
+          {message.welcome || message.content === WELCOME.content ? t("chat.welcome") : message.content}
         </div>
 
         {message.links?.length > 0 && (
@@ -72,7 +76,7 @@ function GuideMessage({ message, isLast, onSuggestion, disabled }) {
 
         {message.sources?.length > 0 && (
           <p className="mt-1.5 text-[11px] text-ink-muted">
-            Source: {message.sources.map((s) => s.label).join(", ")}
+            {t("chat.source", { sources: message.sources.map((s) => s.label).join(", ") })}
           </p>
         )}
 
@@ -94,6 +98,7 @@ function GuideMessage({ message, isLast, onSuggestion, disabled }) {
 
 export default function AssistantPage() {
   const [messages, setMessages] = useState(loadConversation);
+  const { t, n } = useLanguage();
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -123,7 +128,7 @@ export default function AssistantPage() {
     try {
       // Only role + text go to the server (no links/suggestions), and only the latest messages.
       const history = next
-        .filter((m) => m !== WELCOME && m.content !== WELCOME.content)
+        .filter((m) => !m.welcome && m.content !== WELCOME.content)
         .map(({ role, content }) => ({ role, content: content.slice(0, MAX_LENGTH) }))
         .slice(-(MAX_HISTORY + 1));
       const data = await api("/assistant/chat", { method: "POST", body: { messages: history } });
@@ -152,30 +157,27 @@ export default function AssistantPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">AI guide</p>
-            {status.demo && <Badge tone="warm">Demo</Badge>}
+            <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("user.aiGuide")}</p>
+            {status.demo && <Badge tone="warm">{t("ai.demo")}</Badge>}
           </div>
-          <h1 className="mt-1 text-3xl font-semibold text-ink">Ask about studying abroad</h1>
+          <h1 className="mt-1 text-3xl font-semibold text-ink">{t("chat.heading")}</h1>
         </div>
         <button type="button" onClick={newConversation}
           className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-ink hover:bg-brand-soft">
-          <RotateCcw size={14} aria-hidden="true" /> New conversation
+          <RotateCcw size={14} aria-hidden="true" /> {t("chat.new")}
         </button>
       </div>
 
       <p role="note" className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-xs leading-5 text-ink-muted">
         <Sparkles size={15} className="mt-0.5 shrink-0 text-lavender" aria-hidden="true" />
         <span>
-          {status.demo
-            ? "Demo mode: answers come only from GLOBENTRA's published opportunities, our FAQs and fixed guidance. It is not a live AI. "
-            : ""}
-          The guide never invents requirements, deadlines or visa rules; always confirm on the official page.
-          Don't share passwords or ID numbers here. Your conversation stays in this browser tab only.
+          {status.demo ? t("chat.demoNote") : ""}
+          {t("chat.note")}
         </span>
       </p>
 
       {/* The conversation. role="log" + aria-live: screen readers announce new answers. */}
-      <div role="log" aria-live="polite" aria-label="Conversation" className="mt-5 min-h-[50vh] space-y-4 rounded-2xl bg-page p-4 sm:p-5">
+      <div role="log" aria-live="polite" aria-label={t("chat.log")} className="mt-5 min-h-[50vh] space-y-4 rounded-2xl bg-page p-4 sm:p-5">
         {messages.map((message, idx) =>
           message.role === "user" ? (
             <UserBubble key={idx}>{message.content}</UserBubble>
@@ -185,7 +187,7 @@ export default function AssistantPage() {
         )}
         {sending && (
           <div className="flex items-center gap-2 text-sm text-ink-muted">
-            <Loader2 size={15} className="animate-spin" aria-hidden="true" /> The guide is thinking…
+            <Loader2 size={15} className="animate-spin" aria-hidden="true" /> {t("chat.thinking")}
           </div>
         )}
         <div ref={endRef} />
@@ -193,12 +195,12 @@ export default function AssistantPage() {
 
       {error && <p role="alert" className="mt-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{error}</p>}
       {!status.available && (
-        <p role="status" className="mt-3 rounded-lg bg-page px-3 py-2 text-sm text-ink-muted">The guide is not available right now.</p>
+        <p role="status" className="mt-3 rounded-lg bg-page px-3 py-2 text-sm text-ink-muted">{t("chat.unavailable")}</p>
       )}
 
       {/* Composer */}
       <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="mt-4">
-        <label htmlFor="assistant-input" className="sr-only">Your question</label>
+        <label htmlFor="assistant-input" className="sr-only">{t("chat.question")}</label>
         <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-2 focus-within:border-brand-text focus-within:ring-2 focus-within:ring-lavender/40">
           <textarea
             id="assistant-input"
@@ -211,18 +213,18 @@ export default function AssistantPage() {
               // Enter sends; Shift+Enter makes a new line.
               if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); }
             }}
-            placeholder="Ask about scholarships, documents, deadlines…"
+            placeholder={t("chat.placeholder")}
             disabled={!status.available}
             className="max-h-40 flex-1 resize-y bg-transparent px-2 py-1.5 text-sm text-ink outline-none placeholder:text-ink-muted"
           />
-          <button type="submit" disabled={sending || !input.trim() || !status.available} aria-label="Send"
+          <button type="submit" disabled={sending || !input.trim() || !status.available} aria-label={t("chat.send")}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white transition hover:bg-brand-hover disabled:opacity-50">
             {sending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
           </button>
         </div>
         <p className="mt-1 flex justify-between text-[11px] text-ink-muted">
-          <span>Enter to send · Shift+Enter for a new line</span>
-          <span className="tabular-nums">{input.length} / 2 000</span>
+          <span>{t("chat.keys")}</span>
+          <span className="tabular-nums">{n(input.length)} / {n(2000)}</span>
         </p>
       </form>
     </div>

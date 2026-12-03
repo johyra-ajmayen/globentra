@@ -9,15 +9,10 @@ import {
   purposeOptions,
   serviceTypeOptions,
 } from "../lib/documentOptions";
+import { useLanguage } from "../context/LanguageContext";
 
-// Service type descriptions shown beneath each radio to help users choose.
-const SERVICE_DESCRIPTIONS = {
-  check:
-    "We will review your draft and return a detailed feedback report with our standard checklist.",
-  correction:
-    "We will edit and polish your existing draft and return a corrected file.",
-  make: "We will write a tailored draft from scratch based on your brief and target purpose.",
-};
+// Each service's label and description (shown beneath each radio to help users choose)
+// come from the dictionaries: service.check / form.desc.check, and so on.
 
 const inputCls =
   "w-full rounded-xl border border-line bg-page px-4 py-2.5 text-sm text-ink " +
@@ -26,6 +21,7 @@ const inputCls =
 const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-muted";
 
 export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemplateId = null, prefilledDocType = "", prefilledPurpose = "" }) {
+  const { t, n } = useLanguage();
   const [serviceType, setServiceType] = useState("check");
   const [documentType, setDocumentType] = useState(prefilledDocType || "cv");
   const [purpose, setPurpose] = useState(prefilledPurpose || "scholarship");
@@ -73,11 +69,11 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
     setSubmitError("");
 
     if (!title.trim()) {
-      setSubmitError("Please give your request a title.");
+      setSubmitError(t("form.titleRequired"));
       return;
     }
     if (fileRequired && !uploadedFile) {
-      setSubmitError("Please upload your document draft.");
+      setSubmitError(t("form.fileRequired"));
       return;
     }
 
@@ -104,7 +100,7 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
       if (data.order) navigate(`/checkout/${data.order._id}`);
       else onSuccess?.();
     } catch (err) {
-      setSubmitError(err.message || "Submission failed. Please try again.");
+      setSubmitError(err.message || t("form.failed"));
     } finally {
       setSubmitting(false);
     }
@@ -114,7 +110,7 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Service type picker */}
       <fieldset>
-        <legend className={labelCls}>What do you need?</legend>
+        <legend className={labelCls}>{t("form.need")}</legend>
         <div className="grid gap-3 sm:grid-cols-3">
           {serviceTypeOptions.map((opt) => (
             <label
@@ -133,12 +129,12 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
                 onChange={() => changeServiceType(opt.value)}
                 className="sr-only"
               />
-              <span className="text-sm font-semibold text-ink">{opt.label}</span>
+              <span className="text-sm font-semibold text-ink">{t(`service.${opt.value}`)}</span>
               <span className="text-xs leading-5 text-ink-muted">
-                {SERVICE_DESCRIPTIONS[opt.value]}
+                {t(`form.desc.${opt.value}`)}
               </span>
               <span className="mt-1 text-xs font-semibold text-brand-text">
-                {prices[opt.value] ? formatMoney(prices[opt.value].amount, prices[opt.value].currency) : "Free"}
+                {prices[opt.value] ? formatMoney(prices[opt.value].amount, prices[opt.value].currency) : t("form.free")}
               </span>
             </label>
           ))}
@@ -148,7 +144,7 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
       {/* Document type + purpose */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="dr-docType" className={labelCls}>Document type</label>
+          <label htmlFor="dr-docType" className={labelCls}>{t("form.docType")}</label>
           <select
             id="dr-docType"
             value={documentType}
@@ -156,12 +152,12 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
             className={inputCls}
           >
             {documentTypeOptions.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
+              <option key={o.value} value={o.value}>{t(`docType.${o.value}`)}</option>
             ))}
           </select>
         </div>
         <div>
-          <label htmlFor="dr-purpose" className={labelCls}>Purpose / Goal</label>
+          <label htmlFor="dr-purpose" className={labelCls}>{t("form.purpose")}</label>
           <select
             id="dr-purpose"
             value={purpose}
@@ -169,7 +165,7 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
             className={inputCls}
           >
             {purposeOptions.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
+              <option key={o.value} value={o.value}>{t(`purpose.${o.value}`)}</option>
             ))}
           </select>
         </div>
@@ -177,12 +173,12 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
 
       {/* Title */}
       <div>
-        <label htmlFor="dr-title" className={labelCls}>Request title <span aria-hidden>*</span></label>
+        <label htmlFor="dr-title" className={labelCls}>{t("form.title")} <span aria-hidden>*</span></label>
         <input
           id="dr-title"
           type="text"
           required
-          placeholder='e.g. "My Harvard SOP – Fall 2026"'
+          placeholder={t("form.titlePlaceholder")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={200}
@@ -193,12 +189,12 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
       {/* Target opportunity */}
       <div>
         <label htmlFor="dr-opp" className={labelCls}>
-          Target opportunity <span className="text-ink-muted font-normal normal-case">(optional)</span>
+          {t("form.target")} <span className="text-ink-muted font-normal normal-case">{t("form.optional")}</span>
         </label>
         <input
           id="dr-opp"
           type="text"
-          placeholder="e.g. Chevening Scholarship 2026, Google SWE Internship…"
+          placeholder={t("form.targetPlaceholder")}
           value={targetOpportunity}
           onChange={(e) => setTargetOpportunity(e.target.value)}
           maxLength={200}
@@ -209,7 +205,7 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
       {/* File upload – only for check / correction */}
       {fileRequired && (
         <DraftUploadField
-          label="Upload your draft"
+          label={t("form.upload")}
           required
           value={uploadedFile}
           onChange={setUploadedFile}
@@ -220,18 +216,14 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
       {/* Brief / instructions */}
       <div>
         <label htmlFor="dr-notes" className={labelCls}>
-          {serviceType === "make"
-            ? "Brief & background information"
-            : "Additional notes for the reviewer"}{" "}
-          <span className="text-ink-muted font-normal normal-case">(optional)</span>
+          {serviceType === "make" ? t("form.brief") : t("form.notes")}{" "}
+          <span className="text-ink-muted font-normal normal-case">{t("form.optional")}</span>
         </label>
         <textarea
           id="dr-notes"
           rows={4}
           placeholder={
-            serviceType === "make"
-              ? "Tell us about your background, the programme you are applying to, your goals, word limit, tone, etc."
-              : "Any specific concerns you have or areas you want us to focus on…"
+            serviceType === "make" ? t("form.briefPlaceholder") : t("form.notesPlaceholder")
           }
           value={userNotes}
           onChange={(e) => setUserNotes(e.target.value)}
@@ -239,15 +231,15 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
           className={`${inputCls} resize-y`}
         />
         <p className="mt-1 text-right text-xs text-ink-muted">
-          {userNotes.length} / 2 000
+          {n(userNotes.length)} / {n(2000)}
         </p>
       </div>
 
       {/* Deadline */}
       <div>
         <label htmlFor="dr-deadline" className={labelCls}>
-          Your application deadline{" "}
-          <span className="text-ink-muted font-normal normal-case">(optional — helps us prioritise)</span>
+          {t("form.deadline")}{" "}
+          <span className="text-ink-muted font-normal normal-case">{t("form.deadlineHint")}</span>
         </label>
         <input
           id="dr-deadline"
@@ -262,11 +254,11 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
       {/* Urgent handling: only offered when an admin set a surcharge for this service */}
       {surcharge > 0 && (
         <fieldset>
-          <legend className={labelCls}>Turnaround</legend>
+          <legend className={labelCls}>{t("form.turnaround")}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             {[
-              { value: "normal", label: "Standard", extra: "Included" },
-              { value: "urgent", label: "Urgent", extra: `+ ${formatMoney(surcharge, price.currency)}` },
+              { value: "normal", label: t("form.standard"), extra: t("form.included") },
+              { value: "urgent", label: t("form.urgent"), extra: `+ ${formatMoney(surcharge, price.currency)}` },
             ].map((opt) => (
               <label
                 key={opt.value}
@@ -288,7 +280,7 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
       {/* Cost summary for paid services */}
       {price && (
         <div className="flex items-center justify-between rounded-xl border border-line bg-page px-4 py-3 text-sm">
-          <span className="text-ink-muted">Total to pay after submitting</span>
+          <span className="text-ink-muted">{t("form.total")}</span>
           <span className="text-base font-semibold tabular-nums text-ink">{formatMoney(total, price.currency)}</span>
         </div>
       )}
@@ -309,7 +301,7 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
             disabled={submitting}
             className="rounded-xl border border-line px-5 py-2.5 text-sm font-medium text-ink hover:bg-line disabled:opacity-50"
           >
-            Cancel
+            {t("common.cancel")}
           </button>
         )}
         <button
@@ -318,7 +310,7 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
           className="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
         >
           {submitting && <Loader2 size={15} className="animate-spin" aria-hidden />}
-          {submitting ? "Submitting…" : price ? "Submit & continue to payment" : "Submit request"}
+          {submitting ? t("form.submitting") : price ? t("form.submitPay") : t("form.submit")}
         </button>
       </div>
     </form>

@@ -1,6 +1,13 @@
 import { useId, useRef, useState } from "react";
 import { AlertCircle, FileText, Loader2, Upload, X } from "lucide-react";
 import { uploadDocumentFile, validateDocumentFile } from "../lib/uploadDocument";
+import { useLanguage } from "../context/LanguageContext";
+
+// The file checks (lib/uploadDocument.js) answer in English; these are their translations.
+const CHECK_MESSAGES = {
+  "Please choose a PDF, DOC or DOCX file.": "upload.badType",
+  "File is too large (max 10 MB).": "upload.tooBig",
+};
 
 // The applicant's file picker: browse or drag & drop, progress bar, remove.
 // Uploads to the PRIVATE applicant endpoint. Used by the request form and the reply form.
@@ -10,6 +17,7 @@ import { uploadDocumentFile, validateDocumentFile } from "../lib/uploadDocument"
 // onUploadingChange: tells the parent when an upload starts/ends (to block submitting)
 export default function DraftUploadField({ value, onChange, onUploadingChange, label, required = false }) {
   const inputId = useId();
+  const { t, n } = useLanguage();
   const inputRef = useRef(null);
   const [progress, setProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
@@ -24,7 +32,7 @@ export default function DraftUploadField({ value, onChange, onUploadingChange, l
     if (!file) return;
     const problem = validateDocumentFile(file);
     if (problem) {
-      setError(problem);
+      setError(CHECK_MESSAGES[problem] ? t(CHECK_MESSAGES[problem]) : problem);
       return;
     }
     setError("");
@@ -33,7 +41,7 @@ export default function DraftUploadField({ value, onChange, onUploadingChange, l
     try {
       onChange(await uploadDocumentFile(file, setProgress, "/document-requests/upload"));
     } catch (err) {
-      setError(err.message || "Upload failed. Please try again.");
+      setError(err.message || t("upload.failed"));
     } finally {
       setBusy(false);
     }
@@ -50,7 +58,7 @@ export default function DraftUploadField({ value, onChange, onUploadingChange, l
     <div>
       <label htmlFor={inputId} className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-muted">
         {label} {required && <span aria-hidden="true">*</span>}{" "}
-        <span className="font-normal normal-case text-ink-muted">(PDF, DOC or DOCX · max 10 MB)</span>
+        <span className="font-normal normal-case text-ink-muted">{t("upload.formats")}</span>
       </label>
 
       {value ? (
@@ -64,7 +72,7 @@ export default function DraftUploadField({ value, onChange, onUploadingChange, l
             type="button"
             onClick={removeFile}
             className="ml-auto rounded-lg p-1.5 text-ink-muted hover:bg-line hover:text-ink"
-            aria-label="Remove file"
+            aria-label={t("upload.remove")}
           >
             <X size={16} />
           </button>
@@ -95,7 +103,7 @@ export default function DraftUploadField({ value, onChange, onUploadingChange, l
             {uploading ? (
               <>
                 <Loader2 size={24} className="animate-spin text-brand-text" aria-hidden="true" />
-                <span className="text-sm text-ink-muted" aria-live="polite">Uploading… {progress}%</span>
+                <span className="text-sm text-ink-muted" aria-live="polite">{t("upload.uploading", { progress: n(progress) })}</span>
                 <div className="mt-1 h-1.5 w-40 overflow-hidden rounded-full bg-line">
                   <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${progress}%` }} />
                 </div>
@@ -103,8 +111,8 @@ export default function DraftUploadField({ value, onChange, onUploadingChange, l
             ) : (
               <>
                 <Upload size={24} className="text-ink-muted" aria-hidden="true" />
-                <span className="text-sm font-medium text-ink">Click to browse or drag a file here</span>
-                <span className="text-xs text-ink-muted">PDF, DOC, DOCX · max 10 MB</span>
+                <span className="text-sm font-medium text-ink">{t("upload.browse")}</span>
+                <span className="text-xs text-ink-muted">{t("upload.short")}</span>
               </>
             )}
           </div>

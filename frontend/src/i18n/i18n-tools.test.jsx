@@ -1,0 +1,64 @@
+// Module 24: the student tools in Bangla (My Applications, Document Studio, AI guide, orders, checkout).
+import { describe, it, expect } from "vitest";
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { renderApp, student } from "../test/app";
+import { findA11yProblems } from "../test/a11y";
+
+const expectAccessible = async (label) => {
+  const problems = await findA11yProblems(document.body);
+  expect(problems, `${label}:\n${problems.join("\n")}`).toEqual([]);
+};
+
+describe("student tools in Bangla (Module 24)", () => {
+  it("My Applications: statuses, progress and the expanded card", async () => {
+    const user = userEvent.setup();
+    await renderApp("/applications", student, { lang: "bn" });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("সব আবেদন, এক জায়গায়।");
+    expect(screen.getByText("১/২ প্রস্তুত")).toBeInTheDocument();
+    const status = screen.getByLabelText("DAAD Master Scholarship: অবস্থা");
+    expect(within(status).getByRole("option", { name: "প্রস্তুতি চলছে" })).toHaveValue("preparing"); // value unchanged
+    await user.click(screen.getByRole("button", { name: "বিস্তারিত দেখুন" }));
+    expect(await screen.findByLabelText("চেকলিস্টে নতুন কাজ")).toBeInTheDocument();
+    await expectAccessible("expanded application");
+  }, 20000);
+
+  it("Document Studio: the request card and the request form", async () => {
+    const user = userEvent.setup();
+    await renderApp("/document-studio?tab=requests", student, { lang: "bn" });
+    expect(screen.getByRole("tab", { name: "আমার অনুরোধ" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("ডকুমেন্ট যাচাই")).toBeInTheDocument();
+    expect(screen.getByText("তথ্য প্রয়োজন")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /উত্তর পাঠান/ })).toBeInTheDocument(); // the reply form is open
+
+    await user.click(screen.getByRole("button", { name: /নতুন অনুরোধ/ }));
+    expect(await screen.findByLabelText(/অনুরোধের শিরোনাম/)).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "আপনার কী দরকার?" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "সিভি / রেজিউমে" })).toHaveValue("cv");
+    await expectAccessible("request form");
+  }, 20000);
+
+  it("AI guide: Bangla page, and example questions the demo guide understands", async () => {
+    await renderApp("/assistant", student, { lang: "bn" });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("বিদেশে পড়াশোনা নিয়ে জিজ্ঞেস করুন");
+    expect(screen.getByText(/আমি GLOBENTRA গাইড/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Find fully funded master's scholarships" })).toBeInTheDocument();
+    expect(screen.getByLabelText("আপনার প্রশ্ন")).toBeInTheDocument();
+  }, 20000);
+
+  it("orders and checkout", async () => {
+    await renderApp("/orders", student, { lang: "bn" });
+    expect(screen.getByRole("heading", { name: "আপনার অর্ডার" })).toBeInTheDocument();
+    expect(screen.getByText("পেমেন্টের অপেক্ষায়")).toBeInTheDocument();
+    expect(screen.getByText("টেস্ট মোড।")).toBeInTheDocument();
+  }, 20000);
+
+  it.each([["/applications"], ["/document-studio"], ["/document-studio?tab=requests"], ["/assistant"], ["/orders"], ["/checkout/o1"]])(
+    "%s passes the accessibility checks in Bangla",
+    async (route) => {
+      await renderApp(route, student, { lang: "bn" });
+      await expectAccessible(route);
+    },
+    20000
+  );
+});
