@@ -12,7 +12,8 @@ const POLL_MS = 60 * 1000; // check for new notifications once a minute
 // It only appears for signed-in users. align: which side the dropdown opens towards.
 export default function NotificationBell({ align = "right" }) {
   const { user } = useAuth();
-  const { t, n } = useLanguage();
+  const lang = useLanguage();
+  const { t, n } = lang;
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -94,21 +95,21 @@ export default function NotificationBell({ align = "right" }) {
           className={`absolute z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-raised shadow-lg ${align === "left" ? "left-0" : "right-0"}`}
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-            <p className="text-sm font-semibold text-ink">Notifications</p>
+            <p className="text-sm font-semibold text-ink">{t("bell.label")}</p>
             {unread > 0 && (
               <button type="button" onClick={markAllRead} className="text-xs font-medium text-brand-text hover:underline">
-                Mark all as read
+                {t("notes.markAll")}
               </button>
             )}
           </div>
 
           <div className="max-h-[60vh] overflow-y-auto">
             {!list.loaded && (
-              <p className="flex items-center gap-2 px-4 py-6 text-sm text-ink-muted"><Loader2 size={15} className="animate-spin" aria-hidden="true" /> Loading…</p>
+              <p className="flex items-center gap-2 px-4 py-6 text-sm text-ink-muted"><Loader2 size={15} className="animate-spin" aria-hidden="true" /> {t("notes.loading")}</p>
             )}
             {list.loaded && list.error && <p role="alert" className="px-4 py-4 text-sm text-danger-text">{list.error}</p>}
             {list.loaded && !list.error && list.items.length === 0 && (
-              <p className="px-4 py-8 text-center text-sm text-ink-muted">You're all caught up.</p>
+              <p className="px-4 py-8 text-center text-sm text-ink-muted">{t("notes.caughtUp")}</p>
             )}
             <ul>
               {list.items.map((note) => {
@@ -126,10 +127,10 @@ export default function NotificationBell({ align = "right" }) {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-start justify-between gap-2">
                           <span className={`text-sm ${note.readAt ? "text-ink" : "font-semibold text-ink"}`}>{note.title}</span>
-                          {!note.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand" aria-label="Unread" />}
+                          {!note.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand" aria-label={t("notes.unreadDot")} />}
                         </span>
                         {note.message && <span className="mt-0.5 line-clamp-2 block text-xs leading-5 text-ink-muted">{note.message}</span>}
-                        <span className="mt-0.5 block text-[11px] text-ink-muted">{timeAgo(note.createdAt)}</span>
+                        <span className="mt-0.5 block text-[11px] text-ink-muted">{timeAgo(note.createdAt, lang)}</span>
                       </span>
                     </button>
                   </li>
@@ -139,7 +140,7 @@ export default function NotificationBell({ align = "right" }) {
           </div>
 
           <Link to="/notifications" onClick={() => setOpen(false)} className="block border-t border-line px-4 py-2.5 text-center text-sm font-medium text-brand-text hover:bg-brand-soft">
-            See all notifications
+            {t("notes.seeAll")}
           </Link>
         </div>
       )}

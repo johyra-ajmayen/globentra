@@ -1,4 +1,6 @@
-import { Sun, Moon } from "lucide-react";
+import { Sun, Moon, Languages } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
+import { LANGUAGES } from "../i18n/translate";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import Badge from "../components/Badge";
@@ -24,6 +26,7 @@ function Section({ title, description, children }) {
 export default function SettingsPage() {
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { t, lang, setLang } = useLanguage();
 
   // The theme context only has a toggle, so we switch only if the choice differs from the current theme
   const choose = (wanted) => {
@@ -31,44 +34,62 @@ export default function SettingsPage() {
   };
 
   const themeChoices = [
-    { value: "light", label: "Light", icon: Sun },
-    { value: "dark", label: "Dark", icon: Moon },
+    { value: "light", label: t("settings.light"), icon: Sun },
+    { value: "dark", label: t("settings.dark"), icon: Moon },
   ];
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-semibold text-ink">Profile & settings</h1>
+        <h1 className="text-3xl font-semibold text-ink">{t("settings.title")}</h1>
         <Badge tone={user.role === "admin" ? "brand" : "muted"}>
-          {user.role === "admin" ? "Administrator" : "Applicant"}
+          {user.role === "admin" ? t("settings.admin") : t("settings.applicant")}
         </Badge>
       </div>
-      <p className="mt-1 text-sm text-ink-muted">Manage your account details, password and appearance.</p>
+      <p className="mt-1 text-sm text-ink-muted">{t("settings.intro")}</p>
 
       <VerifyEmailBanner className="mt-5" />
 
       <div className="mt-4 divide-y divide-line">
-        <Section title="Profile" description="Your name appears in the menu and on your documents.">
+        <Section title={t("settings.profile")} description={t("settings.profileText")}>
           <ProfileForm />
           <p className="mt-3 text-xs text-ink-muted">
-            Email {user.email} · {user.emailVerified ? "verified" : "not verified yet"}
+            {t("settings.emailLine", { email: user.email, state: user.emailVerified ? t("settings.verified") : t("settings.notVerified") })}
           </p>
         </Section>
 
-        <Section title="Password" description="Changing your password signs you out of all your other devices.">
+        <Section title={t("settings.password")} description={t("settings.passwordText")}>
           <PasswordForm />
         </Section>
 
-        <Section title="Notifications" description="Choose whether we also email you. Security emails, like password resets, are always sent.">
+        <Section title={t("settings.notifications")} description={t("settings.notificationsText")}>
           <NotificationSettings />
         </Section>
 
-        <Section title="Your data" description="Get a copy of everything GLOBENTRA stores about you, or delete your account.">
+        <Section title={t("settings.data")} description={t("settings.dataText")}>
           <AccountData />
         </Section>
 
-        <Section title="Appearance" description="Choose how GLOBENTRA looks. Your choice is remembered on this device.">
-          <div role="group" aria-label="Theme" className="grid grid-cols-2 gap-3">
+        <Section title={t("settings.language")} description={t("settings.languageText")}>
+          <div role="group" aria-label={t("settings.language")} className="grid grid-cols-2 gap-3">
+            {Object.entries(LANGUAGES).map(([code, { label }]) => (
+              <button
+                key={code}
+                lang={code}
+                onClick={() => setLang(code)}
+                aria-pressed={lang === code}
+                className={`flex items-center justify-center gap-2 rounded-xl border p-4 text-sm font-medium transition ${
+                  lang === code ? "border-brand-text bg-brand-soft text-brand-text" : "border-line text-ink hover:border-brand-text"
+                }`}
+              >
+                <Languages size={18} aria-hidden="true" /> {label}
+              </button>
+            ))}
+          </div>
+        </Section>
+
+        <Section title={t("settings.appearance")} description={t("settings.appearanceText")}>
+          <div role="group" aria-label={t("settings.theme")} className="grid grid-cols-2 gap-3">
             {themeChoices.map(({ value, label, icon: Icon }) => (
               <button
                 key={value}

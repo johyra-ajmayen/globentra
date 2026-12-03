@@ -3,25 +3,23 @@ import { Link } from "react-router";
 import { BellRing, BellOff, Pencil, Search, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
 import ConfirmDialog from "../components/ConfirmDialog";
-import { typeLabels, degreeLabels, fundingLabels } from "../lib/opportunityOptions";
+import { useLanguage } from "../context/LanguageContext";
 
 // Search alerts (Module 20): the searches a student saved on the Explorer. When an admin
 // publishes a matching, still-open opportunity, the student gets a notification (and an email,
 // unless they turned emails off). Here they can run, rename, pause or delete each search.
 
-const formatDay = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-
-// The filters as readable chips, e.g. ["Fully funded", "Master's", "Germany"].
-function filterChips(filters = {}) {
+// The filters as readable chips, e.g. ["Fully funded", "Master's", "Germany"], in the chosen language.
+function filterChips(filters = {}, { t, n, country }) {
   return [
     filters.search && `“${filters.search}”`,
-    filters.type && (typeLabels[filters.type] || filters.type),
-    filters.country,
-    filters.degree && (degreeLabels[filters.degree] || filters.degree),
-    filters.funding && (fundingLabels[filters.funding] || filters.funding),
-    filters.category && (filters.category === "none" ? "No category" : `Category: ${filters.category}`),
-    filters.subject && `Subject: ${filters.subject}`,
-    filters.ielts != null && `IELTS ${Number(filters.ielts).toFixed(1)} or lower`,
+    filters.type && t(`type.${filters.type}`),
+    filters.country && country(filters.country),
+    filters.degree && t(`degree.${filters.degree}`),
+    filters.funding && t(`funding.${filters.funding}`),
+    filters.category && (filters.category === "none" ? t("alerts.noCategory") : t("alerts.category", { category: filters.category })),
+    filters.subject && t("explore.chipSubject", { subject: filters.subject }),
+    filters.ielts != null && t("explore.chipIelts", { score: n(Number(filters.ielts), { minimumFractionDigits: 1 }) }),
   ].filter(Boolean);
 }
 
@@ -36,6 +34,8 @@ function explorerLink(filters = {}) {
 }
 
 function SearchCard({ search, onChanged, onDelete }) {
+  const lang = useLanguage();
+  const { t, date } = lang;
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(search.name);
   const [busy, setBusy] = useState(false);
@@ -57,7 +57,7 @@ function SearchCard({ search, onChanged, onDelete }) {
 
   const handleRename = (e) => {
     e.preventDefault();
-    if (!name.trim()) { setError("Please give the search a name"); return; }
+    if (!name.trim()) { setError(t("alerts.nameRequired")); return; }
     save({ name: name.trim() });
   };
 
@@ -67,7 +67,7 @@ function SearchCard({ search, onChanged, onDelete }) {
         <div className="min-w-0 flex-1">
           {renaming ? (
             <form onSubmit={handleRename} className="flex flex-wrap items-center gap-2">
-              <label htmlFor={nameId} className="sr-only">Search name</label>
+              <label htmlFor={nameId} className="sr-only">{t("alerts.nameLabel")}</label>
               <input
                 id={nameId}
                 value={name}
@@ -77,24 +77,24 @@ function SearchCard({ search, onChanged, onDelete }) {
                 className="min-w-0 flex-1 rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink outline-none focus:border-brand-text focus:ring-2 focus:ring-lavender/40"
               />
               <button type="submit" disabled={busy} className="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
-                Save
+                {t("common.save")}
               </button>
               <button type="button" onClick={() => { setRenaming(false); setName(search.name); setError(""); }}
                 className="rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-brand-soft">
-                Cancel
+                {t("common.cancel")}
               </button>
             </form>
           ) : (
             <h3 className="font-sans text-base font-semibold text-ink">{search.name}</h3>
           )}
-          <ul aria-label="Filters" className="mt-2 flex flex-wrap gap-1.5 text-xs">
-            {filterChips(search.filters).map((chip) => (
+          <ul aria-label={t("alerts.filters")} className="mt-2 flex flex-wrap gap-1.5 text-xs">
+            {filterChips(search.filters, lang).map((chip) => (
               <li key={chip} className="rounded-full bg-brand-soft px-2.5 py-1 font-medium text-brand-text">{chip}</li>
             ))}
           </ul>
           <p className="mt-2 text-xs text-ink-muted">
-            Saved {formatDay(search.createdAt)}
-            {search.lastMatchedAt ? ` · Last new match ${formatDay(search.lastMatchedAt)}` : " · No new matches yet"}
+            {t("alerts.saved", { date: date(search.createdAt) })}
+            {search.lastMatchedAt ? t("alerts.lastMatch", { date: date(search.lastMatchedAt) }) : t("alerts.noMatches")}
           </p>
         </div>
 
@@ -108,26 +108,26 @@ function SearchCard({ search, onChanged, onDelete }) {
             className="h-4 w-4 accent-brand"
           />
           {search.alertsEnabled
-            ? <><BellRing size={14} aria-hidden="true" className="text-brand-text" /> Alerts on</>
-            : <><BellOff size={14} aria-hidden="true" className="text-ink-muted" /> Alerts paused</>}
+            ? <><BellRing size={14} aria-hidden="true" className="text-brand-text" /> {t("alerts.on")}</>
+            : <><BellOff size={14} aria-hidden="true" className="text-ink-muted" /> {t("alerts.paused")}</>}
         </label>
       </div>
 
       {error && <p role="alert" className="mt-2 text-sm text-danger-text">{error}</p>}
 
       <div className="mt-4 flex flex-wrap gap-2 text-sm">
-        <Link to={explorerLink(search.filters)} aria-label={`Show open matches for ${search.name}`} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover">
-          <Search size={14} aria-hidden="true" /> Show open matches
+        <Link to={explorerLink(search.filters)} aria-label={t("alerts.showMatchesFor", { name: search.name })} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover">
+          <Search size={14} aria-hidden="true" /> {t("alerts.showMatches")}
         </Link>
         {!renaming && (
-          <button type="button" onClick={() => setRenaming(true)} aria-label={`Rename ${search.name}`}
+          <button type="button" onClick={() => setRenaming(true)} aria-label={t("alerts.renameName", { name: search.name })}
             className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 font-medium text-ink hover:bg-brand-soft">
-            <Pencil size={14} aria-hidden="true" /> Rename
+            <Pencil size={14} aria-hidden="true" /> {t("alerts.rename")}
           </button>
         )}
-        <button type="button" onClick={() => onDelete(search)} aria-label={`Delete ${search.name}`}
+        <button type="button" onClick={() => onDelete(search)} aria-label={t("alerts.deleteName", { name: search.name })}
           className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 font-medium text-danger-text hover:bg-danger-bg">
-          <Trash2 size={14} aria-hidden="true" /> Delete
+          <Trash2 size={14} aria-hidden="true" /> {t("common.delete")}
         </button>
       </div>
     </li>
@@ -135,6 +135,7 @@ function SearchCard({ search, onChanged, onDelete }) {
 }
 
 export default function SearchAlertsPage() {
+  const { t, n } = useLanguage();
   const [reloadKey, setReloadKey] = useState(0);
   // The answer remembers which request it belongs to, so "loading" needs no manual switch
   const [result, setResult] = useState({ key: null, searches: [], max: 10, error: "" });
@@ -172,16 +173,15 @@ export default function SearchAlertsPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
-      <h1 className="text-3xl font-semibold text-ink">Search alerts</h1>
+      <h1 className="text-3xl font-semibold text-ink">{t("alerts.title")}</h1>
       <p className="mt-1 text-sm text-ink-muted">
-        {loading ? "Loading..." : `${searches.length} of ${max} saved searches`}. When a new opportunity that matches
-        one of your searches is published, we'll let you know here and by email.
+        {loading ? t("common.loading") : t("alerts.count", { count: n(searches.length), max: n(max) })}. {t("alerts.intro")}
       </p>
 
       {(result.error && !loading) && (
         <div role="alert" className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
           <span>{result.error}</span>
-          <button onClick={() => setReloadKey((k) => k + 1)} className="font-semibold underline">Try again</button>
+          <button onClick={() => setReloadKey((k) => k + 1)} className="font-semibold underline">{t("common.tryAgain")}</button>
         </div>
       )}
       {deleteError && <p role="alert" className="mt-4 text-sm text-danger-text">{deleteError}</p>}
@@ -196,20 +196,19 @@ export default function SearchAlertsPage() {
       {!loading && !result.error && searches.length === 0 && (
         <div className="mt-6 rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
           <BellRing size={28} className="mx-auto text-brand-text" aria-hidden="true" />
-          <p className="mt-3 font-medium text-ink">No saved searches yet</p>
+          <p className="mt-3 font-medium text-ink">{t("alerts.emptyTitle")}</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-ink-muted">
-            On the Explorer, choose filters such as country, degree level or funding, then press
-            “Save this search &amp; get alerts”.
+            {t("alerts.emptyText")}
           </p>
           <Link to="/opportunities" className="mt-4 inline-block rounded-full bg-brand px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-hover">
-            Explore opportunities
+            {t("hero.primary")}
           </Link>
         </div>
       )}
 
       {!loading && searches.length > 0 && (
         <>
-          <h2 className="sr-only">Your saved searches</h2>
+          <h2 className="sr-only">{t("alerts.listHeading")}</h2>
           <ul className="mt-6 space-y-3">
             {searches.map((search) => (
               <SearchCard key={search._id} search={search} onChanged={replaceOne} onDelete={setToDelete} />
@@ -220,9 +219,9 @@ export default function SearchAlertsPage() {
 
       <ConfirmDialog
         open={Boolean(toDelete)}
-        title="Delete this saved search?"
-        message={toDelete ? `"${toDelete.name}" will be removed and you will get no more alerts for it.` : ""}
-        confirmLabel="Delete"
+        title={t("alerts.deleteTitle")}
+        message={toDelete ? t("alerts.deleteText", { name: toDelete.name }) : ""}
+        confirmLabel={t("common.delete")}
         danger
         busy={deleting}
         onConfirm={confirmDelete}

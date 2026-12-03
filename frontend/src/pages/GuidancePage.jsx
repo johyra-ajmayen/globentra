@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ChevronDown, Search, X } from "lucide-react";
 import { api } from "../lib/api";
+import { useLanguage } from "../context/LanguageContext";
 
 // Splits plain text into paragraphs. A blank line or a single newline starts a new paragraph.
 const paragraphs = (body = "") =>
@@ -22,11 +23,12 @@ function FaqItem({ entry }) {
 }
 
 function GuideCard({ entry }) {
+  const { t } = useLanguage();
   return (
     <article className="rounded-2xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[11px] font-medium text-brand-text">
-          {entry.category || "General"}
+          {entry.category || t("guidance.general")}
         </span>
       </div>
       <h2 className="mt-2 font-sans text-base font-semibold text-ink">{entry.title}</h2>
@@ -38,6 +40,7 @@ function GuideCard({ entry }) {
 }
 
 export default function GuidancePage() {
+  const { t, n } = useLanguage();
   const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("");        // "" = all, "faq" or "guide"
@@ -92,11 +95,10 @@ export default function GuidancePage() {
   return (
     <div className="mx-auto max-w-5xl px-6 py-10">
       <div className="max-w-2xl">
-        <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">FAQs &amp; guidance</p>
-        <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">Clear answers before you apply.</h1>
+        <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("guidance.eyebrow")}</p>
+        <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">{t("guidance.heading")}</h1>
         <p className="mt-3 leading-7 text-ink-muted">
-          Short, practical answers to the questions students ask most. Always confirm requirements and
-          deadlines on the official university or scholarship page.
+          {t("guidance.intro")}
         </p>
       </div>
 
@@ -109,28 +111,27 @@ export default function GuidancePage() {
       ) : result.error ? (
         <div role="alert" className="mt-8 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
           <span>{result.error}</span>
-          <button onClick={() => setReloadKey((key) => key + 1)} className="font-semibold underline">Try again</button>
+          <button onClick={() => setReloadKey((key) => key + 1)} className="font-semibold underline">{t("common.tryAgain")}</button>
         </div>
       ) : entries.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-line bg-surface p-10 text-center">
-          <h2 className="font-sans text-lg font-semibold text-ink">No guidance published yet</h2>
+          <h2 className="font-sans text-lg font-semibold text-ink">{t("guidance.emptyTitle")}</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-            The GLOBENTRA team is preparing the first answers and guides. In the meantime, you can
-            browse opportunities and their official requirements.
+            {t("guidance.emptyText")}
           </p>
           <Link to="/opportunities" className="mt-5 inline-block rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white transition hover:bg-brand-hover">
-            Browse opportunities
+            {t("common.browse")}
           </Link>
         </div>
       ) : (
         <>
           {/* Search + kind tabs */}
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div role="group" aria-label="Filter by type" className="flex flex-wrap gap-2">
+            <div role="group" aria-label={t("guidance.filterType")} className="flex flex-wrap gap-2">
               {[
-                { value: "", label: "All", count: entries.length },
-                { value: "faq", label: "FAQs", count: faqCount },
-                { value: "guide", label: "Guides", count: guideCount },
+                { value: "", label: t("guidance.all"), count: entries.length },
+                { value: "faq", label: t("guidance.faqs"), count: faqCount },
+                { value: "guide", label: t("guidance.guides"), count: guideCount },
               ].map((tab) => (
                 <button
                   key={tab.value || "all"}
@@ -142,23 +143,23 @@ export default function GuidancePage() {
                       : "border-line text-ink hover:border-brand-text hover:text-brand-text"
                   }`}
                 >
-                  {tab.label} <span className={kind === tab.value ? "text-white/80" : "text-ink-muted"}>{tab.count}</span>
+                  {tab.label} <span className={kind === tab.value ? "text-white/80" : "text-ink-muted"}>{n(tab.count)}</span>
                 </button>
               ))}
             </div>
 
             <div className="relative w-full sm:w-64">
-              <label htmlFor="guidance-search" className="sr-only">Search guidance</label>
+              <label htmlFor="guidance-search" className="sr-only">{t("guidance.searchLabel")}</label>
               <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
               <input
                 id="guidance-search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search questions and guides"
+                placeholder={t("guidance.searchPlaceholder")}
                 className="w-full rounded-lg border border-line bg-surface py-2 pl-9 pr-8 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40"
               />
               {search && (
-                <button onClick={() => setSearch("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-ink-muted hover:text-ink">
+                <button onClick={() => setSearch("")} aria-label={t("explore.clearSearch")} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-ink-muted hover:text-ink">
                   <X size={14} />
                 </button>
               )}
@@ -167,7 +168,7 @@ export default function GuidancePage() {
 
           {/* Category chips */}
           {categories.length > 1 && (
-            <div role="group" aria-label="Filter by category" className="mt-3 flex flex-wrap gap-2">
+            <div role="group" aria-label={t("guidance.filterCategory")} className="mt-3 flex flex-wrap gap-2">
               <button
                 onClick={() => setCategory("")}
                 aria-pressed={category === ""}
@@ -175,7 +176,7 @@ export default function GuidancePage() {
                   category === "" ? "border-brand bg-brand-soft text-brand-text" : "border-line text-ink-muted hover:text-ink"
                 }`}
               >
-                All categories
+                {t("guidance.allCategories")}
               </button>
               {categories.map((name) => (
                 <button
@@ -194,10 +195,10 @@ export default function GuidancePage() {
 
           {filtered.length === 0 ? (
             <div className="mt-8 rounded-xl border border-line bg-surface p-8 text-center">
-              <p className="text-sm text-ink-muted">No entries match these filters.</p>
+              <p className="text-sm text-ink-muted">{t("guidance.noMatch")}</p>
               {hasFilters && (
                 <button onClick={() => { setSearch(""); setKind(""); setCategory(""); }} className="mt-2 text-sm font-medium text-brand-text hover:underline">
-                  Clear filters
+                  {t("guidance.clearFilters")}
                 </button>
               )}
             </div>
@@ -206,7 +207,7 @@ export default function GuidancePage() {
               {faqs.length > 0 && (
                 <section>
                   <h2 className="mb-3 font-sans text-lg font-semibold text-ink">
-                    {kind === "faq" ? "Frequently asked questions" : "FAQs"}
+                    {kind === "faq" ? t("guidance.faqLong") : t("guidance.faqs")}
                   </h2>
                   <div className="space-y-2">
                     {faqs.map((entry) => <FaqItem key={entry._id} entry={entry} />)}
@@ -216,7 +217,7 @@ export default function GuidancePage() {
 
               {guides.length > 0 && (
                 <section>
-                  <h2 className="mb-3 font-sans text-lg font-semibold text-ink">Guides</h2>
+                  <h2 className="mb-3 font-sans text-lg font-semibold text-ink">{t("guidance.guides")}</h2>
                   <div className="grid gap-4 sm:grid-cols-2">
                     {guides.map((entry) => <GuideCard key={entry._id} entry={entry} />)}
                   </div>
@@ -226,7 +227,7 @@ export default function GuidancePage() {
           )}
 
           <p className="mt-10 text-xs text-ink-muted">
-            Still unsure? Official programme pages always take priority over general guidance.
+            {t("guidance.stillUnsure")}
           </p>
         </>
       )}

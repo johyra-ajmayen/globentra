@@ -10,10 +10,8 @@ import { usePageTitle } from "../lib/usePageTitle";
 import OpportunityVisual from "../components/OpportunityVisual";
 import OpportunityCard from "../components/OpportunityCard";
 import EmptyStateArt from "../assets/illustrations/EmptyStateArt";
-import {
-  typeLabels, degreeLabels, fundingLabels, bdEligibilityLabels,
-  formatDate, deadlineInfo, isClosed,
-} from "../lib/opportunityOptions";
+import { deadlineInfo, isClosed } from "../lib/opportunityOptions";
+import { useLanguage } from "../context/LanguageContext";
 
 // One section of the page. It shows only when it has something to show:
 // give it "text" (plain paragraph text) or "children" (a list, for example).
@@ -41,6 +39,8 @@ function Fact({ label, children }) {
 
 export default function OpportunityDetail() {
   const { id } = useParams(); // the id from the address
+  const lang = useLanguage();
+  const { t, n, country, date } = lang;
 
   // The answer remembers which id it belongs to, so "loading" needs no manual switch
   const [result, setResult] = useState({ id: null, item: null, error: "" });
@@ -71,7 +71,7 @@ export default function OpportunityDetail() {
   }, [result.item]);
 
   // Browser-tab title: the opportunity's own name once it has loaded.
-  usePageTitle(loading ? null : result.item?.title || "Opportunity not found");
+  usePageTitle(loading ? null : result.item?.title || t("detail.notFoundTab"));
 
   // The sticky mobile bar would otherwise cover the footer at the end of the page.
   // Hiding it while the footer is on screen keeps the small print readable.
@@ -86,7 +86,7 @@ export default function OpportunityDetail() {
 
   const backLink = (
     <Link to="/opportunities" className="inline-flex items-center gap-1 text-sm text-ink-muted hover:text-brand-text">
-      <ArrowLeft size={15} aria-hidden="true" /> All opportunities
+      <ArrowLeft size={15} aria-hidden="true" /> {t("detail.back")}
     </Link>
   );
   // Loading: grey placeholder blocks
@@ -111,31 +111,31 @@ export default function OpportunityDetail() {
     return (
       <div className="mx-auto max-w-md px-6 py-16 text-center">
         <EmptyStateArt className="mx-auto h-32 w-48" />
-        <h1 className="mt-4 text-2xl font-semibold text-ink">We could not find this opportunity</h1>
+        <h1 className="mt-4 text-2xl font-semibold text-ink">{t("detail.notFoundTitle")}</h1>
         <p role="alert" className="mt-2 text-sm text-ink-muted">
-          {result.error || "It may have been removed or is no longer published."}
+          {result.error || t("detail.notFoundText")}
         </p>
         <Link to="/opportunities" className="mt-5 inline-block rounded-full bg-brand px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-hover">
-          Browse opportunities
+          {t("common.browse")}
         </Link>
       </div>
     );
   }
 
   const o = result.item;
-  const deadline = deadlineInfo(o.deadline);
+  const deadline = deadlineInfo(o.deadline, lang);
   const bd = o.bangladeshEligibility?.status || "needs-verification";
   const bdTone = { confirmed: "brand", "not-eligible": "danger", "needs-verification": "warm" }[bd];
 
   // The Key facts rows. A row with no value is removed, so nothing empty is ever shown.
   const facts = [
-    ["Country", o.country],
-    ["Location", o.location],
-    ["Offered by", o.organization],
-    ["Degree levels", (o.degreeLevels || []).map((d) => degreeLabels[d]).join(", ")],
-    ["Subjects", (o.subjects || []).join(", ")],
-    ["Funding", o.fundingType !== "not-applicable" ? fundingLabels[o.fundingType] : ""],
-    ["Minimum IELTS", o.ieltsMin ?? ""],
+    [t("detail.country"), country(o.country)],
+    [t("detail.location"), o.location],
+    [t("detail.offeredBy"), o.organization],
+    [t("detail.degrees"), (o.degreeLevels || []).map((d) => t(`degree.${d}`)).join(", ")],
+    [t("detail.subjects"), (o.subjects || []).join(", ")],
+    [t("detail.funding"), o.fundingType !== "not-applicable" ? t(`funding.${o.fundingType}`) : ""],
+    [t("detail.ielts"), o.ieltsMin != null ? n(o.ieltsMin) : ""],
   ].filter(([, value]) => value !== "" && value != null);
 
   return (
@@ -146,20 +146,20 @@ export default function OpportunityDetail() {
       <OpportunityVisual item={o} priority className="mt-4 aspect-[16/9] rounded-2xl sm:aspect-[21/9]">
         <div className="absolute bottom-3 left-3 flex flex-wrap gap-2">
           <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold uppercase tracking-wide text-brand-text shadow-sm">
-            {typeLabels[o.type]}
+            {t(`type.${o.type}`)}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-surface px-3 py-1 text-xs font-medium text-ink shadow-sm">
-            <MapPin size={12} aria-hidden="true" /> {o.country}
+            <MapPin size={12} aria-hidden="true" /> {country(o.country)}
           </span>
           {isClosed(o.deadline) && (
             <span className="rounded-full bg-danger-bg px-3 py-1 text-xs font-semibold text-danger-text shadow-sm">
-              Deadline passed
+              {t("detail.passed")}
             </span>
           )}
         </div>
         {o.verified && (
           <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-surface/95 px-3 py-1 text-xs font-semibold text-brand-text shadow-sm backdrop-blur-sm">
-            <ShieldCheck size={13} aria-hidden="true" /> Verified
+            <ShieldCheck size={13} aria-hidden="true" /> {t("card.verified")}
           </span>
         )}
       </OpportunityVisual>
@@ -173,30 +173,30 @@ export default function OpportunityDetail() {
             {o.organization && <p className="mt-1 text-lg text-ink-muted">{o.organization}</p>}
           </div>
 
-          <Block title="About" text={o.description} />
-          <Block title="About the organization" text={o.aboutOrganization} />
-          <Block title="Eligibility" text={o.eligibility} />
-          <Block title="Academic requirements" text={o.academicRequirements} />
-          <Block title="English language requirements" text={o.englishRequirements} />
-          <Block title="Funding" text={o.fundingDetails} />
-          <Block title="Tuition and costs" text={o.tuitionInfo} />
+          <Block title={t("detail.about")} text={o.description} />
+          <Block title={t("detail.aboutOrg")} text={o.aboutOrganization} />
+          <Block title={t("detail.eligibility")} text={o.eligibility} />
+          <Block title={t("detail.academic")} text={o.academicRequirements} />
+          <Block title={t("detail.english")} text={o.englishRequirements} />
+          <Block title={t("detail.funding")} text={o.fundingDetails} />
+          <Block title={t("detail.tuition")} text={o.tuitionInfo} />
 
           {o.requiredDocuments?.length > 0 && (
-            <Block title="Required documents">
+            <Block title={t("detail.documents")}>
               <ul className="mt-2 list-disc space-y-1 pl-5 leading-7 text-ink-muted">
                 {o.requiredDocuments.map((d) => <li key={d}>{d}</li>)}
               </ul>
             </Block>
           )}
 
-          <Block title="How to apply" text={o.applicationProcess} />
+          <Block title={t("detail.howToApply")} text={o.applicationProcess} />
 
           {o.importantDates?.length > 0 && (
-            <Block title="Important dates">
+            <Block title={t("detail.dates")}>
               <ul className="mt-2 space-y-2">
                 {o.importantDates.map((d) => (
                   <li key={`${d.label}-${d.date}`} className="flex gap-3 text-sm">
-                    <span className="w-24 shrink-0 font-medium text-ink">{formatDate(d.date)}</span>
+                    <span className="w-24 shrink-0 font-medium text-ink">{date(d.date)}</span>
                     <span className="text-ink-muted">{d.label}</span>
                   </li>
                 ))}
@@ -205,7 +205,7 @@ export default function OpportunityDetail() {
           )}
 
           {o.sourceLinks?.length > 0 && (
-            <Block title="Official sources">
+            <Block title={t("detail.sources")}>
               <ul className="mt-2 space-y-1 text-sm">
                 {o.sourceLinks.map((s) => (
                   <li key={s.url}>
@@ -223,12 +223,12 @@ export default function OpportunityDetail() {
         <aside className="h-fit space-y-4 lg:sticky lg:top-20">
 
           <div className="rounded-2xl border border-line bg-surface p-5">
-            <h2 className="font-sans text-sm font-semibold uppercase tracking-wide text-ink-muted">Key facts</h2>
+            <h2 className="font-sans text-sm font-semibold uppercase tracking-wide text-ink-muted">{t("detail.keyFacts")}</h2>
             <dl className="mt-2 divide-y divide-line">
               {facts.map(([label, value]) => <Fact key={label} label={label}>{value}</Fact>)}
-              <Fact label="Deadline">
+              <Fact label={t("detail.deadline")}>
                 <span className="inline-flex flex-col items-end gap-1">
-                  {o.deadline && <span>{formatDate(o.deadline)}</span>}
+                  {o.deadline && <span>{date(o.deadline)}</span>}
                   <Badge tone={deadline.tone}>
                     <CalendarClock size={13} aria-hidden="true" /> {deadline.label}
                   </Badge>
@@ -244,14 +244,14 @@ export default function OpportunityDetail() {
                   url={o.officialLink}
                   uid={`opportunity-${o._id}`}
                   details={o.organization ? `${o.organization} · ${o.country}` : o.country}
-                  label="Add deadline to calendar"
+                  label={t("detail.addCalendar")}
                 />
               </div>
             )}
 
             {isClosed(o.deadline) && (
               <p className="mt-3 rounded-lg bg-page px-3 py-2 text-xs leading-5 text-ink-muted">
-                This deadline has passed. Check the official website for the next intake.
+                {t("detail.passedNote")}
               </p>
             )}
 
@@ -262,10 +262,10 @@ export default function OpportunityDetail() {
               rel="noopener noreferrer"
               className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-hover"
             >
-              Apply on the official website <ExternalLink size={15} aria-hidden="true" />
+              {t("detail.apply")} <ExternalLink size={15} aria-hidden="true" />
             </a>
             <p className="mt-2 text-center text-xs text-ink-muted">
-              You will leave GLOBENTRA and go to the website of the provider.
+              {t("detail.leaving")}
             </p>
             <div className="mt-3 space-y-2">
               <SaveButton opportunityId={o._id} title={o.title} variant="button" />
@@ -275,8 +275,8 @@ export default function OpportunityDetail() {
 
           {/* Can Bangladeshi applicants apply? We say exactly what we know. */}
           <div className="rounded-2xl border border-line bg-surface p-5">
-            <h2 className="font-sans text-sm font-semibold uppercase tracking-wide text-ink-muted">For applicants from Bangladesh</h2>
-            <div className="mt-2"><Badge tone={bdTone}>{bdEligibilityLabels[bd]}</Badge></div>
+            <h2 className="font-sans text-sm font-semibold uppercase tracking-wide text-ink-muted">{t("detail.bdTitle")}</h2>
+            <div className="mt-2"><Badge tone={bdTone}>{t(`bd.${bd}`)}</Badge></div>
             {o.bangladeshEligibility?.note && (
               <p className="mt-2 text-sm leading-6 text-ink-muted">{o.bangladeshEligibility.note}</p>
             )}
@@ -291,9 +291,9 @@ export default function OpportunityDetail() {
             )}
             <p>
               {o.verified && o.lastVerifiedAt
-                ? `We checked these details against the official source on ${formatDate(o.lastVerifiedAt)}. `
-                : "We have not yet checked these details against the official source. "}
-              Always confirm requirements, fees and deadlines on the official website before you apply, because details can change.
+                ? t("detail.verifiedOn", { date: date(o.lastVerifiedAt) })
+                : t("detail.notVerified")}
+              {t("detail.alwaysConfirm")}
             </p>
           </div>
         </aside>
@@ -304,14 +304,14 @@ export default function OpportunityDetail() {
         <section className="mt-10 border-t border-line pt-8">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">Keep exploring</p>
-              <h2 className="mt-1 text-2xl font-semibold text-ink">Related opportunities</h2>
+              <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("detail.keepExploring")}</p>
+              <h2 className="mt-1 text-2xl font-semibold text-ink">{t("detail.related")}</h2>
             </div>
             <Link
               to={`/opportunities?type=${encodeURIComponent(o.type)}`}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-text hover:underline"
             >
-              All {typeLabels[o.type]?.toLowerCase() || "related"} opportunities
+              {t("detail.allOfType", { type: t(`type.${o.type}`).toLowerCase() })}
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
@@ -335,7 +335,7 @@ export default function OpportunityDetail() {
             rel="noopener noreferrer"
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover"
           >
-            Apply <ExternalLink size={14} aria-hidden="true" />
+            {t("detail.applyShort")} <ExternalLink size={14} aria-hidden="true" />
           </a>
         </div>
       </div>

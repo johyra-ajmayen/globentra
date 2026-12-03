@@ -3,10 +3,8 @@ import { Link } from "react-router";
 import { CheckCircle2, ChevronDown, ChevronUp, Download, FileText, Sparkles } from "lucide-react";
 import { api, assetUrl } from "../lib/api";
 import { fileFormatLabel, formatFileSize } from "../lib/formatFile";
-import { documentTypeLabels, documentTypeOptions, purposeLabels, purposeOptions } from "../lib/documentOptions";
-
-const formatDate = (iso) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+import { documentTypeOptions, purposeOptions } from "../lib/documentOptions";
+import { useLanguage } from "../context/LanguageContext";
 
 // One filter chip. aria-pressed tells screen readers which filter is on.
 function Chip({ active, onClick, children }) {
@@ -30,6 +28,7 @@ function Chip({ active, onClick, children }) {
 // Shared by the public templates page and the Document Studio.
 // renderExtraAction(doc): optional extra button shown next to "Download" (e.g. "Request a review").
 export default function TemplateLibrary({ renderExtraAction }) {
+  const { t, n, date } = useLanguage();
   const [reloadKey, setReloadKey] = useState(0);
   const [purpose, setPurpose] = useState("");
   const [docType, setDocType] = useState("");
@@ -81,7 +80,7 @@ export default function TemplateLibrary({ renderExtraAction }) {
       <div role="alert" className="mt-8 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
         <span>{result.error}</span>
         <button onClick={() => setReloadKey((key) => key + 1)} className="font-semibold underline">
-          Try again
+          {t("common.tryAgain")}
         </button>
       </div>
     );
@@ -93,13 +92,12 @@ export default function TemplateLibrary({ renderExtraAction }) {
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand-text">
           <FileText size={22} aria-hidden="true" />
         </span>
-        <h2 className="mt-3 font-sans text-lg font-semibold text-ink">No templates published yet</h2>
+        <h2 className="mt-3 font-sans text-lg font-semibold text-ink">{t("templates.emptyTitle")}</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-          The GLOBENTRA team is preparing the first templates. In the meantime, you can browse
-          opportunities and their official requirements.
+          {t("templates.emptyText")}
         </p>
         <Link to="/opportunities" className="mt-5 inline-block rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-white transition hover:bg-brand-hover">
-          Browse opportunities
+          {t("common.browse")}
         </Link>
       </div>
     );
@@ -109,12 +107,12 @@ export default function TemplateLibrary({ renderExtraAction }) {
     <>
       {availablePurposes.length > 1 && (
         <div className="mt-7">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">By purpose</p>
-          <div role="group" aria-label="Filter by purpose" className="flex flex-wrap gap-2">
-            <Chip active={purpose === ""} onClick={() => setPurpose("")}>All purposes</Chip>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">{t("templates.byPurpose")}</p>
+          <div role="group" aria-label={t("templates.filterPurpose")} className="flex flex-wrap gap-2">
+            <Chip active={purpose === ""} onClick={() => setPurpose("")}>{t("templates.allPurposes")}</Chip>
             {availablePurposes.map((opt) => (
               <Chip key={opt.value} active={purpose === opt.value} onClick={() => setPurpose(opt.value)}>
-                {opt.label}
+                {t(`purpose.${opt.value}`)}
               </Chip>
             ))}
           </div>
@@ -123,12 +121,12 @@ export default function TemplateLibrary({ renderExtraAction }) {
 
       {availableTypes.length > 1 && (
         <div className="mt-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">By document type</p>
-          <div role="group" aria-label="Filter by document type" className="flex flex-wrap gap-2">
-            <Chip active={docType === ""} onClick={() => setDocType("")}>All types</Chip>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">{t("templates.byType")}</p>
+          <div role="group" aria-label={t("templates.filterType")} className="flex flex-wrap gap-2">
+            <Chip active={docType === ""} onClick={() => setDocType("")}>{t("templates.allTypes")}</Chip>
             {availableTypes.map((opt) => (
               <Chip key={opt.value} active={docType === opt.value} onClick={() => setDocType(opt.value)}>
-                {opt.label}
+                {t(`docType.${opt.value}`)}
               </Chip>
             ))}
           </div>
@@ -137,12 +135,12 @@ export default function TemplateLibrary({ renderExtraAction }) {
 
       {shown.length === 0 ? (
         <div className="mt-8 rounded-xl border border-line bg-surface p-6 text-center">
-          <p className="text-sm text-ink-muted">No templates match this combination yet.</p>
+          <p className="text-sm text-ink-muted">{t("templates.noMatch")}</p>
           <button
             onClick={() => { setPurpose(""); setDocType(""); }}
             className="mt-2 text-sm font-semibold text-brand-text hover:underline"
           >
-            Show all templates
+            {t("templates.showAll")}
           </button>
         </div>
       ) : (
@@ -160,15 +158,15 @@ export default function TemplateLibrary({ renderExtraAction }) {
                   <div className="flex flex-wrap justify-end gap-1.5">
                     {doc.isFeatured && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-warm px-2.5 py-0.5 text-[11px] font-medium text-[#282333]">
-                        <Sparkles size={10} aria-hidden="true" /> Starter
+                        <Sparkles size={10} aria-hidden="true" /> {t("templates.starter")}
                       </span>
                     )}
                     <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[11px] font-medium text-brand-text">
-                      {documentTypeLabels[doc.documentType] || doc.category || "Template"}
+                      {doc.documentType ? t(`docType.${doc.documentType}`) : doc.category || t("templates.template")}
                     </span>
                     {doc.purpose && (
                       <span className="rounded-full border border-line bg-page px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
-                        {purposeLabels[doc.purpose] || doc.purpose}
+                        {t(`purpose.${doc.purpose}`)}
                       </span>
                     )}
                   </div>
@@ -187,7 +185,7 @@ export default function TemplateLibrary({ renderExtraAction }) {
                       className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline"
                     >
                       {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                      {isExpanded ? "Hide key checklist" : `Key checklist (${doc.guidelines.length} tips)`}
+                      {isExpanded ? t("templates.hideChecklist") : t("templates.showChecklist", { count: n(doc.guidelines.length) })}
                     </button>
                     {isExpanded && (
                       <ul className="mt-2 space-y-1.5 rounded-xl bg-page p-3 text-xs leading-5 text-ink">
@@ -206,7 +204,7 @@ export default function TemplateLibrary({ renderExtraAction }) {
                   <p className="text-xs text-ink-muted">
                     {fileFormatLabel(doc.fileType, doc.fileName)}
                     {formatFileSize(doc.fileSize) && ` · ${formatFileSize(doc.fileSize)}`}
-                    {doc.updatedAt && ` · Updated ${formatDate(doc.updatedAt)}`}
+                    {doc.updatedAt && ` · ${t("templates.updated", { date: date(doc.updatedAt) })}`}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <a
@@ -220,7 +218,7 @@ export default function TemplateLibrary({ renderExtraAction }) {
                           : "bg-brand text-white hover:bg-brand-hover"
                       }`}
                     >
-                      <Download size={15} aria-hidden="true" /> Download
+                      <Download size={15} aria-hidden="true" /> {t("templates.download")}
                     </a>
                     {renderExtraAction?.(doc)}
                   </div>

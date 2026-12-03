@@ -1,12 +1,14 @@
 import { useEffect, useRef } from "react";
+import { useLanguage } from "../context/LanguageContext";
 
 // A reusable "Are you sure?" popup.
 // open: show or hide    danger: red confirm button    busy: waiting for the server
 export default function ConfirmDialog({
-  open, title, message, confirmLabel = "Confirm",
+  open, title, message, confirmLabel = "",
   danger = false, busy = false, onConfirm, onCancel,
 }) {
   const ref = useRef(null); // handle on the <dialog> element
+  const { t } = useLanguage();
 
   // The browser needs showModal() / close() calls, so we sync them with the "open" prop
   useEffect(() => {
@@ -34,7 +36,7 @@ export default function ConfirmDialog({
             disabled={busy}
             className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-brand-soft disabled:opacity-60"
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             onClick={onConfirm}
@@ -43,7 +45,7 @@ export default function ConfirmDialog({
               danger ? "bg-red-600 hover:bg-red-700" : "bg-brand hover:bg-brand-hover"
             }`}
           >
-            {busy ? "Please wait..." : confirmLabel}
+            {busy ? t("common.wait") : confirmLabel || t("common.confirm")}
           </button>
         </div>
       </div>

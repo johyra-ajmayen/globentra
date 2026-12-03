@@ -3,21 +3,21 @@ import { Link } from "react-router";
 import {
   AlertCircle, ArrowRight, Bookmark, CalendarClock, Compass, Download, FileText, Hourglass, ListChecks, Plus, Settings,
 } from "lucide-react";
-import { applicationStatusLabels, applicationStatusTone } from "../lib/applicationOptions";
+import { applicationStatusTone } from "../lib/applicationOptions";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import Badge from "../components/Badge";
 import SaveButton from "../components/SaveButton";
 import VerifyEmailBanner from "../components/VerifyEmailBanner";
 import { flagFor } from "../lib/countries";
-import { deadlineInfo, formatDate, typeLabels } from "../lib/opportunityOptions";
-import {
-  documentTypeLabels, requestStatusLabels, requestStatusTone, serviceTypeLabels,
-} from "../lib/documentOptions";
+import { deadlineInfo } from "../lib/opportunityOptions";
+import { requestStatusTone } from "../lib/documentOptions";
+import { useLanguage } from "../context/LanguageContext";
 
 const STUDIO_REQUESTS = "/document-studio?tab=requests";
 
-const fmtDay = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+// "2 Dec" (or "২ ডিসে" in Bangla)
+const fmtDay = (iso, lang) => new Date(iso).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short" });
 
 // ─── small building blocks ──────────────────────────────────────────────────
 
@@ -63,7 +63,9 @@ function EmptyNote({ children }) {
 
 // One opportunity row: flag, title, country/type, deadline badge.
 function OpportunityRow({ item, showSave = false }) {
-  const deadline = deadlineInfo(item.deadline);
+  const lang = useLanguage();
+  const { t, country, date } = lang;
+  const deadline = deadlineInfo(item.deadline, lang);
   return (
     <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-page text-xl" aria-hidden="true">
@@ -74,9 +76,9 @@ function OpportunityRow({ item, showSave = false }) {
           {item.title}
         </Link>
         <p className="truncate text-xs text-ink-muted">
-          {item.country}
-          {item.type && ` · ${typeLabels[item.type] || item.type}`}
-          {item.deadline && ` · ${formatDate(item.deadline)}`}
+          {country(item.country)}
+          {item.type && ` · ${t(`type.${item.type}`)}`}
+          {item.deadline && ` · ${date(item.deadline)}`}
         </p>
       </div>
       <Badge tone={deadline.tone}>{deadline.label}</Badge>
@@ -87,7 +89,9 @@ function OpportunityRow({ item, showSave = false }) {
 
 // One tracked application row: status, deadline and how many documents are ready.
 function ApplicationRow({ app }) {
-  const deadline = deadlineInfo(app.deadline);
+  const lang = useLanguage();
+  const { t, n, country } = lang;
+  const deadline = deadlineInfo(app.deadline, lang);
   return (
     <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
@@ -96,9 +100,9 @@ function ApplicationRow({ app }) {
       <div className="min-w-0 flex-1">
         <Link to="/applications" className="block truncate text-sm font-medium text-ink hover:text-brand-text">{app.title}</Link>
         <p className="truncate text-xs text-ink-muted">
-          {applicationStatusLabels[app.status] || app.status}
-          {app.checklistTotal > 0 && ` · ${app.checklistDone}/${app.checklistTotal} documents ready`}
-          {app.country && ` · ${app.country}`}
+          {t(`appStatus.${app.status}`)}
+          {app.checklistTotal > 0 && ` · ${t("dash.docsReady", { done: n(app.checklistDone), total: n(app.checklistTotal) })}`}
+          {app.country && ` · ${country(app.country)}`}
         </p>
       </div>
       <Badge tone={deadline.tone || applicationStatusTone[app.status]}>{deadline.label}</Badge>
@@ -108,6 +112,7 @@ function ApplicationRow({ app }) {
 
 // One document request row.
 function RequestRow({ req }) {
+  const { t, lang } = useLanguage();
   return (
     <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
@@ -118,13 +123,13 @@ function RequestRow({ req }) {
           {req.title}
         </Link>
         <p className="truncate text-xs text-ink-muted">
-          {serviceTypeLabels[req.serviceType] || req.serviceType}
-          {req.documentType && ` · ${documentTypeLabels[req.documentType] || req.documentType}`}
-          {` · Updated ${fmtDay(req.updatedAt)}`}
-          {req.hasReturnedFile && " · File ready"}
+          {t(`service.${req.serviceType}`)}
+          {req.documentType && ` · ${t(`docType.${req.documentType}`)}`}
+          {` · ${t("templates.updated", { date: fmtDay(req.updatedAt, lang) })}`}
+          {req.hasReturnedFile && ` · ${t("dash.fileReady")}`}
         </p>
       </div>
-      <Badge tone={requestStatusTone[req.status] || "muted"}>{requestStatusLabels[req.status] || req.status}</Badge>
+      <Badge tone={requestStatusTone[req.status] || "muted"}>{t(`reqStatus.${req.status}`)}</Badge>
     </li>
   );
 }
@@ -133,6 +138,7 @@ function RequestRow({ req }) {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { t, n } = useLanguage();
   const [reloadKey, setReloadKey] = useState(0);
   // The answer remembers which load it belongs to, so "loading" needs no manual switch.
   const [result, setResult] = useState({ key: -1, data: null, error: "" });
@@ -154,16 +160,16 @@ export default function DashboardPage() {
       {/* Welcome + quick actions */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">My dashboard</p>
-          <h1 className="mt-1 text-3xl font-semibold text-ink md:text-4xl">Welcome back, {firstName}.</h1>
-          <p className="mt-2 text-sm text-ink-muted">Your saved opportunities, deadlines and document reviews in one place.</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("dash.eyebrow")}</p>
+          <h1 className="mt-1 text-3xl font-semibold text-ink md:text-4xl">{t("dash.welcome", { name: firstName })}</h1>
+          <p className="mt-2 text-sm text-ink-muted">{t("dash.intro")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/opportunities" className="inline-flex items-center gap-2 rounded-full border border-brand-text px-4 py-2 text-sm font-medium text-brand-text transition hover:bg-brand-soft">
-            <Compass size={16} aria-hidden="true" /> Explore opportunities
+            <Compass size={16} aria-hidden="true" /> {t("hero.primary")}
           </Link>
           <Link to="/document-studio" className="inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover">
-            <Plus size={16} aria-hidden="true" /> Document help
+            <Plus size={16} aria-hidden="true" /> {t("dash.docHelp")}
           </Link>
         </div>
       </div>
@@ -185,7 +191,7 @@ export default function DashboardPage() {
       {!loading && result.error && (
         <div role="alert" className="mt-8 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
           <span>{result.error}</span>
-          <button onClick={() => setReloadKey((k) => k + 1)} className="font-semibold underline">Try again</button>
+          <button onClick={() => setReloadKey((k) => k + 1)} className="font-semibold underline">{t("common.tryAgain")}</button>
         </div>
       )}
 
@@ -196,13 +202,13 @@ export default function DashboardPage() {
             <div role="status" className="mt-8 rounded-2xl border border-danger/30 bg-danger-bg p-5">
               <p className="flex items-center gap-2 text-sm font-semibold text-danger-text">
                 <AlertCircle size={17} aria-hidden="true" />
-                Our team needs more information on {data.requests.needsReply.length === 1 ? "1 request" : `${data.requests.needsReply.length} requests`}
+                {data.requests.needsReply.length === 1 ? t("dash.needsInfoOne") : t("dash.needsInfoMany", { count: n(data.requests.needsReply.length) })}
               </p>
               <ul className="mt-2 space-y-1 text-sm text-ink">
                 {data.requests.needsReply.map((req) => <li key={req._id}>• {req.title}</li>)}
               </ul>
               <Link to={STUDIO_REQUESTS} className="mt-3 inline-flex items-center gap-1 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
-                Reply now <ArrowRight size={14} aria-hidden="true" />
+                {t("dash.replyNow")} <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
           )}
@@ -211,43 +217,44 @@ export default function DashboardPage() {
           {data.requests.awaitingPayment > 0 && (
             <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warm bg-warm/30 px-5 py-3 text-sm text-ink">
               <span>
-                {data.requests.awaitingPayment === 1 ? "1 document request is" : `${data.requests.awaitingPayment} document requests are`} waiting for payment.
+                {data.requests.awaitingPayment === 1 ? t("dash.awaitingOne") : t("dash.awaitingMany", { count: n(data.requests.awaitingPayment) })}
               </span>
-              <Link to="/orders" className="rounded-lg bg-brand px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">Pay now</Link>
+              <Link to="/orders" className="rounded-lg bg-brand px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">{t("dash.payNow")}</Link>
             </div>
           )}
 
           {/* Headline numbers */}
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile
-              label="Saved opportunities"
-              value={data.saved.count}
-              hint={data.saved.upcomingDeadlines.length ? `${data.saved.upcomingDeadlines.length} closing in the next 60 days` : "Your shortlist"}
+              label={t("dash.saved")}
+              value={n(data.saved.count)}
+              hint={data.saved.upcomingDeadlines.length ? t("dash.savedClosing", { count: n(data.saved.upcomingDeadlines.length) }) : t("dash.shortlist")}
               icon={Bookmark}
               to="/saved"
             />
             <StatTile
-              label="Applications in progress"
-              value={data.applications.active + data.applications.waiting}
-              hint={`${data.applications.active} preparing · ${data.applications.waiting} awaiting a decision${data.applications.offers ? ` · ${data.applications.offers} offer${data.applications.offers === 1 ? "" : "s"}` : ""}`}
+              label={t("dash.apps")}
+              value={n(data.applications.active + data.applications.waiting)}
+              hint={t("dash.appsHint", { active: n(data.applications.active), waiting: n(data.applications.waiting) }) +
+                (data.applications.offers ? (data.applications.offers === 1 ? t("dash.offersOne") : t("dash.offersMany", { count: n(data.applications.offers) })) : "")}
               icon={ListChecks}
               to="/applications"
             />
             <StatTile
-              label="Document requests in progress"
-              value={data.requests.pending + data.requests.inReview + data.requests.needsInfo}
+              label={t("dash.requests")}
+              value={n(data.requests.pending + data.requests.inReview + data.requests.needsInfo)}
               hint={
                 data.requests.needsInfo
-                  ? `${data.requests.needsInfo} waiting for your reply`
-                  : `${data.requests.pending} pending · ${data.requests.inReview} in review`
+                  ? t("dash.waitingReply", { count: n(data.requests.needsInfo) })
+                  : t("dash.pendingReview", { pending: n(data.requests.pending), review: n(data.requests.inReview) })
               }
               icon={Hourglass}
               to={STUDIO_REQUESTS}
             />
             <StatTile
-              label="Files ready to download"
-              value={data.requests.readyFiles}
-              hint={`${data.requests.completed} completed review${data.requests.completed === 1 ? "" : "s"}`}
+              label={t("dash.files")}
+              value={n(data.requests.readyFiles)}
+              hint={data.requests.completed === 1 ? t("dash.completedOne") : t("dash.completedMany", { count: n(data.requests.completed) })}
               icon={Download}
               to={STUDIO_REQUESTS}
             />
@@ -255,7 +262,7 @@ export default function DashboardPage() {
 
           {/* Deadlines + requests */}
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <Panel title="Upcoming deadlines on your list" linkTo="/saved" linkLabel="All saved">
+            <Panel title={t("dash.upcoming")} linkTo="/saved" linkLabel={t("dash.allSaved")}>
               {data.saved.upcomingDeadlines.length ? (
                 <ul className="divide-y divide-line">
                   {data.saved.upcomingDeadlines.map((item) => <OpportunityRow key={item._id} item={item} />)}
@@ -263,14 +270,14 @@ export default function DashboardPage() {
               ) : (
                 <EmptyNote>
                   <CalendarClock size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
-                  No saved deadlines in the next 60 days.{" "}
-                  <Link to="/opportunities" className="font-semibold text-brand-text hover:underline">Find opportunities</Link>{" "}
-                  and bookmark them to see their deadlines here.
+                  {t("dash.noSavedDeadlines")}{" "}
+                  <Link to="/opportunities" className="font-semibold text-brand-text hover:underline">{t("dash.findOpps")}</Link>{" "}
+                  {t("dash.bookmarkHint")}
                 </EmptyNote>
               )}
             </Panel>
 
-            <Panel title="Your document requests" linkTo={STUDIO_REQUESTS} linkLabel="Open Document Studio">
+            <Panel title={t("dash.yourRequests")} linkTo={STUDIO_REQUESTS} linkLabel={t("dash.openStudio")}>
               {data.requests.recent.length ? (
                 <ul className="divide-y divide-line">
                   {data.requests.recent.map((req) => <RequestRow key={req._id} req={req} />)}
@@ -278,8 +285,8 @@ export default function DashboardPage() {
               ) : (
                 <EmptyNote>
                   <FileText size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
-                  No requests yet. Our team can check, correct or write your CV, SOP and other documents.{" "}
-                  <Link to="/document-studio" className="font-semibold text-brand-text hover:underline">Start a request</Link>
+                  {t("dash.noRequests")}{" "}
+                  <Link to="/document-studio" className="font-semibold text-brand-text hover:underline">{t("dash.startRequest")}</Link>
                 </EmptyNote>
               )}
             </Panel>
@@ -287,7 +294,7 @@ export default function DashboardPage() {
 
           {/* Applications the student is still preparing, nearest deadline first */}
           <div className="mt-6">
-            <Panel title="Application deadlines" linkTo="/applications" linkLabel="My applications">
+            <Panel title={t("dash.appDeadlines")} linkTo="/applications" linkLabel={t("dash.myApps")}>
               {data.applications.upcomingDeadlines.length ? (
                 <ul className="divide-y divide-line">
                   {data.applications.upcomingDeadlines.map((app) => <ApplicationRow key={app._id} app={app} />)}
@@ -295,10 +302,8 @@ export default function DashboardPage() {
               ) : (
                 <EmptyNote>
                   <ListChecks size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
-                  {data.applications.total
-                    ? "No deadlines in the next 60 days for applications you are preparing."
-                    : "Track your applications to see their deadlines and document progress here."}{" "}
-                  <Link to="/applications" className="font-semibold text-brand-text hover:underline">Open My Applications</Link>
+                  {data.applications.total ? t("dash.noAppDeadlines") : t("dash.trackHint")}{" "}
+                  <Link to="/applications" className="font-semibold text-brand-text hover:underline">{t("dash.openApps")}</Link>
                 </EmptyNote>
               )}
             </Panel>
@@ -307,7 +312,7 @@ export default function DashboardPage() {
           {/* Suggestions: real published opportunities closing soon that are not saved yet */}
           {data.closingSoon.length > 0 && (
             <div className="mt-6">
-              <Panel title="Closing soon, not on your list yet" linkTo="/opportunities" linkLabel="Explore all">
+              <Panel title={t("dash.closingSoon")} linkTo="/opportunities" linkLabel={t("dash.exploreAll")}>
                 <ul className="divide-y divide-line">
                   {data.closingSoon.map((item) => <OpportunityRow key={item._id} item={item} showSave />)}
                 </ul>
@@ -316,9 +321,9 @@ export default function DashboardPage() {
           )}
 
           <p className="mt-8 text-center text-xs text-ink-muted">
-            Always confirm deadlines on the official page.{" "}
+            {t("dash.confirm")}{" "}
             <Link to="/settings" className="inline-flex items-center gap-1 font-medium text-brand-text hover:underline">
-              <Settings size={12} aria-hidden="true" /> Profile &amp; settings
+              <Settings size={12} aria-hidden="true" /> {t("dash.settings")}
             </Link>
           </p>
         </>

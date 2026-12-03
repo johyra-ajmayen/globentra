@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
+import { useLanguage } from "../../context/LanguageContext";
 
 // On/off switch for notification EMAILS. In-app notifications (the bell) are always on,
 // and security emails (password reset, verification) are always sent.
 export default function NotificationSettings() {
   const [enabled, setEnabled] = useState(null); // null = still loading
+  const { t } = useLanguage();
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ tone: "", text: "" });
 
@@ -19,7 +21,7 @@ export default function NotificationSettings() {
     try {
       const d = await api("/notifications/preferences", { method: "PATCH", body: { emailNotifications: next } });
       setEnabled(d.emailNotifications);
-      setMessage({ tone: "ok", text: d.emailNotifications ? "Notification emails turned on." : "Notification emails turned off." });
+      setMessage({ tone: "ok", text: d.emailNotifications ? t("emailPref.on") : t("emailPref.off") });
     } catch (err) {
       setMessage({ tone: "error", text: err.message });
     }
@@ -30,9 +32,9 @@ export default function NotificationSettings() {
     <div>
       <div className="flex items-center justify-between gap-4">
         <div>
-          <p id="email-notifications-label" className="text-sm font-medium text-ink">Email me about important updates</p>
+          <p id="email-notifications-label" className="text-sm font-medium text-ink">{t("emailPref.label")}</p>
           <p className="mt-0.5 text-xs leading-5 text-ink-muted">
-            Review results, questions from our team, payments, refunds and deadline reminders. You'll always see them under the bell either way.
+            {t("emailPref.text")}
           </p>
         </div>
         <button

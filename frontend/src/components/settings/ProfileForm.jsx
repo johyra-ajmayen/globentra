@@ -3,9 +3,11 @@ import { api } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import FormField from "../FormField";
 import { inputClass } from "../../lib/formStyles";
+import { useLanguage } from "../../context/LanguageContext";
 
 export default function ProfileForm() {
   const { user, updateUser } = useAuth();
+  const { t } = useLanguage();
   const [fullName, setFullName] = useState(user.fullName);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -23,7 +25,7 @@ export default function ProfileForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (fullName.trim().length < 2) return setError("Full name must be at least 2 characters");
+    if (fullName.trim().length < 2) return setError(t("profile.nameShort"));
 
     setSaving(true);
     setError("");
@@ -40,7 +42,7 @@ export default function ProfileForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      <FormField id="fullName" label="Full name" error={error}>
+      <FormField id="fullName" label={t("auth.fullName")} error={error}>
         <input
           id="fullName"
           value={fullName}
@@ -53,7 +55,7 @@ export default function ProfileForm() {
         />
       </FormField>
 
-      <FormField id="email" label="Email" hint="Your email is your login, so it cannot be changed here yet.">
+      <FormField id="email" label={t("auth.email")} hint={t("profile.emailHint")}>
         <input id="email" value={user.email} disabled readOnly className={inputClass(false)} />
       </FormField>
 
@@ -63,9 +65,9 @@ export default function ProfileForm() {
           disabled={saving || unchanged}
           className="rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {saving ? "Saving..." : "Save changes"}
+          {saving ? t("profile.saving") : t("profile.save")}
         </button>
-        {saved && <p role="status" className="text-sm text-brand-text">Saved.</p>}
+        {saved && <p role="status" className="text-sm text-brand-text">{t("profile.saved")}</p>}
       </div>
     </form>
   );

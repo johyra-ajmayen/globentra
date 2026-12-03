@@ -3,10 +3,13 @@ import { Link, useNavigate } from "react-router";
 import { BellOff, Settings } from "lucide-react";
 import { api } from "../lib/api";
 import { iconFor, timeAgo } from "../lib/notificationIcons";
+import { useLanguage } from "../context/LanguageContext";
 
 // All of the signed-in person's notifications (newest 100; older ones are removed after 90 days).
 export default function NotificationsPage() {
   const navigate = useNavigate();
+  const lang = useLanguage();
+  const { t, n } = lang;
   const [reloadKey, setReloadKey] = useState(0);
   const [result, setResult] = useState({ key: -1, items: [], unread: 0, error: "" });
   const [filter, setFilter] = useState("all"); // "all" | "unread"
@@ -41,21 +44,21 @@ export default function NotificationsPage() {
     <div className="mx-auto max-w-3xl px-6 py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold text-ink">Notifications</h1>
-          <p className="mt-1 text-sm text-ink-muted">Updates about your document requests, payments and application deadlines.</p>
+          <h1 className="text-3xl font-semibold text-ink">{t("bell.label")}</h1>
+          <p className="mt-1 text-sm text-ink-muted">{t("notes.intro")}</p>
         </div>
         <div className="flex items-center gap-3">
           {unreadCount > 0 && (
-            <button type="button" onClick={markAllRead} className="text-sm font-medium text-brand-text hover:underline">Mark all as read</button>
+            <button type="button" onClick={markAllRead} className="text-sm font-medium text-brand-text hover:underline">{t("notes.markAll")}</button>
           )}
           <Link to="/settings" className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-ink hover:bg-brand-soft">
-            <Settings size={14} aria-hidden="true" /> Email settings
+            <Settings size={14} aria-hidden="true" /> {t("notes.emailSettings")}
           </Link>
         </div>
       </div>
 
-      <div role="group" aria-label="Show" className="mt-5 flex gap-2">
-        {[["all", `All (${result.items.length})`], ["unread", `Unread (${unreadCount})`]].map(([value, label]) => (
+      <div role="group" aria-label={t("notes.show")} className="mt-5 flex gap-2">
+        {[["all", t("notes.all", { count: n(result.items.length) })], ["unread", t("notes.unread", { count: n(unreadCount) })]].map(([value, label]) => (
           <button key={value} type="button" onClick={() => setFilter(value)} aria-pressed={filter === value}
             className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${filter === value ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-brand-text"}`}>
             {label}
@@ -68,15 +71,15 @@ export default function NotificationsPage() {
       {!loading && result.error && (
         <div role="alert" className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
           <span>{result.error}</span>
-          <button onClick={() => setReloadKey((k) => k + 1)} className="font-semibold underline">Try again</button>
+          <button onClick={() => setReloadKey((k) => k + 1)} className="font-semibold underline">{t("common.tryAgain")}</button>
         </div>
       )}
 
       {!loading && !result.error && shown.length === 0 && (
         <div className="mt-5 rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
           <BellOff size={26} className="mx-auto text-brand-text" aria-hidden="true" />
-          <p className="mt-2 font-medium text-ink">{filter === "unread" ? "No unread notifications" : "No notifications yet"}</p>
-          <p className="mt-1 text-sm text-ink-muted">We'll let you know when a review is updated, a payment goes through, or a deadline is close.</p>
+          <p className="mt-2 font-medium text-ink">{filter === "unread" ? t("notes.noUnread") : t("notes.none")}</p>
+          <p className="mt-1 text-sm text-ink-muted">{t("notes.emptyText")}</p>
         </div>
       )}
 
@@ -94,10 +97,10 @@ export default function NotificationsPage() {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-start justify-between gap-3">
                       <span className={`text-sm ${note.readAt ? "text-ink" : "font-semibold text-ink"}`}>{note.title}</span>
-                      <span className="shrink-0 text-xs text-ink-muted">{timeAgo(note.createdAt)}</span>
+                      <span className="shrink-0 text-xs text-ink-muted">{timeAgo(note.createdAt, lang)}</span>
                     </span>
                     {note.message && <span className="mt-1 block text-sm leading-6 text-ink-muted">{note.message}</span>}
-                    {!note.readAt && <span className="sr-only">Unread.</span>}
+                    {!note.readAt && <span className="sr-only">{t("notes.unreadSr")}</span>}
                   </span>
                 </button>
               </li>

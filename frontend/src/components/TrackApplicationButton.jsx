@@ -3,12 +3,14 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { ListChecks, Loader2 } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 
 // "Track my application" on an opportunity page.
 // Adds the opportunity to My Applications (with its required documents as a checklist),
 // or links to it if the student is already tracking it.
 export default function TrackApplicationButton({ opportunityId }) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   // The answer remembers which opportunity it is for. applicationId: "" = not tracked, otherwise its id.
@@ -52,7 +54,7 @@ export default function TrackApplicationButton({ opportunityId }) {
   if (applicationId) {
     return (
       <Link to="/applications" className={buttonClass}>
-        <ListChecks size={16} aria-hidden="true" /> Tracking · open My Applications
+        <ListChecks size={16} aria-hidden="true" /> {t("track.tracking")}
       </Link>
     );
   }
@@ -61,7 +63,7 @@ export default function TrackApplicationButton({ opportunityId }) {
     <div>
       <button type="button" onClick={handleTrack} disabled={busy || checking} className={buttonClass}>
         {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <ListChecks size={16} aria-hidden="true" />}
-        Track my application
+        {t("track.start")}
       </button>
       {error && <p role="alert" className="mt-1 text-center text-xs text-danger-text">{error}</p>}
     </div>
