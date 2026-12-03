@@ -922,6 +922,13 @@ const bn = {
   "pricing.templatesTitle": "টেমপ্লেট বিনামূল্যে",
   "pricing.templatesText": "নিজে শুরু করতে চান? আমাদের ডকুমেন্ট টেমপ্লেট বিনামূল্যে ডাউনলোড করুন।",
   "pricing.templatesLink": "টেমপ্লেট দেখুন",
+  // Template details
+  "templates.details": "বিস্তারিত ও প্রিভিউ",
+  "templates.about": "এই টেমপ্লেট সম্পর্কে",
+  "templates.checklist": "মূল চেকলিস্ট",
+  "templates.file": "ফাইল",
+  "templates.hidden": "পাবলিক সাইটে লুকানো",
+  "viewer.noPreview": "এই ধরনের ফাইলের প্রিভিউ দেখানো যায় না। খুলতে ডাউনলোড করুন।",
 };
 
 export default bn;

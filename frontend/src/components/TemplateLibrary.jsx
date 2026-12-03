@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { CheckCircle2, ChevronDown, ChevronUp, Download, FileText, Sparkles } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Download, Eye, FileText, Sparkles } from "lucide-react";
 import { api, assetUrl } from "../lib/api";
 import { fileFormatLabel, formatFileSize } from "../lib/formatFile";
 import { documentTypeOptions, purposeOptions } from "../lib/documentOptions";
 import { useLanguage } from "../context/LanguageContext";
+import TemplateDetailsDialog from "./TemplateDetailsDialog";
 
 // One filter chip. aria-pressed tells screen readers which filter is on.
 function Chip({ active, onClick, children }) {
@@ -27,12 +28,14 @@ function Chip({ active, onClick, children }) {
 // The list of published document templates with purpose / type filters.
 // Shared by the public templates page and the Document Studio.
 // renderExtraAction(doc): optional extra button shown next to "Download" (e.g. "Request a review").
+// Tapping a card (anywhere) opens its details with a preview of the template.
 export default function TemplateLibrary({ renderExtraAction }) {
   const { t, n, date } = useLanguage();
   const [reloadKey, setReloadKey] = useState(0);
   const [purpose, setPurpose] = useState("");
   const [docType, setDocType] = useState("");
   const [openChecklist, setOpenChecklist] = useState({});
+  const [openDoc, setOpenDoc] = useState(null); // the template whose details are open
   // The answer is stored with the request it belongs to, so a stale answer is never shown.
   const [result, setResult] = useState({ key: -1, documents: null, error: "" });
 
@@ -150,7 +153,7 @@ export default function TemplateLibrary({ renderExtraAction }) {
             const isExpanded = Boolean(openChecklist[doc._id]);
 
             return (
-              <li key={doc._id} className="flex flex-col rounded-2xl border border-line bg-surface p-5">
+              <li key={doc._id} className="relative flex cursor-pointer flex-col rounded-2xl border border-line bg-surface p-5 transition hover:border-brand-text hover:shadow-md">
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
                     <FileText size={19} aria-hidden="true" />
@@ -172,7 +175,16 @@ export default function TemplateLibrary({ renderExtraAction }) {
                   </div>
                 </div>
 
-                <h2 className="mt-3 font-sans text-base font-semibold text-ink">{doc.title}</h2>
+                {/* The title button covers the whole card (after:inset-0), so tapping anywhere opens the details. */}
+                <h2 className="mt-3 font-sans text-base font-semibold text-ink">
+                  <button
+                    type="button"
+                    onClick={() => setOpenDoc(doc)}
+                    className="text-left after:absolute after:inset-0 after:rounded-2xl hover:text-brand-text focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand"
+                  >
+                    {doc.title}
+                  </button>
+                </h2>
                 {doc.versionLabel && <p className="mt-0.5 text-[11px] font-medium text-brand-text">{doc.versionLabel}</p>}
                 {doc.description && <p className="mt-1.5 text-sm leading-6 text-ink-muted">{doc.description}</p>}
 
@@ -182,7 +194,7 @@ export default function TemplateLibrary({ renderExtraAction }) {
                       type="button"
                       onClick={() => toggleChecklist(doc._id)}
                       aria-expanded={isExpanded}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline"
+                      className="relative z-10 inline-flex items-center gap-1 text-xs font-semibold text-brand-text hover:underline"
                     >
                       {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                       {isExpanded ? t("templates.hideChecklist") : t("templates.showChecklist", { count: n(doc.guidelines.length) })}
@@ -206,7 +218,15 @@ export default function TemplateLibrary({ renderExtraAction }) {
                     {formatFileSize(doc.fileSize) && ` · ${formatFileSize(doc.fileSize)}`}
                     {doc.updatedAt && ` · ${t("templates.updated", { date: date(doc.updatedAt) })}`}
                   </p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="relative z-10 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setOpenDoc(doc)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-ink transition hover:bg-line"
+                    >
+                      <Eye size={15} aria-hidden="true" /> {t("templates.details")}
+                      <span className="sr-only">: {doc.title}</span>
+                    </button>
                     <a
                       href={assetUrl(doc.fileUrl)}
                       download={doc.fileName}
@@ -227,6 +247,15 @@ export default function TemplateLibrary({ renderExtraAction }) {
             );
           })}
         </ul>
+      )}
+
+      {openDoc && (
+        <TemplateDetailsDialog
+          doc={openDoc}
+          onClose={() => setOpenDoc(null)}
+          // The extra action (e.g. "Request a review") closes this window first, then does its job.
+          extraActions={renderExtraAction ? <span className="contents" onClickCapture={() => setOpenDoc(null)}>{renderExtraAction(openDoc)}</span> : null}
+        />
       )}
     </>
   );

@@ -40,6 +40,14 @@ describe("accessibility of opened dialogs and menus", () => {
     expect(problems, `Accessibility problems (${label}):\n${problems.join("\n")}`).toEqual([]);
   };
 
+  it("Templates: the details and preview window", async () => {
+    const user = userEvent.setup();
+    await renderApp("/document-templates");
+    await user.click(await screen.findByRole("button", { name: /Details & preview: Academic CV Template/ }));
+    await screen.findByRole("dialog", { name: "Academic CV Template" });
+    await check("template details");
+  }, 20000);
+
   it("Document Studio: the new request dialog", async () => {
     const user = userEvent.setup();
     await renderApp("/document-studio", student);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
+  BookOpen,
   ClipboardCheck,
   Download,
   Eye,
@@ -18,6 +19,7 @@ import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import DocumentPicker from "../../components/admin/DocumentPicker";
 import DocumentRequestsPanel from "../../components/admin/DocumentRequestsPanel";
+import TemplateDetailsDialog from "../../components/TemplateDetailsDialog";
 import { fileFormatLabel, formatFileSize } from "../../lib/formatFile";
 import {
   defaultCategoryByType,
@@ -79,6 +81,7 @@ export default function AdminDocuments() {
   const [togglingId, setTogglingId] = useState(null);
   const [formError, setFormError] = useState("");
   const [toDelete, setToDelete] = useState(null);
+  const [previewDoc, setPreviewDoc] = useState(null); // template whose details & preview are open
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -675,10 +678,17 @@ export default function AdminDocuments() {
             ) : (
               <ul className="divide-y divide-line">
                 {documents.map((doc) => (
-                  <li key={doc._id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 hover:bg-page/40">
+                  <li key={doc._id} className="relative flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3.5 hover:bg-page/40">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-semibold text-ink">{doc.title}</p>
+                        {/* Tapping anywhere on the row opens the details and a preview (the button covers the row). */}
+                        <button
+                          type="button"
+                          onClick={() => setPreviewDoc(doc)}
+                          className="text-left text-sm font-semibold text-ink after:absolute after:inset-0 hover:text-brand-text focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-brand"
+                        >
+                          {doc.title}
+                        </button>
                         <Badge tone="brand">
                           {documentTypeLabels[doc.documentType] || doc.documentType || "Template"}
                         </Badge>
@@ -710,7 +720,16 @@ export default function AdminDocuments() {
                       </p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div className="relative z-10 flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewDoc(doc)}
+                        aria-label={`Preview ${doc.title}`}
+                        title="Details & preview"
+                        className="rounded-lg p-2 text-ink-muted transition hover:bg-brand-soft hover:text-brand-text"
+                      >
+                        <BookOpen size={16} />
+                      </button>
                       <a
                         href={assetUrl(doc.fileUrl)}
                         download={doc.fileName}
@@ -787,6 +806,22 @@ export default function AdminDocuments() {
             onConfirm={confirmDelete}
             onCancel={() => setToDelete(null)}
           />
+
+          {previewDoc && (
+            <TemplateDetailsDialog
+              doc={previewDoc}
+              onClose={() => setPreviewDoc(null)}
+              extraActions={
+                <button
+                  type="button"
+                  onClick={() => { const doc = previewDoc; setPreviewDoc(null); startEdit(doc); }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-brand-text px-3 py-1.5 text-xs font-semibold text-brand-text hover:bg-brand-soft"
+                >
+                  <Pencil size={14} aria-hidden="true" /> Edit
+                </button>
+              }
+            />
+          )}
         </>
       )}
     </div>

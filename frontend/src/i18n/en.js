@@ -879,6 +879,13 @@ const en = {
   "pricing.templatesTitle": "Templates are free",
   "pricing.templatesText": "Want to start on your own? Download our document templates at no cost.",
   "pricing.templatesLink": "Browse templates",
+  // Template details
+  "templates.details": "Details & preview",
+  "templates.about": "About this template",
+  "templates.checklist": "Key checklist",
+  "templates.file": "File",
+  "templates.hidden": "Hidden from the public site",
+  "viewer.noPreview": "A preview isn't available for this file type. Download it to open it.",
 };
 
 export default en;
