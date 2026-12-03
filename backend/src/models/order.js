@@ -10,8 +10,8 @@ import { CURRENCIES } from "./servicePrice.js";
 export const ORDER_STATUSES = ["pending", "paid", "failed", "cancelled", "refunded"];
 export const PAYABLE_STATUSES = ["pending", "failed"];
 
-// "sandbox" = test mode: no real money moves. A real provider can be added later.
-export const PAYMENT_PROVIDERS = ["sandbox"];
+// "sandbox" = simulated test checkout; "sslcommerz" = the SSLCommerz gateway (test or live store).
+export const PAYMENT_PROVIDERS = ["sandbox", "sslcommerz"];
 
 // One payment for one document request. The amount is calculated by the SERVER from the admin's
 // price list when the order is created, and never taken from the browser.
@@ -36,7 +36,14 @@ const orderSchema = new mongoose.Schema(
 
     status: { type: String, enum: ORDER_STATUSES, default: "pending" },
     provider: { type: String, enum: PAYMENT_PROVIDERS, default: "sandbox" },
-    paymentRef: { type: String, default: "" },      // the provider's reference, e.g. "SBX-…"
+    paymentRef: { type: String, default: "" },      // the provider's reference, e.g. "SBX-…" or the bank transaction ID
+    // SSLCommerz (Module 28): every payment attempt gets its own transaction ID (tran_id); the
+    // gateway's confirmation must name one of them. Card/wallet used and SSLCommerz's risk flag
+    // (1 = risky) are kept for the admin.
+    tranIds: { type: [String], default: [] },
+    gatewayValId: { type: String, default: "" },
+    paymentMethod: { type: String, default: "" },
+    riskLevel: { type: Number, default: null },
     failureReason: { type: String, default: "" },
     attempts: { type: Number, default: 0 },
     paidAt: { type: Date, default: null },
@@ -54,6 +61,7 @@ const orderSchema = new mongoose.Schema(
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ documentRequest: 1 });
+orderSchema.index({ tranIds: 1 });
 
 const Order = mongoose.model("Order", orderSchema);
 export default Order;

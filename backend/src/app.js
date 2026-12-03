@@ -22,6 +22,7 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 import accountRoutes from "./routes/accountRoutes.js";
 import savedSearchRoutes from "./routes/savedSearchRoutes.js";
 import { getSitemap } from "./controllers/sitemapController.js";
+import paymentGatewayRoutes from "./routes/paymentGatewayRoutes.js";
 import { uploadsDir } from "./middleware/uploadMiddleware.js";
 import { clientOrigins } from "./config/env.js";
 
@@ -61,13 +62,14 @@ app.use("/api/guidance", guidanceRoutes);           // public FAQs and guidance
 app.use("/api/document-requests", documentRequestRoutes); // user document submission & review
 app.use("/api/dashboard", dashboardRoutes);        // the logged-in user's own dashboard
 app.use("/api/applications", applicationRoutes);   // the logged-in user's application tracker
-app.use("/api/orders", orderRoutes);               // the logged-in user's orders + sandbox checkout
+app.use("/api/orders", orderRoutes);               // the logged-in user's orders + checkout
 app.use("/api/pricing", pricingRoutes);            // public service prices
 app.use("/api/assistant", assistantRoutes);        // AI guide (mock/demo mode by default)
 app.use("/api/notifications", notificationRoutes); // the signed-in user's own notifications
 app.use("/api/account", accountRoutes);            // download my data / delete my account
 app.use("/api/saved-searches", savedSearchRoutes); // saved Explorer searches + new-match alerts
 app.get("/api/sitemap.xml", getSitemap);           // public pages for search engines (Module 27)
+app.use("/api/payments", paymentGatewayRoutes);    // SSLCommerz calls these (Module 28)
 
 // Serve PUBLIC uploaded files (images and document templates). Filenames are unique and
 // never overwritten, so they can be cached by the browser for a long time.

@@ -126,6 +126,64 @@ On the free plan, uploaded files disappear on every redeploy. To keep them:
 1. In `render.yaml`, change `plan: free` to `plan: starter` (a paid plan), and remove the `#` from the `disk:` lines and the two `UPLOADS_DIR` / `PRIVATE_UPLOADS_DIR` lines.
 2. Commit and push. Render attaches a 1 GB disk at `/var/data`.
 
+## Step 8: Real payments with SSLCommerz
+
+GLOBENTRA takes payments through **SSLCommerz**, Bangladesh's largest payment gateway: cards, bKash, Nagad,
+Rocket and internet banking. The student types only a phone number and address on GLOBENTRA; the payment itself
+happens on SSLCommerz's own secure page, so GLOBENTRA never sees card or wallet details.
+
+**How a payment is confirmed:** GLOBENTRA never believes what the browser says. After each payment, the server asks
+SSLCommerz's validation service directly, and marks the order paid only if SSLCommerz confirms a successful payment
+for that order, with exactly the right amount and currency. SSLCommerz also notifies the server in the background
+(IPN), so the order is marked paid even if the student closes the window.
+
+### 8a. Try it with a free test store (no real money)
+
+1. Register a sandbox account at **developer.sslcommerz.com/registration/**. You receive a **Store ID** and
+   **Store Password** by email.
+2. In `render.yaml`, change `PAYMENT_PROVIDER` to `sslcommerz` and remove the `#` from the four
+   SSLCommerz lines under it, then commit and push. (Change it in the file, not only in Render's dashboard,
+   or the next blueprint sync puts `sandbox` back.) In Render → **globentra-api → Environment**, the
+   settings should then be:
+
+   | Setting | Value |
+   |---|---|
+   | `PAYMENT_PROVIDER` | `sslcommerz` |
+   | `SSLCOMMERZ_STORE_ID` | your test store id |
+   | `SSLCOMMERZ_STORE_PASSWORD` | your test store password |
+   | `SSLCOMMERZ_LIVE` | `false` |
+   | `PUBLIC_API_URL` | your Render address, e.g. `https://globentra-api.onrender.com` (no `/api`) |
+
+3. Save. After the redeploy the logs show `Payments: sslcommerz (test store)`, and the website still says
+   **Test mode**, because no real money moves.
+4. As a student, open an order and press **Pay securely**. On SSLCommerz's test page, use a test card:
+   VISA `4111 1111 1111 1111`, expiry `12/26`, CVV `111`, and the one-time code `111111` if asked
+   (SSLCommerz lists more test cards and wallets on its developer site).
+5. You return to GLOBENTRA, the order shows **Paid** with the bank reference, and the student gets the
+   "Payment received" notification.
+
+### 8b. Go live (real money)
+
+1. Apply for a **live store** at **sslcommerz.com** (Join us / Merchant sign-up). SSLCommerz asks for business
+   documents, and it checks the website: it must show your **contact details, privacy policy, terms and
+   refund policy**. GLOBENTRA adds these pages in Module 29.
+2. When the live store is approved, replace `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` with the live
+   ones, and set `SSLCOMMERZ_LIVE` = `true`.
+3. The logs show `Payments: sslcommerz (LIVE store)`, and the **Test mode** labels disappear from the website.
+4. Make one small real payment yourself, then refund it (below), before telling students.
+
+### Refunds
+
+A refund has two parts:
+1. Send the money back in the **SSLCommerz merchant panel** (Transactions → find the payment → Refund).
+   SSLCommerz's refund API only works from a registered fixed IP address, which Render's free plan doesn't have,
+   so GLOBENTRA doesn't do it automatically.
+2. Then press **Refund** in **Admin → Orders & payments**. This records the refund, removes the student's access
+   to the returned document, and notifies them.
+
+Orders that SSLCommerz flags as risky show a red note in **Admin → Orders & payments**: check them in the
+merchant panel before starting work.
+
 ---
 
 ## Updating the live site
@@ -148,3 +206,6 @@ If the tests fail on GitHub, fix that before relying on the new version. Render 
 | Images or template downloads stopped working after a deploy | Free plan: uploads were wiped | Re-upload, or add the disk (step 7) |
 | A link like `/dashboard` gives a Vercel 404 | The Vercel project doesn't use `frontend` as its root | Set **Root Directory** to `frontend` and redeploy |
 | Password-reset emails never arrive | Mock email sends nothing | Expected in the demo; see the Dev inbox note in step 6 |
+| Render logs: `PAYMENT_PROVIDER=sslcommerz needs: ...` | A payment setting is missing | Add the named settings (step 8) |
+| "The payment page could not be opened" | Wrong store id/password, or `SSLCOMMERZ_LIVE` doesn't match the store (test store with `true`, or live store with `false`) | Check the three settings in Render (step 8) |
+| Paid on SSLCommerz, but the order still says "pending" | SSLCommerz couldn't reach `PUBLIC_API_URL` | Check that `PUBLIC_API_URL` is the Render address (no `/api` at the end). The student can press **Check again** on the order page |

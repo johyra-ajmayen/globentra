@@ -29,9 +29,20 @@ services:
         sync: false
       - key: CLIENT_URL        # your Vercel address, e.g. https://globentra.vercel.app (comma-separate several)
         sync: false
-      # Demo modes (leave as they are for the practicum demo):
+      # Payments: "sandbox" = simulated. For real payments (docs/DEPLOYMENT.md, step 8) change it to
+      # "sslcommerz" HERE (a dashboard change would be undone by the next blueprint sync) and remove
+      # the "#" from the four lines below; Render then asks for the store id, password and address.
       - key: PAYMENT_PROVIDER
         value: sandbox
+      # - key: SSLCOMMERZ_STORE_ID
+      #   sync: false
+      # - key: SSLCOMMERZ_STORE_PASSWORD
+      #   sync: false
+      # - key: SSLCOMMERZ_LIVE          # "false" = SSLCommerz test store, "true" = live store (real money)
+      #   sync: false
+      # - key: PUBLIC_API_URL           # this backend's address, e.g. https://globentra-api.onrender.com
+      #   sync: false
+      # Demo modes (leave as they are for the practicum demo):
       - key: AI_PROVIDER
         value: mock
       - key: EMAIL_PROVIDER

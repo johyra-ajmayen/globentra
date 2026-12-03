@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, CheckCircle2, CircleX, Loader2, Receipt } from "lucide-react";
 import { api } from "../lib/api";
 import Badge from "../components/Badge";
 import TestModeNotice from "../components/TestModeNotice";
+import SslcommerzCheckout from "../components/SslcommerzCheckout";
 import { formatMoney, orderStatusTone, PAYABLE_ORDER_STATUSES } from "../lib/money";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -20,26 +21,57 @@ function Row({ label, value, strong = false }) {
   );
 }
 
-// SANDBOX checkout: shows the order and lets the person simulate a successful or failed payment.
-// There are deliberately no card fields: a test page must never collect real card details.
+// Checkout. Two kinds, decided by the server (Module 28):
+// - "sslcommerz": real payment on SSLCommerz's secure page (its test store or live store);
+// - "simulated": the sandbox page that only pretends to charge (buttons for success / failure).
+// There are never card fields here: GLOBENTRA must never collect card details itself.
 export default function CheckoutPage() {
   const { orderId } = useParams();
   const { t, lang } = useLanguage();
-  const [result, setResult] = useState({ forId: null, order: null, testMode: true, error: "" });
+  const [result, setResult] = useState({ forId: null, order: null, testMode: true, checkout: "simulated", error: "" });
+  // After coming back from SSLCommerz: ?payment=success | pending | failed | cancelled
+  const [searchParams] = useSearchParams();
+  const returned = searchParams.get("payment");
+  const [checking, setChecking] = useState(false);
   const [paying, setPaying] = useState(null); // "success" | "fail" while waiting
   const [message, setMessage] = useState({ tone: "", text: "" });
 
   useEffect(() => {
     let ignore = false;
     api(`/orders/${orderId}`)
-      .then((data) => { if (!ignore) setResult({ forId: orderId, order: data.order, testMode: data.testMode, error: "" }); })
+      .then(async (data) => {
+        let loaded = data.order;
+        // Back from SSLCommerz but not confirmed yet: ask the server to check with SSLCommerz first.
+        if (returned === "pending" && PAYABLE_ORDER_STATUSES.includes(loaded.status)) {
+          try { loaded = (await api(`/orders/${orderId}/check-payment`, { method: "POST" })).order; } catch { /* the "Check again" button stays */ }
+        }
+        if (!ignore) setResult({ forId: orderId, order: loaded, testMode: data.testMode, checkout: data.checkout || "simulated", error: "" });
+      })
       .catch((err) => { if (!ignore) setResult({ forId: orderId, order: null, testMode: true, error: err.message }); });
     return () => { ignore = true; };
-  }, [orderId]);
+  }, [orderId, returned]);
 
   const loading = result.forId !== orderId;
   const order = result.order;
   const payable = order && PAYABLE_ORDER_STATUSES.includes(order.status);
+
+  // "Check again": ask the server to check with SSLCommerz (its notification may be slow).
+  async function checkAgain() {
+    setChecking(true);
+    try {
+      const data = await api(`/orders/${orderId}/check-payment`, { method: "POST" });
+      setResult((r) => ({ ...r, order: data.order }));
+    } catch (err) {
+      setMessage({ tone: "error", text: err.message });
+    }
+    setChecking(false);
+  }
+
+  // The result of a return from SSLCommerz, in words (the order's own status decides "paid").
+  const returnNote = !returned || !order ? null
+    : order.status === "paid" ? { tone: "success", text: t("pay.back.success") }
+    : returned === "pending" || returned === "success" ? { tone: "info", text: t("pay.back.pending") }
+    : { tone: "error", text: t(returned === "cancelled" ? "pay.back.cancelled" : "pay.back.failed") };
 
   async function simulate(outcome) {
     setMessage({ tone: "", text: "" });
@@ -71,7 +103,7 @@ export default function CheckoutPage() {
 
       {!loading && order && (
         <>
-          {result.testMode && <TestModeNotice className="mt-5" />}
+          {result.testMode && <TestModeNotice className="mt-5" gateway={result.checkout === "sslcommerz"} />}
 
           <section className="mt-5 rounded-2xl border border-line bg-surface p-6">
             <div className="flex items-start justify-between gap-3">
@@ -105,7 +137,21 @@ export default function CheckoutPage() {
               </p>
             )}
 
-            {payable && result.testMode && (
+            {returnNote && !message.text && (
+              <div role={returnNote.tone === "error" ? "alert" : "status"}
+                className={`mt-5 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm ${returnNote.tone === "error" ? "bg-danger-bg text-danger-text" : "bg-brand-soft text-brand-text"}`}>
+                <span>{returnNote.text}</span>
+                {returnNote.tone === "info" && (
+                  <button type="button" onClick={checkAgain} disabled={checking} className="inline-flex items-center gap-1 font-semibold underline disabled:opacity-60">
+                    {checking && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {t("pay.checkAgain")}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {payable && result.checkout === "sslcommerz" && <SslcommerzCheckout order={order} />}
+
+            {payable && result.checkout !== "sslcommerz" && result.testMode && (
               <div className="mt-6 space-y-2">
                 <button
                   type="button"
@@ -128,13 +174,14 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            {payable && !result.testMode && (
+            {payable && result.checkout !== "sslcommerz" && !result.testMode && (
               <p className="mt-6 rounded-lg bg-page px-3 py-2 text-sm text-ink-muted">{t("checkout.notAvailable")}</p>
             )}
 
             {order.status === "paid" && (
               <p className="mt-5 text-xs text-ink-muted">
                 {t("checkout.paid", { date: order.paidAt ? fmtDateTime(order.paidAt, lang) : "" })} <span className="font-mono">{order.paymentRef}</span>
+                {order.paymentMethod && <> · {t("pay.paidVia", { method: order.paymentMethod })}</>}
               </p>
             )}
             {order.status === "refunded" && (

@@ -7,7 +7,7 @@ import {
 } from "../validators/documentRequestUserValidators.js";
 import { isOwnPrivateFile, resolveStoredFile } from "../middleware/uploadMiddleware.js";
 import { deleteUploadIfUnused, privateFileInfo } from "../utils/fileUsage.js";
-import { createOrderForRequest } from "../utils/payments.js";
+import { createOrderForRequest, usesSslcommerz } from "../utils/payments.js";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
 import { notifyAdmins } from "../utils/notify.js";
 
@@ -267,6 +267,8 @@ export async function replyToDocumentRequest(req, res) {
 }
 
 // ---------- DELETE /api/document-requests/:id ----------
+export const PAID_CANCEL_MESSAGE = "This request is already paid. To cancel it and get your money back, please contact us; our team will refund it.";
+
 // Cancel and remove a request, but only while it is still pending.
 // In-review or completed requests cannot be deleted by the user.
 export async function deleteMyDocumentRequest(req, res) {
@@ -290,11 +292,18 @@ export async function deleteMyDocumentRequest(req, res) {
       });
     }
 
+    // With SSLCommerz, a payment is real money: it can only be returned through the SSLCommerz
+    // merchant panel. So a PAID request is not cancelled here (which would claim a refund that
+    // never happened); the team refunds it and records that in Admin -> Orders.
+    if (usesSslcommerz() && (await Order.exists({ documentRequest: request._id, status: "paid" }))) {
+      return res.status(409).json({ message: PAID_CANCEL_MESSAGE });
+    }
+
     // Delete the record FIRST, so the usage check below no longer counts it.
     await request.deleteOne();
 
-    // Its order: an unpaid one is cancelled; a paid one is refunded, because the team had not
-    // started yet (only pending requests can be cancelled). Orders are kept as records.
+    // Its order: an unpaid one is cancelled; a paid one (simulated payments only, see above) is
+    // refunded, because the team had not started yet. Orders are kept as records.
     const now = new Date();
     await Order.updateMany(
       { documentRequest: request._id, status: { $in: PAYABLE_STATUSES } },

@@ -87,7 +87,7 @@ export default function AdminOrders() {
         </div>
       </div>
 
-      {data?.testMode && <TestModeNotice className="mb-4" />}
+      {data?.testMode && <TestModeNotice className="mb-4" gateway={data.checkout === "sslcommerz"} />}
 
       {/* Status filter with counts */}
       <div role="group" aria-label="Filter by status" className="mb-4 flex flex-wrap gap-2">
@@ -137,6 +137,8 @@ export default function AdminOrders() {
                 <p className="truncate text-xs text-ink-muted">
                   {order.user?.fullName || "Deleted user"}{order.user?.email ? ` (${order.user.email})` : ""} · {fmtDate(order.createdAt)}
                   {order.paymentRef && <> · <span className="font-mono">{order.paymentRef}</span></>}
+                  {order.paymentMethod && ` · ${order.paymentMethod}`}
+                  {order.riskLevel === 1 && <> · <strong className="text-danger-text">flagged as risky by SSLCommerz, check before starting work</strong></>}
                   {!order.documentRequest && " · request deleted"}
                 </p>
               </div>
@@ -163,7 +165,7 @@ export default function AdminOrders() {
       <ConfirmDialog
         open={Boolean(refundTarget)}
         title="Refund this order?"
-        message={refundTarget ? `${formatMoney(refundTarget.amount, refundTarget.currency)} for "${refundTarget.itemTitle}" will be marked as refunded, and the customer will lose access to the returned document.${data?.testMode ? " (Test mode: no real money moves.)" : ""}` : ""}
+        message={refundTarget ? `${formatMoney(refundTarget.amount, refundTarget.currency)} for "${refundTarget.itemTitle}" will be marked as refunded, and the customer will lose access to the returned document.${data?.checkout === "sslcommerz" ? " This only records the refund in GLOBENTRA: send the money back first in your SSLCommerz merchant panel (Transactions → Refund)." : ""}${data?.testMode ? " (Test mode: no real money moves.)" : ""}` : ""}
         confirmLabel="Refund"
         danger
         busy={refunding}

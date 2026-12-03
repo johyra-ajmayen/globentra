@@ -2,6 +2,7 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { protect } from "../middleware/authMiddleware.js";
 import { getMyOrder, listMyOrders, payMyOrder } from "../controllers/paymentController.js";
+import { recheckPayment, startCheckout } from "../controllers/gatewayController.js";
 
 const router = express.Router();
 
@@ -20,6 +21,8 @@ const payLimiter = rateLimit({
 
 router.get("/", listMyOrders);
 router.get("/:id", getMyOrder);
-router.post("/:id/pay", payLimiter, payMyOrder); // sandbox checkout
+router.post("/:id/pay", payLimiter, payMyOrder); // simulated checkout (PAYMENT_PROVIDER=sandbox)
+router.post("/:id/checkout", payLimiter, startCheckout); // SSLCommerz: opens its payment page
+router.post("/:id/check-payment", payLimiter, recheckPayment); // SSLCommerz: "check again"
 
 export default router;

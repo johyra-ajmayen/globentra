@@ -4,7 +4,7 @@ import Order, { ORDER_STATUSES, PAYABLE_STATUSES } from "../models/order.js";
 import DocumentRequest, { SERVICE_TYPES } from "../models/documentRequest.js";
 import User from "../models/user.js";
 import { refundSchema, sandboxPaySchema, servicePriceSchema } from "../validators/paymentValidators.js";
-import { isSandbox, sandboxCharge } from "../utils/payments.js";
+import { checkoutKind, isSandbox, isTestMoney, sandboxCharge } from "../utils/payments.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { text } from "../utils/requestHelpers.js";
 import { notify } from "../utils/notify.js";
@@ -22,7 +22,7 @@ const invalidId = (res, what = "order") => res.status(400).json({ message: `Inva
 export const getPublicPricing = async (req, res) => {
   try {
     const prices = await ServicePrice.find({ isActive: true }).select("serviceType title description amount urgentSurcharge currency");
-    res.json({ prices, testMode: isSandbox() });
+    res.json({ prices, testMode: isTestMoney(), checkout: checkoutKind() });
   } catch (error) {
     console.error("Public pricing error:", error.message);
     res.status(500).json({ message: "Could not load prices" });
@@ -38,7 +38,7 @@ export const listMyOrders = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(100)
       .populate("documentRequest", "title status");
-    res.json({ orders, testMode: isSandbox() });
+    res.json({ orders, testMode: isTestMoney(), checkout: checkoutKind() });
   } catch (error) {
     console.error("List my orders error:", error.message);
     res.status(500).json({ message: "Could not load your orders" });
@@ -52,14 +52,14 @@ export const getMyOrder = async (req, res) => {
     const order = await Order.findOne({ _id: req.params.id, user: req.user._id })
       .populate("documentRequest", "title status serviceType documentType");
     if (!order) return res.status(404).json({ message: "Order not found" });
-    res.json({ order, testMode: isSandbox() });
+    res.json({ order, testMode: isTestMoney(), checkout: checkoutKind() });
   } catch (error) {
     console.error("Get my order error:", error.message);
     res.status(500).json({ message: "Could not load the order" });
   }
 };
 
-// POST /api/orders/:id/pay   body: { outcome: "success" | "fail" }   (SANDBOX ONLY)
+// POST /api/orders/:id/pay   body: { outcome: "success" | "fail" }   (SIMULATED CHECKOUT ONLY)
 export const payMyOrder = async (req, res) => {
   try {
     // A real provider would redirect to its own secure page instead. Until one is added,
@@ -106,7 +106,7 @@ export const payMyOrder = async (req, res) => {
         title: (t) => t("payment.received.title", { amount: money(updated.amount, updated.currency) }),
         message: (t) => t("payment.received.message", {
           amount: money(updated.amount, updated.currency), item: updated.itemTitle,
-          test: isSandbox() ? t("payment.testMode") : "", ref: updated.paymentRef,
+          test: isTestMoney() ? t("payment.testMode") : "", ref: updated.paymentRef,
         }),
         link: `/checkout/${updated._id}`,
         email: true,
@@ -130,7 +130,7 @@ export const listAdminPricing = async (req, res) => {
   try {
     const prices = await ServicePrice.find();
     const byService = Object.fromEntries(prices.map((p) => [p.serviceType, p]));
-    res.json({ services: SERVICE_TYPES.map((serviceType) => ({ serviceType, price: byService[serviceType] || null })), testMode: isSandbox() });
+    res.json({ services: SERVICE_TYPES.map((serviceType) => ({ serviceType, price: byService[serviceType] || null })), testMode: isTestMoney(), checkout: checkoutKind() });
   } catch (error) {
     console.error("Admin pricing error:", error.message);
     res.status(500).json({ message: "Could not load prices" });
@@ -211,7 +211,8 @@ export const listAdminOrders = async (req, res) => {
       pages: Math.ceil(total / limit) || 1,
       counts,
       revenue: revenue.map((r) => ({ currency: r._id, amount: r.amount })),
-      testMode: isSandbox(),
+      testMode: isTestMoney(),
+      checkout: checkoutKind(),
     });
   } catch (error) {
     console.error("Admin orders error:", error.message);
@@ -246,7 +247,7 @@ export const refundOrder = async (req, res) => {
         title: (t) => t("payment.refund.title", { amount: money(order.amount, order.currency) }),
         message: (t) => t("payment.refund.message", {
           amount: money(order.amount, order.currency), item: order.itemTitle,
-          test: isSandbox() ? t("payment.refund.testMode") : "",
+          test: isTestMoney() ? t("payment.refund.testMode") : "",
           reason: order.refundReason ? t("payment.refund.reason", { reason: order.refundReason }) : "",
         }),
         link: "/orders",
@@ -254,7 +255,8 @@ export const refundOrder = async (req, res) => {
       });
     }
     await audit(req, { action: "order.refund", targetType: "order", targetId: order._id, summary: `Refunded ${money(order.amount, order.currency)} for "${order.itemTitle}"`, details: { amount: order.amount, currency: order.currency, reason: order.refundReason } });
-    res.json({ message: isSandbox() ? "Refunded (test mode, no real money moved)" : "Refunded", order });
+    // With SSLCommerz, the money is returned in the SSLCommerz merchant panel; this records it.
+    res.json({ message: isTestMoney() ? "Refunded (test mode, no real money moved)" : "Refund recorded", order });
   } catch (error) {
     console.error("Refund error:", error.message);
     res.status(500).json({ message: "Could not refund the order" });

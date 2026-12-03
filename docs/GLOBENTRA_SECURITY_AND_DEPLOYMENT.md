@@ -72,7 +72,7 @@ Local disk is fine for one server, but it is not durable on stateless platforms
 etc.). The rest of the app only stores and reads the returned path, so no other
 file needs to change.
 
-## Payments (sandbox / test mode)
+## Payments (sandbox, or real payments through SSLCommerz)
 
 Document Studio services can be priced by admins (Admin → Pricing). A service without an
 active price stays free. Payments currently run in **sandbox mode** (`PAYMENT_PROVIDER`
@@ -84,9 +84,21 @@ person chooses "successful" or "failed" to demonstrate both paths.
 - Paying and refunding use one atomic update, so an order can't be paid or refunded twice.
 - The returned document unlocks only after payment. Cancelling a pending request cancels an
   unpaid order, or refunds a paid one.
-- Setting `PAYMENT_PROVIDER` to anything else makes the sandbox checkout refuse with 501.
-  A real provider (SSLCommerz, bKash, Stripe…) must be added in `backend/src/utils/payments.js`
-  with **server-side verification of the provider's callback/webhook signature** before going live.
+- With `PAYMENT_PROVIDER=sslcommerz` (Module 28) the simulated checkout refuses with 501, and the
+  student pays on SSLCommerz's own page (`backend/src/controllers/gatewayController.js`):
+  - The amount sent to SSLCommerz is the order's server-side amount; each attempt gets a new
+    transaction ID stored on the order.
+  - Nothing posted to the IPN or return addresses is trusted. The server asks SSLCommerz's
+    validation API itself and marks the order paid only for status VALID/VALIDATED, one of this
+    order's transaction IDs, and exactly the order's amount and currency, in one atomic update.
+  - Billing details (phone, address) are passed to SSLCommerz and not stored. GLOBENTRA never
+    sees card or wallet details.
+  - The store password is only read inside `backend/src/utils/sslcommerz.js` and is never logged;
+    SSLCommerz error details are logged on the server but never shown to users.
+  - Refunds are made in the SSLCommerz merchant panel and then recorded in Admin → Orders.
+    For the same reason a student cannot cancel a request that is already paid (that would
+    record a refund that never happened); they contact the team instead.
+  - "Test mode" labels stay until `SSLCOMMERZ_LIVE=true` (the live store).
 
 ## AI guide (mock / demo mode)
 
@@ -185,7 +197,7 @@ The check only says whether a page opens. Admins must still confirm the details 
 - [ ] Set `NODE_ENV=production`, a long random `JWT_SECRET`, the real `CLIENT_URL`, and `TRUST_PROXY=1` behind a proxy
 - [ ] Serve both sites over HTTPS and add the host headers above
 - [ ] Connect a real email provider (`backend/src/utils/email.js`), or accept that emails are not sent
-- [ ] Connect a real payment provider with **verified webhooks** (`backend/src/utils/payments.js`), or keep sandbox mode and label it as a demo
+- [x] Real payment provider with server-side verification (SSLCommerz, Module 28). Still to do by you: create the store and set its keys (docs/DEPLOYMENT.md, step 8)
 - [ ] Optional: connect a real AI provider (`backend/src/utils/aiAssistant.js`), keeping the limits and grounding
 - [ ] Put uploads on a persistent volume (`UPLOADS_DIR`, `PRIVATE_UPLOADS_DIR`) or move them to object storage
 - [ ] Turn on MongoDB Atlas automated backups and test a restore once

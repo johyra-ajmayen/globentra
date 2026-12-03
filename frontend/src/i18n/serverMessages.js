@@ -156,6 +156,19 @@ export const SERVER_MESSAGES_BN = {
   "Online payment is not available yet.": "অনলাইন পেমেন্ট এখনও চালু হয়নি।",
   "This order was just updated. Please refresh the page.": "অর্ডারটি এইমাত্র হালনাগাদ হয়েছে। পাতাটি রিফ্রেশ করুন।",
   "This request no longer exists, so the order was cancelled.": "অনুরোধটি আর নেই, তাই অর্ডারটি বাতিল করা হয়েছে।",
+  // SSLCommerz (Module 28)
+  "Please enter a valid phone number": "একটি সঠিক ফোন নম্বর লিখুন",
+  "Please enter your address": "আপনার ঠিকানা লিখুন",
+  "Address is too long (max 50 characters)": "ঠিকানাটি অনেক বড় (সর্বোচ্চ ৫০ অক্ষর)",
+  "Please enter your city": "আপনার শহরের নাম লিখুন",
+  "City is too long": "শহরের নামটি অনেক বড়",
+  "Please enter your postcode": "আপনার পোস্টকোড লিখুন",
+  "Postcode is too long": "পোস্টকোডটি অনেক বড়",
+  "The payment page could not be opened. Please try again in a moment.": "পেমেন্টের পাতাটি খোলা যায়নি। একটু পরে আবার চেষ্টা করুন।",
+  "Could not start the payment": "পেমেন্ট শুরু করা যায়নি",
+  "Could not reach the payment service. Please try again in a moment.": "পেমেন্ট সেবার সাথে যোগাযোগ করা যায়নি। একটু পরে আবার চেষ্টা করুন।",
+  "Online payments must be between 10 and 500,000 BDT.": "অনলাইন পেমেন্ট ১০ থেকে ৫,০০,০০০ টাকার মধ্যে হতে হবে।",
+  "This request is already paid. To cancel it and get your money back, please contact us; our team will refund it.": "এই অনুরোধের টাকা আগেই পরিশোধ করা হয়েছে। বাতিল করে টাকা ফেরত পেতে আমাদের সাথে যোগাযোগ করুন; আমাদের টিম টাকা ফেরত দেবে।",
 };
 
 // Messages that contain a changing part (a name, a number).

@@ -1,11 +1,20 @@
 import crypto from "crypto";
 import ServicePrice from "../models/servicePrice.js";
 import Order from "../models/order.js";
+import { isLiveStore } from "./sslcommerz.js";
 
-// Which payment provider the server uses. Only "sandbox" (test mode, no real money) exists today.
-// A real provider (SSLCommerz, bKash, Stripe...) would be added here later, behind the same functions.
+// Which payment provider the server uses (PAYMENT_PROVIDER):
+//   "sandbox"    = simulated on our own test page: no gateway, no money (the default)
+//   "sslcommerz" = the real SSLCommerz gateway (Module 28): its free TEST store, or its LIVE
+//                  store when SSLCOMMERZ_LIVE=true (real money)
+export const PAYMENT_PROVIDER_NAMES = ["sandbox", "sslcommerz"];
 export const paymentProvider = () => process.env.PAYMENT_PROVIDER || "sandbox";
 export const isSandbox = () => paymentProvider() === "sandbox";
+export const usesSslcommerz = () => paymentProvider() === "sslcommerz";
+// No real money moves: the simulated checkout, or SSLCommerz's test store. The site says so.
+export const isTestMoney = () => isSandbox() || !isLiveStore();
+// Told to the website, so it shows the right checkout: "simulated" | "sslcommerz"
+export const checkoutKind = () => (usesSslcommerz() ? "sslcommerz" : "simulated");
 
 const SERVICE_TITLES = { check: "Document Check", correction: "Correction & Editing", make: "Make One (Drafting)" };
 

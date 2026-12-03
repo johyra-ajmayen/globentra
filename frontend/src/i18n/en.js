@@ -820,6 +820,21 @@ const en = {
   "meta.templates": "Free templates for CVs, statements of purpose, recommendation letters and research proposals, for scholarships, PhD programmes and international jobs.",
   "meta.guidance": "Clear answers to the questions students ask most about studying abroad, scholarships, applications and documents.",
   "meta.credits": "Credits for the destination photos used on GLOBENTRA, with each photographer, licence and source.",
+  // SSLCommerz checkout (Module 28)
+  "pay.billingIntro": "SSLCommerz, our payment partner, needs these details to process the payment. They are sent to SSLCommerz only.",
+  "pay.phone": "Mobile number",
+  "pay.address": "Address",
+  "pay.city": "City",
+  "pay.postcode": "Postcode",
+  "pay.button": "Pay {amount} securely",
+  "pay.secureNote": "You will pay on SSLCommerz's secure page with a card, bKash, Nagad, Rocket or your bank. GLOBENTRA never sees your card or wallet details.",
+  "pay.back.success": "Payment received. Our team will start on your request.",
+  "pay.back.pending": "We are still confirming your payment with SSLCommerz. This usually takes a few seconds.",
+  "pay.back.failed": "The payment did not go through. No money was taken; you can try again.",
+  "pay.back.cancelled": "You cancelled the payment. You can pay whenever you are ready.",
+  "pay.checkAgain": "Check again",
+  "pay.paidVia": "Paid with {method}",
+  "testMode.gatewayText": "Payments go through SSLCommerz's test system. Use SSLCommerz's test cards; no real money is charged.",
 };
 
 export default en;

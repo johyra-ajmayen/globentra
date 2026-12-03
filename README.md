@@ -16,7 +16,7 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 - **My Dashboard:** saved deadlines, application progress, document requests, and alerts for anything waiting on you.
 - **My Applications:** track every application from planning to result, with a checklist built from each opportunity's required documents.
 - **Document Studio:** download templates, or request a document check, correction or full draft from the team. Private uploads, replies when the team needs more information, and downloadable results.
-- **Orders & Payments:** pay for document services (sandbox / test mode).
+- **Orders & Payments:** pay for document services through **SSLCommerz** (card, bKash, Nagad, Rocket, bank), or the built-in simulated checkout when no payment account is set up.
 - **AI Guide:** ask questions; the demo guide answers only from GLOBENTRA data and never invents requirements, deadlines or visa rules.
 - **Account:** profile, password change, password reset by email, email verification, and light/dark theme.
 - **Search alerts:** save an Explorer search and be told when a matching opportunity is published.
@@ -36,7 +36,7 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 
 | Part | Setting | Default | What it does |
 |---|---|---|---|
-| Payments | `PAYMENT_PROVIDER` | `sandbox` | Simulated checkout with "success / fail" buttons. No real money and no card fields. |
+| Payments | `PAYMENT_PROVIDER` | `sandbox` | Simulated checkout with "success / fail" buttons. No real money and no card fields. Set `sslcommerz` (plus the store id and password) for real payments: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 8. |
 | AI guide | `AI_PROVIDER` | `mock` | Rule-based guide using published opportunities, FAQs and fixed guidance. |
 | Email | `EMAIL_PROVIDER` | `mock` | Emails are not sent; they appear in **Admin → Dev inbox** (not available in production). |
 
