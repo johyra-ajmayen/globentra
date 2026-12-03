@@ -5,7 +5,7 @@
   "description": "End-to-end tests: the real website and the real backend in a real browser (in-memory database).",
   "scripts": {
     "build-site": "node build-site.js",
-    "test": "node --test --test-concurrency=1 --test-timeout=120000 tests/"
+    "test": "node --test --test-concurrency=1 --test-timeout=120000 \"tests/**/*.test.js\""
   },
   "devDependencies": {
     "axe-core": "4.14.0",
