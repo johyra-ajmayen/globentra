@@ -1,4 +1,5 @@
 import { useState } from "react";
+import TwoFactorSignIn from "../components/TwoFactorSignIn";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
 import { LogoMark } from "../components/Logo";
@@ -22,6 +23,7 @@ export default function AuthPage({ initialMode = "login" }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");              // message shown above the button
   const [submitting, setSubmitting] = useState(false); // true while waiting for the server
+  const [challenge, setChallenge] = useState(""); // two-step sign-in: password OK, code needed
 
   const isRegister = mode === "register";
 
@@ -36,6 +38,10 @@ export default function AuthPage({ initialMode = "login" }) {
     setMode(newMode);
     setError("");
   };
+
+  // Admins go to the admin area. Everyone else returns to where they came from,
+  // or to their own dashboard.
+  const finish = (user) => navigate(user.role === "admin" ? "/admin" : from ? `${from.pathname}${from.search}` : "/dashboard");
 
   // Runs when the user clicks the submit button
   const handleSubmit = async (e) => {
@@ -55,10 +61,8 @@ export default function AuthPage({ initialMode = "login" }) {
       const user = isRegister
         ? await register(form.fullName, form.email, form.password)
         : await login(form.email, form.password);
-
-      // Admins go to the admin area. Everyone else returns to where they came from,
-      // or to their own dashboard.
-      navigate(user.role === "admin" ? "/admin" : from ? `${from.pathname}${from.search}` : "/dashboard");
+      if (user.twoFactorRequired) return setChallenge(user.challenge); // ask for the code next
+      finish(user);
     } catch (err) {
       setError(err.message); // e.g. "Invalid email or password"
     } finally {
@@ -117,6 +121,9 @@ export default function AuthPage({ initialMode = "login" }) {
             </button>
           </div>
 
+          {challenge ? (
+            <TwoFactorSignIn challenge={challenge} onDone={(user) => finish(user)} onCancel={() => { setChallenge(""); setForm((f) => ({ ...f, password: "" })); }} />
+          ) : (<>
           <h1 className="text-2xl font-semibold text-ink">
             {isRegister ? t("auth.startJourney") : t("auth.welcomeBack")}
           </h1>
@@ -228,6 +235,7 @@ export default function AuthPage({ initialMode = "login" }) {
               </p>
             )}
           </form>
+          </>)}
 
           <Link to="/" className="mt-4 block text-center text-sm text-ink-muted hover:text-brand-text">
             {t("auth.backHome")}

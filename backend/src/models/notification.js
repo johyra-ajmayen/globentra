@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = [
   "application-deadline", // a tracked application's deadline is close
   "opportunity-match",  // a newly published opportunity matches a saved search
   "contact-message",    // (admins) someone wrote through the Contact page
+  "maintenance",        // (admins) the daily check archived listings or found broken links
 ];
 
 const NINETY_DAYS = 90 * 24 * 60 * 60;

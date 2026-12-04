@@ -1,4 +1,4 @@
-import { LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings, Sparkles, BellRing } from "lucide-react";
+import { LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings, Sparkles, BellRing, Target } from "lucide-react";
 
 // Links in the top bar. "key" is the translation key (i18n/en.js, bn.js); "label" is the English text.
 // "to" opens another page. "href" scrolls to a section of the homepage.
@@ -14,6 +14,7 @@ export const publicLinks = [
 // Links for a logged-in user (shown in the user menu)
 export const userLinks = [
   { label: "My Dashboard", key: "user.dashboard", to: "/dashboard", icon: LayoutDashboard },
+  { label: "Recommended for you", key: "user.recommendations", to: "/recommendations", icon: Target },
   { label: "My Applications", key: "user.applications", to: "/applications", icon: ListChecks },
   { label: "Saved Opportunities", key: "user.saved", to: "/saved", icon: Bookmark },
   { label: "Search Alerts", key: "user.alerts", to: "/alerts", icon: BellRing },

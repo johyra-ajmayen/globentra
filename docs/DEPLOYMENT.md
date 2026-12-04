@@ -248,6 +248,7 @@ If the tests fail on GitHub, fix that before relying on the new version. Render 
 |---|---|---|
 | Website loads, but no data appears; the browser console (F12) mentions **CORS** | `CLIENT_URL` on Render doesn't exactly match the Vercel address | Copy the address from Vercel into `CLIENT_URL` (with `https://`), save, and wait for the redeploy |
 | The first page takes ~1 minute | Render's free backend was asleep | Normal on the free plan. A paid plan stays awake |
+| The admin dashboard says the daily check has not run | The free backend sleeps, so the check runs when it wakes | Normal; it runs at most once a day while the server is awake |
 | Render logs: `JWT_SECRET is too short for production` | `JWT_SECRET` was replaced by hand with a short value | Delete it and let Render generate one, or paste 48+ random characters |
 | Render logs: `MongoDB connection failed` | Wrong connection string, or Atlas blocks Render | Check the string and password; add `0.0.0.0/0` under Atlas **Network Access** |
 | Images or template downloads stopped working after a deploy | Free plan: uploads were wiped | Re-upload, or add the disk (step 7) |

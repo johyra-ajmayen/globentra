@@ -36,6 +36,10 @@ const en = {
   // document requests (to admins)
   "admin.newRequest.title": "New {service} request",
   "admin.contact.title": "New message from {name}",
+  "admin.maint.title": "Daily check: {summary}",
+  "admin.maint.archived": "{count} expired listing(s) archived",
+  "admin.maint.broken": "{count} official link(s) newly broken",
+  "admin.maint.message": "Open the opportunities list to review them.",
   "admin.newRequest.message": "{name}: \"{title}\"{awaiting}",
   "admin.newRequest.awaiting": " (awaiting payment)",
   "admin.reply.title": "Applicant replied: {title}",
@@ -105,6 +109,10 @@ const bn = {
 
   "admin.newRequest.title": "নতুন অনুরোধ: {service}",
   "admin.contact.title": "{name}-এর নতুন বার্তা",
+  "admin.maint.title": "দৈনিক যাচাই: {summary}",
+  "admin.maint.archived": "মেয়াদোত্তীর্ণ {count}টি তালিকা আর্কাইভ করা হয়েছে",
+  "admin.maint.broken": "{count}টি অফিসিয়াল লিংক নতুন করে অকেজো",
+  "admin.maint.message": "পর্যালোচনা করতে সুযোগের তালিকা খুলুন।",
   "admin.newRequest.message": "{name}: \"{title}\"{awaiting}",
   "admin.newRequest.awaiting": " (পেমেন্টের অপেক্ষায়)",
   "admin.reply.title": "আবেদনকারী উত্তর দিয়েছেন: {title}",

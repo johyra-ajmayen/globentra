@@ -37,6 +37,8 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 - Dashboard with real statistics; users (activate/deactivate); opportunities; categories; homepage content; FAQs & guidance.
 - Document templates and the review queue (status, score, checklist, feedback, returned file); applicants' files open on screen with **View**, and tapping a template shows its details and preview (with Edit).
 - Pricing and orders (refunds); **Email** (how emails are sent, a test email, and the test inbox in test mode).
+- **Daily check** (automatic): official links are checked and long-expired listings archived; admins are told when something needs them.
+- **Two-step sign-in** for admins (authenticator app codes and recovery codes), with a reminder on the dashboard until it is on.
 - **Site & contact info** (business name, email, phone, address: shown on the Contact page, footer and policies) and **Messages** from the Contact page.
 
 ## Demo modes (no external services needed)

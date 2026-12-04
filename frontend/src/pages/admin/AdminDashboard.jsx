@@ -201,6 +201,14 @@ export default function AdminDashboard() {
 
   return (
     <div>
+      {/* Feature 2: an admin account without two-step sign-in is the easiest way into students' data */}
+      {user && !user.twoFactorEnabled && (
+        <div role="note" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warm bg-warm/30 px-4 py-3 text-sm text-ink">
+          <span><strong>Protect admin access:</strong> turn on two-step sign-in, so a stolen password alone cannot open the admin area.</span>
+          <Link to="/settings#two-step" className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover">Turn it on</Link>
+        </div>
+      )}
+
       {/* Welcome header */}
       <section className="relative mb-6 overflow-hidden rounded-2xl bg-brand text-white">
         <div
@@ -296,6 +304,25 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {(kpis || []).map((kpi) => <StatCard key={kpi.label} {...kpi} />)}
           </div>
+        )}
+        {/* Feature 3: what the automatic daily check last did */}
+        {stats && (
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+            <Timer size={13} aria-hidden="true" />
+            {stats.dailyCheck?.lastRunAt ? (
+              <>
+                <span>
+                  Daily check {new Date(stats.dailyCheck.lastRunAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}:{" "}
+                  {stats.dailyCheck.lastResult
+                    ? `${plural(stats.dailyCheck.lastResult.checked, "official link")} checked, ${stats.dailyCheck.lastResult.newlyBroken} newly broken, ${plural(stats.dailyCheck.lastResult.archived, "expired listing")} archived.`
+                    : "running…"}
+                </span>
+                <span>Listings are archived {stats.dailyCheck.archiveAfterDays ? `${stats.dailyCheck.archiveAfterDays} days after their deadline` : "never (turned off)"}.</span>
+              </>
+            ) : (
+              <span>The automatic daily check (official links, expired listings) has not run yet. It runs while the server is awake.</span>
+            )}
+          </p>
         )}
       </section>
 

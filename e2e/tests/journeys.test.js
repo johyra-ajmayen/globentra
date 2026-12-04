@@ -265,3 +265,34 @@ test("journey: a visitor writes through the Contact page; the admin reads it and
   assert.deepEqual(problems, []);
   await context.close();
 });
+
+test("journey: an admin turns on two-step sign-in with an authenticator code, then needs it to sign in", async () => {
+  const tf = await import("../../backend/src/utils/twoFactor.js");
+  const owner = await createUser({ role: "admin" });
+  const { page, context, problems } = await openWindow();
+  await page.evaluateOnNewDocument((token) => localStorage.setItem("globentra_token", token), owner.auth.slice(7));
+  await page.goto(url("/settings#two-step"), { waitUntil: "networkidle0" });
+  await click(page, "button", "Turn on two-step sign-in");
+  // The setup key shown under the QR code (the QR itself is drawn in the browser).
+  const shown = await page.waitForFunction(() => [...document.querySelectorAll("p")].map((p) => p.textContent).find((t) => /^[A-Z2-7]{4}( [A-Z2-7]{1,4})+$/.test(t.trim())));
+  const secret = (await shown.jsonValue()).replace(/\s/g, "");
+  assert.ok(await page.$('img[alt^="QR code to add GLOBENTRA"]'));
+  await fill(page, "Code from your app", tf.codeAt(secret, tf.currentStep()));
+  await click(page, "button", "Turn on");
+  await byText(page, "p", "Your recovery codes");
+  await click(page, "button", "I've saved them");
+  await context.close();
+
+  // Signing in now needs the code as well.
+  const second = await openWindow();
+  await second.page.goto(url("/login"), { waitUntil: "networkidle0" });
+  await fill(second.page, "Email", owner.user.email);
+  await fill(second.page, "Password", owner.password);
+  await second.page.click("form button[type=submit]");
+  await byText(second.page, "h1", "Two-step sign-in");
+  await fill(second.page, "Code", tf.codeAt(secret, tf.currentStep() + 1)); // a fresh code (each works once)
+  await click(second.page, "button", "Verify and sign in");
+  await waitForPath(second.page, "/admin");
+  assert.deepEqual([...problems, ...second.problems], []);
+  await second.context.close();
+});

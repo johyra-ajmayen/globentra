@@ -28,7 +28,7 @@ export const chatWithAssistant = async (req, res) => {
     const parsed = chatSchema.safeParse(req.body ?? {});
     if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
 
-    const answer = await generateAssistantReply(parsed.data.messages);
+    const answer = await generateAssistantReply(parsed.data.messages, req.user);
     res.json(answer);
   } catch (error) {
     if (error.status === 501) return res.status(501).json({ message: error.message });

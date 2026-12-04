@@ -33,6 +33,7 @@ const TITLES = [
   ["/orders", "Orders & payments"],
   ["/checkout/:orderId", "Checkout"],
   ["/orders/:orderId/receipt", "Receipt"],
+  ["/recommendations", "Recommended for you"],
   ["/assistant", "AI guide"],
   ["/notifications", "Notifications"],
   ["/settings", "Profile & settings"],

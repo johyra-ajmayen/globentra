@@ -195,9 +195,15 @@ async function runTool(name, input, seen) {
 const textOf = (content) => content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
 
 // messages: [{ role: "user"|"assistant", content: "..." }], newest last (already validated).
+// profile: a one-line description of the student's study profile, or "".
 // Returns { reply, links, suggestions, sources } like the demo guide, or throws if Claude is unavailable.
-export async function claudeReply(messages) {
+export async function claudeReply(messages, { profile = "" } = {}) {
   const conversation = messages.map((m) => ({ role: m.role, content: m.content }));
+  // The student's study profile (feature 1), as an operator note after their question: it tailors
+  // suggestions without changing the cached instructions above.
+  if (profile) {
+    conversation.push({ role: "system", content: `The student's study profile from their settings: ${profile}. Use it to tailor suggestions when it is relevant; do not repeat it back unless asked.` });
+  }
   const seen = { opportunities: new Map(), faqs: new Set() };
   let response;
 

@@ -15,7 +15,9 @@ const ONE_YEAR = 365 * 24 * 60 * 60;
 // Never store secrets or personal content here: field NAMES, statuses and amounts only.
 const auditLogSchema = new mongoose.Schema(
   {
-    actor: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    // The admin who did it; null for GLOBENTRA's own automatic jobs (feature 3: the daily check),
+    // whose actorName is "Automatic daily check".
+    actor: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     actorName: { type: String, trim: true, default: "" },
     actorEmail: { type: String, trim: true, default: "" },
     action: { type: String, required: true, trim: true },   // e.g. "order.refund"

@@ -24,6 +24,23 @@ export async function audit(req, { action, targetType, targetId = "", summary, d
   }
 }
 
+// Records an action GLOBENTRA did by itself (no admin), e.g. archiving an expired listing.
+export async function auditSystem({ action, targetType, targetId = "", summary, details = {} }) {
+  try {
+    await AuditLog.create({
+      actor: null,
+      actorName: "Automatic daily check",
+      action,
+      targetType,
+      targetId: targetId ? String(targetId) : "",
+      summary: String(summary).slice(0, 300),
+      details: cleanDetails(details),
+    });
+  } catch (error) {
+    console.error("Audit log error:", error.message);
+  }
+}
+
 // The NAMES of the fields an update sent (never their values), for "changed: title, deadline".
 export const changedFields = (data) => Object.keys(data || {}).filter((key) => !NEVER_LOG_VALUES.test(key)).sort();
 

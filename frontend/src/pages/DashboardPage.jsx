@@ -13,6 +13,8 @@ import { flagFor } from "../lib/countries";
 import { deadlineInfo } from "../lib/opportunityOptions";
 import { requestStatusTone } from "../lib/documentOptions";
 import { useLanguage } from "../context/LanguageContext";
+import RecommendationList, { RecommendationEmpty } from "../components/RecommendationList";
+import { useRecommendations } from "../lib/useRecommendations";
 
 const STUDIO_REQUESTS = "/document-studio?tab=requests";
 
@@ -38,6 +40,14 @@ function StatTile({ label, value, hint, icon: Icon, to }) {
       <span className="mt-1 text-xs text-ink-muted">{hint}</span>
     </Link>
   );
+}
+
+// The top 3 recommendations, or how to get some (feature 1).
+function DashboardRecommendations() {
+  const { loading, profileSet, items, error } = useRecommendations(3);
+  if (loading) return <div className="h-24 animate-pulse rounded-xl bg-line" aria-busy="true" />;
+  if (error) return <p role="alert" className="text-sm text-danger-text">{error}</p>;
+  return items.length ? <RecommendationList items={items} compact /> : <RecommendationEmpty profileSet={profileSet} />;
 }
 
 // A titled card with an optional "see all" link.
@@ -289,6 +299,13 @@ export default function DashboardPage() {
                   <Link to="/document-studio" className="font-semibold text-brand-text hover:underline">{t("dash.startRequest")}</Link>
                 </EmptyNote>
               )}
+            </Panel>
+          </div>
+
+          {/* Feature 1: opportunities that fit the student's study profile */}
+          <div className="mt-6">
+            <Panel title={t("rec.heading")} linkTo="/recommendations" linkLabel={t("rec.seeAll")}>
+              <DashboardRecommendations />
             </Panel>
           </div>
 

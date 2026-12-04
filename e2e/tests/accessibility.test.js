@@ -56,7 +56,7 @@ const PAGES = [
   ["/", null], ["/opportunities", null], [() => `/opportunities/${opportunityId}`, null], ["/login", null], ["/register", null],
   ["/document-templates", null], ["/guidance", null], ["/photo-credits", null], ["/pricing", null], ["/about", null], ["/destinations/Germany", null], ["/contact", null], ["/refund-policy", null],
   ["/dashboard", "student"], ["/applications", "student"], ["/document-studio", "student"], ["/alerts", "student"],
-  ["/settings", "student"], ["/assistant", "student"], ["/admin", "admin"],
+  ["/settings", "student"], ["/recommendations", "student"], ["/settings", "admin"], ["/assistant", "student"], ["/admin", "admin"],
 ];
 
 for (const dark of [false, true]) {

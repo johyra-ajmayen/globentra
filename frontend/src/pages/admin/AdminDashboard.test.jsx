@@ -65,3 +65,17 @@ describe("AdminDashboard insights", () => {
     expect(within(card("Verified emails")).getByText("—")).toBeInTheDocument();
   });
 });
+
+// Feature 3: the automatic daily check reports what it did.
+describe("AdminDashboard daily check", () => {
+  it("shows when the daily check last ran and what it did", async () => {
+    renderDashboard({ ...baseStats, dailyCheck: { lastRunAt: "2026-12-05T03:00:00Z", lastResult: { checked: 12, newlyBroken: 1, archived: 2 }, archiveAfterDays: 30 } });
+    expect(await screen.findByText(/12 official links checked, 1 newly broken, 2 expired listings archived\./)).toBeInTheDocument();
+    expect(screen.getByText("Listings are archived 30 days after their deadline.")).toBeInTheDocument();
+  });
+
+  it("says so when it has not run yet", async () => {
+    renderDashboard({ ...baseStats, dailyCheck: null });
+    expect(await screen.findByText(/has not run yet/)).toBeInTheDocument();
+  });
+});

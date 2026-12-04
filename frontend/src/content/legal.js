@@ -4,7 +4,7 @@
 // {operator}, {email}, {phone} and {address} are filled in from Admin -> Site & contact info.
 // Each section: { heading, paragraphs: [...], list: [...] } (both optional).
 
-export const POLICY_UPDATED = "2026-12-03";
+export const POLICY_UPDATED = "2026-12-05";
 
 export const LEGAL = {
   privacy: {
@@ -17,6 +17,7 @@ export const LEGAL = {
           list: [
             "Your account: name, email address, your chosen language, and a scrambled (hashed) version of your password. We never see or store your actual password.",
             "What you save and track: saved opportunities, saved searches, and the applications you track, with your notes and checklists.",
+            "Your study profile, if you fill it in (target degree, fields of study, preferred countries, English test score, funding wanted). It is used only to recommend opportunities to you.",
             "Document Studio: the drafts you upload, the details you give with each request, your replies, and the documents and feedback our team returns to you.",
             "Payments: the amount, the status and the reference numbers from our payment partner SSLCommerz, and the payment method type (for example \"bKash\" or \"VISA\"). Your card number, PIN and wallet details are entered on SSLCommerz's own page and never reach GLOBENTRA. The phone number and address you give at checkout are passed to SSLCommerz and not stored by us.",
             "Messages you send through the Contact page: your name, email address and message.",
@@ -96,6 +97,7 @@ export const LEGAL = {
           list: [
             "আপনার অ্যাকাউন্ট: নাম, ইমেইল ঠিকানা, আপনার বেছে নেওয়া ভাষা, এবং আপনার পাসওয়ার্ডের একটি এলোমেলো (হ্যাশ করা) রূপ। আপনার আসল পাসওয়ার্ড আমরা কখনো দেখি না বা রাখি না।",
             "আপনি যা সংরক্ষণ ও ট্র্যাক করেন: সংরক্ষিত সুযোগ, সংরক্ষিত সার্চ, এবং আপনার নোট ও চেকলিস্টসহ ট্র্যাক করা আবেদন।",
+            "আপনার পড়াশোনার প্রোফাইল, যদি পূরণ করেন (লক্ষ্য ডিগ্রি, পড়ার বিষয়, পছন্দের দেশ, ইংরেজি পরীক্ষার স্কোর, প্রয়োজনীয় অর্থায়ন)। এটি শুধু আপনাকে সুযোগ সুপারিশ করতে ব্যবহার করা হয়।",
             "ডকুমেন্ট স্টুডিও: আপনার আপলোড করা খসড়া, প্রতিটি অনুরোধের সাথে দেওয়া তথ্য, আপনার উত্তর, এবং আমাদের টিমের ফেরত দেওয়া ডকুমেন্ট ও পরামর্শ।",
             "পেমেন্ট: পরিমাণ, অবস্থা, আমাদের পেমেন্ট পার্টনার SSLCommerz-এর রেফারেন্স নম্বর, এবং পেমেন্টের ধরন (যেমন \"বিকাশ\" বা \"VISA\")। আপনার কার্ড নম্বর, পিন ও ওয়ালেটের তথ্য SSLCommerz-এর নিজস্ব পাতায় দেওয়া হয় এবং কখনো GLOBENTRA-তে আসে না। চেকআউটে দেওয়া ফোন নম্বর ও ঠিকানা SSLCommerz-এর কাছে পাঠানো হয়, আমরা সেগুলো রাখি না।",
             "যোগাযোগ পাতা থেকে পাঠানো বার্তা: আপনার নাম, ইমেইল ঠিকানা ও বার্তা।",

@@ -2,6 +2,7 @@ import Opportunity from "../models/opportunity.js";
 import Guidance from "../models/guidance.js";
 import { escapeRegex } from "./escapeRegex.js";
 import { claudeReply } from "./claudeAssistant.js";
+import { describeProfile, isProfileSet, recommendFor } from "./recommendations.js";
 
 // ============================================================================
 // GLOBENTRA AI Assistant
@@ -342,16 +343,47 @@ export async function mockReply(question) {
   };
 }
 
+// "What do you recommend for me?" (feature 1): answered from the student's study profile.
+const PERSONAL = /\b(for me|recommend\w*|suit(s|able)?( for)? me|my profile|match(es)? me|fits? me)\b/i;
+
+async function profileReply(user) {
+  if (!isProfileSet(user?.studyProfile)) {
+    return {
+      reply: "I can recommend opportunities once I know what you're looking for. Add your target degree, fields and preferred countries to your study profile in Profile & settings, then ask me again.",
+      links: [{ label: "Set up my study profile", to: "/settings#study-profile" }],
+      suggestions: ["Find fully funded master's scholarships"],
+      sources: [],
+    };
+  }
+  const list = await recommendFor(user, { limit: 4 });
+  if (!list.length) {
+    return {
+      reply: "Nothing open on GLOBENTRA matches your study profile right now (saved and tracked opportunities are left out). Try adding more fields or countries to your profile, or browse everything we list.",
+      links: [{ label: "Edit my study profile", to: "/settings#study-profile" }, { label: "See all opportunities", to: "/opportunities" }],
+      suggestions: [], sources: [],
+    };
+  }
+  const lines = list.map((o, i) => `${i + 1}. ${o.title} (${o.country})${o.deadline ? ` · deadline ${new Date(o.deadline).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}` : ""}`);
+  return {
+    reply: `Based on your study profile, these open opportunities on GLOBENTRA fit you best:\n${lines.join("\n")}\n\n${OFFICIAL_REMINDER}`,
+    links: [...list.map((o) => ({ label: o.title, to: `/opportunities/${o._id}` })), { label: "All my recommendations", to: "/recommendations" }],
+    suggestions: ["What documents do I need for a master's application?"],
+    sources: [{ label: "Your study profile and GLOBENTRA listings", to: "/recommendations" }],
+  };
+}
+
 // The one function the controller calls. messages: [{ role, content }], newest last.
-export async function generateAssistantReply(messages) {
+// user: the signed-in student (their study profile tailors the answers).
+export async function generateAssistantReply(messages, user = null) {
   const question = [...messages].reverse().find((m) => m.role === "user")?.content || "";
   if (usesClaude()) {
     try {
-      return { ...(await claudeReply(messages)), mode: "claude" };
+      return { ...(await claudeReply(messages, { profile: describeProfile(user?.studyProfile) })), mode: "claude" };
     } catch (error) {
       // Anthropic unreachable, rate-limited, wrong key...: answer anyway, and say how.
       console.error("Claude guide unavailable:", error.status || "", error.message);
-      return { ...(await mockReply(question)), mode: "mock", fallback: true };
+      const fallback = PERSONAL.test(question) ? await profileReply(user) : await mockReply(question);
+      return { ...fallback, mode: "mock", fallback: true };
     }
   }
   if (!isMockAssistant()) {
@@ -359,5 +391,6 @@ export async function generateAssistantReply(messages) {
     error.status = 501;
     throw error;
   }
+  if (PERSONAL.test(question)) return { ...(await profileReply(user)), mode: "mock" };
   return { ...(await mockReply(question)), mode: "mock" };
 }

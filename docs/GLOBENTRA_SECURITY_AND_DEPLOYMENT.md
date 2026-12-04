@@ -137,6 +137,23 @@ Both modes:
 - Replies are plain text, and links are internal paths only.
 - Any other `AI_PROVIDER` value is refused (501 / start-up error).
 
+## Two-step sign-in for admins
+
+Admins turn it on in **Profile & settings → Two-step sign-in** (`backend/src/utils/twoFactor.js`,
+`controllers/twoFactorController.js`). The admin dashboard reminds admins who have not.
+
+- Standard authenticator-app codes (TOTP, RFC 6238: SHA-1, 30 s, 6 digits; checked against the
+  RFC's test values), written with Node's crypto. One step of clock drift either way is accepted.
+- The secret is stored **encrypted** (AES-256-GCM; key from `TWO_FACTOR_ENCRYPTION_KEY`, or
+  `JWT_SECRET`). The QR code is drawn in the browser; the secret is never sent anywhere else.
+- After the password, sign-in returns only a 5-minute **challenge**, signed with a different key
+  than sign-in tokens, so it can never be used as one. A password change ends it.
+- Each code works once (the last used time step is saved atomically). 8 recovery codes are shown
+  once; only their SHA-256 fingerprints are stored, and each is removed atomically when used.
+- Wrong codes are limited like wrong passwords (10 per 15 minutes per address).
+- Turning it on signs out every other device; turning it off needs the password and a code.
+- Turning it on, off and new recovery codes are recorded in the activity log.
+
 ## Password reset and email verification (mock email)
 
 - **Forgot password** gives the same answer whether or not the email exists. The link works
@@ -205,6 +222,18 @@ address `169.254.169.254`). This attack is called SSRF. `backend/src/utils/linkC
   activity log. Results are hidden from students.
 
 The check only says whether a page opens. Admins must still confirm the details on the official page.
+
+**The daily check** (`backend/src/utils/dailyCheck.js`, feature 3) runs by itself from the server's
+hourly housekeeping, at most once a day (an atomic record in the `jobruns` collection, so restarts
+or several server copies never run it twice):
+- checks up to 30 published listings' official links not checked in a week, with the same rules;
+- archives published listings whose deadline passed more than `AUTO_ARCHIVE_AFTER_DAYS` days ago
+  (default 30; 0 = never). Listings without a deadline are never archived. Admins can republish
+  an archived listing with its next deadline.
+- Admins get one notification when links are newly broken or listings were archived; each change
+  is in the activity log as "Automatic daily check". The admin dashboard shows the last run.
+- `AUTO_LINK_CHECKS=off` turns the link part off. On a hosting plan that sleeps when idle (Render
+  free), it runs when the server wakes up.
 
 ## Start-up checks
 

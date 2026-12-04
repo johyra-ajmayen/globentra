@@ -56,8 +56,16 @@ export function AuthProvider({ children }) {
     return data.user; // pages use the role to decide where to redirect
   };
 
-  const login = async (email, password) =>
-    saveSession(await api("/auth/login", { method: "POST", body: { email, password } }));
+  // With two-step sign-in on (feature 2), the password step returns { twoFactorRequired, challenge }
+  // instead of a sign-in: the page then asks for the code and calls verifyTwoFactor.
+  const login = async (email, password) => {
+    const data = await api("/auth/login", { method: "POST", body: { email, password } });
+    return data.twoFactorRequired ? { twoFactorRequired: true, challenge: data.challenge } : saveSession(data);
+  };
+  const verifyTwoFactor = async (challenge, code) => {
+    const data = await api("/auth/2fa/verify", { method: "POST", body: { challenge, code } });
+    return { user: saveSession(data), recoveryCodesLeft: data.recoveryCodesLeft };
+  };
 
   // The account starts in the language the page is shown in (for its emails and notifications).
   const register = async (fullName, email, password) => {
@@ -79,7 +87,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, sessionExpired, login, register, logout, updateUser, replaceToken }}
+      value={{ user, loading, sessionExpired, login, verifyTwoFactor, register, logout, updateUser, replaceToken }}
     >
       {children}
     </AuthContext.Provider>

@@ -12,7 +12,8 @@ import {
   resendVerification,
   getEmailStatus,
 } from "../controllers/authController.js";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, adminOnly } from "../middleware/authMiddleware.js";
+import { disableTwoFactor, enableTwoFactor, renewRecoveryCodes, startSetup, verifySignIn } from "../controllers/twoFactorController.js";
 
 const router = express.Router();
 
@@ -73,5 +74,21 @@ router.post("/login", loginLimiter, loginUser);
 router.get("/me", protect, getMe);
 router.patch("/profile", protect, updateProfile);
 router.patch("/password", protect, changePassword);
+
+// Two-step sign-in (feature 2). The code step is limited like the password step (failed tries
+// only), so the 6-digit codes cannot be guessed. Setting it up is for signed-in admins.
+const twoFactorLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: { message: "Too many wrong codes. Please try again in 15 minutes." },
+});
+router.post("/2fa/verify", twoFactorLimiter, verifySignIn);
+router.post("/2fa/setup", protect, adminOnly, startSetup);
+router.post("/2fa/enable", protect, adminOnly, twoFactorLimiter, enableTwoFactor);
+router.post("/2fa/disable", protect, adminOnly, twoFactorLimiter, disableTwoFactor);
+router.post("/2fa/recovery-codes", protect, adminOnly, twoFactorLimiter, renewRecoveryCodes);
 
 export default router;

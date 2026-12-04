@@ -47,6 +47,28 @@ const userSchema = new mongoose.Schema(
     // server writes for them use it. Chosen on the site; saved here so it follows them.
     language: { type: String, enum: LANGUAGES, default: "en" },
 
+    // Two-step sign-in (feature 2, admins): utils/twoFactor.js. The secret is encrypted, recovery
+    // codes are stored only as fingerprints, and all of it is hidden from queries (select: false).
+    twoFactor: {
+      enabled: { type: Boolean, default: false },
+      enabledAt: { type: Date, default: null },
+      secret: { type: String, select: false },        // encrypted
+      pendingSecret: { type: String, select: false }, // encrypted; during setup, before the first code
+      recoveryCodes: { type: [String], select: false }, // SHA-256 fingerprints; each used once
+      lastUsedStep: { type: Number, select: false },  // a code is accepted only once
+    },
+
+    // Study profile (feature 1): optional, filled in by the student in Profile & settings, and used
+    // ONLY to recommend opportunities (dashboard, recommendations page, AI guide).
+    studyProfile: {
+      degree: { type: String, enum: ["", "bachelor", "master", "phd", "other"], default: "" },
+      fields: { type: [String], default: [] },     // e.g. ["Computer Science", "Data Science"], up to 5
+      countries: { type: [String], default: [] },  // preferred countries, as written in the listings, up to 5
+      ieltsScore: { type: Number, min: 0, max: 9, default: null }, // or the equivalent English level
+      funding: { type: String, enum: ["", "fully-funded", "partially-funded"], default: "" },
+      updatedAt: { type: Date, default: null },
+    },
+
     // One-time links sent by email. Only the HASH of each token is stored, never the token itself,
     // and these fields are hidden from every query unless asked for (select: false).
     emailVerificationTokenHash: { type: String, select: false },

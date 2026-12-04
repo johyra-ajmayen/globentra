@@ -25,6 +25,8 @@ services:
         value: 7d
       - key: JWT_SECRET        # Render generates a long random secret for you
         generateValue: true
+      - key: TWO_FACTOR_ENCRYPTION_KEY  # encrypts admins' two-step secrets; generated, never change it
+        generateValue: true
       - key: MONGODB_URI       # your MongoDB Atlas connection string (use a separate production database)
         sync: false
       - key: CLIENT_URL        # your Vercel address, e.g. https://globentra.vercel.app (comma-separate several)

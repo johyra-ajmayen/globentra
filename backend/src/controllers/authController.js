@@ -1,5 +1,6 @@
 import User from "../models/user.js";
 import generateToken from "../utils/generateToken.js";
+import { createChallenge } from "../utils/twoFactor.js";
 import {
   registerSchema,
   loginSchema,
@@ -13,13 +14,14 @@ import { appLink, createEmailToken, devInboxEnabled, emailProvider, hashEmailTok
 import { translator } from "../utils/messages.js";
 
 // The user details the browser is allowed to see (never the password or token hashes).
-const publicUser = (user) => ({
+export const publicUser = (user) => ({
   id: user._id,
   fullName: user.fullName,
   email: user.email,
   role: user.role,
   emailVerified: Boolean(user.emailVerified),
   language: user.language || "en",
+  twoFactorEnabled: Boolean(user.twoFactor?.enabled),
 });
 
 const HOUR = 60 * 60 * 1000;
@@ -108,6 +110,12 @@ export const loginUser = async (req, res) => {
     // A blocked account cannot log in
     if (!user.isActive) {
       return res.status(403).json({ message: "This account has been deactivated" });
+    }
+
+    // Two-step sign-in (feature 2): the password was right, now the code is needed.
+    // No sign-in token yet: only a 5-minute challenge for POST /api/auth/2fa/verify.
+    if (user.twoFactor?.enabled) {
+      return res.json({ twoFactorRequired: true, challenge: createChallenge(user) });
     }
 
     res.json({
