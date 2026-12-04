@@ -166,7 +166,8 @@ for that order, with exactly the right amount and currency. SSLCommerz also noti
 
 1. Apply for a **live store** at **sslcommerz.com** (Join us / Merchant sign-up). SSLCommerz asks for business
    documents, and it checks the website: it must show your **contact details, privacy policy, terms and
-   refund policy**. GLOBENTRA adds these pages in Module 29.
+   refund policy**. GLOBENTRA has these pages (`/contact`, `/privacy`, `/terms`, `/refund-policy`): fill in your real
+   business name, email, phone and address in **Admin → Site & contact info** first, so they appear on all four.
 2. When the live store is approved, replace `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` with the live
    ones, and set `SSLCOMMERZ_LIVE` = `true`.
 3. The logs show `Payments: sslcommerz (LIVE store)`, and the **Test mode** labels disappear from the website.

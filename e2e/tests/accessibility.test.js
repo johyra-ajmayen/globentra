@@ -54,7 +54,7 @@ async function problemsOn(path, { who = null, dark = false } = {}) {
 
 const PAGES = [
   ["/", null], ["/opportunities", null], [() => `/opportunities/${opportunityId}`, null], ["/login", null], ["/register", null],
-  ["/document-templates", null], ["/guidance", null], ["/photo-credits", null], ["/pricing", null],
+  ["/document-templates", null], ["/guidance", null], ["/photo-credits", null], ["/pricing", null], ["/contact", null], ["/refund-policy", null],
   ["/dashboard", "student"], ["/applications", "student"], ["/document-studio", "student"], ["/alerts", "student"],
   ["/settings", "student"], ["/assistant", "student"], ["/admin", "admin"],
 ];

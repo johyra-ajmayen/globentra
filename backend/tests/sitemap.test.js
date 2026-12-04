@@ -38,5 +38,6 @@ test("lists the public pages and every published opportunity, on the website's a
   // No private areas.
   assert.doesNotMatch(xml, /dashboard|admin|settings|applications/);
   assert.match(xml, /<loc>http:\/\/localhost:5173\/pricing<\/loc>/);
-  assert.equal((xml.match(/<url>/g) || []).length, 6 + 1); // 6 public pages + 1 published opportunity
+  assert.match(xml, /<loc>http:\/\/localhost:5173\/refund-policy<\/loc>/);
+  assert.equal((xml.match(/<url>/g) || []).length, 10 + 1); // 10 public pages + 1 published opportunity
 });

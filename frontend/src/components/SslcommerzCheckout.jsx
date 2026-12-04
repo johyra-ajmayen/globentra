@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { Loader2, LockKeyhole } from "lucide-react";
 import { api } from "../lib/api";
 import { formatMoney } from "../lib/money";
@@ -56,6 +57,12 @@ export default function SslcommerzCheckout({ order }) {
         {t("pay.button", { amount: formatMoney(order.amount, order.currency) })}
       </button>
       <p className="text-center text-xs leading-5 text-ink-muted">{t("pay.secureNote")}</p>
+      <p className="text-center text-xs leading-5 text-ink-muted">
+        {t("legal.agreePay")}{" "}
+        <Link to="/terms" className="font-medium text-brand-text hover:underline">{t("footer.terms")}</Link>{" "}
+        {t("legal.and")}{" "}
+        <Link to="/refund-policy" className="font-medium text-brand-text hover:underline">{t("footer.refund")}</Link>.
+      </p>
     </form>
   );
 }

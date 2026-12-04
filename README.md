@@ -17,6 +17,7 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 - **My Applications:** track every application from planning to result, with a checklist built from each opportunity's required documents.
 - **Document templates:** tap any template to see its details (description, key checklist, file) and a **preview of the template itself** before downloading.
 - **Document Studio:** download templates, or request a document check, correction or full draft from the team. Private uploads, replies when the team needs more information, and results that can be **viewed on screen** (PDF and Word .docx) or downloaded. "My Requests" shows what needs your action first, with a summary that doubles as a filter (Need your action · In progress · Ready).
+- **Contact & policies:** a Contact page with the business details and a message form (messages go to **Admin → Messages**), plus a Privacy Policy, Terms of Service and Refund Policy written from what GLOBENTRA actually does, in English and Bangla.
 - **Pricing:** a public page (in the top bar) with each service's price, urgent surcharge and what it includes, straight from the admin's price list.
 - **Orders & Payments:** pay for document services through **SSLCommerz** (card, bKash, Nagad, Rocket, bank), or the built-in simulated checkout when no payment account is set up.
 - **AI Guide:** ask questions; the demo guide answers only from GLOBENTRA data and never invents requirements, deadlines or visa rules.
@@ -33,6 +34,7 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 - Dashboard with real statistics; users (activate/deactivate); opportunities; categories; homepage content; FAQs & guidance.
 - Document templates and the review queue (status, score, checklist, feedback, returned file); applicants' files open on screen with **View**, and tapping a template shows its details and preview (with Edit).
 - Pricing and orders (refunds); dev inbox for test emails.
+- **Site & contact info** (business name, email, phone, address: shown on the Contact page, footer and policies) and **Messages** from the Contact page.
 
 ## Demo modes (no external services needed)
 

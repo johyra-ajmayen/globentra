@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest"; // adds checks like expect(el).toBeInTheDocument()
 import { afterEach, vi } from "vitest";
 import { cleanup, configure } from "@testing-library/react";
+import { clearSiteInfoCache } from "../lib/siteInfo";
 
 // How long "findBy..." / "waitFor" wait for the page to update. The default (1 s) is too short
 // on a busy machine or a CI runner for chains like "restore login -> show bell -> load count";
@@ -13,6 +14,7 @@ afterEach(() => {
   localStorage.clear();     // no login token carried into the next test
   sessionStorage.clear();
   vi.unstubAllGlobals();    // put back the real fetch etc.
+  clearSiteInfoCache();     // contact details are loaded once per visit; each test is a new visit
 });
 
 // Browser features jsdom does not have, used when the WHOLE app is drawn (accessibility tests):

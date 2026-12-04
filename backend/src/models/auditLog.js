@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 // What kind of thing an admin action changed (used for filtering the log).
 export const AUDIT_TARGETS = [
   "user", "opportunity", "category", "homepage", "template", "guidance", "document-request", "price", "order",
+  "site", "contact", // Module 31: contact details, Contact page messages
 ];
 
 const ONE_YEAR = 365 * 24 * 60 * 60;

@@ -1,4 +1,6 @@
 import { Link } from "react-router";
+import { Mail, Phone } from "lucide-react";
+import { useSiteInfo } from "../lib/siteInfo";
 import Logo from "./Logo";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -29,15 +31,25 @@ const groups = [
       { label: "footer.pricing", to: "/pricing" },
     ],
   },
+  {
+    title: "footer.company",
+    links: [
+      { label: "nav.contact", to: "/contact" },
+      { label: "footer.privacy", to: "/privacy" },
+      { label: "footer.terms", to: "/terms" },
+      { label: "footer.refund", to: "/refund-policy" },
+    ],
+  },
 ];
 
 const Footer = () => {
   const { t } = useLanguage();
+  const { info } = useSiteInfo(); // the business's email and phone, once an admin has set them
   return (
     <footer className="border-t border-line bg-surface">
       <div className="mx-auto max-w-7xl px-6 py-10">
 
-        <div className="grid gap-8 md:grid-cols-4">
+        <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-5">
           {/* Brand column */}
           <div>
             <Link to="/" className="font-display text-2xl font-semibold text-brand-text">
@@ -46,6 +58,12 @@ const Footer = () => {
             <p className="mt-2 max-w-xs text-sm leading-6 text-ink-muted">
               {t("footer.tagline")}
             </p>
+            {(info?.email || info?.phone) && (
+              <ul className="mt-3 space-y-1.5 text-sm">
+                {info.email && <li><a href={`mailto:${info.email}`} className="inline-flex items-center gap-2 text-ink-muted hover:text-brand-text"><Mail size={14} aria-hidden="true" /> {info.email}</a></li>}
+                {info.phone && <li><a href={`tel:${info.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-2 text-ink-muted hover:text-brand-text"><Phone size={14} aria-hidden="true" /> {info.phone}</a></li>}
+              </ul>
+            )}
           </div>
 
           {/* Link columns */}

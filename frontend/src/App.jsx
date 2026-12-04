@@ -12,6 +12,8 @@ const AdminOpportunityDetail = lazy(() => import("./pages/admin/AdminOpportunity
 const AuthPage = lazy(() => import("./pages/AuthPage"));
 const OpportunitiesPage = lazy(() => import("./pages/OpportunitiesPage"));
 const PricingPage = lazy(() => import("./pages/PricingPage"));
+const ContactPage = lazy(() => import("./pages/ContactPage"));
+const LegalPage = lazy(() => import("./pages/LegalPage"));
 const OpportunityDetail = lazy(() => import("./pages/OpportunityDetail"));
 const SavedPage = lazy(() => import("./pages/SavedPage"));
 const SearchAlertsPage = lazy(() => import("./pages/SearchAlertsPage"));
@@ -43,6 +45,8 @@ const AdminDocuments = lazy(() => import("./pages/admin/AdminDocuments"));
 const AdminGuidance = lazy(() => import("./pages/admin/AdminGuidance"));
 const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
 const AdminPricing = lazy(() => import("./pages/admin/AdminPricing"));
+const AdminMessages = lazy(() => import("./pages/admin/AdminMessages"));
+const AdminSiteInfo = lazy(() => import("./pages/admin/AdminSiteInfo"));
 const OpportunityForm = lazy(() => import("./pages/admin/OpportunityForm"));
 const AdminPlaceholder = lazy(() => import("./pages/admin/AdminPlaceholder"));
 
@@ -66,6 +70,10 @@ function App() {
           <Route path="/document-templates" element={<DocumentsPage />} />
           <Route path="/guidance" element={<GuidancePage />} />
           <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/privacy" element={<LegalPage page="privacy" />} />
+          <Route path="/terms" element={<LegalPage page="terms" />} />
+          <Route path="/refund-policy" element={<LegalPage page="refund" />} />
           <Route path="/photo-credits" element={<PhotoCreditsPage />} />
           {/* Account recovery: opened from email links, so no login is required */}
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -105,6 +113,8 @@ function App() {
             <Route path="guidance" element={<AdminGuidance />} />
             <Route path="orders" element={<AdminOrders />} />
             <Route path="pricing" element={<AdminPricing />} />
+            <Route path="messages" element={<AdminMessages />} />
+            <Route path="site-info" element={<AdminSiteInfo />} />
             <Route path="dev-inbox" element={<AdminDevInbox />} />
             <Route path="activity" element={<AdminActivity />} />
             <Route path="*" element={<AdminPlaceholder />} />

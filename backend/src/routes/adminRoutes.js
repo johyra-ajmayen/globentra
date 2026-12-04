@@ -11,6 +11,7 @@ import {
   deleteOpportunity,
 } from "../controllers/opportunityController.js";
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
+import { deleteContactMessage, getAdminSiteInfo, listContactMessages, updateContactMessage, updateSiteInfo } from "../controllers/siteController.js";
 import {
   uploadImage,
   uploadDocument,
@@ -115,6 +116,13 @@ router.get("/activity", listActivity);
 router.get("/dev/emails", listDevEmails);
 
 // FAQs and guidance articles
+// Site & contact info, and messages from the Contact page (Module 31)
+router.get("/site-info", getAdminSiteInfo);
+router.put("/site-info", updateSiteInfo);
+router.get("/messages", listContactMessages);
+router.patch("/messages/:id", updateContactMessage);
+router.delete("/messages/:id", deleteContactMessage);
+
 router.get("/guidance", listAdminGuidance);
 router.post("/guidance", createGuidance);
 router.put("/guidance/:id", updateGuidance);

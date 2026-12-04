@@ -156,6 +156,16 @@ export const SERVER_MESSAGES_BN = {
   "Online payment is not available yet.": "অনলাইন পেমেন্ট এখনও চালু হয়নি।",
   "This order was just updated. Please refresh the page.": "অর্ডারটি এইমাত্র হালনাগাদ হয়েছে। পাতাটি রিফ্রেশ করুন।",
   "This request no longer exists, so the order was cancelled.": "অনুরোধটি আর নেই, তাই অর্ডারটি বাতিল করা হয়েছে।",
+  // Contact page (Module 31)
+  "Thank you. Your message has reached our team, and we will reply by email.": "ধন্যবাদ। আপনার বার্তা আমাদের টিমের কাছে পৌঁছেছে, আমরা ইমেইলে উত্তর দেব।",
+  "Please enter your name": "আপনার নাম লিখুন",
+  "Name is too long": "নামটি অনেক বড়",
+  "Please enter a subject": "একটি বিষয় লিখুন",
+  "Subject is too long": "বিষয়টি অনেক বড়",
+  "Please write a little more (at least 10 characters)": "আরেকটু বিস্তারিত লিখুন (কমপক্ষে ১০ অক্ষর)",
+  "Message is too long (max 5,000 characters)": "বার্তাটি অনেক বড় (সর্বোচ্চ ৫,০০০ অক্ষর)",
+  "Too many messages from this address. Please try again in an hour.": "এই ঠিকানা থেকে অনেক বার্তা পাঠানো হয়েছে। এক ঘণ্টা পর আবার চেষ্টা করুন।",
+  "Your message could not be sent. Please try again in a moment.": "আপনার বার্তা পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।",
   // SSLCommerz (Module 28)
   "Please enter a valid phone number": "একটি সঠিক ফোন নম্বর লিখুন",
   "Please enter your address": "আপনার ঠিকানা লিখুন",

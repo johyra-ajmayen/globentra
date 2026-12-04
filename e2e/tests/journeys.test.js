@@ -234,3 +234,34 @@ test("admin smoke: the admin signs in and sees the dashboard and the review queu
   assert.deepEqual(problems, []);
   await context.close();
 });
+
+test("journey: a visitor writes through the Contact page; the admin reads it and marks it handled", async () => {
+  // The admin has filled in the business details, so they show on the page and in the policies.
+  await asAdmin("/admin/site-info", "PUT", {
+    operatorName: "GLOBENTRA Education Services", email: "support@globentra.example", phone: "+880 1700-000000",
+    address: "House 1, Road 2, Dhaka 1205",
+  });
+  const visitor = await openWindow();
+  await visitor.page.goto(url("/contact"), { waitUntil: "networkidle0" });
+  await byText(visitor.page, "a", "support@globentra.example");
+  await fill(visitor.page, "Your name", "Rafi Ahmed");
+  await fill(visitor.page, "Your email", "rafi@example.org");
+  await fill(visitor.page, "Subject", "Refund question");
+  await fill(visitor.page, "Message", "Can I get a refund before the review starts?");
+  await click(visitor.page, "button", "Send message");
+  await byText(visitor.page, "p", "reached our team");
+  await visitor.page.goto(url("/refund-policy"), { waitUntil: "networkidle0" });
+  assert.match(await textOf(visitor.page), /GLOBENTRA Education Services, House 1, Road 2, Dhaka 1205\. Email support@globentra\.example/);
+  assert.deepEqual(visitor.problems, []);
+  await visitor.context.close();
+
+  const { page, context, problems } = await openWindow();
+  await page.evaluateOnNewDocument((token) => localStorage.setItem("globentra_token", token), admin.auth.slice(7));
+  await page.goto(url("/admin/messages"), { waitUntil: "networkidle0" });
+  await click(page, "button", "Refund question");
+  await byText(page, "p", "Can I get a refund before the review starts?");
+  await click(page, "button", "Mark handled");
+  await byText(page, "p", "No new messages");
+  assert.deepEqual(problems, []);
+  await context.close();
+});

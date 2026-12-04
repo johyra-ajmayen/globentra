@@ -27,6 +27,15 @@ export const opportunity = {
   bangladeshEligibility: { status: "confirmed", note: "Open to Bangladesh." }, verified: true, lastVerifiedAt: now,
   status: "published", createdAt: now, updatedAt: now,
 };
+// The business details (Admin -> Site & contact info) and one Contact page message (Module 31).
+const siteInfo = {
+  operatorName: "GLOBENTRA Education Services", email: "support@globentra.example", phone: "+880 1700-000000",
+  address: "House 1, Road 2, Dhanmondi, Dhaka 1205", officeHours: "Sun–Thu, 10am–6pm", tradeLicense: "", facebookUrl: "", linkedinUrl: "",
+};
+const contactMessage = {
+  _id: "m1", name: "Amina Rahman", email: "amina@example.org", subject: "Question about SOP review",
+  message: "How long does a review take?", status: "new", language: "en", createdAt: now,
+};
 const template = {
   _id: "t1", title: "Academic CV Template", description: "A clean CV.", documentType: "cv", purpose: "scholarship",
   category: "CV & Resume", versionLabel: "2026 Edition", guidelines: ["Use reverse chronological order"],
@@ -68,6 +77,7 @@ const commonRoutes = {
   "GET /guidance": { body: { entries: [{ _id: "g1", title: "Can I apply without GRE?", body: "Many programmes don't need it.", kind: "faq", category: "Admissions", order: 1, updatedAt: now }] } },
   "GET /auth/email-status": { body: { mode: "mock", devInbox: true } },
   "GET /assistant/status": { body: { mode: "mock", demo: true, available: true } },
+  "GET /site-info": { body: { info: siteInfo, complete: true } },
   "GET /pricing": { body: { prices: [{ serviceType: "check", amount: 500, urgentSurcharge: 0, currency: "BDT" }], testMode: true } },
   "GET /dashboard": {
     body: {
@@ -105,6 +115,8 @@ const adminRoutes = {
   "GET /admin/opportunities/o1": { body: { opportunity: { ...opportunity, linkCheck: brokenLink } } },
   "GET /admin/users": { body: { users: [{ _id: "u1", fullName: "Amina Rahman", email: "amina@test.local", role: "applicant", isActive: true, emailVerified: false, createdAt: now }], total: 1, page: 1, pages: 1 } },
   "GET /admin/orders": { body: { orders: [order], total: 1, page: 1, pages: 1, counts: { pending: 1, paid: 0, failed: 0, cancelled: 0, refunded: 0 }, revenue: [], testMode: true } },
+  "GET /admin/site-info": { body: { info: siteInfo, complete: true } },
+  "GET /admin/messages": { body: { messages: [contactMessage], total: 1, page: 1, pages: 1, counts: { new: 1, handled: 0 } } },
   "GET /admin/pricing": { body: { services: [{ serviceType: "check", price: { serviceType: "check", title: "Document Check", amount: 500, urgentSurcharge: 0, currency: "BDT", isActive: true } }, { serviceType: "correction", price: null }, { serviceType: "make", price: null }], testMode: true } },
   "GET /admin/activity": { body: { entries: [{ _id: "e1", action: "price.update", targetType: "price", summary: "Changed the Document Check price: free → BDT 500", actorName: "Rahim Admin", actorEmail: "admin@test.local", createdAt: now, details: { amountAfter: 500 } }], total: 1, page: 1, pages: 1 } },
   "GET /admin/dev/emails": { body: { emails: [{ id: "m1", to: "amina@test.local", subject: "Verify your GLOBENTRA email", text: "Hello", sentAt: now }], mode: "mock" } },

@@ -91,6 +91,8 @@ export default defineConfig(({ mode }) => {
       // The API address the code sees during tests (requests are always faked, never sent).
       env: { VITE_API_URL: 'http://api.test/api' },
       restoreMocks: true,
+      // A whole test may take longer than one wait (setup.js allows 5 s per wait) on a busy computer.
+      testTimeout: 15000,
     },
     plugins: [
       react(),

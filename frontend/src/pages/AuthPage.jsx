@@ -219,6 +219,14 @@ export default function AuthPage({ initialMode = "login" }) {
             >
               {submitting ? t("auth.wait") : isRegister ? t("auth.createAccount") : t("auth.signIn")}
             </button>
+            {isRegister && (
+              <p className="text-center text-xs leading-5 text-ink-muted">
+                {t("legal.agreeAccount")}{" "}
+                <Link to="/terms" className="font-medium text-brand-text hover:underline">{t("footer.terms")}</Link>{" "}
+                {t("legal.and")}{" "}
+                <Link to="/privacy" className="font-medium text-brand-text hover:underline">{t("footer.privacy")}</Link>.
+              </p>
+            )}
           </form>
 
           <Link to="/" className="mt-4 block text-center text-sm text-ink-muted hover:text-brand-text">

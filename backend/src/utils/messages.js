@@ -35,6 +35,7 @@ const en = {
 
   // document requests (to admins)
   "admin.newRequest.title": "New {service} request",
+  "admin.contact.title": "New message from {name}",
   "admin.newRequest.message": "{name}: \"{title}\"{awaiting}",
   "admin.newRequest.awaiting": " (awaiting payment)",
   "admin.reply.title": "Applicant replied: {title}",
@@ -103,6 +104,7 @@ const bn = {
   "review.file.correctedMessage": "\"{title}\"-এর সংশোধিত ফাইল ডকুমেন্ট স্টুডিওতে প্রস্তুত।",
 
   "admin.newRequest.title": "নতুন অনুরোধ: {service}",
+  "admin.contact.title": "{name}-এর নতুন বার্তা",
   "admin.newRequest.message": "{name}: \"{title}\"{awaiting}",
   "admin.newRequest.awaiting": " (পেমেন্টের অপেক্ষায়)",
   "admin.reply.title": "আবেদনকারী উত্তর দিয়েছেন: {title}",

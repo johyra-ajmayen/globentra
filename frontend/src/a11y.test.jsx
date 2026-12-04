@@ -15,14 +15,14 @@ async function expectAccessible(route, who) {
 
 const PAGES = [
   ["/", null], ["/login", null], ["/register", null], ["/opportunities", null], ["/opportunities/o1", null],
-  ["/document-templates", null], ["/guidance", null], ["/pricing", null], ["/photo-credits", null], ["/forgot-password", null],
+  ["/document-templates", null], ["/guidance", null], ["/pricing", null], ["/contact", null], ["/privacy", null], ["/terms", null], ["/refund-policy", null], ["/photo-credits", null], ["/forgot-password", null],
   [`/reset-password?token=${"a".repeat(64)}`, null], ["/verify-email?token=bad", null],
   ["/dashboard", student], ["/applications", student], ["/document-studio", student],
   ["/document-studio?tab=requests", student], ["/saved", student], ["/alerts", student],
   ["/opportunities?country=Germany&degree=master", student], ["/orders", student], ["/checkout/o1", student],
   ["/assistant", student], ["/notifications", student], ["/settings", student],
   ["/admin", admin], ["/admin/users", admin], ["/admin/orders", admin], ["/admin/pricing", admin],
-  ["/admin/activity", admin],
+  ["/admin/activity", admin], ["/admin/messages", admin], ["/admin/site-info", admin],
   ["/admin/opportunities", admin], ["/admin/opportunities/o1", admin], ["/admin/dev-inbox", admin],
 ];
 
