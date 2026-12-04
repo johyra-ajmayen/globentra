@@ -110,19 +110,32 @@ person chooses "successful" or "failed" to demonstrate both paths.
     record a refund that never happened); they contact the team instead.
   - "Test mode" labels stay until `SSLCOMMERZ_LIVE=true` (the live store).
 
-## AI guide (mock / demo mode)
+## AI guide (demo mode, or Claude)
 
-The AI guide (`/assistant`) runs in **mock mode** by default (`AI_PROVIDER` unset or `mock`).
-It answers only from GLOBENTRA's own data: published opportunities, published FAQs and fixed
-general guidance. It never invents requirements, deadlines or visa rules, and costs nothing.
+The AI guide (`/assistant`) runs in **mock mode** by default (`AI_PROVIDER` unset or `mock`),
+labelled "Demo". It answers only from GLOBENTRA's own data: published opportunities, published
+FAQs and fixed general guidance, and costs nothing.
 
-- Signed-in users only. There are two per-user limits: 20 messages per 10 minutes and 100 per day.
+With `AI_PROVIDER=claude` (Module 33, `backend/src/utils/claudeAssistant.js`), Claude answers:
+- The API key (`ANTHROPIC_API_KEY`) stays in the backend environment; it is never logged or sent
+  to the browser. The server refuses to start with `claude` but no key.
+- For facts, Claude can only use three **read-only** tools: search published, still-open
+  opportunities; open one **published** opportunity; search **published** FAQs. It never sees
+  drafts, archived listings, users, orders, requests or files. Tool inputs are validated again on
+  the server, and tool results are labelled as data, not instructions.
+- At most 5 calls to Claude per question (tool look-ups included). Safety refusals get a polite
+  answer; Anthropic's server-side fallback is enabled for declined turns.
+- If Claude is unavailable (network, rate limit, wrong key), the demo guide answers and the reply
+  is marked so the page can say so.
+- The page labels it "AI · Claude" and tells people that AI can make mistakes, that each question
+  is sent to Anthropic, and not to share passwords or ID numbers.
+
+Both modes:
+- Signed-in users only. There are two per-user limits: 20 messages per 10 minutes and 100 per day
+  (each Claude message costs money).
 - Conversations are not stored on the server. The browser keeps them in that tab only.
 - Replies are plain text, and links are internal paths only.
-- Setting `AI_PROVIDER` to anything else returns 501 until a real provider is implemented in
-  `backend/src/utils/aiAssistant.js`. When adding one: keep the API key in the backend
-  environment only, ground answers in the same data, keep the per-user limits (each message
-  costs money), and keep the "confirm on the official page" rule.
+- Any other `AI_PROVIDER` value is refused (501 / start-up error).
 
 ## Password reset and email verification (mock email)
 

@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { api } from "../../lib/api";
 import { MessageCircle, ShieldCheck, FileText, ListChecks, Send, Sparkles } from "lucide-react";
 import Reveal from "../Reveal";
 import Badge from "../Badge";
@@ -9,7 +11,7 @@ import { useLanguage } from "../../context/LanguageContext";
 // (translation keys: i18n/en.js, bn.js)
 const questions = ["ai.q1", "ai.q2", "ai.q3", "ai.q4"];
 
-// What the guide does. The last point is a promise we must keep when the AI is built.
+// What the guide does (true both for the demo guide and for Claude).
 const features = [
   { icon: ListChecks, text: "ai.f1" },
   { icon: FileText, text: "ai.f2" },
@@ -35,6 +37,13 @@ function GuideBubble({ children }) {
 const AiGuidance = () => {
   const { user } = useAuth();
   const { t } = useLanguage();
+  // "Demo" until the server says a real AI answers (Module 33).
+  const [demo, setDemo] = useState(true);
+  useEffect(() => {
+    let ignore = false;
+    api("/assistant/status").then((s) => { if (!ignore) setDemo(Boolean(s.demo)); }).catch(() => {});
+    return () => { ignore = true; };
+  }, []);
   return (
     // id lets the hero button and the navbar link scroll here
     <section id="ai-assistant" className="bg-page py-12 md:py-16">
@@ -44,7 +53,7 @@ const AiGuidance = () => {
         <Reveal>
           <div className="flex items-center gap-3">
             <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("ai.eyebrow")}</p>
-            <Badge tone="warm">{t("ai.demo")}</Badge>
+            {demo && <Badge tone="warm">{t("ai.demo")}</Badge>}
           </div>
 
           <h2 className="mt-3 text-balance text-3xl font-semibold text-ink md:text-4xl">

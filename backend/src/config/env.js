@@ -39,6 +39,18 @@ export function validateEnv() {
     }
   }
 
+  // AI guide (Module 33): Claude needs the Anthropic API key.
+  const ai = process.env.AI_PROVIDER || "mock";
+  if (!["mock", "claude"].includes(ai)) {
+    throw new Error(`AI_PROVIDER must be "mock" or "claude" (it is "${ai}").`);
+  }
+  if (ai === "claude" && !String(process.env.ANTHROPIC_API_KEY || "").trim()) {
+    throw new Error("AI_PROVIDER=claude needs: ANTHROPIC_API_KEY.");
+  }
+  if (process.env.AI_EFFORT && !["low", "medium", "high"].includes(process.env.AI_EFFORT)) {
+    throw new Error('AI_EFFORT must be "low", "medium" or "high".');
+  }
+
   // Email (Module 32): Brevo needs its API key and a sender address verified in Brevo.
   const email = process.env.EMAIL_PROVIDER || "mock";
   if (!["mock", "brevo"].includes(email)) {

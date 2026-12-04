@@ -53,6 +53,12 @@ const listen = (app, port) => new Promise((resolve, reject) => {
 
 let stack = null;
 
+const launchBrowser = () => puppeteer.launch({
+  executablePath: findBrowser(),
+  headless: true,
+  args: ["--no-first-run", "--disable-extensions", "--no-sandbox", "--lang=en-GB"],
+});
+
 export async function startStack() {
   checkBuild();
   // Use the in-memory MongoDB the backend tests already downloaded (same version, same folder),
@@ -69,18 +75,16 @@ export async function startStack() {
   site.get(/.*/, (req, res) => res.sendFile(path.join(DIST, "index.html"))); // single-page app
   const siteServer = await listen(site, SITE_PORT);
 
-  const browser = await puppeteer.launch({
-    executablePath: findBrowser(),
-    headless: true,
-    args: ["--no-first-run", "--disable-extensions", "--no-sandbox", "--lang=en-GB"],
-  });
-  stack = { apiServer, siteServer, browser };
+  stack = { apiServer, siteServer, browser: await launchBrowser() };
   return stack;
 }
 
 export async function stopStack() {
   if (!stack) return;
-  await stack.browser.close();
+  // A browser that crashed cannot be closed politely; never wait for it forever.
+  if (stack.browser.connected) await Promise.race([stack.browser.close(), new Promise((r) => setTimeout(r, 10000))]);
+  stack.browser.process()?.kill("SIGKILL"); // nothing may keep running after the tests
+  stack.siteServer.closeAllConnections?.(); // a crashed browser can leave connections open
   await new Promise((r) => stack.siteServer.close(r));
   stack.apiServer.closeAllConnections?.();
   await new Promise((r) => stack.apiServer.close(r));
@@ -91,6 +95,12 @@ export async function stopStack() {
 // A fresh, private browser window (its own storage and logins), with a record of problems:
 // script errors, console errors and blocked requests (e.g. by the security policy).
 export async function openWindow({ width = 1280, height = 900, dark = false } = {}) {
+  // On a computer short of memory the browser can crash during a long run. Start a new one, so
+  // one crash fails one test instead of every test after it.
+  if (!stack.browser.connected) {
+    stack.browser.process()?.kill("SIGKILL"); // what is left of the crashed one
+    stack.browser = await launchBrowser();
+  }
   const context = await stack.browser.createBrowserContext();
   const page = await context.newPage();
   await page.setViewport({ width, height });

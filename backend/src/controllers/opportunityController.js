@@ -9,6 +9,7 @@ import { text, stripUndefined } from "../utils/requestHelpers.js";
 import { audit, changedFields } from "../utils/audit.js";
 import { buildFilter } from "../utils/opportunityFilter.js";
 import { notifyMatchingSearches } from "../utils/searchAlerts.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 // Re-exported so existing imports (and the tests) keep working.
 export { buildFilter };
@@ -240,6 +241,46 @@ export const listPublicOpportunities = async (req, res) => {
   } catch (error) {
     console.error("Public list error:", error.message);
     res.status(500).json({ message: "Could not load opportunities" });
+  }
+};
+
+// GET /api/opportunities/countries/:country  -> a country guide built from published data only
+// (Phase 4): how much is open there now, by kind, degree and funding, what closes soon, and how
+// many listings confirm Bangladeshi applicants can apply. 404 when nothing is published there.
+export const getCountryOverview = async (req, res) => {
+  try {
+    const name = text(req.params.country).slice(0, 80);
+    if (!name) return res.status(404).json({ message: "Country not found" });
+    const published = { status: "published", country: new RegExp(`^${escapeRegex(name)}$`, "i") };
+    const total = await Opportunity.countDocuments(published);
+    if (!total) return res.status(404).json({ message: "Country not found" });
+
+    const open = { ...published, $or: [{ deadline: null }, { deadline: { $gte: new Date() } }] };
+    const [openCount, fullyFunded, bdConfirmed, byType, bachelor, master, phd, closingSoon, sample] = await Promise.all([
+      Opportunity.countDocuments(open),
+      Opportunity.countDocuments({ ...open, fundingType: "fully-funded" }),
+      Opportunity.countDocuments({ ...open, "bangladeshEligibility.status": "confirmed" }),
+      Opportunity.aggregate([{ $match: open }, { $group: { _id: "$type", count: { $sum: 1 } } }, { $sort: { count: -1, _id: 1 } }]),
+      Opportunity.countDocuments({ ...open, degreeLevels: "bachelor" }),
+      Opportunity.countDocuments({ ...open, degreeLevels: "master" }),
+      Opportunity.countDocuments({ ...open, degreeLevels: "phd" }),
+      Opportunity.find({ ...published, deadline: { $gte: new Date() } })
+        .sort({ deadline: 1 }).limit(4).select("title organization type deadline fundingType").lean(),
+      Opportunity.findOne(published).select("country").lean(), // the name as written in the listings
+    ]);
+    res.json({
+      country: sample.country,
+      total,
+      open: openCount,
+      fullyFunded,
+      bdConfirmed,
+      byType: byType.map((row) => ({ type: row._id, count: row.count })),
+      degreeLevels: { bachelor, master, phd },
+      closingSoon,
+    });
+  } catch (error) {
+    console.error("Country overview error:", error.message);
+    res.status(500).json({ message: "Could not load this country" });
   }
 };
 

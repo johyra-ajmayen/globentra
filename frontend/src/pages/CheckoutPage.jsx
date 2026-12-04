@@ -182,6 +182,7 @@ export default function CheckoutPage() {
               <p className="mt-5 text-xs text-ink-muted">
                 {t("checkout.paid", { date: order.paidAt ? fmtDateTime(order.paidAt, lang) : "" })} <span className="font-mono">{order.paymentRef}</span>
                 {order.paymentMethod && <> · {t("pay.paidVia", { method: order.paymentMethod })}</>}
+                {" · "}<Link to={`/orders/${order._id}/receipt`} className="font-semibold underline">{t("orders.receipt")}</Link>
               </p>
             )}
             {order.status === "refunded" && (

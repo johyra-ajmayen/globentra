@@ -43,8 +43,12 @@ services:
       # - key: PUBLIC_API_URL           # this backend's address, e.g. https://globentra-api.onrender.com
       #   sync: false
       # Demo modes (leave as they are for the practicum demo):
+      # AI guide: "mock" = demo guide. For the real AI (docs/DEPLOYMENT.md, step 10) change it to
+      # "claude" HERE and remove the "#" from the line pair below; Render then asks for the key.
       - key: AI_PROVIDER
         value: mock
+      # - key: ANTHROPIC_API_KEY
+      #   sync: false
       # Email: "mock" = test mode (nothing sent). For real emails (docs/DEPLOYMENT.md, step 9) change it
       # to "brevo" HERE and remove the "#" from the three lines below; Render then asks for the values.
       - key: EMAIL_PROVIDER

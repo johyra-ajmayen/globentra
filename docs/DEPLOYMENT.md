@@ -215,6 +215,22 @@ not SMTP, because Render's free plan blocks the SMTP ports.
 7. Fill in **Admin → Site & contact info**: its email becomes the "reply-to" address, so when someone answers an
    email from GLOBENTRA, the reply reaches you.
 
+## Step 10: The real AI guide with Claude
+
+Until now, the AI guide is the free demo guide (labelled "Demo"). With Claude, students get real answers in
+English or Bangla; for facts about opportunities Claude looks things up in GLOBENTRA's published listings and FAQs.
+
+1. Create an account at **console.anthropic.com**, add a payment method, and create an **API key**. Keep it secret.
+   Each question costs a small amount; set a monthly **spend limit** in the Anthropic Console.
+2. In `render.yaml`, change `AI_PROVIDER` to `claude` and remove the `#` from the `ANTHROPIC_API_KEY` lines, then
+   commit and push. In Render → **Environment**, paste the key into `ANTHROPIC_API_KEY`.
+3. Optional settings: `AI_MODEL` (default `claude-opus-5-5`, the most capable; `claude-haiku-5-5` costs far less) and
+   `AI_EFFORT` (`low`, `medium` (default) or `high`: higher is slower and costs more).
+4. After the redeploy, the logs show `AI guide: claude`, and the guide page shows **AI · Claude** instead of "Demo".
+   Ask it a question such as "fully funded master's in Germany".
+5. If Anthropic is unreachable or the key is wrong, students still get an answer from the demo guide, marked as such,
+   and the Render logs show "Claude guide unavailable" with the reason.
+
 ---
 
 ## Updating the live site

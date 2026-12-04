@@ -13,6 +13,7 @@ const STATIC_PAGES = [
   { path: "/document-templates", priority: "0.6" },
   { path: "/guidance", priority: "0.6" },
   { path: "/pricing", priority: "0.6" },
+  { path: "/about", priority: "0.5" },
   { path: "/contact", priority: "0.5" },
   { path: "/privacy", priority: "0.3" },
   { path: "/terms", priority: "0.3" },
@@ -33,6 +34,8 @@ export const getSitemap = async (req, res) => {
       .sort({ updatedAt: -1 })
       .limit(MAX_URLS)
       .lean();
+    // Country guides (Phase 4): one page per country with published opportunities.
+    const countries = (await Opportunity.distinct("country", { status: "published" })).sort();
 
     const entry = (loc, { lastmod, priority }) =>
       `  <url>\n    <loc>${xml(loc)}</loc>\n` +
@@ -43,6 +46,7 @@ export const getSitemap = async (req, res) => {
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
       ...STATIC_PAGES.map((page) => entry(`${site}${page.path}`, { priority: page.priority })),
+      ...countries.map((c) => entry(`${site}/destinations/${encodeURIComponent(c)}`, { priority: "0.7" })),
       ...opportunities.map((o) => entry(`${site}/opportunities/${o._id}`, { lastmod: o.updatedAt, priority: "0.8" })),
       "</urlset>",
       "",

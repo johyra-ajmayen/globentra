@@ -13,6 +13,9 @@ const AuthPage = lazy(() => import("./pages/AuthPage"));
 const OpportunitiesPage = lazy(() => import("./pages/OpportunitiesPage"));
 const PricingPage = lazy(() => import("./pages/PricingPage"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
+const AboutPage = lazy(() => import("./pages/AboutPage"));
+const CountryPage = lazy(() => import("./pages/CountryPage"));
+const ReceiptPage = lazy(() => import("./pages/ReceiptPage"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
 const OpportunityDetail = lazy(() => import("./pages/OpportunityDetail"));
 const SavedPage = lazy(() => import("./pages/SavedPage"));
@@ -70,6 +73,8 @@ function App() {
           <Route path="/document-templates" element={<DocumentsPage />} />
           <Route path="/guidance" element={<GuidancePage />} />
           <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/destinations/:country" element={<CountryPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<LegalPage page="privacy" />} />
           <Route path="/terms" element={<LegalPage page="terms" />} />
@@ -88,6 +93,7 @@ function App() {
             <Route path="/applications" element={<ApplicationsPage />} />
             <Route path="/orders" element={<OrdersPage />} />
             <Route path="/checkout/:orderId" element={<CheckoutPage />} />
+            <Route path="/orders/:orderId/receipt" element={<ReceiptPage />} />
             <Route path="/assistant" element={<AssistantPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/saved" element={<SavedPage />} />

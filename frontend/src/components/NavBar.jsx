@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Menu, X, ShieldCheck, LogOut } from "lucide-react";
+import { Menu, X, ShieldCheck, LogOut, Moon, Sun } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { publicLinks, userLinks } from "../lib/navLinks";
 import ThemeToggle from "./ThemeToggle";
@@ -9,6 +9,7 @@ import NotificationBell from "./NotificationBell";
 import Logo from "./Logo";
 import LanguageToggle from "./LanguageToggle";
 import { useLanguage } from "../context/LanguageContext";
+import { useTheme } from "../context/ThemeContext";
 
 // One top-bar link: a router Link for pages, a plain <a> for homepage sections
 function NavItem({ link, className, onClick }) {
@@ -23,6 +24,7 @@ function NavItem({ link, className, onClick }) {
 const NavBar = () => {
   const { user, loading, logout } = useAuth();
   const { t } = useLanguage();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false); // mobile menu open or closed
 
@@ -35,13 +37,14 @@ const NavBar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-page">
-      <nav className="mx-auto max-w-7xl px-6 py-3" aria-label={t("nav.main")}>
-        <div className="flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-50 border-b border-line bg-page print:hidden">
+      <nav className="mx-auto max-w-7xl px-4 py-3 sm:px-6" aria-label={t("nav.main")}>
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
 
           {/* Brand */}
-          <Link to="/" className="font-display text-2xl font-semibold text-brand-text">
-            <Logo />
+          {/* Slightly smaller on phones, so the whole bar fits a 360px screen. */}
+          <Link to="/" className="shrink-0 font-display text-xl font-semibold text-brand-text sm:text-2xl">
+            <Logo markClassName="h-8 w-8 sm:h-9 sm:w-9" />
           </Link>
 
           {/* Page links: large screens only */}
@@ -52,9 +55,10 @@ const NavBar = () => {
           </div>
 
           {/* Right side: theme toggle, login area, mobile menu button */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <LanguageToggle />
-            <ThemeToggle />
+            {/* On phones the theme switch is inside the menu, to keep the bar narrow. */}
+            <ThemeToggle className="hidden sm:flex" />
             {/* Only shown when signed in (the bell hides itself for visitors) */}
             {!loading && user && <NotificationBell />}
 
@@ -98,6 +102,12 @@ const NavBar = () => {
             {publicLinks.map((link) => (
               <NavItem key={link.key} link={link} onClick={closeMenu} className="block rounded-lg px-3 py-2 text-ink hover:bg-brand-soft" />
             ))}
+
+            <button type="button" onClick={toggleTheme}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft sm:hidden">
+              {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+              {theme === "dark" ? t("theme.toLight") : t("theme.toDark")}
+            </button>
 
             <div className="my-2 border-t border-line" />
 

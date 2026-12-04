@@ -92,6 +92,7 @@ const commonRoutes = {
   "GET /document-requests": { body: { requests: [docRequest], total: 1, page: 1, pages: 1, summary: { action: 1, progress: 0, ready: 0, all: 1 } } },
   "GET /orders": { body: { orders: [order], testMode: true } },
   "GET /orders/o1": { body: { order, testMode: true } },
+  "GET /orders/o2": { body: { order: { ...order, _id: "o2", status: "paid", paidAt: now, paymentRef: "SBX-1" }, testMode: true } },
   "GET /saved-searches": { body: { searches: [savedSearch], max: 10 } },
 };
 const adminRoutes = {

@@ -39,5 +39,8 @@ test("lists the public pages and every published opportunity, on the website's a
   assert.doesNotMatch(xml, /dashboard|admin|settings|applications/);
   assert.match(xml, /<loc>http:\/\/localhost:5173\/pricing<\/loc>/);
   assert.match(xml, /<loc>http:\/\/localhost:5173\/refund-policy<\/loc>/);
-  assert.equal((xml.match(/<url>/g) || []).length, 10 + 1); // 10 public pages + 1 published opportunity
+  assert.match(xml, /<loc>http:\/\/localhost:5173\/about<\/loc>/);
+  // Country guides: one per country with published opportunities (here only Germany).
+  assert.deepEqual(xml.match(/\/destinations\/[^<]+/g), ["/destinations/Germany"]);
+  assert.equal((xml.match(/<url>/g) || []).length, 11 + 1 + 1); // 11 pages + 1 country + 1 opportunity
 });

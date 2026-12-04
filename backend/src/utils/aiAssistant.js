@@ -1,6 +1,7 @@
 import Opportunity from "../models/opportunity.js";
 import Guidance from "../models/guidance.js";
 import { escapeRegex } from "./escapeRegex.js";
+import { claudeReply } from "./claudeAssistant.js";
 
 // ============================================================================
 // GLOBENTRA AI Assistant
@@ -9,9 +10,10 @@ import { escapeRegex } from "./escapeRegex.js";
 //   - "mock" (the default): a rule-based demo guide. It answers ONLY from GLOBENTRA's own data
 //     (published opportunities and FAQs) plus fixed, general advice. It never invents
 //     requirements, deadlines or visa rules, and costs nothing to run.
-//   - A real AI provider (Claude, OpenAI, Gemini...) can be added later by implementing
-//     another function with the same input and output as mockReply below. Keys must stay on
-//     the server, and its answers should be grounded in the same data.
+//   - "claude" (Module 33): Claude (Anthropic) answers, using GLOBENTRA's published data through
+//     read-only tools (utils/claudeAssistant.js). Needs ANTHROPIC_API_KEY on the server. If Claude
+//     is unavailable, the demo guide answers instead and the reply is marked { fallback: true },
+//     so the page can say so honestly.
 //
 // Every provider returns: { reply, links, suggestions, sources }
 //   reply:       plain text (the frontend shows it as text, never as HTML)
@@ -20,8 +22,10 @@ import { escapeRegex } from "./escapeRegex.js";
 //   sources:     [{ label, to }]  where the facts came from
 // ============================================================================
 
+export const AI_PROVIDERS = ["mock", "claude"];
 export const aiProvider = () => process.env.AI_PROVIDER || "mock";
 export const isMockAssistant = () => aiProvider() === "mock";
+export const usesClaude = () => aiProvider() === "claude";
 
 const DAY = 24 * 60 * 60 * 1000;
 const OFFICIAL_REMINDER = "Always confirm requirements, fees and deadlines on the provider's official page before applying.";
@@ -340,11 +344,20 @@ export async function mockReply(question) {
 
 // The one function the controller calls. messages: [{ role, content }], newest last.
 export async function generateAssistantReply(messages) {
+  const question = [...messages].reverse().find((m) => m.role === "user")?.content || "";
+  if (usesClaude()) {
+    try {
+      return { ...(await claudeReply(messages)), mode: "claude" };
+    } catch (error) {
+      // Anthropic unreachable, rate-limited, wrong key...: answer anyway, and say how.
+      console.error("Claude guide unavailable:", error.status || "", error.message);
+      return { ...(await mockReply(question)), mode: "mock", fallback: true };
+    }
+  }
   if (!isMockAssistant()) {
     const error = new Error("The AI assistant is not configured yet.");
     error.status = 501;
     throw error;
   }
-  const question = [...messages].reverse().find((m) => m.role === "user")?.content || "";
   return { ...(await mockReply(question)), mode: "mock" };
 }

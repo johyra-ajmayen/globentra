@@ -90,8 +90,9 @@ export default function OrdersPage() {
                         {t("dash.payNow")}
                       </Link>
                     ) : (
-                      <Link to={`/checkout/${order._id}`} className="text-sm font-medium text-brand-text hover:underline">
-                        {t("orders.receipt")}
+                      // Paid (or later refunded) orders have a printable receipt; others show their details.
+                      <Link to={order.paidAt ? `/orders/${order._id}/receipt` : `/checkout/${order._id}`} className="text-sm font-medium text-brand-text hover:underline">
+                        {order.paidAt ? t("orders.receipt") : t("orders.details")}
                       </Link>
                     )}
                   </div>

@@ -13,14 +13,17 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 
 **For students**
 - **Opportunities:** search and filter published scholarships, fellowships and programmes, save favourites, and see verified official links and deadlines.
+- **Country guides** (`/destinations/<country>`): what is open in each country right now, by kind, degree and funding, what closes soon, and how many listings confirm Bangladeshi applicants can apply. Built only from published listings.
 - **My Dashboard:** saved deadlines, application progress, document requests, and alerts for anything waiting on you.
 - **My Applications:** track every application from planning to result, with a checklist built from each opportunity's required documents.
 - **Document templates:** tap any template to see its details (description, key checklist, file) and a **preview of the template itself** before downloading.
 - **Document Studio:** download templates, or request a document check, correction or full draft from the team. Private uploads, replies when the team needs more information, and results that can be **viewed on screen** (PDF and Word .docx) or downloaded. "My Requests" shows what needs your action first, with a summary that doubles as a filter (Need your action · In progress · Ready).
+- **About:** what GLOBENTRA is, how listings are kept trustworthy, and what it stands for.
 - **Contact & policies:** a Contact page with the business details and a message form (messages go to **Admin → Messages**), plus a Privacy Policy, Terms of Service and Refund Policy written from what GLOBENTRA actually does, in English and Bangla.
 - **Pricing:** a public page (in the top bar) with each service's price, urgent surcharge and what it includes, straight from the admin's price list.
+- **Receipts:** every paid order has a printable receipt ("Download PDF" saves it as a PDF, in English or Bangla).
 - **Orders & Payments:** pay for document services through **SSLCommerz** (card, bKash, Nagad, Rocket, bank), or the built-in simulated checkout when no payment account is set up.
-- **AI Guide:** ask questions; the demo guide answers only from GLOBENTRA data and never invents requirements, deadlines or visa rules.
+- **AI Guide:** ask about scholarships, documents and applications. With `AI_PROVIDER=claude`, Claude answers and looks facts up in GLOBENTRA's published listings and FAQs; otherwise the demo guide answers from the same data. Both are labelled honestly.
 - **Account:** profile, password change, password reset by email, email verification, and light/dark theme.
 - **Search alerts:** save an Explorer search and be told when a matching opportunity is published.
 - **English and বাংলা (Bangla):** a switch in the top bar (also under Profile & settings). Every student page is translated; the admin area stays in English. The choice is saved on the account, so notifications and emails (review updates, payments, deadline reminders, new matches, verification and password reset) are written in each person's language, and common server error messages are shown in Bangla. Text typed by people (opportunity details, feedback) is shown as written, and the demo AI guide answers in English.
@@ -41,7 +44,7 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 | Part | Setting | Default | What it does |
 |---|---|---|---|
 | Payments | `PAYMENT_PROVIDER` | `sandbox` | Simulated checkout with "success / fail" buttons. No real money and no card fields. Set `sslcommerz` (plus the store id and password) for real payments: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 8. |
-| AI guide | `AI_PROVIDER` | `mock` | Rule-based guide using published opportunities, FAQs and fixed guidance. |
+| AI guide | `AI_PROVIDER` | `mock` | Rule-based guide using published opportunities, FAQs and fixed guidance, labelled "Demo". Set `claude` (plus `ANTHROPIC_API_KEY`) for the real AI guide: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 10. |
 | Email | `EMAIL_PROVIDER` | `mock` | Emails are not sent; they appear in **Admin → Email** (not available in production). Set `brevo` (plus `BREVO_API_KEY` and `EMAIL_FROM`) to send real emails: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 9. |
 
 The server prints the active modes when it starts. Setting a real provider name before it is

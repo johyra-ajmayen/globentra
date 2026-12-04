@@ -326,7 +326,7 @@ export default function AdminOpportunities() {
   return (
     <div>
       {/* Heading + main action */}
-      <div className="mb-4 flex items-start justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-ink">Opportunities</h1>
           <p className="text-sm text-ink-muted">
@@ -334,7 +334,7 @@ export default function AdminOpportunities() {
             {hasFilters && " match your filters"}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <button
             type="button"
             onClick={checkLinks}

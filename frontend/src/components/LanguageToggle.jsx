@@ -12,9 +12,9 @@ export default function LanguageToggle({ className = "" }) {
       type="button"
       onClick={() => setLang(other)}
       title={t("lang.switchTitle")}
-      className={`inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-ink-muted transition hover:bg-brand-soft hover:text-brand-text ${className}`}
+      className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2 text-sm font-medium sm:px-2.5 text-ink-muted transition hover:bg-brand-soft hover:text-brand-text ${className}`}
     >
-      <Languages size={16} aria-hidden="true" />
+      <Languages size={16} aria-hidden="true" className="hidden sm:block" />
       <span lang={other}>{LANGUAGES[other].label}</span>
     </button>
   );

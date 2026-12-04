@@ -34,6 +34,7 @@ const groups = [
   {
     title: "footer.company",
     links: [
+      { label: "footer.about", to: "/about" },
       { label: "nav.contact", to: "/contact" },
       { label: "footer.privacy", to: "/privacy" },
       { label: "footer.terms", to: "/terms" },
@@ -46,7 +47,7 @@ const Footer = () => {
   const { t } = useLanguage();
   const { info } = useSiteInfo(); // the business's email and phone, once an admin has set them
   return (
-    <footer className="border-t border-line bg-surface">
+    <footer className="border-t border-line bg-surface print:hidden">
       <div className="mx-auto max-w-7xl px-6 py-10">
 
         <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-5">

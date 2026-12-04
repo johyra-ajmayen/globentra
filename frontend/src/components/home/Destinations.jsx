@@ -62,7 +62,7 @@ export default function Destinations() {
                 return (
                 <Reveal key={name} delay={index * 80}>
                   <Link
-                    to={`/opportunities?country=${encodeURIComponent(name)}`}
+                    to={`/destinations/${encodeURIComponent(name)}`}
                     className="group relative flex aspect-4/5 flex-col justify-between overflow-hidden rounded-2xl border border-line bg-linear-to-br from-brand-soft to-surface p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-text/60 hover:shadow-lg motion-reduce:transform-none"
                   >
                     {photo ? (

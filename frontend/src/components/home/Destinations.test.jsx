@@ -17,6 +17,6 @@ describe("Destinations", () => {
     expect(germany.querySelector("img")).toHaveAttribute("src", "/images/places/germany.webp");
     expect(germany.querySelector("img")).toHaveAttribute("alt", "");
     expect(atlantis.querySelector("img")).toBeNull(); // the illustrated tile instead
-    expect(germany).toHaveAttribute("href", "/opportunities?country=Germany");
+    expect(germany).toHaveAttribute("href", "/destinations/Germany"); // the country guide
   });
 });

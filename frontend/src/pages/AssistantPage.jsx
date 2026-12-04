@@ -74,6 +74,10 @@ function GuideMessage({ message, isLast, onSuggestion, disabled }) {
           </div>
         )}
 
+        {message.fallback && (
+          <p className="mt-1.5 text-[11px] text-ink-muted">{t("chat.fallbackNote")}</p>
+        )}
+
         {message.sources?.length > 0 && (
           <p className="mt-1.5 text-[11px] text-ink-muted">
             {t("chat.source", { sources: message.sources.map((s) => s.label).join(", ") })}
@@ -134,7 +138,7 @@ export default function AssistantPage() {
       const data = await api("/assistant/chat", { method: "POST", body: { messages: history } });
       setMessages((current) => [
         ...current,
-        { role: "assistant", content: data.reply, links: data.links || [], sources: data.sources || [], suggestions: data.suggestions || [] },
+        { role: "assistant", content: data.reply, links: data.links || [], sources: data.sources || [], suggestions: data.suggestions || [], fallback: Boolean(data.fallback) },
       ]);
     } catch (err) {
       setError(err.message);
@@ -159,6 +163,7 @@ export default function AssistantPage() {
           <div className="flex items-center gap-2">
             <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("user.aiGuide")}</p>
             {status.demo && <Badge tone="warm">{t("ai.demo")}</Badge>}
+            {status.mode === "claude" && <Badge tone="brand">{t("chat.aiBadge")}</Badge>}
           </div>
           <h1 className="mt-1 text-3xl font-semibold text-ink">{t("chat.heading")}</h1>
         </div>
@@ -172,7 +177,7 @@ export default function AssistantPage() {
         <Sparkles size={15} className="mt-0.5 shrink-0 text-lavender" aria-hidden="true" />
         <span>
           {status.demo ? t("chat.demoNote") : ""}
-          {t("chat.note")}
+          {status.mode === "claude" ? t("chat.aiNote") : t("chat.note")}
         </span>
       </p>
 
