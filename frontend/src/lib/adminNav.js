@@ -37,8 +37,8 @@ export const adminNav = [
     ],
   },
   {
-    title: "Testing",
-    // Emails "sent" in mock email mode (the page explains when it is unavailable).
-    items: [{ label: "Dev inbox", to: "/admin/dev-inbox", icon: Inbox }],
+    title: "Email",
+    // How emails are sent (Brevo or test mode), a test email, and the test inbox in test mode.
+    items: [{ label: "Email", to: "/admin/dev-inbox", icon: Inbox }],
   },
 ];

@@ -455,7 +455,7 @@ const bn = {
   // Account recovery and email verification (Module 23)
   "recover.checkEmail": "আপনার ইমেইল দেখুন",
   "recover.sentText": "এই ইমেইলে কোনো অ্যাকাউন্ট থাকলে, নতুন পাসওয়ার্ড দেওয়ার একটি লিংক পাঠানো হয়েছে।",
-  "recover.testMode": "টেস্ট মোড: ইমেইল আসলে পাঠানো হয় না। GLOBENTRA অ্যাডমিন এটি Admin → Dev inbox-এ দেখতে পারেন।",
+  "recover.testMode": "টেস্ট মোড: ইমেইল আসলে পাঠানো হয় না। GLOBENTRA অ্যাডমিন এটি Admin → Email-এ দেখতে পারেন।",
   "recover.noEmail": "ইমেইল পাননি? স্প্যাম ফোল্ডার দেখুন, অথবা",
   "recover.tryAgain": "আবার চেষ্টা করুন",
   "recover.backToSignIn": "সাইন ইনে ফিরে যান",

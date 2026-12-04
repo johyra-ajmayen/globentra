@@ -36,6 +36,9 @@ async function sendVerificationEmail(user) {
   try {
     await sendEmail({
       to: user.email,
+      toName: user.fullName,
+      lang: user.language,
+      tag: "verify-email",
       subject: t("verify.subject"),
       text: `${t("email.hi", { name: user.fullName })}\n\n${t("verify.body", { link: appLink("/verify-email", raw) })}`,
     });
@@ -206,6 +209,9 @@ export const forgotPassword = async (req, res) => {
       try {
         await sendEmail({
           to: user.email,
+          toName: user.fullName,
+          lang: user.language,
+          tag: "password-reset",
           subject: translator(user.language)("reset.subject"),
           text: `${translator(user.language)("email.hi", { name: user.fullName })}\n\n${translator(user.language)("reset.body", { link: appLink("/reset-password", raw) })}`,
         });

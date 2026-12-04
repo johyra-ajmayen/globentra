@@ -408,7 +408,7 @@ const en = {
   // Account recovery and email verification (Module 23)
   "recover.checkEmail": "Check your email",
   "recover.sentText": "If an account exists for that email, we have sent a link to choose a new password.",
-  "recover.testMode": "Test mode: emails are not really sent. A GLOBENTRA admin can open it in Admin → Dev inbox.",
+  "recover.testMode": "Test mode: emails are not really sent. A GLOBENTRA admin can open it in Admin → Email.",
   "recover.noEmail": "No email? Check your spam folder, or",
   "recover.tryAgain": "try again",
   "recover.backToSignIn": "Back to sign in",

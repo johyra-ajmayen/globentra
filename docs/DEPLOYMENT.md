@@ -118,7 +118,7 @@ The first address is used in links inside emails.
    every **published** opportunity, and updates by itself when you publish more.
 3. Paste one opportunity's link into the **URL inspection** box to see how Google reads it.
 
-**Email in the demo:** with mock email, nothing is sent. In production the Dev inbox is off. To demonstrate verification and password reset online, add `ALLOW_DEV_INBOX` = `1` in Render's environment. Admins can then read test emails in **Admin → Dev inbox**. Remove it once a real email provider is connected.
+**Email in the demo:** with mock email, nothing is sent. In production the Dev inbox is off. To demonstrate verification and password reset online, add `ALLOW_DEV_INBOX` = `1` in Render's environment. Admins can then read test emails in **Admin → Email**. Remove it once Brevo is connected (step 9).
 
 ## Step 7: Keep uploads (for real use)
 
@@ -185,6 +185,36 @@ A refund has two parts:
 Orders that SSLCommerz flags as risky show a red note in **Admin → Orders & payments**: check them in the
 merchant panel before starting work.
 
+## Step 9: Real emails with Brevo
+
+Until now, GLOBENTRA's emails (verification, password reset, review updates, payment receipts, deadline
+reminders) only appear in **Admin → Email**. Brevo sends them for real. GLOBENTRA uses Brevo's **HTTPS API**,
+not SMTP, because Render's free plan blocks the SMTP ports.
+
+1. **Create a Brevo account** at brevo.com. Check in your Brevo plan how many emails per day it allows.
+2. **Add your sender address** in Brevo's senders settings and verify it (Brevo emails you a link). Use an address
+   on your own domain (for example `support@yourdomain.com`): free addresses such as Gmail are often refused
+   or end up in spam. For the best delivery, also **authenticate your domain** in Brevo: it shows a few DNS records
+   to add at your domain provider.
+3. **Create an API key** in Brevo's "SMTP & API" settings (the API keys tab). Copy it once; keep it secret.
+4. **Allow Render to use the key:** in Brevo, open your name (top right) → **Security** → **Authorized IPs**, and make
+   sure **"Block unknown IP addresses" is turned off**. Render's free plan has no fixed address, so Brevo would
+   otherwise refuse every email.
+5. In `render.yaml`, change `EMAIL_PROVIDER` to `brevo` and remove the `#` from the three email lines under it, then
+   commit and push. In Render → **Environment**, fill in:
+
+   | Setting | Value |
+   |---|---|
+   | `BREVO_API_KEY` | the key from item 3 |
+   | `EMAIL_FROM` | the verified sender address from item 2 |
+   | `EMAIL_FROM_NAME` | `GLOBENTRA` (or another name people should see) |
+
+   Remove `ALLOW_DEV_INBOX` if you added it.
+6. After the redeploy, the logs show `Email: brevo`. Open **Admin → Email** and press **Send me a test email**.
+   If Brevo refuses, the page shows Brevo's reason (see Troubleshooting).
+7. Fill in **Admin → Site & contact info**: its email becomes the "reply-to" address, so when someone answers an
+   email from GLOBENTRA, the reply reaches you.
+
 ---
 
 ## Updating the live site
@@ -206,7 +236,11 @@ If the tests fail on GitHub, fix that before relying on the new version. Render 
 | Render logs: `MongoDB connection failed` | Wrong connection string, or Atlas blocks Render | Check the string and password; add `0.0.0.0/0` under Atlas **Network Access** |
 | Images or template downloads stopped working after a deploy | Free plan: uploads were wiped | Re-upload, or add the disk (step 7) |
 | A link like `/dashboard` gives a Vercel 404 | The Vercel project doesn't use `frontend` as its root | Set **Root Directory** to `frontend` and redeploy |
-| Password-reset emails never arrive | Mock email sends nothing | Expected in the demo; see the Dev inbox note in step 6 |
+| Password-reset emails never arrive | Mock email sends nothing | Expected in the demo; see the email note in step 6, or connect Brevo (step 9) |
+| Render logs: `EMAIL_PROVIDER=brevo needs: ...` | An email setting is missing | Add the named settings (step 9) |
+| Admin → Email → test email: "Brevo refused the email (401 …)" | Wrong API key, or Brevo is blocking Render's address | Paste the key again; turn off "Block unknown IP addresses" in Brevo (step 9) |
+| Test email refused, mentioning the sender, DNS or DMARC | The sender address or its domain is not verified in Brevo | Verify the sender / authenticate the domain in Brevo (step 9) |
+| Test email "sent" but never arrives | Spam folder, or the domain is not authenticated | Check spam; authenticate your domain in Brevo |
 | Render logs: `PAYMENT_PROVIDER=sslcommerz needs: ...` | A payment setting is missing | Add the named settings (step 8) |
 | "The payment page could not be opened" | Wrong store id/password, or `SSLCOMMERZ_LIVE` doesn't match the store (test store with `true`, or live store with `false`) | Check the three settings in Render (step 8) |
 | Paid on SSLCommerz, but the order still says "pending" | SSLCommerz couldn't reach `PUBLIC_API_URL` | Check that `PUBLIC_API_URL` is the Render address (no `/api` at the end). The student can press **Check again** on the order page |

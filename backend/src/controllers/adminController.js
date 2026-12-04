@@ -8,7 +8,7 @@ import Order from "../models/order.js";
 import Application, { APPLICATION_STATUSES } from "../models/application.js";
 import { slugify, stripUndefined, text } from "../utils/requestHelpers.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
-import { devInboxEnabled, emailProvider, getMockOutbox } from "../utils/email.js";
+import { devInboxEnabled, emailProvider, getMockOutbox, isMockEmail, sendEmail, senderEmail, senderName } from "../utils/email.js";
 import { categoryCreateSchema, categoryUpdateSchema } from "../validators/categoryValidators.js";
 import { audit, changedFields } from "../utils/audit.js";
 import AuditLog, { AUDIT_TARGETS } from "../models/auditLog.js";
@@ -304,6 +304,46 @@ export const listDevEmails = (req, res) => {
     return res.status(404).json({ message: "The developer inbox is only available in mock email mode (not in production)." });
   }
   res.json({ emails: getMockOutbox(), mode: emailProvider() });
+};
+
+// ---------- EMAIL (Module 32) ----------
+
+// GET /api/admin/email/status: how emails leave the server (never the API key).
+export const getEmailStatus = (req, res) => {
+  const provider = emailProvider();
+  res.json({
+    provider,
+    real: provider === "brevo",
+    from: provider === "brevo" ? { name: senderName(), email: senderEmail() } : null,
+    devInbox: devInboxEnabled(),
+    adminEmail: req.user.email,
+  });
+};
+
+// POST /api/admin/email/test: sends a short test email to the signed-in admin, so the Brevo
+// setup can be checked from the dashboard. Brevo's reason is shown if it refuses (admins only).
+export const sendTestEmail = async (req, res) => {
+  try {
+    await sendEmail({
+      to: req.user.email,
+      toName: req.user.fullName,
+      tag: "test",
+      subject: "GLOBENTRA test email",
+      text: `Hello ${req.user.fullName},
+
+This is a test email from GLOBENTRA. If you can read it, emails are working.
+
+Sent ${new Date().toUTCString()} using ${emailProvider()}.`,
+    });
+    res.json({
+      message: isMockEmail()
+        ? "Test email created. Email is in test mode, so it was not sent: it is in the list below."
+        : `Test email sent to ${req.user.email}. Check that inbox (and the spam folder).`,
+    });
+  } catch (error) {
+    console.error("Test email error:", error.message);
+    res.status(502).json({ message: `The test email could not be sent. ${error.message}` });
+  }
 };
 
 // ---------- ACTIVITY LOG (Module 16) ----------

@@ -135,12 +135,19 @@ general guidance. It never invents requirements, deadlines or visa rules, and co
 - Rate limits: forgot password 5 per hour per IP; using a token 20 per 15 minutes; re-sending
   verification 3 per hour per user.
 - `EMAIL_PROVIDER` is unset or `mock` by default: nothing is sent. The emails appear in
-  **Admin → Dev inbox** (in memory, newest 50). The dev inbox is refused when
+  **Admin → Email** (in memory, newest 50). The test inbox is refused when
   `NODE_ENV=production`, because it shows working links. Set `NODE_ENV=production` on real
   servers. For an online demo only, `ALLOW_DEV_INBOX=1` keeps it on in production (still
-  admin-only, and the server prints a warning at start-up). Any other provider value fails
-  clearly until it is implemented in
-  `backend/src/utils/email.js`. Registration still succeeds if an email can't be sent.
+  admin-only, and the server prints a warning at start-up).
+- `EMAIL_PROVIDER=brevo` (Module 32) sends real emails through Brevo's HTTPS API
+  (`backend/src/utils/email.js`; not SMTP, which Render's free plan blocks). The API key is read
+  only there and never logged or returned; the server refuses to start without `BREVO_API_KEY`
+  and a valid `EMAIL_FROM`. Each email has a plain-text and an HTML version; the HTML is built
+  from the text with everything escaped, so nothing a user typed can add HTML. Replies go to
+  the contact email from Admin → Site & contact info. Registration and password reset still
+  answer normally if an email can't be sent (the reset answer never reveals whether an account
+  exists). Admins can send themselves a test email in Admin → Email and see Brevo's reason if
+  it is refused.
 
 ## Frontend Content-Security-Policy
 

@@ -41,6 +41,9 @@ export async function notify(userId, { type, title, message = "", link = "", ded
       if (user?.isActive && user.emailNotifications !== false) {
         await sendEmail({
           to: user.email,
+          toName: user.fullName,
+          lang,
+          tag: type, // e.g. "payment-success", visible in Brevo's logs
           subject: t("email.subject", { title: finalTitle }),
           text:
             `${t("email.hi", { name: user.fullName })}\n\n${finalMessage}\n\n` +

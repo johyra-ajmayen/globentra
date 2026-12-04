@@ -1,7 +1,7 @@
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { checkOneLink, checkLinkBatch } from "../controllers/linkCheckController.js";
-import { getStats, getUsers, toggleUserStatus, listCategories, createCategory, updateCategory, deleteCategory, listDevEmails, listActivity } from "../controllers/adminController.js";
+import { getStats, getUsers, toggleUserStatus, listCategories, createCategory, updateCategory, deleteCategory, listDevEmails, listActivity, getEmailStatus, sendTestEmail } from "../controllers/adminController.js";
 import {
   listAdminOpportunities,
   getAdminFacets,
@@ -114,6 +114,16 @@ router.get("/activity", listActivity);
 
 // Developer inbox: emails "sent" in mock email mode (never available in production)
 router.get("/dev/emails", listDevEmails);
+// Email status and a test email (Module 32). Limited: each test sends a real email.
+const testEmailLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many test emails. Please try again in an hour." },
+});
+router.get("/email/status", getEmailStatus);
+router.post("/email/test", testEmailLimiter, sendTestEmail);
 
 // FAQs and guidance articles
 // Site & contact info, and messages from the Contact page (Module 31)

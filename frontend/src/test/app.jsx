@@ -115,6 +115,7 @@ const adminRoutes = {
   "GET /admin/opportunities/o1": { body: { opportunity: { ...opportunity, linkCheck: brokenLink } } },
   "GET /admin/users": { body: { users: [{ _id: "u1", fullName: "Amina Rahman", email: "amina@test.local", role: "applicant", isActive: true, emailVerified: false, createdAt: now }], total: 1, page: 1, pages: 1 } },
   "GET /admin/orders": { body: { orders: [order], total: 1, page: 1, pages: 1, counts: { pending: 1, paid: 0, failed: 0, cancelled: 0, refunded: 0 }, revenue: [], testMode: true } },
+  "GET /admin/email/status": { body: { provider: "mock", real: false, from: null, devInbox: true, adminEmail: "admin@test.local" } },
   "GET /admin/site-info": { body: { info: siteInfo, complete: true } },
   "GET /admin/messages": { body: { messages: [contactMessage], total: 1, page: 1, pages: 1, counts: { new: 1, handled: 0 } } },
   "GET /admin/pricing": { body: { services: [{ serviceType: "check", price: { serviceType: "check", title: "Document Check", amount: 500, urgentSurcharge: 0, currency: "BDT", isActive: true } }, { serviceType: "correction", price: null }, { serviceType: "make", price: null }], testMode: true } },

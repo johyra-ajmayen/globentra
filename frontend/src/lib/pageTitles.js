@@ -48,7 +48,7 @@ const TITLES = [
   ["/admin/guidance", "Admin · FAQs & guidance"],
   ["/admin/orders", "Admin · Orders & payments"],
   ["/admin/pricing", "Admin · Pricing"],
-  ["/admin/dev-inbox", "Admin · Dev inbox"],
+  ["/admin/dev-inbox", "Admin · Email"],
 ];
 
 // "Explore opportunities" -> "Explore opportunities · GLOBENTRA"; no name -> the homepage title.

@@ -39,6 +39,19 @@ export function validateEnv() {
     }
   }
 
+  // Email (Module 32): Brevo needs its API key and a sender address verified in Brevo.
+  const email = process.env.EMAIL_PROVIDER || "mock";
+  if (!["mock", "brevo"].includes(email)) {
+    throw new Error(`EMAIL_PROVIDER must be "mock" or "brevo" (it is "${email}").`);
+  }
+  if (email === "brevo") {
+    const missingEmail = ["BREVO_API_KEY", "EMAIL_FROM"].filter((name) => !String(process.env[name] || "").trim());
+    if (missingEmail.length) throw new Error(`EMAIL_PROVIDER=brevo needs: ${missingEmail.join(", ")}.`);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.EMAIL_FROM.trim())) {
+      throw new Error("EMAIL_FROM must be the sender email address you verified in Brevo, e.g. support@yourdomain.com");
+    }
+  }
+
   if (process.env.NODE_ENV === "production" && process.env.JWT_SECRET.length < MIN_PRODUCTION_SECRET_LENGTH) {
     throw new Error(
       `JWT_SECRET is too short for production (at least ${MIN_PRODUCTION_SECRET_LENGTH} characters). ` +
@@ -81,7 +94,7 @@ export function describeModes() {
     lines.push(`WARNING: ${simulated.join(", ")} still run in test/demo mode in production.`);
   }
   if (env === "production" && email === "mock" && process.env.ALLOW_DEV_INBOX === "1") {
-    lines.push("WARNING: ALLOW_DEV_INBOX=1: admins can read password-reset links in Admin -> Dev inbox (demo use only).");
+    lines.push("WARNING: ALLOW_DEV_INBOX=1: admins can read password-reset links in Admin -> Email (demo use only).");
   }
   return lines;
 }

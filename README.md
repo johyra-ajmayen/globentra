@@ -33,7 +33,7 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 **For admins**
 - Dashboard with real statistics; users (activate/deactivate); opportunities; categories; homepage content; FAQs & guidance.
 - Document templates and the review queue (status, score, checklist, feedback, returned file); applicants' files open on screen with **View**, and tapping a template shows its details and preview (with Edit).
-- Pricing and orders (refunds); dev inbox for test emails.
+- Pricing and orders (refunds); **Email** (how emails are sent, a test email, and the test inbox in test mode).
 - **Site & contact info** (business name, email, phone, address: shown on the Contact page, footer and policies) and **Messages** from the Contact page.
 
 ## Demo modes (no external services needed)
@@ -42,7 +42,7 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 |---|---|---|---|
 | Payments | `PAYMENT_PROVIDER` | `sandbox` | Simulated checkout with "success / fail" buttons. No real money and no card fields. Set `sslcommerz` (plus the store id and password) for real payments: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 8. |
 | AI guide | `AI_PROVIDER` | `mock` | Rule-based guide using published opportunities, FAQs and fixed guidance. |
-| Email | `EMAIL_PROVIDER` | `mock` | Emails are not sent; they appear in **Admin → Dev inbox** (not available in production). |
+| Email | `EMAIL_PROVIDER` | `mock` | Emails are not sent; they appear in **Admin → Email** (not available in production). Set `brevo` (plus `BREVO_API_KEY` and `EMAIL_FROM`) to send real emails: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 9. |
 
 The server prints the active modes when it starts. Setting a real provider name before it is
 implemented makes that feature refuse clearly (it never pretends). See
