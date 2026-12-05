@@ -86,6 +86,39 @@ test("IELTS answers use the stated minimums in the database", async () => {
   assert.doesNotMatch(res.body.reply, /Not stated/);
 });
 
+test("the chat widget's four starting prompts each get a real, honest demo answer", async () => {
+  await makeOpportunity("DAAD Master Scholarship");
+  await makeOpportunity("Bonn Fellowship", { type: "fellowship" });
+  await makeOpportunity("Japan MEXT", { country: "Japan" });
+  await makeOpportunity("Hidden Draft", { country: "Narnia", status: "draft" });
+
+  // "Explore study destinations": only countries with published listings, linked to their guides.
+  const places = await ask("Explore study destinations");
+  assert.match(places.body.reply, /Germany: 2 opportunities/);
+  assert.match(places.body.reply, /Japan: 1 opportunity/);
+  assert.doesNotMatch(places.body.reply, /Narnia/);
+  assert.deepEqual(places.body.links.map((l) => l.to), ["/destinations/Germany", "/destinations/Japan"]);
+
+  // "University admission requirements": general, with no invented minimums.
+  const admission = await ask("University admission requirements");
+  assert.match(admission.body.reply, /set their own admission requirements/);
+  assert.match(admission.body.reply, /official page/);
+
+  // "Help me prepare my documents": the real tools.
+  const docs = await ask("Help me prepare my documents");
+  for (const to of ["/document-templates", "/document-studio", "/applications"]) assert.ok(docs.body.links.some((l) => l.to === to), to);
+
+  // "Find scholarships for me": the study-profile answer (no profile yet: it asks for one).
+  const mine = await ask("Find scholarships for me");
+  assert.equal(mine.status, 200);
+  assert.ok(mine.body.links.some((l) => l.to === "/settings#study-profile"), JSON.stringify(mine.body.links));
+
+  // With no published listings at all: "no countries", said plainly.
+  await Opportunity.deleteMany({});
+  const none = await ask("Which countries can I study in?");
+  assert.match(none.body.reply, /no published opportunities to group by country/);
+});
+
 test("visa questions are never answered with rules", async () => {
   const res = await ask("What are the student visa rules for Canada?");
   assert.match(res.body.reply, /can't give visa or immigration rules/);

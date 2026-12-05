@@ -184,7 +184,7 @@ export async function mockReply(question) {
   if (has(text, /^\s*(hi|hello|hey|salam|assalamu|good (morning|afternoon|evening))\b/, /what can you do|who are you|how does this work/)) {
     return {
       reply:
-        "Hello! I'm the GLOBENTRA guide (demo version). I can:\n" +
+        "Hello! I'm the GLOBENTRA AI Assistant (demo version). I can:\n" +
         "• find published scholarships and programmes on GLOBENTRA by country, degree and funding\n" +
         "• explain which documents applications usually need\n" +
         "• give you a structure for your SOP, CV or recommendation letter\n" +
@@ -286,6 +286,65 @@ export async function mockReply(question) {
 
   // What the person is looking for (country, type, degree, funding), read once.
   const filters = await readFilters(text);
+
+  // 7b. "Explore study destinations": the countries GLOBENTRA really has published listings for,
+  //     each linking to its country guide (real data, no invented country facts).
+  if (!filters.country && has(text, /\bdestinations?\b/, /where (can|should) i study/, /which countr(y|ies)/)) {
+    const countries = await Opportunity.aggregate([
+      { $match: { status: "published", country: { $nin: [null, ""] } } },
+      { $group: { _id: "$country", count: { $sum: 1 } } },
+      { $sort: { count: -1, _id: 1 } },
+      { $limit: 6 },
+    ]);
+    return {
+      reply: countries.length
+        ? "Study destinations with published opportunities on GLOBENTRA right now:\n" +
+          countries.map((c) => `• ${c._id}: ${c.count} ${c.count === 1 ? "opportunity" : "opportunities"}`).join("\n") +
+          "\n\nEach country guide shows its scholarships, universities and upcoming deadlines from our listings. Costs, visas and living rules differ by country, so check the official government and university websites before you decide."
+        : "GLOBENTRA has no published opportunities to group by country right now. You can still browse everything we list.",
+      links: countries.length
+        ? countries.map((c) => ({ label: c._id, to: `/destinations/${encodeURIComponent(c._id)}` }))
+        : [{ label: "Browse opportunities", to: "/opportunities" }],
+      suggestions: ["University admission requirements", "Find fully funded master's scholarships"],
+      sources: countries.length ? [{ label: "GLOBENTRA opportunity listings", to: "/opportunities" }] : [],
+    };
+  }
+
+  // 7c. Admission requirements in general (each university sets its own: no invented numbers).
+  if (has(text, /\badmissions?\b/, /\bentry requirements?\b/, /\bget admitted\b/)) {
+    return {
+      reply:
+        "Universities set their own admission requirements, but most ask for:\n" +
+        "1. Academic results: your previous degree or HSC/A-level results, often with a minimum grade or CGPA.\n" +
+        "2. English proficiency: IELTS, TOEFL or a similar test for English-taught programmes.\n" +
+        "3. Documents: transcripts, certificates, a statement of purpose, a CV and 2–3 recommendation letters.\n" +
+        "4. Sometimes more: a GRE/GMAT score, a portfolio, a research proposal (PhD) or an interview.\n" +
+        "5. An application before the deadline, sometimes with an application fee.\n\n" +
+        `The exact minimums differ for every programme, so I won't guess them. Each opportunity page on GLOBENTRA shows what its provider asks for. ${OFFICIAL_REMINDER}`,
+      links: [listLink(filters), { label: "Document templates", to: "/document-templates" }],
+      suggestions: ["Opportunities for IELTS 6.5", "Help me prepare my documents"],
+      sources: [],
+    };
+  }
+
+  // 7d. "Help me prepare my documents": the tools that do it.
+  if (has(text, /\bdocuments?\b/) && has(text, /\bprepar\w*/, /\bhelp me (with|write|make)\b/, /\bwrite my\b/)) {
+    return {
+      reply:
+        "Here's a simple way to prepare your application documents on GLOBENTRA:\n" +
+        "1. Track the opportunity (\"Track my application\"): its required documents become your checklist.\n" +
+        "2. Start each document from a template: SOP, CV, recommendation letter and more.\n" +
+        "3. Write your own first draft, then ask our team in the Document Studio to check, correct or polish it.\n\n" +
+        "I can also give you a structure for a statement of purpose, a CV or a recommendation letter: just ask.",
+      links: [
+        { label: "Document templates", to: "/document-templates" },
+        { label: "Document Studio", to: "/document-studio" },
+        { label: "My Applications", to: "/applications" },
+      ],
+      suggestions: ["How do I start my statement of purpose?", "How should I write my CV?"],
+      sources: [],
+    };
+  }
 
   // 8. Deadlines and staying organised: point to the real tools.
   // ("Scholarships in Germany with deadlines" is a search, so this only applies without a country/type.)

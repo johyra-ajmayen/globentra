@@ -38,11 +38,12 @@ describe("student tools in Bangla (Module 24)", () => {
     await expectAccessible("request form");
   }, 20000);
 
-  it("AI guide: Bangla page, and example questions the demo guide understands", async () => {
+  it("AI guide: Bangla page with the Bangla welcome and starting prompts", async () => {
     await renderApp("/assistant", student, { lang: "bn" });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("বিদেশে পড়াশোনা নিয়ে জিজ্ঞেস করুন");
-    expect(screen.getByText(/আমি GLOBENTRA গাইড/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Find fully funded master's scholarships" })).toBeInTheDocument();
+    expect(screen.getByText(/GLOBENTRA-তে স্বাগতম/)).toBeInTheDocument();
+    // (In Demo mode a tapped prompt sends its English wording: see AssistantWidget.test.jsx.)
+    expect(screen.getByRole("button", { name: "আমার জন্য স্কলারশিপ খুঁজুন" })).toBeInTheDocument();
     expect(screen.getByLabelText("আপনার প্রশ্ন")).toBeInTheDocument();
   }, 20000);
 

@@ -48,7 +48,9 @@ const Footer = () => {
   const { info } = useSiteInfo(); // the business's email and phone, once an admin has set them
   return (
     <footer className="border-t border-line bg-surface print:hidden">
-      <div className="mx-auto max-w-7xl px-6 py-10">
+      {/* Extra bottom space: the last row stays clear of the floating AI chat button (higher on
+          phones, where it can sit above an opportunity's Apply bar) */}
+      <div className="mx-auto max-w-7xl px-6 pt-10 pb-40 lg:pb-24">
 
         <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-5">
           {/* Brand column */}
