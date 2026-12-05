@@ -2,6 +2,7 @@ import Opportunity from "../models/opportunity.js";
 import Guidance from "../models/guidance.js";
 import { escapeRegex } from "./escapeRegex.js";
 import { claudeReply } from "./claudeAssistant.js";
+import { geminiBusy, geminiModel, geminiReply } from "./geminiAssistant.js";
 import { describeProfile, isProfileSet, recommendFor } from "./recommendations.js";
 
 // ============================================================================
@@ -23,10 +24,28 @@ import { describeProfile, isProfileSet, recommendFor } from "./recommendations.j
 //   sources:     [{ label, to }]  where the facts came from
 // ============================================================================
 
-export const AI_PROVIDERS = ["mock", "claude"];
+export const AI_PROVIDERS = ["mock", "claude", "gemini"];
 export const aiProvider = () => process.env.AI_PROVIDER || "mock";
 export const isMockAssistant = () => aiProvider() === "mock";
 export const usesClaude = () => aiProvider() === "claude";
+export const usesGemini = () => aiProvider() === "gemini";
+export const isLiveAssistant = () => usesClaude() || usesGemini();
+
+// What the page shows (GET /api/assistant/status): Demo or Live, which AI, and whether the live AI
+// is pausing after reaching its free limit (the demo guide answers meanwhile).
+export function assistantStatus() {
+  const mode = aiProvider();
+  const live = isLiveAssistant();
+  return {
+    mode,
+    demo: isMockAssistant(),
+    live,
+    provider: usesGemini() ? "gemini" : usesClaude() ? "claude" : null,
+    model: usesGemini() ? geminiModel() : null,
+    busy: usesGemini() && geminiBusy(),
+    available: isMockAssistant() || live,
+  };
+}
 
 const DAY = 24 * 60 * 60 * 1000;
 const OFFICIAL_REMINDER = "Always confirm requirements, fees and deadlines on the provider's official page before applying.";
@@ -376,14 +395,19 @@ async function profileReply(user) {
 // user: the signed-in student (their study profile tailors the answers).
 export async function generateAssistantReply(messages, user = null) {
   const question = [...messages].reverse().find((m) => m.role === "user")?.content || "";
-  if (usesClaude()) {
+  if (isLiveAssistant()) {
+    const provider = usesGemini() ? "gemini" : "claude";
+    const profile = describeProfile(user?.studyProfile);
     try {
-      return { ...(await claudeReply(messages, { profile: describeProfile(user?.studyProfile) })), mode: "claude" };
+      const answer = provider === "gemini" ? await geminiReply(messages, { profile }) : await claudeReply(messages, { profile });
+      return { ...answer, mode: provider };
     } catch (error) {
-      // Anthropic unreachable, rate-limited, wrong key...: answer anyway, and say how.
-      console.error("Claude guide unavailable:", error.status || "", error.message);
+      // Unreachable, free limit reached, wrong key...: answer anyway, and say how.
+      const reason = error.reason === "quota" ? "quota" : "error";
+      if (reason === "quota") console.warn(`${provider} guide: free-tier limit reached, the demo guide answers for now`);
+      else console.error(`${provider} guide unavailable:`, error.status || "", error.message);
       const fallback = PERSONAL.test(question) ? await profileReply(user) : await mockReply(question);
-      return { ...fallback, mode: "mock", fallback: true };
+      return { ...fallback, mode: "mock", fallback: true, fallbackReason: reason };
     }
   }
   if (!isMockAssistant()) {

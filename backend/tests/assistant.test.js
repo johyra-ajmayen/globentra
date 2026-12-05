@@ -31,7 +31,7 @@ const ask = (content, who = user, history = []) =>
 test("status is public and says it is a demo", async () => {
   const res = await request(app).get("/api/assistant/status");
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body, { mode: "mock", demo: true, available: true });
+  assert.deepEqual(res.body, { mode: "mock", demo: true, live: false, provider: null, model: null, busy: false, available: true });
 });
 
 test("chatting needs a login and valid input", async () => {

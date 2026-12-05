@@ -23,7 +23,7 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 - **Pricing:** a public page (in the top bar) with each service's price, urgent surcharge and what it includes, straight from the admin's price list.
 - **Receipts:** every paid order has a printable receipt ("Download PDF" saves it as a PDF, in English or Bangla).
 - **Orders & Payments:** pay for document services through **SSLCommerz** (card, bKash, Nagad, Rocket, bank), or the built-in simulated checkout when no payment account is set up.
-- **AI Guide:** ask about scholarships, documents and applications. With `AI_PROVIDER=claude`, Claude answers and looks facts up in GLOBENTRA's published listings and FAQs; otherwise the demo guide answers from the same data. Both are labelled honestly.
+- **AI Guide:** ask about scholarships, documents and applications. With `AI_PROVIDER=gemini` (Google, free tier) or `claude` (Anthropic), a live AI answers and looks facts up in GLOBENTRA's published listings and FAQs; otherwise the demo guide answers from the same data. The page says "Demo" or "Live AI · Gemini/Claude", and shows when the free limit is reached.
 - **Account:** profile, password change, password reset by email, email verification, and light/dark theme.
 - **Search alerts:** save an Explorer search and be told when a matching opportunity is published.
 - **English and বাংলা (Bangla):** a switch in the top bar (also under Profile & settings). Every student page is translated; the admin area stays in English. The choice is saved on the account, so notifications and emails (review updates, payments, deadline reminders, new matches, verification and password reset) are written in each person's language, and common server error messages are shown in Bangla. Text typed by people (opportunity details, feedback) is shown as written, and the demo AI guide answers in English.
@@ -46,7 +46,7 @@ Built with **React + Tailwind CSS** (frontend) and **Node.js + Express + MongoDB
 | Part | Setting | Default | What it does |
 |---|---|---|---|
 | Payments | `PAYMENT_PROVIDER` | `sandbox` | Simulated checkout with "success / fail" buttons. No real money and no card fields. Set `sslcommerz` (plus the store id and password) for real payments: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 8. |
-| AI guide | `AI_PROVIDER` | `mock` | Rule-based guide using published opportunities, FAQs and fixed guidance, labelled "Demo". Set `claude` (plus `ANTHROPIC_API_KEY`) for the real AI guide: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 10. |
+| AI guide | `AI_PROVIDER` | `mock` | Rule-based guide using published opportunities, FAQs and fixed guidance, labelled "Demo". Set `gemini` (plus `GEMINI_API_KEY`, free tier) or `claude` (plus `ANTHROPIC_API_KEY`) for the live AI guide: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 10. |
 | Email | `EMAIL_PROVIDER` | `mock` | Emails are not sent; they appear in **Admin → Email** (not available in production). Set `brevo` (plus `BREVO_API_KEY` and `EMAIL_FROM`) to send real emails: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 9. |
 
 The server prints the active modes when it starts. Setting a real provider name before it is

@@ -110,11 +110,22 @@ person chooses "successful" or "failed" to demonstrate both paths.
     record a refund that never happened); they contact the team instead.
   - "Test mode" labels stay until `SSLCOMMERZ_LIVE=true` (the live store).
 
-## AI guide (demo mode, or Claude)
+## AI guide (demo mode, Gemini or Claude)
 
 The AI guide (`/assistant`) runs in **mock mode** by default (`AI_PROVIDER` unset or `mock`),
 labelled "Demo". It answers only from GLOBENTRA's own data: published opportunities, published
 FAQs and fixed general guidance, and costs nothing.
+
+With `AI_PROVIDER=gemini` (`backend/src/utils/geminiAssistant.js`, official SDK `@google/genai`), Gemini
+answers with exactly the same instructions and read-only tools as Claude (shared in `utils/aiGuideCore.js`):
+- `GEMINI_API_KEY` stays in the backend environment; never logged or sent to the browser. The server
+  refuses to start with `gemini` but no key. Default model `gemini-3.5-flash-lite` (`GEMINI_MODEL`).
+- Free-tier limits: on HTTP 429 the guide pauses Gemini (Google's suggested wait, 5 s to 10 min)
+  instead of calling it for every message; the demo guide answers, the reply says why, and
+  `GET /api/assistant/status` reports `busy` so the page shows a banner. Other failures (wrong key,
+  20-second timeout, empty or blocked answer) also fall back to the demo guide.
+- On Gemini's free tier, Google may use the content (questions, and the study profile without
+  name or email) to improve its products. The chat note and the Privacy Policy say so.
 
 With `AI_PROVIDER=claude` (Module 33, `backend/src/utils/claudeAssistant.js`), Claude answers:
 - The API key (`ANTHROPIC_API_KEY`) stays in the backend environment; it is never logged or sent

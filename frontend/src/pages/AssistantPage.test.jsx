@@ -19,7 +19,7 @@ describe("AI guide page", () => {
   it("Claude: says a real AI answers and that AI can make mistakes; shows the answer and its links", async () => {
     const user = userEvent.setup();
     const fake = fakeBackend({
-      "GET /assistant/status": { body: { mode: "claude", demo: false, available: true } },
+      "GET /assistant/status": { body: { mode: "claude", demo: false, live: true, provider: "claude", model: null, busy: false, available: true } },
       "POST /assistant/chat": { body: {
         reply: "GLOBENTRA lists the DAAD Development-Related Postgraduate Courses.", mode: "claude",
         links: [{ label: "DAAD Development-Related Postgraduate Courses", to: "/opportunities/o1" }],
@@ -27,7 +27,7 @@ describe("AI guide page", () => {
       } },
     });
     render();
-    expect(await screen.findByText("AI · Claude")).toBeInTheDocument();
+    expect(await screen.findByText("Live AI · Claude")).toBeInTheDocument();
     expect(screen.queryByText("Demo")).not.toBeInTheDocument();
     expect(screen.getByRole("note")).toHaveTextContent(/written by Claude.*AI can make mistakes/);
 
@@ -42,7 +42,7 @@ describe("AI guide page", () => {
   it("an answer from the built-in guide (AI unavailable) is marked as such", async () => {
     const user = userEvent.setup();
     fakeBackend({
-      "GET /assistant/status": { body: { mode: "claude", demo: false, available: true } },
+      "GET /assistant/status": { body: { mode: "claude", demo: false, live: true, provider: "claude", model: null, busy: false, available: true } },
       "POST /assistant/chat": { body: { reply: "Here are 2 published opportunities.", mode: "mock", fallback: true, links: [], sources: [], suggestions: [] } },
     });
     render();
@@ -50,4 +50,48 @@ describe("AI guide page", () => {
     await user.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByText(/The AI could not answer just now/)).toBeInTheDocument();
   });
+});
+
+// Gemini (free tier): Live label, Google's data-use note, and the "busy" state at the free limit.
+describe("AI guide page with Gemini", () => {
+  const geminiStatus = { mode: "gemini", demo: false, live: true, provider: "gemini", model: "gemini-3.5-flash-lite", busy: false, available: true };
+
+  it("says a live AI from Google answers, and that the free service may use questions", async () => {
+    fakeBackend({ "GET /assistant/status": { body: geminiStatus } });
+    render();
+    expect(await screen.findByText("Live AI · Gemini")).toBeInTheDocument();
+    expect(screen.queryByText("Demo")).not.toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent(/written by Gemini, an AI from Google.*Google may use it to improve its products/);
+  });
+
+  it("at the free limit: the answer and a banner say the built-in guide is answering", async () => {
+    const user = userEvent.setup();
+    fakeBackend({
+      "GET /assistant/status": { body: geminiStatus },
+      "POST /assistant/chat": { body: { reply: "Here are 2 published opportunities.", mode: "mock", fallback: true, fallbackReason: "quota", links: [], sources: [], suggestions: [] } },
+    });
+    render();
+    await user.type(await screen.findByLabelText("Your question"), "scholarships in the UK");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByText(/The live AI reached its free limit, so this answer comes from/)).toBeInTheDocument();
+    expect(screen.getByText(/The live AI has reached its free limit for now/)).toBeInTheDocument();
+  });
+
+  it("when the server already reports the limit, the banner shows straight away", async () => {
+    fakeBackend({ "GET /assistant/status": { body: { ...geminiStatus, busy: true } } });
+    render();
+    expect(await screen.findByText(/The live AI has reached its free limit for now/)).toBeInTheDocument();
+  });
+});
+
+describe("AI guide page: accessibility of the Live and busy states", () => {
+  it("has no axe problems with the Live label and the busy banner", async () => {
+    const { findA11yProblems } = await import("../test/a11y");
+    fakeBackend({ "GET /assistant/status": { body: { mode: "gemini", demo: false, live: true, provider: "gemini", model: "gemini-3.5-flash-lite", busy: true, available: true } } });
+    render();
+    await screen.findByText(/The live AI has reached its free limit for now/);
+    // "region": drawn without the app layout, so there is no <main> around it here (the real app has one).
+    const problems = await findA11yProblems(document.body, ["region"]);
+    expect(problems, problems.join("\n")).toEqual([]);
+  }, 20000);
 });

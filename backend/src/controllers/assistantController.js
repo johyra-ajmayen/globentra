@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { aiProvider, generateAssistantReply, isMockAssistant, usesClaude } from "../utils/aiAssistant.js";
+import { assistantStatus, generateAssistantReply } from "../utils/aiAssistant.js";
 
 // The conversation is sent by the browser each time (newest message last) and is NOT stored on
 // the server. Only the latest few messages are accepted, and each one is length-limited.
@@ -19,7 +19,7 @@ const chatSchema = z.object({
 
 // GET /api/assistant/status (public): lets the frontend label the guide honestly.
 export const getAssistantStatus = (req, res) => {
-  res.json({ mode: aiProvider(), demo: isMockAssistant(), available: isMockAssistant() || usesClaude() });
+  res.json(assistantStatus());
 };
 
 // POST /api/assistant/chat (logged-in users)

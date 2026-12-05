@@ -133,7 +133,7 @@ export async function waitForPage() {
   await waitFor(() => {
     expect(document.querySelector("h1")).not.toBeNull();
     expect(document.querySelector(".animate-pulse, [aria-busy='true']")).toBeNull();
-  }, { timeout: 8000 });
+  }, { timeout: 12000 }); // generous: a busy computer can be slow, and the tests allow 15-20 s
 }
 
 // Draws the real app at `route` as a visitor (null), student or admin, and waits until it has loaded.

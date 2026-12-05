@@ -39,13 +39,19 @@ export function validateEnv() {
     }
   }
 
-  // AI guide (Module 33): Claude needs the Anthropic API key.
+  // AI guide: Claude needs the Anthropic key; Gemini needs the Google AI Studio key.
   const ai = process.env.AI_PROVIDER || "mock";
-  if (!["mock", "claude"].includes(ai)) {
-    throw new Error(`AI_PROVIDER must be "mock" or "claude" (it is "${ai}").`);
+  if (!["mock", "claude", "gemini"].includes(ai)) {
+    throw new Error(`AI_PROVIDER must be "mock", "gemini" or "claude" (it is "${ai}").`);
   }
   if (ai === "claude" && !String(process.env.ANTHROPIC_API_KEY || "").trim()) {
     throw new Error("AI_PROVIDER=claude needs: ANTHROPIC_API_KEY.");
+  }
+  if (ai === "gemini" && !String(process.env.GEMINI_API_KEY || "").trim()) {
+    throw new Error("AI_PROVIDER=gemini needs: GEMINI_API_KEY (free from Google AI Studio).");
+  }
+  if (process.env.GEMINI_MODEL && !/^gemini-[a-z0-9.-]+$/.test(process.env.GEMINI_MODEL)) {
+    throw new Error('GEMINI_MODEL must be a Gemini model id, e.g. "gemini-3.5-flash-lite".');
   }
   if (process.env.AI_EFFORT && !["low", "medium", "high"].includes(process.env.AI_EFFORT)) {
     throw new Error('AI_EFFORT must be "low", "medium" or "high".');
@@ -101,7 +107,8 @@ export function describeModes() {
   ].filter(Boolean);
 
   const paymentLabel = payments === "sslcommerz" ? `sslcommerz (${testStore ? "test store" : "LIVE store"})` : payments;
-  const lines = [`Environment: ${env} | Payments: ${paymentLabel} | AI guide: ${ai} | Email: ${email}`];
+  const aiLabel = ai === "gemini" ? `gemini (${process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"})` : ai;
+  const lines = [`Environment: ${env} | Payments: ${paymentLabel} | AI guide: ${aiLabel} | Email: ${email}`];
   if (env === "production" && simulated.length) {
     lines.push(`WARNING: ${simulated.join(", ")} still run in test/demo mode in production.`);
   }

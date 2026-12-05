@@ -922,7 +922,6 @@ const en = {
   "contact.sending": "Sending…",
   "contact.another": "Send another message",
   // Claude AI guide (Module 33)
-  "chat.aiBadge": "AI · Claude",
   "chat.aiNote": "Answers are written by Claude, an AI from Anthropic, using GLOBENTRA's published listings and FAQs. AI can make mistakes: always confirm requirements and deadlines on the official page. Each question is sent to Anthropic to be answered; don't share passwords or ID numbers here. Your conversation stays in this browser tab.",
   "chat.fallbackNote": "The AI could not answer just now, so this answer comes from GLOBENTRA's built-in guide.",
   // About page and receipts (Phase 4)
@@ -1033,6 +1032,12 @@ const en = {
   "tfs.turnOff": "Turn off",
   "tfs.offText": "To turn it off, enter your password and a code from your app (or a recovery code).",
   "tfs.password": "Password",
+  // Gemini AI guide and Live/Demo status
+  "ai.live": "Live AI",
+  "chat.liveBadge": "Live AI · {ai}",
+  "chat.geminiNote": "Answers are written by Gemini, an AI from Google, using GLOBENTRA's published listings and FAQs. AI can make mistakes: always confirm requirements and deadlines on the official page. Each question is sent to Google to be answered, and on Gemini's free service Google may use it to improve its products, so don't share passwords, ID numbers or other private details here. Your conversation stays in this browser tab.",
+  "chat.busy": "The live AI has reached its free limit for now. Until it is available again, GLOBENTRA's built-in guide answers.",
+  "chat.fallbackQuota": "The live AI reached its free limit, so this answer comes from GLOBENTRA's built-in guide.",
 };
 
 export default en;

@@ -75,7 +75,7 @@ function GuideMessage({ message, isLast, onSuggestion, disabled }) {
         )}
 
         {message.fallback && (
-          <p className="mt-1.5 text-[11px] text-ink-muted">{t("chat.fallbackNote")}</p>
+          <p className="mt-1.5 text-[11px] text-ink-muted">{t(message.fallbackReason === "quota" ? "chat.fallbackQuota" : "chat.fallbackNote")}</p>
         )}
 
         {message.sources?.length > 0 && (
@@ -136,9 +136,11 @@ export default function AssistantPage() {
         .map(({ role, content }) => ({ role, content: content.slice(0, MAX_LENGTH) }))
         .slice(-(MAX_HISTORY + 1));
       const data = await api("/assistant/chat", { method: "POST", body: { messages: history } });
+      // The live AI reached its free limit: show the "busy" banner until the page is reloaded.
+      if (data.fallbackReason === "quota") setStatus((s) => ({ ...s, busy: true }));
       setMessages((current) => [
         ...current,
-        { role: "assistant", content: data.reply, links: data.links || [], sources: data.sources || [], suggestions: data.suggestions || [], fallback: Boolean(data.fallback) },
+        { role: "assistant", content: data.reply, links: data.links || [], sources: data.sources || [], suggestions: data.suggestions || [], fallback: Boolean(data.fallback), fallbackReason: data.fallbackReason || "" },
       ]);
     } catch (err) {
       setError(err.message);
@@ -162,8 +164,9 @@ export default function AssistantPage() {
         <div>
           <div className="flex items-center gap-2">
             <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("user.aiGuide")}</p>
+            {/* Demo or Live, and which AI (honest labelling) */}
             {status.demo && <Badge tone="warm">{t("ai.demo")}</Badge>}
-            {status.mode === "claude" && <Badge tone="brand">{t("chat.aiBadge")}</Badge>}
+            {status.live && <Badge tone="brand">{t("chat.liveBadge", { ai: status.provider === "gemini" ? "Gemini" : "Claude" })}</Badge>}
           </div>
           <h1 className="mt-1 text-3xl font-semibold text-ink">{t("chat.heading")}</h1>
         </div>
@@ -177,9 +180,13 @@ export default function AssistantPage() {
         <Sparkles size={15} className="mt-0.5 shrink-0 text-lavender" aria-hidden="true" />
         <span>
           {status.demo ? t("chat.demoNote") : ""}
-          {status.mode === "claude" ? t("chat.aiNote") : t("chat.note")}
+          {status.provider === "gemini" ? t("chat.geminiNote") : status.provider === "claude" ? t("chat.aiNote") : t("chat.note")}
         </span>
       </p>
+
+      {status.busy && (
+        <p role="status" className="mt-3 rounded-xl border border-warm bg-warm/30 px-4 py-2.5 text-xs leading-5 text-ink">{t("chat.busy")}</p>
+      )}
 
       {/* The conversation. role="log" + aria-live: screen readers announce new answers. */}
       <div role="log" aria-live="polite" aria-label={t("chat.log")} className="mt-5 min-h-[50vh] space-y-4 rounded-2xl bg-page p-4 sm:p-5">

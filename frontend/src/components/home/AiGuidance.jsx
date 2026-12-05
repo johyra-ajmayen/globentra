@@ -37,11 +37,12 @@ function GuideBubble({ children }) {
 const AiGuidance = () => {
   const { user } = useAuth();
   const { t } = useLanguage();
-  // "Demo" until the server says a real AI answers (Module 33).
+  // "Demo" until the server says a live AI answers; then "Live AI".
   const [demo, setDemo] = useState(true);
+  const [live, setLive] = useState(false);
   useEffect(() => {
     let ignore = false;
-    api("/assistant/status").then((s) => { if (!ignore) setDemo(Boolean(s.demo)); }).catch(() => {});
+    api("/assistant/status").then((s) => { if (!ignore) { setDemo(Boolean(s.demo)); setLive(Boolean(s.live)); } }).catch(() => {});
     return () => { ignore = true; };
   }, []);
   return (
@@ -54,6 +55,7 @@ const AiGuidance = () => {
           <div className="flex items-center gap-3">
             <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("ai.eyebrow")}</p>
             {demo && <Badge tone="warm">{t("ai.demo")}</Badge>}
+            {live && <Badge tone="brand">{t("ai.live")}</Badge>}
           </div>
 
           <h2 className="mt-3 text-balance text-3xl font-semibold text-ink md:text-4xl">

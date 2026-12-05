@@ -150,7 +150,7 @@ test("a declined request gets a polite answer, and a question never loops foreve
 
 test("the status says a real AI answers, and the server needs the key to start", async () => {
   const status = await request(app).get("/api/assistant/status");
-  assert.deepEqual(status.body, { mode: "claude", demo: false, available: true });
+  assert.deepEqual(status.body, { mode: "claude", demo: false, live: true, provider: "claude", model: null, busy: false, available: true });
 
   const base = { MONGODB_URI: "mongodb://x", JWT_SECRET: "s", JWT_EXPIRES_IN: "1h", CLIENT_URL: "http://x", NODE_ENV: "development", EMAIL_PROVIDER: "mock" };
   const withEnv = (vars, fn) => {
@@ -159,7 +159,7 @@ test("the status says a real AI answers, and the server needs the key to start",
     try { return fn(); } finally { for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k]; Object.assign(process.env, keep); }
   };
   assert.throws(() => withEnv({ AI_PROVIDER: "claude", ANTHROPIC_API_KEY: "" }, validateEnv), /AI_PROVIDER=claude needs: ANTHROPIC_API_KEY/);
-  assert.throws(() => withEnv({ AI_PROVIDER: "gpt" }, validateEnv), /AI_PROVIDER must be "mock" or "claude"/);
+  assert.throws(() => withEnv({ AI_PROVIDER: "gpt" }, validateEnv), /AI_PROVIDER must be "mock", "gemini" or "claude"/);
   assert.throws(() => withEnv({ AI_EFFORT: "max" }, validateEnv), /AI_EFFORT must be/);
   assert.doesNotThrow(() => withEnv({}, validateEnv));
 });
