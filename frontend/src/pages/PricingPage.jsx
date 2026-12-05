@@ -3,7 +3,6 @@ import { Link } from "react-router";
 import { Check, FileSearch, FileText, PenLine, ShieldCheck, Zap } from "lucide-react";
 import { api } from "../lib/api";
 import { formatMoney } from "../lib/money";
-import TestModeNotice from "../components/TestModeNotice";
 import { useLanguage } from "../context/LanguageContext";
 
 // Public "Pricing" page (in the top bar): what each Document Studio service costs and includes.
@@ -47,7 +46,6 @@ export default function PricingPage() {
         <p className="mt-3 leading-7 text-ink-muted">{t("pricing.intro")}</p>
       </div>
 
-      {result.testMode && !loading && <TestModeNotice className="mx-auto mt-6 max-w-3xl" gateway={result.checkout === "sslcommerz"} />}
 
       {result.error && !loading && (
         <div role="alert" className="mx-auto mt-8 flex max-w-xl items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">

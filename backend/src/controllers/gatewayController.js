@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
 import DocumentRequest from "../models/documentRequest.js";
 import { checkoutSchema } from "../validators/paymentValidators.js";
-import { isTestMoney, usesSslcommerz } from "../utils/payments.js";
+import { usesSslcommerz } from "../utils/payments.js";
 import { gateway, SSLCOMMERZ_MAX_AMOUNT, SSLCOMMERZ_MIN_AMOUNT } from "../utils/sslcommerz.js";
 import { primaryClientUrl } from "../config/env.js";
 import { notify } from "../utils/notify.js";
@@ -77,7 +77,7 @@ export async function confirmGatewayPayment(confirmation, { source }) {
       title: (t) => t("payment.received.title", { amount: money(updated.amount, updated.currency) }),
       message: (t) => t("payment.received.message", {
         amount: money(updated.amount, updated.currency), item: updated.itemTitle,
-        test: isTestMoney() ? t("payment.testMode") : "", ref: updated.paymentRef,
+        ref: updated.paymentRef,
       }),
       link: `/checkout/${updated._id}`,
       email: true,

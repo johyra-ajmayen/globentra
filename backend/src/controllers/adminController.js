@@ -342,7 +342,7 @@ Sent ${new Date().toUTCString()} using ${emailProvider()}.`,
     });
     res.json({
       message: isMockEmail()
-        ? "Test email created. Email is in test mode, so it was not sent: it is in the list below."
+        ? "Test email created. No email service is connected yet, so it was not sent: you can read it in the list below."
         : `Test email sent to ${req.user.email}. Check that inbox (and the spam folder).`,
     });
   } catch (error) {

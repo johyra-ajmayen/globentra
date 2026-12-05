@@ -60,5 +60,5 @@ export function sandboxCharge(outcome) {
   if (outcome === "success") {
     return { ok: true, paymentRef: `SBX-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}` };
   }
-  return { ok: false, failureReason: "Test payment declined (sandbox)" };
+  return { ok: false, failureReason: "The payment was declined. No money was taken." };
 }

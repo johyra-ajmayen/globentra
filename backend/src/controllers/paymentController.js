@@ -106,7 +106,7 @@ export const payMyOrder = async (req, res) => {
         title: (t) => t("payment.received.title", { amount: money(updated.amount, updated.currency) }),
         message: (t) => t("payment.received.message", {
           amount: money(updated.amount, updated.currency), item: updated.itemTitle,
-          test: isTestMoney() ? t("payment.testMode") : "", ref: updated.paymentRef,
+          ref: updated.paymentRef,
         }),
         link: `/checkout/${updated._id}`,
         email: true,
@@ -114,7 +114,7 @@ export const payMyOrder = async (req, res) => {
     }
 
     res.status(charge.ok ? 200 : 402).json({
-      message: charge.ok ? "Payment successful (test mode)" : charge.failureReason,
+      message: charge.ok ? "Payment successful" : charge.failureReason,
       order: updated,
     });
   } catch (error) {
@@ -247,8 +247,7 @@ export const refundOrder = async (req, res) => {
         title: (t) => t("payment.refund.title", { amount: money(order.amount, order.currency) }),
         message: (t) => t("payment.refund.message", {
           amount: money(order.amount, order.currency), item: order.itemTitle,
-          test: isTestMoney() ? t("payment.refund.testMode") : "",
-          reason: order.refundReason ? t("payment.refund.reason", { reason: order.refundReason }) : "",
+                    reason: order.refundReason ? t("payment.refund.reason", { reason: order.refundReason }) : "",
         }),
         link: "/orders",
         email: true,
@@ -256,7 +255,7 @@ export const refundOrder = async (req, res) => {
     }
     await audit(req, { action: "order.refund", targetType: "order", targetId: order._id, summary: `Refunded ${money(order.amount, order.currency)} for "${order.itemTitle}"`, details: { amount: order.amount, currency: order.currency, reason: order.refundReason } });
     // With SSLCommerz, the money is returned in the SSLCommerz merchant panel; this records it.
-    res.json({ message: isTestMoney() ? "Refunded (test mode, no real money moved)" : "Refund recorded", order });
+    res.json({ message: "Refund recorded", order });
   } catch (error) {
     console.error("Refund error:", error.message);
     res.status(500).json({ message: "Could not refund the order" });

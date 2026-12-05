@@ -3,7 +3,6 @@ import { Search, X } from "lucide-react";
 import { api } from "../../lib/api";
 import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import TestModeNotice from "../../components/TestModeNotice";
 import { formatMoney, orderStatusLabels, orderStatusTone } from "../../lib/money";
 
 const STATUS_FILTERS = ["", "pending", "paid", "failed", "cancelled", "refunded"];
@@ -87,7 +86,6 @@ export default function AdminOrders() {
         </div>
       </div>
 
-      {data?.testMode && <TestModeNotice className="mb-4" gateway={data.checkout === "sslcommerz"} />}
 
       {/* Status filter with counts */}
       <div role="group" aria-label="Filter by status" className="mb-4 flex flex-wrap gap-2">
@@ -165,7 +163,7 @@ export default function AdminOrders() {
       <ConfirmDialog
         open={Boolean(refundTarget)}
         title="Refund this order?"
-        message={refundTarget ? `${formatMoney(refundTarget.amount, refundTarget.currency)} for "${refundTarget.itemTitle}" will be marked as refunded, and the customer will lose access to the returned document.${data?.checkout === "sslcommerz" ? " This only records the refund in GLOBENTRA: send the money back first in your SSLCommerz merchant panel (Transactions → Refund)." : ""}${data?.testMode ? " (Test mode: no real money moves.)" : ""}` : ""}
+        message={refundTarget ? `${formatMoney(refundTarget.amount, refundTarget.currency)} for "${refundTarget.itemTitle}" will be marked as refunded, and the customer will lose access to the returned document.${data?.checkout === "sslcommerz" ? " This only records the refund in GLOBENTRA: send the money back first in your SSLCommerz merchant panel (Transactions → Refund)." : ""}` : ""}
         confirmLabel="Refund"
         danger
         busy={refunding}

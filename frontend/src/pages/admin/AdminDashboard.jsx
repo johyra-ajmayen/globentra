@@ -140,7 +140,7 @@ export default function AdminDashboard() {
   const insights = stats?.business && [
     {
       icon: Wallet,
-      label: stats.business.testMode ? "Revenue (test mode)" : "Revenue",
+      label: "Revenue",
       value: moneyList(stats.business.revenue),
       hint: `Last 30 days: ${moneyList(stats.business.revenueLast30Days)} · ${plural(stats.business.orders.pending, "order")} awaiting payment`,
       to: "/admin/orders",

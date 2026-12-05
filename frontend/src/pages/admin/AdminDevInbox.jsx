@@ -62,7 +62,7 @@ export default function AdminDevInbox() {
         <section aria-labelledby="email-status" className="mb-6 rounded-xl border border-line bg-surface p-5">
           <h2 id="email-status" className="flex items-center gap-2 font-sans text-base font-semibold text-ink">
             {status.real ? <CheckCircle2 size={18} className="text-brand-text" aria-hidden="true" /> : <FlaskConical size={18} className="text-ink-muted" aria-hidden="true" />}
-            {status.real ? "Real emails are sent through Brevo" : "Test mode: emails are not sent"}
+            {status.real ? "Real emails are sent through Brevo" : "Emails are not being sent yet"}
           </h2>
           <p className="mt-1.5 text-sm leading-6 text-ink-muted">
             {status.real

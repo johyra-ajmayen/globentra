@@ -154,8 +154,8 @@ for that order, with exactly the right amount and currency. SSLCommerz also noti
    | `SSLCOMMERZ_LIVE` | `false` |
    | `PUBLIC_API_URL` | your Render address, e.g. `https://globentra-api.onrender.com` (no `/api`) |
 
-3. Save. After the redeploy the logs show `Payments: sslcommerz (test store)`, and the website still says
-   **Test mode**, because no real money moves.
+3. Save. After the redeploy the logs show `Payments: sslcommerz (test store)`: SSLCommerz's test system, so no
+   real money moves (the website does not show a "test mode" label; SSLCommerz's own test page makes it clear).
 4. As a student, open an order and press **Pay securely**. On SSLCommerz's test page, use a test card:
    VISA `4111 1111 1111 1111`, expiry `12/26`, CVV `111`, and the one-time code `111111` if asked
    (SSLCommerz lists more test cards and wallets on its developer site).
@@ -170,7 +170,7 @@ for that order, with exactly the right amount and currency. SSLCommerz also noti
    business name, email, phone and address in **Admin → Site & contact info** first, so they appear on all four.
 2. When the live store is approved, replace `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` with the live
    ones, and set `SSLCOMMERZ_LIVE` = `true`.
-3. The logs show `Payments: sslcommerz (LIVE store)`, and the **Test mode** labels disappear from the website.
+3. The logs show `Payments: sslcommerz (LIVE store)`: payments are now real.
 4. Make one small real payment yourself, then refund it (below), before telling students.
 
 ### Refunds

@@ -68,10 +68,6 @@ export default function ReceiptPage() {
             </div>
           </header>
 
-          {result.testMode && (
-            <p className="mt-5 rounded-lg border border-warm bg-warm/30 px-3 py-2 text-sm font-medium">{t("receipt.test")}</p>
-          )}
-
           <div className="mt-6 grid gap-6 sm:grid-cols-2">
             <div>
               <h2 className="font-sans text-xs font-semibold uppercase tracking-wide text-ink-muted">{t("receipt.from")}</h2>

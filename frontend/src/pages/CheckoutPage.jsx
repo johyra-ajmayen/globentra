@@ -3,7 +3,6 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, CheckCircle2, CircleX, Loader2, Receipt } from "lucide-react";
 import { api } from "../lib/api";
 import Badge from "../components/Badge";
-import TestModeNotice from "../components/TestModeNotice";
 import SslcommerzCheckout from "../components/SslcommerzCheckout";
 import { formatMoney, orderStatusTone, PAYABLE_ORDER_STATUSES } from "../lib/money";
 import { useLanguage } from "../context/LanguageContext";
@@ -103,7 +102,6 @@ export default function CheckoutPage() {
 
       {!loading && order && (
         <>
-          {result.testMode && <TestModeNotice className="mt-5" gateway={result.checkout === "sslcommerz"} />}
 
           <section className="mt-5 rounded-2xl border border-line bg-surface p-6">
             <div className="flex items-start justify-between gap-3">

@@ -459,7 +459,6 @@ const bn = {
   // Account recovery and email verification (Module 23)
   "recover.checkEmail": "আপনার ইমেইল দেখুন",
   "recover.sentText": "এই ইমেইলে কোনো অ্যাকাউন্ট থাকলে, নতুন পাসওয়ার্ড দেওয়ার একটি লিংক পাঠানো হয়েছে।",
-  "recover.testMode": "টেস্ট মোড: ইমেইল আসলে পাঠানো হয় না। GLOBENTRA অ্যাডমিন এটি Admin → Email-এ দেখতে পারেন।",
   "recover.noEmail": "ইমেইল পাননি? স্প্যাম ফোল্ডার দেখুন, অথবা",
   "recover.tryAgain": "আবার চেষ্টা করুন",
   "recover.backToSignIn": "সাইন ইনে ফিরে যান",
@@ -863,8 +862,6 @@ const bn = {
   "checkout.refunded": "রিফান্ড {date}",
   "checkout.myRequests": "আমার অনুরোধে যান",
   "checkout.allOrders": "সব অর্ডার",
-  "testMode.title": "টেস্ট মোড।",
-  "testMode.text": "দেখানোর জন্য পেমেন্টগুলো অনুকরণ করা হয়। কোনো আসল টাকা কাটা হয় না, আর কখনো কার্ডের তথ্য চাওয়া হবে না।",
   // Search-result descriptions (Module 27)
   "meta.default": "GLOBENTRA বিশ্বজুড়ে সুযোগের প্রবেশদ্বার: আন্তর্জাতিক স্কলারশিপ, বিশ্ববিদ্যালয় ও পড়াশোনার গন্তব্য খুঁজুন, আর আত্মবিশ্বাসের সাথে আবেদন প্রস্তুত করুন।",
   "meta.explore": "দেশ, ডিগ্রির স্তর, ফান্ডিং, বিষয় ও আইইএলটিএস স্কোর অনুযায়ী আন্তর্জাতিক স্কলারশিপ, বিশ্ববিদ্যালয় ও পড়াশোনার সুযোগ খুঁজুন, প্রতিটির সাথে অফিসিয়াল লিংকসহ।",
@@ -885,7 +882,6 @@ const bn = {
   "pay.back.cancelled": "আপনি পেমেন্ট বাতিল করেছেন। প্রস্তুত হলে যেকোনো সময় পরিশোধ করতে পারেন।",
   "pay.checkAgain": "আবার দেখুন",
   "pay.paidVia": "{method} দিয়ে পরিশোধিত",
-  "testMode.gatewayText": "পেমেন্টগুলো SSLCommerz-এর টেস্ট সিস্টেমের মাধ্যমে হচ্ছে। SSLCommerz-এর টেস্ট কার্ড ব্যবহার করুন; কোনো আসল টাকা কাটা হয় না।",
   // File viewer and My Requests groups
   "viewer.view": "দেখুন",
   "viewer.document": "ডকুমেন্ট",
@@ -981,7 +977,6 @@ const bn = {
   "receipt.title": "পেমেন্টের রসিদ",
   "receipt.number": "রসিদ নং {number}",
   "receipt.date": "পরিশোধের তারিখ {date}",
-  "receipt.test": "টেস্ট পেমেন্ট: কোনো আসল টাকা কাটা হয়নি। এই রসিদ শুধু পরীক্ষার জন্য।",
   "receipt.from": "প্রদানকারী",
   "receipt.to": "গ্রাহক",
   "receipt.items": "যার জন্য পরিশোধ করা হয়েছে",

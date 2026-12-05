@@ -1,4 +1,4 @@
-// Admin -> Email (Module 32): how emails are sent, a test email, and the test inbox in test mode.
+// Admin -> Email (Module 32): how emails are sent, a test email, and the inbox while no email service is connected.
 import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -35,13 +35,13 @@ describe("Admin -> Email", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Key not found");
   });
 
-  it("in test mode: says nothing is sent and lists the test inbox", async () => {
+  it("without an email service: says nothing is sent and lists the inbox", async () => {
     fakeBackend({
       "GET /admin/email/status": { body: { provider: "mock", real: false, from: null, devInbox: true, adminEmail: "admin@globentra.example" } },
       "GET /admin/dev/emails": { body: { emails: [{ id: "e1", to: "amina@example.org", subject: "Verify your email", text: "Hi", sentAt: "2026-12-05T10:00:00Z" }] } },
     });
     renderWithRoutes(<AdminDevInbox />);
-    expect(await screen.findByRole("heading", { name: "Test mode: emails are not sent" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Emails are not being sent yet" })).toBeInTheDocument();
     expect(await screen.findByText("Verify your email")).toBeInTheDocument();
   });
 });

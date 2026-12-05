@@ -172,7 +172,6 @@ test("journey: a paid service goes through the sandbox checkout", async () => {
   await byText(page, "span", "BDT 1,500"); // the price is shown before submitting
   await click(page, "button", "Submit & continue to payment");
   await page.waitForFunction(() => location.pathname.startsWith("/checkout/"));
-  await byText(page, "p", "Test mode.");
   await click(page, "button", "Simulate successful payment");
   await byText(page, "p", "Payment successful");
 

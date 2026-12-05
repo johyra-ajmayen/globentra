@@ -120,7 +120,7 @@ test("payments, refunds, deadline reminders and new matches in Bangla", async ()
   await request(app).post(`/api/admin/orders/${body.order._id}/refund`).set("Authorization", admin.auth).send({ reason: "Test" }).expect(200);
   const [refund, paid] = await notes(a);
   assert.equal(paid.title, "পেমেন্ট পাওয়া গেছে: BDT 1,500");
-  assert.match(paid.message, /টেস্ট মোড/);
+  assert.match(paid.message, /পাওয়া গেছে। রেফারেন্স/); // no "test mode" wording any more
   assert.equal(refund.title, "রিফান্ড: BDT 1,500");
   assert.match(refund.message, /কারণ: Test।/);
 

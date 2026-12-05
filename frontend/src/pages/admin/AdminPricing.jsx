@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { api } from "../../lib/api";
 import Badge from "../../components/Badge";
-import TestModeNotice from "../../components/TestModeNotice";
 import { formatMoney } from "../../lib/money";
 import { serviceTypeLabels } from "../../lib/documentOptions";
 
@@ -142,7 +141,6 @@ export default function AdminPricing() {
         </p>
       </div>
 
-      {result.testMode && <TestModeNotice className="mb-4" />}
 
       {loading && <div className="grid gap-4 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-96 animate-pulse rounded-xl bg-line" />)}</div>}
 

@@ -1,4 +1,4 @@
-// The checkout page: the sandbox (test mode, no card fields, both outcomes) and SSLCommerz (Module 28).
+// The checkout page: the simulated checkout (no card fields, both outcomes) and SSLCommerz (Module 28).
 import { describe, it, expect, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -17,7 +17,7 @@ describe("CheckoutPage", () => {
     fakeBackend({ "GET /orders/o1": { body: { order, testMode: true } } });
     const { container } = renderCheckout();
     expect(await screen.findByText("Make One (Drafting): My SOP")).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent(/Test mode/);
+    expect(screen.queryByText(/test mode/i)).not.toBeInTheDocument(); // no "test mode" wording
     expect(screen.getByText("Urgent handling")).toBeInTheDocument();
     expect(screen.getByText("BDT 4,000")).toBeInTheDocument();
     expect(container.querySelectorAll("input, textarea, select")).toHaveLength(0);
@@ -84,7 +84,8 @@ describe("CheckoutPage with SSLCommerz", () => {
         "POST /orders/o1/checkout": { body: { url: "https://sandbox.sslcommerz.com/EasyCheckOut/abc" } },
       });
       renderAt("/checkout/o1");
-      expect(await screen.findByRole("note")).toHaveTextContent(/SSLCommerz's test system/);
+      expect(await screen.findByLabelText("Mobile number")).toBeInTheDocument();
+      expect(screen.queryByText(/test system|test mode/i)).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Simulate/ })).not.toBeInTheDocument();
       expect(screen.queryByLabelText(/card/i)).not.toBeInTheDocument();
 

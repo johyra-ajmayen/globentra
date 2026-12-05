@@ -3,7 +3,6 @@ import { Link } from "react-router";
 import { CreditCard, Receipt } from "lucide-react";
 import { api } from "../lib/api";
 import Badge from "../components/Badge";
-import TestModeNotice from "../components/TestModeNotice";
 import { formatMoney, orderStatusTone, PAYABLE_ORDER_STATUSES } from "../lib/money";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -30,7 +29,6 @@ export default function OrdersPage() {
       <h1 className="mt-1 text-3xl font-semibold text-ink md:text-4xl">{t("orders.heading")}</h1>
       <p className="mt-2 text-sm text-ink-muted">{t("orders.intro")}</p>
 
-      {result.testMode && <TestModeNotice className="mt-5" />}
 
       {loading && (
         <ul className="mt-6 space-y-3" aria-busy="true">

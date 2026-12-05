@@ -57,10 +57,11 @@ describe("Receipt", () => {
     expect(print).toHaveBeenCalled();
   });
 
-  it("a test payment's receipt says no real money was charged; a refunded one says so", async () => {
+  it("a receipt has no test-mode wording; a refunded one says it was refunded", async () => {
     fakeBackend({ [`GET /orders/${paid._id}`]: { body: { order: { ...paid, status: "refunded", refundedAt: "2026-12-04T10:00:00Z" }, testMode: true } } });
     renderReceipt(paid._id);
-    expect(await screen.findByText(/Test payment: no real money was charged/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Payment receipt" })).toBeInTheDocument();
+    expect(screen.queryByText(/test payment|no real money/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Refunded on/)).toBeInTheDocument();
   });
 

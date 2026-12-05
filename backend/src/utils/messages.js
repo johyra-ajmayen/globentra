@@ -48,11 +48,9 @@ const en = {
 
   // payments
   "payment.received.title": "Payment received: {amount}",
-  "payment.received.message": "We received {amount} for \"{item}\"{test}. Reference {ref}. Our team will start on your request.",
-  "payment.testMode": " (test mode, no real money)",
+  "payment.received.message": "We received {amount} for \"{item}\". Reference {ref}. Our team will start on your request.",
   "payment.refund.title": "Refund: {amount}",
-  "payment.refund.message": "Your payment of {amount} for \"{item}\" was refunded{test}.{reason}",
-  "payment.refund.testMode": " (test mode, no real money moved)",
+  "payment.refund.message": "Your payment of {amount} for \"{item}\" was refunded.{reason}",
   "payment.refund.reason": " Reason: {reason}.",
 
   // deadline reminders
@@ -120,11 +118,9 @@ const bn = {
   "admin.reply.newDraft": " এবং নতুন ড্রাফট আপলোড করেছেন",
 
   "payment.received.title": "পেমেন্ট পাওয়া গেছে: {amount}",
-  "payment.received.message": "\"{item}\"-এর জন্য {amount} পাওয়া গেছে{test}। রেফারেন্স {ref}। আমাদের টিম আপনার অনুরোধ নিয়ে কাজ শুরু করবে।",
-  "payment.testMode": " (টেস্ট মোড, আসল টাকা নয়)",
+  "payment.received.message": "\"{item}\"-এর জন্য {amount} পাওয়া গেছে। রেফারেন্স {ref}। আমাদের টিম আপনার অনুরোধ নিয়ে কাজ শুরু করবে।",
   "payment.refund.title": "রিফান্ড: {amount}",
-  "payment.refund.message": "\"{item}\"-এর জন্য আপনার {amount} পেমেন্ট রিফান্ড করা হয়েছে{test}।{reason}",
-  "payment.refund.testMode": " (টেস্ট মোড, আসল টাকা লেনদেন হয়নি)",
+  "payment.refund.message": "\"{item}\"-এর জন্য আপনার {amount} পেমেন্ট রিফান্ড করা হয়েছে।{reason}",
   "payment.refund.reason": " কারণ: {reason}।",
 
   "deadline.week": "প্রায় এক সপ্তাহ পর",

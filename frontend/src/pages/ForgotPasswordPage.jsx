@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { KeyRound, Loader2, MailCheck } from "lucide-react";
 import { api } from "../lib/api";
@@ -14,11 +14,6 @@ export default function ForgotPasswordPage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [sentMessage, setSentMessage] = useState("");
-  const [testMode, setTestMode] = useState(false);
-
-  useEffect(() => {
-    api("/auth/email-status").then((s) => setTestMode(s.mode === "mock")).catch(() => {});
-  }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -37,11 +32,6 @@ export default function ForgotPasswordPage() {
   if (sentMessage) {
     return (
       <RecoveryCard icon={MailCheck} title={t("recover.checkEmail")} subtitle={lang === "en" ? sentMessage : t("recover.sentText")}>
-        {testMode && (
-          <p role="note" className="mb-4 rounded-lg border border-warm bg-warm/30 px-3 py-2 text-xs leading-5 text-ink">
-            {t("recover.testMode")}
-          </p>
-        )}
         <p className="text-sm text-ink-muted">
           {t("recover.noEmail")}{" "}
           <button type="button" onClick={() => setSentMessage("")} className="font-semibold text-brand-text hover:underline">{t("recover.tryAgain")}</button>.

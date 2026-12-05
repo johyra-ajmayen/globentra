@@ -152,7 +152,7 @@ export const SERVER_MESSAGES_BN = {
   "The guide could not answer right now. Please try again.": "গাইড এই মুহূর্তে উত্তর দিতে পারছে না। আবার চেষ্টা করুন।",
 
   // payments
-  "Test payment declined (sandbox)": "টেস্ট পেমেন্ট প্রত্যাখ্যাত (স্যান্ডবক্স)",
+  "The payment was declined. No money was taken.": "পেমেন্ট প্রত্যাখ্যাত হয়েছে। কোনো টাকা কাটা হয়নি।",
   "Online payment is not available yet.": "অনলাইন পেমেন্ট এখনও চালু হয়নি।",
   "This order was just updated. Please refresh the page.": "অর্ডারটি এইমাত্র হালনাগাদ হয়েছে। পাতাটি রিফ্রেশ করুন।",
   "This request no longer exists, so the order was cancelled.": "অনুরোধটি আর নেই, তাই অর্ডারটি বাতিল করা হয়েছে।",

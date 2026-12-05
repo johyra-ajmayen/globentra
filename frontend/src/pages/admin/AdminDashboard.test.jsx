@@ -34,11 +34,11 @@ function renderDashboard(stats) {
 const card = (label) => screen.getByText(label).closest("a, div.rounded-xl");
 
 describe("AdminDashboard insights", () => {
-  it("shows revenue per currency (labelled test mode), reviews, timing, verification and applications", async () => {
+  it("shows revenue per currency, reviews, timing, verification and applications", async () => {
     renderDashboard(baseStats);
     await screen.findByText("Services & engagement");
 
-    const revenue = card("Revenue (test mode)");
+    const revenue = card("Revenue");
     expect(within(revenue).getByText("BDT 4,500 + USD 20")).toBeInTheDocument();
     expect(within(revenue).getByText(/Last 30 days: BDT 1,500 · 2 orders awaiting payment/)).toBeInTheDocument();
     expect(revenue).toHaveAttribute("href", "/admin/orders");

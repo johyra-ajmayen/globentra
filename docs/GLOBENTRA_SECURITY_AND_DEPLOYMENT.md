@@ -108,7 +108,9 @@ person chooses "successful" or "failed" to demonstrate both paths.
   - Refunds are made in the SSLCommerz merchant panel and then recorded in Admin → Orders.
     For the same reason a student cannot cancel a request that is already paid (that would
     record a refund that never happened); they contact the team instead.
-  - "Test mode" labels stay until `SSLCOMMERZ_LIVE=true` (the live store).
+  - The site shows no "test mode" labels (removed on request, Dec 2026). Whether money is real is
+    decided only by the server: the simulated checkout and SSLCommerz's test store never charge, and
+    the start-up log names the mode (e.g. `sslcommerz (test store)`).
 
 ## AI guide (demo mode, Gemini or Claude)
 

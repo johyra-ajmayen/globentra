@@ -408,7 +408,6 @@ const en = {
   // Account recovery and email verification (Module 23)
   "recover.checkEmail": "Check your email",
   "recover.sentText": "If an account exists for that email, we have sent a link to choose a new password.",
-  "recover.testMode": "Test mode: emails are not really sent. A GLOBENTRA admin can open it in Admin → Email.",
   "recover.noEmail": "No email? Check your spam folder, or",
   "recover.tryAgain": "try again",
   "recover.backToSignIn": "Back to sign in",
@@ -812,8 +811,6 @@ const en = {
   "checkout.refunded": "Refunded {date}",
   "checkout.myRequests": "Go to my requests",
   "checkout.allOrders": "All orders",
-  "testMode.title": "Test mode.",
-  "testMode.text": "Payments are simulated for demonstration. No real money is charged, and you will never be asked for card details.",
   // Search-result descriptions (Module 27)
   "meta.default": "GLOBENTRA is your gateway to global opportunities — discover international scholarships, universities and study destinations, and prepare your application with confidence.",
   "meta.explore": "Search international scholarships, universities and study opportunities by country, degree level, funding, subject and IELTS score, each with its official link.",
@@ -834,7 +831,6 @@ const en = {
   "pay.back.cancelled": "You cancelled the payment. You can pay whenever you are ready.",
   "pay.checkAgain": "Check again",
   "pay.paidVia": "Paid with {method}",
-  "testMode.gatewayText": "Payments go through SSLCommerz's test system. Use SSLCommerz's test cards; no real money is charged.",
   // File viewer and My Requests groups
   "viewer.view": "View",
   "viewer.document": "Document",
@@ -930,7 +926,6 @@ const en = {
   "receipt.title": "Payment receipt",
   "receipt.number": "Receipt no. {number}",
   "receipt.date": "Paid on {date}",
-  "receipt.test": "Test payment: no real money was charged. This receipt is for testing only.",
   "receipt.from": "From",
   "receipt.to": "Billed to",
   "receipt.items": "What was paid for",
