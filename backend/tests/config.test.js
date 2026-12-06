@@ -5,7 +5,7 @@ import { validateEnv, describeModes } from "../src/config/env.js";
 
 const saved = { ...process.env };
 afterEach(() => {
-  for (const key of ["MONGODB_URI", "JWT_SECRET", "JWT_EXPIRES_IN", "CLIENT_URL", "NODE_ENV", "PAYMENT_PROVIDER", "AI_PROVIDER", "EMAIL_PROVIDER", "STORAGE_DRIVER", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_ENDPOINT", "UPLOADS_DIR"]) {
+  for (const key of ["MONGODB_URI", "JWT_SECRET", "JWT_EXPIRES_IN", "CLIENT_URL", "NODE_ENV", "PAYMENT_PROVIDER", "AI_PROVIDER", "EMAIL_PROVIDER", "STORAGE_DRIVER", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_ENDPOINT", "UPLOADS_DIR", "ALLOW_SANDBOX_PAYMENTS"]) {
     if (saved[key] === undefined) delete process.env[key];
     else process.env[key] = saved[key];
   }
@@ -16,6 +16,8 @@ const setValid = () => {
   process.env.JWT_SECRET = "x".repeat(48);
   process.env.JWT_EXPIRES_IN = "7d";
   process.env.CLIENT_URL = "http://localhost:5173";
+  delete process.env.PAYMENT_PROVIDER;
+  process.env.ALLOW_SANDBOX_PAYMENTS = "true"; // the sandbox check has its own test below
 };
 
 test("missing settings stop the server, naming only the variables (never values)", () => {
@@ -73,4 +75,20 @@ test("file storage: s3 needs its bucket settings; local disk in production is wa
   process.env.STORAGE_DRIVER = "local";
   delete process.env.UPLOADS_DIR;
   assert.ok(describeModes().some((line) => /DELETED on every redeploy/.test(line)));
+});
+
+test("simulated payments refuse to start in production unless ALLOW_SANDBOX_PAYMENTS=true", () => {
+  setValid();
+  delete process.env.ALLOW_SANDBOX_PAYMENTS;
+  delete process.env.PAYMENT_PROVIDER; // sandbox is the default
+  assert.doesNotThrow(() => validateEnv()); // fine in development
+
+  process.env.NODE_ENV = "production";
+  assert.throws(() => validateEnv(), /PAYMENT_PROVIDER=sandbox .* not allowed in production.*ALLOW_SANDBOX_PAYMENTS=true/);
+  process.env.ALLOW_SANDBOX_PAYMENTS = "1"; // only the exact word "true" counts
+  assert.throws(() => validateEnv(), /not allowed in production/);
+
+  process.env.ALLOW_SANDBOX_PAYMENTS = "true";
+  assert.doesNotThrow(() => validateEnv());
+  assert.ok(describeModes().some((line) => /ALLOW_SANDBOX_PAYMENTS=true/.test(line)));
 });

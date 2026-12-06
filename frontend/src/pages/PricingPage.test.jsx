@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
 import PricingPage from "./PricingPage";
+import OrdersPage from "./OrdersPage";
 import { fakeBackend, renderWithRoutes } from "../test/utils";
 
 describe("PricingPage", () => {
@@ -27,5 +28,24 @@ describe("PricingPage", () => {
     renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load prices");
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("shows the Demo payments banner while the server runs the simulated (sandbox) checkout", async () => {
+    fakeBackend({ "GET /pricing": { body: { prices: [{ serviceType: "check", amount: 500, urgentSurcharge: 0, currency: "BDT" }], testMode: true, checkout: "simulated" } } });
+    renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
+    expect(await screen.findByRole("note")).toHaveTextContent(/Demo payments..*no real money/);
+  });
+
+  it("no banner with SSLCommerz's test store (a real gateway page, not the sandbox)", async () => {
+    fakeBackend({ "GET /pricing": { body: { prices: [], testMode: true, checkout: "sslcommerz" } } });
+    renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
+    expect(await screen.findAllByText("Free")).not.toHaveLength(0);
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("the Orders page shows the banner too in sandbox mode", async () => {
+    fakeBackend({ "GET /orders": { body: { orders: [], testMode: true, checkout: "simulated" } } });
+    renderWithRoutes(<OrdersPage />, { route: "/orders", path: "/orders" });
+    expect(await screen.findByRole("note")).toHaveTextContent("Demo payments.");
   });
 });

@@ -834,6 +834,8 @@ const bn = {
   "chat.send": "পাঠান",
   "chat.keys": "পাঠাতে Enter · নতুন লাইনের জন্য Shift+Enter",
   // Orders and checkout (Module 24)
+  "demoPayments.title": "ডেমো পেমেন্ট।",
+  "demoPayments.text": "এই সাইটে পেমেন্ট শুধু অনুকরণ করা হয়: কোনো আসল টাকা কাটা হয় না এবং কার্ডের তথ্য চাওয়া হয় না।",
   "orderStatus.pending": "পেমেন্টের অপেক্ষায়",
   "orderStatus.paid": "পেমেন্ট সম্পন্ন",
   "orderStatus.failed": "পেমেন্ট ব্যর্থ",

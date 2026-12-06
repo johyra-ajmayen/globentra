@@ -29,13 +29,16 @@ before(async () => {
 after(stopStack);
 
 // Small helpers for driving the page by what people see (labels, button text).
-const byText = (page, selector, text) =>
+const byText = (page, selector, text, { enabled = false } = {}) =>
   page.waitForFunction(
-    (sel, txt) => [...document.querySelectorAll(sel)].find((el) => el.textContent.trim().includes(txt)),
-    {}, selector, text
+    (sel, txt, mustBeEnabled) => [...document.querySelectorAll(sel)]
+      .find((el) => el.textContent.trim().includes(txt) && !(mustBeEnabled && el.disabled)),
+    {}, selector, text, enabled
   ).then((handle) => handle.asElement());
+// Waits until the element is enabled: some buttons are briefly disabled while the page checks
+// something (e.g. "Track my application" right after signing in), and a click then does nothing.
 async function click(page, selector, text) {
-  const el = await byText(page, selector, text);
+  const el = await byText(page, selector, text, { enabled: true });
   await el.click();
 }
 async function fill(page, labelText, value) {

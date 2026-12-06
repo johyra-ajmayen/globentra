@@ -53,8 +53,11 @@ Keep this connection string private. You'll paste it into Render in step 2.
    ```
    Environment: production | Payments: sandbox | AI guide: mock | Email: mock
    WARNING: payments, AI guide, email still run in test/demo mode in production.
+   WARNING: ALLOW_SANDBOX_PAYMENTS=true: checkout is simulated (no real money); ...
    ```
-   That warning is expected for the demo.
+   Those warnings are expected for the demo. Simulated payments only start in production because
+   `render.yaml` sets `ALLOW_SANDBOX_PAYMENTS` = `true`. The pricing, checkout and order pages then
+   show a "Demo payments" banner.
 
 ## Step 3: Create the first admin and starter content
 
@@ -158,7 +161,7 @@ for that order, with exactly the right amount and currency. SSLCommerz also noti
 1. Register a sandbox account at **developer.sslcommerz.com/registration/**. You receive a **Store ID** and
    **Store Password** by email.
 2. In `render.yaml`, change `PAYMENT_PROVIDER` to `sslcommerz` and remove the `#` from the four
-   SSLCommerz lines under it, then commit and push. (Change it in the file, not only in Render's dashboard,
+   SSLCommerz lines under it, delete the `ALLOW_SANDBOX_PAYMENTS` lines, then commit and push. (Change it in the file, not only in Render's dashboard,
    or the next blueprint sync puts `sandbox` back.) In Render → **globentra-api → Environment**, the
    settings should then be:
 
@@ -292,6 +295,7 @@ If the tests fail on GitHub, fix that before relying on the new version. Render 
 | Admin → Email → test email: "Brevo refused the email (401 …)" | Wrong API key, or Brevo is blocking Render's address | Paste the key again; turn off "Block unknown IP addresses" in Brevo (step 9) |
 | Test email refused, mentioning the sender, DNS or DMARC | The sender address or its domain is not verified in Brevo | Verify the sender / authenticate the domain in Brevo (step 9) |
 | Test email "sent" but never arrives | Spam folder, or the domain is not authenticated | Check spam; authenticate your domain in Brevo |
+| Render logs: `PAYMENT_PROVIDER=sandbox (simulated payments) is not allowed in production` | Sandbox payments need an explicit OK in production | For the demo, add `ALLOW_SANDBOX_PAYMENTS` = `true` in Render → Environment; for real payments, see step 8 |
 | Render logs: `PAYMENT_PROVIDER=sslcommerz needs: ...` | A payment setting is missing | Add the named settings (step 8) |
 | "The payment page could not be opened" | Wrong store id/password, or `SSLCOMMERZ_LIVE` doesn't match the store (test store with `true`, or live store with `false`) | Check the three settings in Render (step 8) |
 | Paid on SSLCommerz, but the order still says "pending" | SSLCommerz couldn't reach `PUBLIC_API_URL` | Check that `PUBLIC_API_URL` is the Render address (no `/api` at the end). The student can press **Check again** on the order page |

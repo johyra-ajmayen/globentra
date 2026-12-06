@@ -28,6 +28,14 @@ export function validateEnv() {
   if (!["sandbox", "sslcommerz"].includes(payments)) {
     throw new Error(`PAYMENT_PROVIDER must be "sandbox" or "sslcommerz" (it is "${payments}").`);
   }
+  // Simulated payments must never go live by accident: in production they need an explicit
+  // ALLOW_SANDBOX_PAYMENTS=true (an online demo), the same idea as ALLOW_DEV_INBOX.
+  if (payments === "sandbox" && process.env.NODE_ENV === "production" && process.env.ALLOW_SANDBOX_PAYMENTS !== "true") {
+    throw new Error(
+      "PAYMENT_PROVIDER=sandbox (simulated payments) is not allowed in production. " +
+        "Set PAYMENT_PROVIDER=sslcommerz for real payments, or ALLOW_SANDBOX_PAYMENTS=true for an online demo."
+    );
+  }
   if (payments === "sslcommerz") {
     const missingGateway = ["SSLCOMMERZ_STORE_ID", "SSLCOMMERZ_STORE_PASSWORD", "PUBLIC_API_URL"]
       .filter((name) => !String(process.env[name] || "").trim());
@@ -125,6 +133,9 @@ export function describeModes() {
   const lines = [`Environment: ${env} | Payments: ${paymentLabel} | AI guide: ${aiLabel} | Email: ${email} | Files: ${storage === "s3" ? "object storage (s3)" : "local disk"}`];
   if (env === "production" && simulated.length) {
     lines.push(`WARNING: ${simulated.join(", ")} still run in test/demo mode in production.`);
+  }
+  if (env === "production" && payments === "sandbox" && process.env.ALLOW_SANDBOX_PAYMENTS === "true") {
+    lines.push("WARNING: ALLOW_SANDBOX_PAYMENTS=true: checkout is simulated (no real money); the site shows a \"Demo payments\" banner.");
   }
   if (env === "production" && email === "mock" && process.env.ALLOW_DEV_INBOX === "1") {
     lines.push("WARNING: ALLOW_DEV_INBOX=1: admins can read password-reset links in Admin -> Email (demo use only).");

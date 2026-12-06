@@ -36,6 +36,10 @@ services:
       # the "#" from the four lines below; Render then asks for the store id, password and address.
       - key: PAYMENT_PROVIDER
         value: sandbox
+      # Simulated payments refuse to start in production unless this is "true" (an online demo;
+      # the site then shows a "Demo payments" banner). Delete it when switching to sslcommerz.
+      - key: ALLOW_SANDBOX_PAYMENTS
+        value: "true"
       # - key: SSLCOMMERZ_STORE_ID
       #   sync: false
       # - key: SSLCOMMERZ_STORE_PASSWORD

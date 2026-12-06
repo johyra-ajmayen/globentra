@@ -783,6 +783,8 @@ const en = {
   "chat.send": "Send",
   "chat.keys": "Enter to send · Shift+Enter for a new line",
   // Orders and checkout (Module 24)
+  "demoPayments.title": "Demo payments.",
+  "demoPayments.text": "Checkout is simulated on this site: no real money is taken and no card details are asked for.",
   "orderStatus.pending": "Awaiting payment",
   "orderStatus.paid": "Paid",
   "orderStatus.failed": "Payment failed",

@@ -4,6 +4,7 @@ import { Check, FileSearch, FileText, PenLine, ShieldCheck, Zap } from "lucide-r
 import { api } from "../lib/api";
 import { formatMoney } from "../lib/money";
 import { useLanguage } from "../context/LanguageContext";
+import DemoPaymentsBanner from "../components/DemoPaymentsBanner";
 
 // Public "Pricing" page (in the top bar): what each Document Studio service costs and includes.
 // Prices come from the admin's price list (Admin -> Pricing); a service without a price is free.
@@ -45,6 +46,7 @@ export default function PricingPage() {
         <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">{t("pricing.heading")}</h1>
         <p className="mt-3 leading-7 text-ink-muted">{t("pricing.intro")}</p>
       </div>
+      {!loading && !result.error && <DemoPaymentsBanner checkout={result.checkout} className="mx-auto mt-6 max-w-2xl" />}
 
 
       {result.error && !loading && (
