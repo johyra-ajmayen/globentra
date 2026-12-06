@@ -69,8 +69,9 @@ describe("floating AI assistant", () => {
     for (const s of ["Find scholarships for me", "Explore study destinations", "University admission requirements", "Help me prepare my documents"]) {
       expect(within(panel).getByRole("button", { name: s })).toBeInTheDocument();
     }
-    expect(await within(panel).findByText("Demo")).toBeInTheDocument();
     expect(panel).toHaveTextContent("Always confirm on the official page.");
+    await waitFor(() => expect(fake.calls.some((c) => c.path === "/assistant/status")).toBe(true));
+    expect(within(panel).queryByText("Demo")).toBeNull(); // no "Demo" label at the top
     // Keyboard focus goes to the message box.
     await waitFor(() => expect(within(panel).getByLabelText("Your question")).toHaveFocus());
   });
@@ -180,7 +181,7 @@ describe("floating AI assistant", () => {
     await user.click(await screen.findByRole("button", { name: "GLOBENTRA AI সহকারী খুলুন" }));
     const panel = screen.getByRole("dialog");
     expect(panel).toHaveTextContent("GLOBENTRA-তে স্বাগতম");
-    await within(panel).findByText("ডেমো");
+    await waitFor(() => expect(fake.calls.some((c) => c.path === "/assistant/status")).toBe(true));
     await user.click(within(panel).getByRole("button", { name: "পড়াশোনার দেশগুলো দেখুন" }));
     await waitFor(() => expect(chatPosts(fake)).toHaveLength(1));
     expect(chatPosts(fake)[0].body.messages[0].content).toBe("Explore study destinations");
@@ -191,8 +192,7 @@ describe("floating AI assistant", () => {
     renderWidget();
     await screen.findByRole("button", { name: "Open GLOBENTRA AI Assistant" });
     expect(await findA11yProblems(document.body, ["region"])).toEqual([]);
-    const panel = await openChat(user);
-    await within(panel).findByText("Demo");
+    await openChat(user);
     expect(await findA11yProblems(document.body, ["region"])).toEqual([]);
   });
 });

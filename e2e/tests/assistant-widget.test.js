@@ -136,7 +136,7 @@ for (const dark of [false, true]) {
     const { page, context } = await open("/opportunities", { width: 1440, height: 900, who: student, dark, axe: true });
     await page.click(HEAD);
     await page.waitForSelector('[role="dialog"]', { visible: true });
-    await page.waitForFunction(() => /Demo/.test(document.querySelector('[role="dialog"]').textContent));
+    await page.waitForFunction(() => /Explore study destinations/.test(document.querySelector('[role="dialog"]').textContent));
     const box = await (await page.$('[role="dialog"]')).boundingBox();
     assert.ok(box.width <= 400 && box.x + box.width <= 1440 - 16, "a window at the bottom right, not full screen");
     await new Promise((r) => setTimeout(r, 300)); // the opening animation

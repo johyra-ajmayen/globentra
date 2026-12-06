@@ -9,11 +9,11 @@ import { fakeBackend, renderWithRoutes } from "../test/utils";
 const render = () => renderWithRoutes(<AssistantPage />, { route: "/assistant", path: "/assistant" });
 
 describe("AI guide page", () => {
-  it("demo mode: says it is a demo, not a live AI", async () => {
+  it("demo mode: no \"Demo\" label at the top, but the note says it is not a live AI", async () => {
     fakeBackend({ "GET /assistant/status": { body: { mode: "mock", demo: true, available: true } } });
     render();
-    expect(await screen.findByText("Demo")).toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent("It is not a live AI.");
+    expect(await screen.findByText(/It is not a live AI./)).toBeInTheDocument();
+    expect(screen.queryByText("Demo")).not.toBeInTheDocument();
   });
 
   it("Claude: says a real AI answers and that AI can make mistakes; shows the answer and its links", async () => {

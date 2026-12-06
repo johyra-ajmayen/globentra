@@ -122,9 +122,10 @@ export default function AssistantWidget() {
   }
 
   const position = raised ? "bottom-24 lg:bottom-6" : "bottom-4 sm:bottom-6";
+  // Only a live AI is labelled at the top (no "Demo" label, on request).
   const statusBadge = status.live
     ? <Badge tone="brand">{t("chat.liveBadge", { ai: status.provider === "gemini" ? "Gemini" : "Claude" })}</Badge>
-    : status.demo ? <Badge tone="warm">{t("ai.demo")}</Badge> : null;
+    : null;
 
   return (
     <div className="print:hidden">

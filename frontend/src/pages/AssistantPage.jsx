@@ -38,8 +38,7 @@ export default function AssistantPage() {
         <div>
           <div className="flex items-center gap-2">
             <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("user.aiGuide")}</p>
-            {/* Demo or Live, and which AI (honest labelling) */}
-            {status.demo && <Badge tone="warm">{t("ai.demo")}</Badge>}
+            {/* A live AI is labelled with its name; demo mode is explained in the note below */}
             {status.live && <Badge tone="brand">{t("chat.liveBadge", { ai: status.provider === "gemini" ? "Gemini" : "Claude" })}</Badge>}
           </div>
           <h1 className="mt-1 text-3xl font-semibold text-ink">{t("chat.heading")}</h1>
