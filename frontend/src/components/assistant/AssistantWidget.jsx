@@ -81,6 +81,19 @@ export default function AssistantWidget() {
     return () => { document.body.style.overflow = before; };
   }, [open, hidden]);
 
+  // Escape minimises the open window, wherever keyboard focus is at that moment (also right
+  // after opening, before focus has moved into the message box).
+  useEffect(() => {
+    if (!open || hidden) return undefined;
+    const onKey = (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      setOpen(false);
+      setTimeout(() => headRef.current?.focus(), 0);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, hidden]);
+
   if (hidden) return null;
 
   function openPanel() {
@@ -133,9 +146,7 @@ export default function AssistantWidget() {
         <section
           id={panelId}
           role="dialog"
-          aria-labelledby={titleId}
-          onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); minimise(); } }}
-          className={`fixed inset-0 z-60 flex flex-col bg-page animate-chat-in sm:inset-auto sm:right-6 sm:h-[min(620px,calc(100dvh-8rem))] sm:w-100 sm:overflow-hidden sm:rounded-2xl sm:border sm:border-line sm:shadow-2xl ${raised ? "sm:bottom-40 lg:bottom-24" : "sm:bottom-24"}`}
+          aria-labelledby={titleId}          className={`fixed inset-0 z-60 flex flex-col bg-page animate-chat-in sm:inset-auto sm:right-6 sm:h-[min(620px,calc(100dvh-8rem))] sm:w-100 sm:overflow-hidden sm:rounded-2xl sm:border sm:border-line sm:shadow-2xl ${raised ? "sm:bottom-40 lg:bottom-24" : "sm:bottom-24"}`}
         >
           {/* Header */}
           <div className="flex items-center gap-3 bg-linear-to-r from-brand to-[#5B3E96] px-4 py-3 text-white">
