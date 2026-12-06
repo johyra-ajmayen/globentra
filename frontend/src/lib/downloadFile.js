@@ -1,20 +1,20 @@
-import { API_URL, getToken, inPageLanguage, messageForStatus, notifySessionExpired, OFFLINE_MESSAGE } from "./api";
+import { api, API_URL, getToken, inPageLanguage, messageForStatus, notifySessionExpired, OFFLINE_MESSAGE } from "./api";
 
-// Downloads a file from a PROTECTED backend route (one that needs the login token).
-// A normal <a href> link cannot send the token, so we fetch the file ourselves,
-// then hand it to the browser as a download.
+// Downloads a PRIVATE file (Phase 0): the backend checks who is asking, then answers with a
+// short-lived signed link (a few minutes, for this one file), which the browser opens as a
+// download. With object storage (R2/S3) the link points straight at the bucket, so the file
+// never passes through our server.
 // apiPath: like "/document-requests/<id>/files/draft"
-export async function downloadProtectedFile(apiPath, fileName = "document") {
-  const blob = await fetchProtectedFile(apiPath);
-  const url = URL.createObjectURL(blob);
+export async function downloadProtectedFile(apiPath) {
+  const { url } = await api(`${apiPath}/link`);
+  // A locally signed link is a path on our API; a bucket link is already a full address.
+  const href = /^https?:\/\//.test(url) ? url : `${API_URL}${url}`;
   const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
+  link.href = href;
+  link.rel = "noopener";
   document.body.appendChild(link);
   link.click();
   link.remove();
-  // Give the browser a moment to start the download before freeing the memory.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // Fetches a file from a PROTECTED backend route and returns it as a Blob (used for downloading

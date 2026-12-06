@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { downloadProtectedFile } from "../lib/downloadFile";
 
-// A button that downloads a private file (one that needs the login token).
-// Shows a spinner while downloading and a short error message if it fails.
+// A button that downloads a private file through a short-lived signed link (owner or admin only).
+// Shows a spinner while the link is prepared and a short error message if it fails.
+// (fileName is accepted for older callers; the server names the download itself.)
+// eslint-disable-next-line no-unused-vars
 export default function ProtectedDownload({ apiPath, fileName, className = "", children, ...rest }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -12,7 +14,7 @@ export default function ProtectedDownload({ apiPath, fileName, className = "", c
     setError("");
     setBusy(true);
     try {
-      await downloadProtectedFile(apiPath, fileName);
+      await downloadProtectedFile(apiPath);
     } catch (err) {
       setError(err.message);
     }

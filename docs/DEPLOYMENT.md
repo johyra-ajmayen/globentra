@@ -19,7 +19,7 @@ Plan for **30–45 minutes** the first time.
 > 1. Render's free backend **sleeps after ~15 minutes without visits**, so the first visit afterwards takes about a minute.
 > 2. Render's free plan has **no persistent disk**. Uploaded images, templates and applicants' documents are **deleted on every redeploy or restart**, while their database records remain.
 >
-> For real users, switch the backend to a paid plan with a disk (see step 7).
+> For real users, keep uploaded files in a private Cloudflare R2 bucket (free tier, step 7).
 
 ---
 
@@ -122,9 +122,25 @@ The first address is used in links inside emails.
 
 ## Step 7: Keep uploads (for real use)
 
-On the free plan, uploaded files disappear on every redeploy. To keep them:
-1. In `render.yaml`, change `plan: free` to `plan: starter` (a paid plan), and remove the `#` from the `disk:` lines and the two `UPLOADS_DIR` / `PRIVATE_UPLOADS_DIR` lines.
-2. Commit and push. Render attaches a 1 GB disk at `/var/data`.
+On the free plan, uploaded files disappear on every redeploy. Store them in **object storage** instead. Cloudflare R2 has a free tier (10 GB) and works on Render's free plan.
+
+**A. Create the bucket (Cloudflare dashboard):**
+1. **R2 Object Storage → Create bucket**, e.g. `globentra-files`. Leave **public access OFF**: the bucket must stay private. The backend serves public pictures and templates itself, and private documents only through 5-minute signed links.
+2. **R2 → Manage API tokens → Create API token**, permission **Object Read & Write**, limited to this bucket. Copy the **Access Key ID**, the **Secret Access Key**, and the endpoint `https://<account-id>.r2.cloudflarestorage.com`. The secret is shown only once.
+
+**B. Copy the files you already have** (from your PC's `backend/uploads` and `backend/private-uploads`), so existing records keep their files. In PowerShell, in `backend`:
+```powershell
+$env:STORAGE_DRIVER = 's3'; $env:S3_BUCKET = 'globentra-files'; $env:S3_REGION = 'auto'
+$env:S3_ENDPOINT = 'https://<account-id>.r2.cloudflarestorage.com'
+$env:S3_ACCESS_KEY_ID = '...'; $env:S3_SECRET_ACCESS_KEY = '...'
+npm run storage:copy-to-bucket             # dry run: lists what would be copied
+npm run storage:copy-to-bucket -- --apply  # really copies (skips files already there)
+```
+Close the PowerShell window afterwards, so the keys are forgotten.
+
+**C. Switch Render over:** Render → your service → **Environment** → add `STORAGE_DRIVER` = `s3`, `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION` = `auto`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` → **Save**. After the redeploy the log shows `Files: object storage (s3)`. If a setting is missing, the server refuses to start and names it.
+
+**Alternative (paid):** in `render.yaml`, change `plan: free` to `plan: starter`, and remove the `#` from the `disk:` lines and the two `UPLOADS_DIR` / `PRIVATE_UPLOADS_DIR` lines. Render attaches a 1 GB disk at `/var/data`.
 
 ## Step 8: Real payments with SSLCommerz
 

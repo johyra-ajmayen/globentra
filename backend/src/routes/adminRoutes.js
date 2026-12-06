@@ -13,7 +13,7 @@ import {
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
 import { deleteContactMessage, getAdminSiteInfo, listContactMessages, updateContactMessage, updateSiteInfo } from "../controllers/siteController.js";
 import {
-  uploadImage,
+  imageUploadHandler,
   uploadDocument,
   uploadPrivateDocument,
   documentUploadHandler,
@@ -139,15 +139,6 @@ router.put("/guidance/:id", updateGuidance);
 router.delete("/guidance/:id", deleteGuidance);
 
 // Image upload (multipart/form-data, field name "image"). Admin only (router.use above).
-router.post("/uploads", (req, res, next) => {
-  uploadImage(req, res, (err) => {
-    if (err) {
-      const message = err.code === "LIMIT_FILE_SIZE" ? "Image is too large (max 5 MB)" : err.message;
-      return res.status(400).json({ message });
-    }
-    if (!req.file) return res.status(400).json({ message: "No image received" });
-    res.status(201).json({ image: `/uploads/${req.file.filename}` });
-  });
-});
+router.post("/uploads", imageUploadHandler);
 
 export default router;

@@ -5,7 +5,8 @@ import {
   createDocumentRequestSchema,
   replyDocumentRequestSchema,
 } from "../validators/documentRequestUserValidators.js";
-import { isOwnPrivateFile, resolveStoredFile } from "../middleware/uploadMiddleware.js";
+import { isOwnPrivateFile, mimeForPath } from "../middleware/uploadMiddleware.js";
+import { keyForStoredPath, sendFile, signedDownloadLink, statFile } from "../utils/storage.js";
 import { deleteUploadIfUnused, privateFileInfo } from "../utils/fileUsage.js";
 import { createOrderForRequest, usesSslcommerz } from "../utils/payments.js";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
@@ -45,11 +46,11 @@ export async function createDocumentRequest(req, res) {
     // somebody else's file (or a public template) and later delete it by cancelling the request.
     let storedFile = null;
     if (userFile?.fileUrl) {
-      if (!isOwnPrivateFile(userFile.fileUrl, req.user._id)) {
+      if (!(await isOwnPrivateFile(userFile.fileUrl, req.user._id))) {
         return res.status(400).json({ message: "Please upload your file again before submitting." });
       }
       // Size and type come from the real file on disk, not from the browser.
-      storedFile = { fileUrl: userFile.fileUrl, fileName: userFile.fileName, ...privateFileInfo(userFile.fileUrl) };
+      storedFile = { fileUrl: userFile.fileUrl, fileName: userFile.fileName, ...(await privateFileInfo(userFile.fileUrl)) };
     }
 
     const request = await DocumentRequest.create({
@@ -187,49 +188,72 @@ export async function getMyDocumentRequest(req, res) {
   }
 }
 
+// ---------- Who may open a request's private file ----------
+// Returns { file } when the signed-in person may open it, or { status, message } when not.
+// Allowed for the request's owner and for admins only. The finished document of a PAID service
+// is unlocked by payment (admins can always open it).
+async function findAllowedFile(req) {
+  const { id, kind } = req.params;
+  if (!mongoose.isValidObjectId(id)) return { status: 400, message: "Invalid request id" };
+  if (kind !== "draft" && kind !== "corrected") return { status: 404, message: "Not found" };
+
+  const request = await DocumentRequest.findById(id).select("user userFile correctedFile paymentStatus");
+  const isOwner = request && String(request.user) === String(req.user._id);
+  const isAdmin = req.user.role === "admin";
+  // The same "not found" answer for "missing" and "not yours", so ids cannot be probed.
+  if (!request || (!isOwner && !isAdmin)) return { status: 404, message: "File not found" };
+
+  if (kind === "corrected" && !isAdmin && ["unpaid", "refunded"].includes(request.paymentStatus)) {
+    return {
+      status: 402,
+      message: request.paymentStatus === "refunded"
+        ? "This order was refunded, so the document is no longer available."
+        : "Please complete payment to download your document.",
+    };
+  }
+
+  const file = kind === "draft" ? request.userFile : request.correctedFile;
+  const key = keyForStoredPath(file?.fileUrl);
+  if (!key) return { status: 404, message: "File not found" };
+  return { file, key };
+}
+
 // ---------- GET /api/document-requests/:id/files/:kind ----------
-// Downloads the applicant's draft ("draft") or the returned file ("corrected").
-// Allowed for the request's owner and for admins only. This is the ONLY way to download a
-// private file, because the private folder is never served directly.
+// Sends the applicant's draft ("draft") or the returned file ("corrected") for on-screen viewing.
+// Owner or admin only; private files are never served any other way.
 export async function downloadDocumentRequestFile(req, res) {
   try {
-    const { id, kind } = req.params;
-    if (!mongoose.isValidObjectId(id)) {
-      return res.status(400).json({ message: "Invalid request id" });
-    }
-    if (kind !== "draft" && kind !== "corrected") {
-      return res.status(404).json({ message: "Not found" });
-    }
-
-    const request = await DocumentRequest.findById(id).select("user userFile correctedFile paymentStatus");
-    const isOwner = request && String(request.user) === String(req.user._id);
-    const isAdmin = req.user.role === "admin";
-    // The same "not found" answer for "missing" and "not yours", so ids cannot be probed.
-    if (!request || (!isOwner && !isAdmin)) {
-      return res.status(404).json({ message: "File not found" });
-    }
-
-    // The finished document of a PAID service is unlocked by payment (admins can always open it).
-    if (kind === "corrected" && !isAdmin && ["unpaid", "refunded"].includes(request.paymentStatus)) {
-      return res.status(402).json({
-        message: request.paymentStatus === "refunded"
-          ? "This order was refunded, so the document is no longer available."
-          : "Please complete payment to download your document.",
-      });
-    }
-
-    const file = kind === "draft" ? request.userFile : request.correctedFile;
-    const fullPath = resolveStoredFile(file?.fileUrl);
-    if (!fullPath) return res.status(404).json({ message: "File not found" });
-
+    const allowed = await findAllowedFile(req);
+    if (allowed.status) return res.status(allowed.status).json({ message: allowed.message });
     // Personal documents must never be stored by shared caches or proxies.
-    res.set("Cache-Control", "private, no-store");
-    res.download(fullPath, file.fileName || "document", (error) => {
-      if (error && !res.headersSent) res.status(404).json({ message: "File not found" });
+    const sent = await sendFile(res, allowed.key, {
+      fileName: allowed.file.fileName || "document",
+      contentType: mimeForPath(allowed.file.fileUrl),
+      cacheControl: "private, no-store",
     });
+    if (!sent) res.status(404).json({ message: "File not found" });
   } catch (error) {
     console.error("Download document request file error:", error.message);
-    res.status(500).json({ message: "Could not download the file" });
+    if (!res.headersSent) res.status(500).json({ message: "Could not download the file" });
+  }
+}
+
+// ---------- GET /api/document-requests/:id/files/:kind/link ----------
+// A short-lived signed link (a few minutes) that downloads the file directly. Same checks as above.
+export async function documentRequestFileLink(req, res) {
+  try {
+    const allowed = await findAllowedFile(req);
+    if (allowed.status) return res.status(allowed.status).json({ message: allowed.message });
+    if (!(await statFile(allowed.key))) return res.status(404).json({ message: "File not found" });
+    const link = await signedDownloadLink(allowed.key, {
+      fileName: allowed.file.fileName || "document",
+      contentType: mimeForPath(allowed.file.fileUrl),
+    });
+    res.set("Cache-Control", "private, no-store");
+    res.json(link);
+  } catch (error) {
+    console.error("Document request file link error:", error.message);
+    res.status(500).json({ message: "Could not prepare the download" });
   }
 }
 
@@ -261,10 +285,10 @@ export async function replyToDocumentRequest(req, res) {
     // SECURITY: a new draft must be a private file this user uploaded (same rule as submitting).
     const previousDraftUrl = request.userFile?.fileUrl || "";
     if (userFile) {
-      if (!isOwnPrivateFile(userFile.fileUrl, req.user._id)) {
+      if (!(await isOwnPrivateFile(userFile.fileUrl, req.user._id))) {
         return res.status(400).json({ message: "Please upload your file again before sending." });
       }
-      request.userFile = { fileUrl: userFile.fileUrl, fileName: userFile.fileName, ...privateFileInfo(userFile.fileUrl) };
+      request.userFile = { fileUrl: userFile.fileUrl, fileName: userFile.fileName, ...(await privateFileInfo(userFile.fileUrl)) };
     }
 
     request.replies.push({ message, replacedFile: Boolean(userFile) });
@@ -274,7 +298,7 @@ export async function replyToDocumentRequest(req, res) {
     // The old draft is no longer used by this request: remove it if it was this user's
     // own private file and nothing else points at it.
     if (userFile && previousDraftUrl && previousDraftUrl !== userFile.fileUrl
-      && isOwnPrivateFile(previousDraftUrl, req.user._id)) {
+      && (await isOwnPrivateFile(previousDraftUrl, req.user._id))) {
       await deleteUploadIfUnused(previousDraftUrl);
     }
 
@@ -344,7 +368,7 @@ export async function deleteMyDocumentRequest(req, res) {
     // SECURITY: a user may only cause deletion of a private file they uploaded themselves.
     // Older records may point at shared "/uploads/..." files, which are never deleted from here.
     const draftUrl = request.userFile?.fileUrl;
-    if (draftUrl && isOwnPrivateFile(draftUrl, req.user._id)) {
+    if (draftUrl && (await isOwnPrivateFile(draftUrl, req.user._id))) {
       await deleteUploadIfUnused(draftUrl);
     }
     // A returned file can only have been set by an admin; remove it if nothing else uses it.

@@ -1,4 +1,3 @@
-import fs from "fs";
 import { z } from "zod";
 import User from "../models/user.js";
 import SavedOpportunity from "../models/savedOpportunity.js";
@@ -7,7 +6,7 @@ import DocumentRequest from "../models/documentRequest.js";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
 import Notification from "../models/notification.js";
 import SavedSearch from "../models/savedSearch.js";
-import { privateUploadsDir, PRIVATE_PREFIX } from "../middleware/uploadMiddleware.js";
+import { listFiles } from "../utils/storage.js";
 import { deleteUploadIfUnused } from "../utils/fileUsage.js";
 
 // ============================================================================
@@ -104,9 +103,7 @@ export const deleteMyAccount = async (req, res) => {
     // 3. Files: drafts and returned files of their requests, plus any private upload carrying their
     //    id that was never attached. Each is removed only if nothing else still uses it.
     const files = new Set(requests.flatMap((r) => [r.userFile?.fileUrl, r.correctedFile?.fileUrl]).filter(Boolean));
-    for (const name of await fs.promises.readdir(privateUploadsDir).catch(() => [])) {
-      if (name.startsWith(`${userId}-`)) files.add(`${PRIVATE_PREFIX}${name}`);
-    }
+    for (const file of await listFiles(`private/${userId}-`).catch(() => [])) files.add(`/${file.key}`);
     for (const fileUrl of files) await deleteUploadIfUnused(fileUrl);
 
     // 4. Finally the account itself. Any token it had stops working at once (user not found).

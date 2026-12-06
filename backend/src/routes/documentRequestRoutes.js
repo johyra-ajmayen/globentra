@@ -8,6 +8,7 @@ import {
   getMyDocumentRequest,
   deleteMyDocumentRequest,
   downloadDocumentRequestFile,
+  documentRequestFileLink,
   replyToDocumentRequest,
 } from "../controllers/documentRequestUserController.js";
 
@@ -37,8 +38,10 @@ router.post("/", createDocumentRequest);
 // List the calling user's own requests
 router.get("/", listMyDocumentRequests);
 
-// Download the draft or the returned file (owner or admin only)
+// View the draft or the returned file (owner or admin only), or get a short-lived signed
+// download link for it (same checks)
 router.get("/:id/files/:kind", downloadDocumentRequestFile);
+router.get("/:id/files/:kind/link", documentRequestFileLink);
 
 // Answer a "needs-info" request (message + optional new draft); it goes back to "pending"
 router.post("/:id/reply", replyToDocumentRequest);

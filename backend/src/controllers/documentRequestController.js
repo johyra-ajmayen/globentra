@@ -184,13 +184,13 @@ export const updateAdminDocumentRequest = async (req, res) => {
     // NEW private file uploaded by this admin. This stops a request from being pointed at another
     // applicant's private draft, which would hand that draft to the wrong person.
     if (data.correctedFile && data.correctedFile.fileUrl !== previousCorrectedUrl) {
-      if (!isOwnPrivateFile(data.correctedFile.fileUrl, req.user._id)) {
+      if (!(await isOwnPrivateFile(data.correctedFile.fileUrl, req.user._id))) {
         return res.status(400).json({ message: "Please upload the returned file again before saving." });
       }
       data.correctedFile = {
         fileUrl: data.correctedFile.fileUrl,
         fileName: data.correctedFile.fileName,
-        ...privateFileInfo(data.correctedFile.fileUrl), // real size and type from disk
+        ...(await privateFileInfo(data.correctedFile.fileUrl)), // real size and type from storage
       };
     } else if (data.correctedFile) {
       // Unchanged: keep the stored details exactly as they are.

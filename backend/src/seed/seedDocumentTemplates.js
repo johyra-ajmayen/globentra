@@ -1,9 +1,7 @@
 import "dotenv/config";
-import fs from "node:fs";
-import path from "node:path";
 import mongoose from "mongoose";
 import DocumentTemplate from "../models/documentTemplate.js";
-import { uploadsDir } from "../middleware/uploadMiddleware.js";
+import { putFile, statFile } from "../utils/storage.js";
 import { buildTemplateDocx } from "../utils/docxGenerator.js";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -851,14 +849,12 @@ const TEMPLATES = [
 const run = async () => {
   try {
     await mongoose.connect(process.env.MONGODB_URI);
-    fs.mkdirSync(uploadsDir, { recursive: true });
 
     let created = 0;
     let updatedFiles = 0;
 
     for (const item of TEMPLATES) {
       const fileName = `seed-${item.slug}.docx`;
-      const diskPath = path.join(uploadsDir, fileName);
       const fileUrl = `/uploads/${fileName}`;
 
       // Always ensure the .docx file exists on disk so downloads work cleanly.
@@ -868,8 +864,9 @@ const run = async () => {
         note: item.docx.note,
         sections: item.docx.sections,
       });
-      if (!fs.existsSync(diskPath)) {
-        fs.writeFileSync(diskPath, buffer);
+      // Saved through the storage layer: a local folder, or the S3/R2 bucket in production.
+      if (!(await statFile(`uploads/${fileName}`))) {
+        await putFile(`uploads/${fileName}`, buffer, DOCX_MIME);
         updatedFiles += 1;
       }
 

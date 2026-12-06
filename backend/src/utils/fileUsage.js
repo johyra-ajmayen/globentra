@@ -1,10 +1,9 @@
-import fs from "fs";
-import path from "path";
 import Opportunity from "../models/opportunity.js";
 import Homepage from "../models/homepage.js";
 import DocumentTemplate from "../models/documentTemplate.js";
 import DocumentRequest from "../models/documentRequest.js";
-import { deleteLocalUpload, privateUploadsDir, PRIVATE_PREFIX } from "../middleware/uploadMiddleware.js";
+import { deleteStoredFile, mimeForPath } from "../middleware/uploadMiddleware.js";
+import { keyForStoredPath, listFiles, statFile } from "./storage.js";
 
 // Counts every record, in EVERY collection, that still points at this stored file.
 // Before this helper existed, each controller only checked its own collection, so a file
@@ -27,20 +26,14 @@ export async function countFileUsage(storedPath) {
 export async function deleteUploadIfUnused(storedPath) {
   if (!storedPath) return;
   // Wait for the deletion to finish, so the file is really gone when the request answers.
-  if ((await countFileUsage(storedPath)) === 0) await deleteLocalUpload(storedPath);
+  if ((await countFileUsage(storedPath)) === 0) await deleteStoredFile(storedPath);
 }
 
-// Size and MIME type read from the real file on disk, so we never have to trust
+// Size and MIME type read from the real stored file, so we never have to trust
 // the numbers a browser sends us.
-const MIME_BY_EXT = {
-  ".pdf": "application/pdf",
-  ".doc": "application/msword",
-  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-};
-export function privateFileInfo(storedPath) {
-  const full = path.join(privateUploadsDir, path.basename(storedPath));
-  const ext = path.extname(full).toLowerCase();
-  return { fileSize: fs.statSync(full).size, fileType: MIME_BY_EXT[ext] || "" };
+export async function privateFileInfo(storedPath) {
+  const info = await statFile(keyForStoredPath(storedPath));
+  return { fileSize: info?.size ?? 0, fileType: mimeForPath(storedPath) };
 }
 
 // ---------- Cleanup of abandoned private uploads ----------
@@ -51,14 +44,11 @@ const ONE_DAY = 24 * 60 * 60 * 1000;
 
 export async function cleanupOrphanPrivateUploads({ olderThanMs = ONE_DAY } = {}) {
   let removed = 0;
-  const names = await fs.promises.readdir(privateUploadsDir);
-  for (const name of names) {
-    const full = path.join(privateUploadsDir, name);
-    const stats = await fs.promises.stat(full).catch(() => null);
-    if (!stats || !stats.isFile() || Date.now() - stats.mtimeMs < olderThanMs) continue;
-    const storedPath = `${PRIVATE_PREFIX}${name}`;
+  for (const file of await listFiles("private/")) {
+    if (!file.lastModified || Date.now() - file.lastModified.getTime() < olderThanMs) continue;
+    const storedPath = `/${file.key}`;
     if ((await countFileUsage(storedPath)) === 0) {
-      await fs.promises.unlink(full).catch(() => {});
+      await deleteStoredFile(storedPath);
       removed += 1;
     }
   }

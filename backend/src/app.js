@@ -24,7 +24,8 @@ import savedSearchRoutes from "./routes/savedSearchRoutes.js";
 import { getSitemap } from "./controllers/sitemapController.js";
 import paymentGatewayRoutes from "./routes/paymentGatewayRoutes.js";
 import siteRoutes from "./routes/siteRoutes.js";
-import { uploadsDir } from "./middleware/uploadMiddleware.js";
+import { mimeForPath } from "./middleware/uploadMiddleware.js";
+import { sendFile, uploadsDir, usesObjectStorage, verifySignedToken } from "./utils/storage.js";
 import { clientOrigins } from "./config/env.js";
 
 const app = express();
@@ -73,14 +74,48 @@ app.get("/api/sitemap.xml", getSitemap);           // public pages for search en
 app.use("/api/payments", paymentGatewayRoutes);    // SSLCommerz calls these (Module 28)
 app.use("/api", siteRoutes);                       // contact details + Contact page form (Module 31)
 
+// A short-lived signed download link (local storage only; with S3 the bucket serves its own
+// signed links). The link itself is the permission: it was made after the owner/admin check,
+// names one file, and stops working after a few minutes.
+app.get("/api/files/signed/:token", async (req, res) => {
+  const link = verifySignedToken(req.params.token);
+  if (!link) return res.status(403).json({ message: "This download link has expired. Please download the file again." });
+  try {
+    const sent = await sendFile(res, link.key, {
+      fileName: link.fileName,
+      contentType: link.contentType || mimeForPath(link.key),
+      cacheControl: "private, no-store",
+    });
+    if (!sent) res.status(404).json({ message: "File not found" });
+  } catch (error) {
+    console.error("Signed download failed:", error.message);
+    if (!res.headersSent) res.status(500).json({ message: "Could not download the file" });
+  }
+});
+
 // Serve PUBLIC uploaded files (images and document templates). Filenames are unique and
 // never overwritten, so they can be cached by the browser for a long time.
-// Applicants' private files live in a different folder that is NOT served here; they are
-// only downloadable through GET /api/document-requests/:id/files/:kind (login checked).
-app.use(
-  "/uploads",
-  express.static(uploadsDir, { dotfiles: "deny", maxAge: "30d", fallthrough: true })
-);
+// Applicants' private files live in a separate private area that is NOT served here.
+// Local storage: straight from the folder. Object storage (S3/R2): this server reads the file
+// from the private bucket and passes it on, so the bucket never has to be made public.
+if (usesObjectStorage()) {
+  app.get("/uploads/:name", async (req, res) => {
+    const name = req.params.name;
+    if (!/^[\w.-]+$/.test(name) || name.startsWith(".")) return res.status(404).json({ message: "Not found" });
+    try {
+      const sent = await sendFile(res, `uploads/${name}`, { contentType: mimeForPath(name), cacheControl: "public, max-age=2592000, immutable" });
+      if (!sent) res.status(404).json({ message: "Not found" });
+    } catch (error) {
+      console.error("Public file failed:", error.message);
+      if (!res.headersSent) res.status(500).json({ message: "Could not load the file" });
+    }
+  });
+} else {
+  app.use(
+    "/uploads",
+    express.static(uploadsDir, { dotfiles: "deny", maxAge: "30d", fallthrough: true })
+  );
+}
 
 // A simple test route to check the server is alive
 app.get("/api/health", (req, res) => {
