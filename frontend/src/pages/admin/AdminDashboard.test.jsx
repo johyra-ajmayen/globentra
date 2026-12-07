@@ -5,7 +5,7 @@ import { AuthProvider } from "../../context/AuthContext";
 import AdminDashboard from "./AdminDashboard";
 import { fakeBackend, renderWithRouter } from "../../test/utils";
 
-const admin = { id: "a1", fullName: "Rahim Admin", email: "admin@test.local", role: "admin", emailVerified: true };
+const admin = { id: "a1", fullName: "Rahim Admin", email: "admin@test.local", role: "admin", emailVerified: true, twoFactorEnabled: true };
 const baseStats = {
   totalUsers: 5, applicants: 4, admins: 1, inactive: 0, newThisWeek: 2,
   opportunities: { total: 3, published: 2, draft: 1, archived: 0, scholarships: 2 },

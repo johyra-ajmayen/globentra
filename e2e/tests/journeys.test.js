@@ -229,6 +229,10 @@ test("admin smoke: the admin signs in and sees the dashboard and the review queu
   await fill(page, "Email", admin.user.email);
   await fill(page, "Password", admin.password);
   await page.click("form button[type=submit]");
+  // Admins always have two-step sign-in (required): the code from their authenticator app.
+  await byText(page, "h1", "Two-step sign-in");
+  await fill(page, "Code", admin.twoFactorCode());
+  await click(page, "button", "Verify and sign in");
   await waitForPath(page, "/admin");
   await byText(page, "h2", "At a glance");
   await page.goto(url("/admin/documents?tab=requests"), { waitUntil: "networkidle0" });
@@ -268,12 +272,15 @@ test("journey: a visitor writes through the Contact page; the admin reads it and
   await context.close();
 });
 
-test("journey: an admin turns on two-step sign-in with an authenticator code, then needs it to sign in", async () => {
+test("journey: a new admin is sent to turn on two-step sign-in before the admin area, then needs it to sign in", async () => {
   const tf = await import("../../backend/src/utils/twoFactor.js");
-  const owner = await createUser({ role: "admin" });
+  const owner = await createUser({ role: "admin", twoFactor: false });
   const { page, context, problems } = await openWindow();
   await page.evaluateOnNewDocument((token) => localStorage.setItem("globentra_token", token), owner.auth.slice(7));
-  await page.goto(url("/settings#two-step"), { waitUntil: "networkidle0" });
+  // The admin area is closed until it is on: the site sends them to the setup page.
+  await page.goto(url("/admin/users"), { waitUntil: "networkidle0" });
+  await waitForPath(page, "/admin-setup");
+  await byText(page, "h1", "Turn on two-step sign-in");
   await click(page, "button", "Turn on two-step sign-in");
   // The setup key shown under the QR code (the QR itself is drawn in the browser).
   const shown = await page.waitForFunction(() => [...document.querySelectorAll("p")].map((p) => p.textContent).find((t) => /^[A-Z2-7]{4}( [A-Z2-7]{1,4})+$/.test(t.trim())));
@@ -283,6 +290,9 @@ test("journey: an admin turns on two-step sign-in with an authenticator code, th
   await click(page, "button", "Turn on");
   await byText(page, "p", "Your recovery codes");
   await click(page, "button", "I've saved them");
+  await click(page, "a", "Continue to the admin dashboard");
+  await waitForPath(page, "/admin");
+  await byText(page, "h2", "At a glance");
   await context.close();
 
   // Signing in now needs the code as well.

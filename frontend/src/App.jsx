@@ -54,6 +54,7 @@ const AdminMessages = lazy(() => import("./pages/admin/AdminMessages"));
 const AdminSiteInfo = lazy(() => import("./pages/admin/AdminSiteInfo"));
 const OpportunityForm = lazy(() => import("./pages/admin/OpportunityForm"));
 const AdminPlaceholder = lazy(() => import("./pages/admin/AdminPlaceholder"));
+const AdminTwoStepSetupPage = lazy(() => import("./pages/AdminTwoStepSetupPage"));
 
 function App() {
   return (
@@ -102,6 +103,8 @@ function App() {
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/alerts" element={<SearchAlertsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            {/* Admins without two-step sign-in are sent here from every admin page (Phase 0) */}
+            <Route path="/admin-setup" element={<AdminTwoStepSetupPage />} />
             {/* Document Studio — full service hub for logged-in users */}
             <Route path="/document-studio" element={<DocumentStudioPage />} />
           </Route>

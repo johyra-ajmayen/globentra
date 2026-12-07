@@ -15,7 +15,7 @@ const now = new Date().toISOString();
 const soon = new Date(Date.now() + 20 * 86400000).toISOString();
 
 export const student = { id: "u1", fullName: "Amina Rahman", email: "amina@test.local", role: "applicant", emailVerified: false };
-export const admin = { id: "a1", fullName: "Rahim Admin", email: "admin@test.local", role: "admin", emailVerified: true };
+export const admin = { id: "a1", fullName: "Rahim Admin", email: "admin@test.local", role: "admin", emailVerified: true, twoFactorEnabled: true };
 
 export const opportunity = {
   _id: "o1", title: "DAAD Master Scholarship", type: "scholarship", country: "Germany", organization: "DAAD",

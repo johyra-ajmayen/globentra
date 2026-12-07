@@ -50,19 +50,31 @@ export async function clearDatabase() {
 
 // Creates a user directly in the test database and returns it with a ready-to-use
 // "Authorization" header value.
+// Admins need two-step sign-in (Phase 0), so test admins get it ON by default, with a known
+// authenticator secret: `twoFactorCode()` gives the code their app would show now (pass
+// offset: 1 for a second code, as each code works only once). twoFactor: false = an admin who
+// has not set it up yet.
 let userCounter = 0;
-export async function createUser({ role = "applicant", isActive = true, password = "password123" } = {}) {
+export async function createUser({ role = "applicant", isActive = true, password = "password123", twoFactor = role === "admin" } = {}) {
   const { default: User } = await import("../src/models/user.js");
   const { default: generateToken } = await import("../src/utils/generateToken.js");
+  const tf = await import("../src/utils/twoFactor.js");
   userCounter += 1;
+  const secret = twoFactor ? tf.generateSecret() : null;
   const user = await User.create({
     fullName: `Test ${role} ${userCounter}`,
     email: `${role}${userCounter}@test.local`,
     password,
     role,
     isActive,
+    ...(secret ? { twoFactor: { enabled: true, enabledAt: new Date(), secret: tf.encryptSecret(secret), recoveryCodes: [] } } : {}),
   });
-  return { user, password, auth: `Bearer ${generateToken(user)}` };
+  return {
+    user,
+    password,
+    auth: `Bearer ${generateToken(user)}`,
+    twoFactorCode: secret ? (offset = 0) => tf.codeAt(secret, tf.currentStep() + offset) : null,
+  };
 }
 
 // A tiny fake PDF for upload tests.

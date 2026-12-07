@@ -86,9 +86,30 @@ describe("admin settings", () => {
     expect(screen.queryByRole("heading", { name: "Two-step sign-in" })).not.toBeInTheDocument();
   }, 20000);
 
-  it("the admin dashboard reminds admins without two-step sign-in", async () => {
-    await renderApp("/admin", adminUser);
-    expect(await screen.findByText(/Protect admin access/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Turn it on" })).toHaveAttribute("href", "/settings#two-step");
+  it("REQUIRED: an admin without it is sent from any admin page to the setup page", async () => {
+    await renderApp("/admin/users", adminUser);
+    expect(await screen.findByRole("heading", { level: 1, name: "Turn on two-step sign-in" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Turn on two-step sign-in" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Continue to the admin dashboard/ })).not.toBeInTheDocument();
+  }, 20000);
+
+  it("after turning it on there, the admin can continue to the dashboard", async () => {
+    const user = userEvent.setup();
+    await renderApp("/admin-setup", adminUser);
+    fakeBackend({
+      "GET /auth/me": { body: { user: adminUser } },
+      "POST /auth/2fa/setup": { body: { secret: "JBSWY3DPEHPK3PXP", otpauthUrl: "otpauth://totp/GLOBENTRA:admin@test.local?secret=JBSWY3DPEHPK3PXP" } },
+      "POST /auth/2fa/enable": { body: { message: "Two-step sign-in is on.", token: "new-token", user: { ...adminUser, twoFactorEnabled: true }, recoveryCodes: ["AAAAA-BBBBB"] } },
+    });
+    await user.click(await screen.findByRole("button", { name: "Turn on two-step sign-in" }));
+    await user.type(await screen.findByLabelText("Code from your app"), "123456");
+    await user.click(screen.getByRole("button", { name: "Turn on" }));
+    expect(await screen.findByRole("link", { name: /Continue to the admin dashboard/ })).toHaveAttribute("href", "/admin");
+  }, 20000);
+
+  it("students never see the admin setup page", async () => {
+    const { student } = await import("../test/app");
+    await renderApp("/admin-setup", student);
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Turn on two-step sign-in" })).not.toBeInTheDocument());
   }, 20000);
 });

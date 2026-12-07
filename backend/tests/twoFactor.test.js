@@ -50,7 +50,7 @@ test("secrets are stored encrypted, and a tampered one is refused", () => {
 });
 
 test("turning it on: a code from the app is needed; then sign-in needs the code too", async () => {
-  const admin = await createUser({ role: "admin" });
+  const admin = await createUser({ role: "admin", twoFactor: false });
   const { secret, recoveryCodes, token } = await turnOn(admin);
   assert.equal(recoveryCodes.length, 8);
   assert.match(recoveryCodes[0], /^[A-Z2-7]{5}-[A-Z2-7]{5}$/);
@@ -82,7 +82,7 @@ test("turning it on: a code from the app is needed; then sign-in needs the code 
 });
 
 test("a recovery code works once, and says how many are left", async () => {
-  const admin = await createUser({ role: "admin" });
+  const admin = await createUser({ role: "admin", twoFactor: false });
   const { recoveryCodes } = await turnOn(admin);
   const use = async (code) => request(app).post("/api/auth/2fa/verify").send({ challenge: (await login(admin)).body.challenge, code });
   const first = await use(recoveryCodes[0].toLowerCase()); // capitals and dashes do not matter
@@ -92,7 +92,7 @@ test("a recovery code works once, and says how many are left", async () => {
 });
 
 test("the challenge expires, is tied to the account, and dies with a password change", async () => {
-  const admin = await createUser({ role: "admin" });
+  const admin = await createUser({ role: "admin", twoFactor: false });
   const { secret } = await turnOn(admin);
   const { challenge } = (await login(admin)).body;
   const verify = (c) => request(app).post("/api/auth/2fa/verify").send({ challenge: c, code: codeNow(secret, 1) });
@@ -108,7 +108,7 @@ test("only admins can set it up; turning it off needs the password and a code", 
   const student = await createUser();
   assert.equal((await request(app).post("/api/auth/2fa/setup").set("Authorization", student.auth)).status, 403);
 
-  const admin = await createUser({ role: "admin" });
+  const admin = await createUser({ role: "admin", twoFactor: false });
   const { secret, token } = await turnOn(admin);
   const off = (body) => request(app).post("/api/auth/2fa/disable").set("Authorization", `Bearer ${token}`).send(body);
   assert.equal((await off({ password: "wrong-password", code: codeNow(secret, 1) })).status, 401);
@@ -121,11 +121,50 @@ test("only admins can set it up; turning it off needs the password and a code", 
 });
 
 test("new recovery codes replace the old ones", async () => {
-  const admin = await createUser({ role: "admin" });
+  const admin = await createUser({ role: "admin", twoFactor: false });
   const { secret, recoveryCodes, token } = await turnOn(admin);
   const renew = await request(app).post("/api/auth/2fa/recovery-codes").set("Authorization", `Bearer ${token}`).send({ code: codeNow(secret, 1) });
   assert.equal(renew.status, 200);
   assert.equal(renew.body.recoveryCodes.length, 8);
   const useOld = await request(app).post("/api/auth/2fa/verify").send({ challenge: (await login(admin)).body.challenge, code: recoveryCodes[1] });
   assert.equal(useOld.status, 401);
+});
+
+test("REQUIRED for admins: without it the admin area is closed, until it is turned on", async () => {
+  const admin = await createUser({ role: "admin", twoFactor: false });
+  const blocked = await request(app).get("/api/admin/stats").set("Authorization", admin.auth);
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.body.code, "TWO_FACTOR_SETUP_REQUIRED");
+  // Every admin area is closed, not just the dashboard.
+  for (const path of ["/api/admin/users", "/api/admin/orders", "/api/admin/document-requests"]) {
+    assert.equal((await request(app).get(path).set("Authorization", admin.auth)).status, 403, path);
+  }
+  // Signing in and "who am I" still work, so the website can send them to the setup page.
+  assert.ok((await login(admin)).body.token);
+  assert.equal((await me(admin.auth.slice(7))).body.user.twoFactorEnabled, false);
+
+  const { token } = await turnOn(admin); // setup + enable stay open to them
+  const open = await request(app).get("/api/admin/stats").set("Authorization", `Bearer ${token}`);
+  assert.equal(open.status, 200);
+});
+
+test("turning it off closes the admin area again", async () => {
+  const admin = await createUser({ role: "admin", twoFactor: false });
+  const { secret, token } = await turnOn(admin);
+  await request(app).post("/api/auth/2fa/disable").set("Authorization", `Bearer ${token}`).send({ password: admin.password, code: codeNow(secret, 1) });
+  const after = await request(app).get("/api/admin/stats").set("Authorization", `Bearer ${token}`);
+  assert.equal(after.status, 403);
+  assert.equal(after.body.code, "TWO_FACTOR_SETUP_REQUIRED");
+});
+
+test("an admin without it cannot open students' private files either", async () => {
+  const student = await createUser();
+  const DocumentRequest = (await import("../src/models/documentRequest.js")).default;
+  const req = await DocumentRequest.create({ user: student.user._id, serviceType: "check", title: "My CV", userFile: { fileUrl: `/private/${student.user._id}-x.pdf`, fileName: "x.pdf" } });
+  const { putFile } = await import("../src/utils/storage.js");
+  await putFile(`private/${student.user._id}-x.pdf`, Buffer.from("%PDF-1.4 test"), "application/pdf");
+  const noTwoStep = await createUser({ role: "admin", twoFactor: false });
+  assert.equal((await request(app).get(`/api/document-requests/${req._id}/files/draft/link`).set("Authorization", noTwoStep.auth)).status, 404);
+  const withTwoStep = await createUser({ role: "admin" });
+  assert.notEqual((await request(app).get(`/api/document-requests/${req._id}/files/draft/link`).set("Authorization", withTwoStep.auth)).status, 404);
 });

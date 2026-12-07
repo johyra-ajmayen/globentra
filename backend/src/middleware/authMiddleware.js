@@ -39,8 +39,24 @@ export const protect = async (req, res, next) => {
   }
 };
 
-// Use AFTER protect. Lets only administrators through.
+// Two-step sign-in is REQUIRED for admins (Phase 0): an admin account is the way into every
+// student's data, so a password alone must not open it. True only for an admin with it on.
+export const hasAdminAccess = (user) => user?.role === "admin" && Boolean(user.twoFactor?.enabled);
+
+// Use AFTER protect. Lets only administrators WITH two-step sign-in through. An admin without it
+// gets code TWO_FACTOR_SETUP_REQUIRED, and the website sends them to the setup page.
 export const adminOnly = (req, res, next) => {
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ message: "Admin access only" });
+  }
+  if (!hasAdminAccess(req.user)) {
+    return res.status(403).json({ message: "Turn on two-step sign-in to use the admin area.", code: "TWO_FACTOR_SETUP_REQUIRED" });
+  }
+  next();
+};
+
+// Use AFTER protect. The admin ROLE only, two-step sign-in or not: just for setting it up.
+export const adminRole = (req, res, next) => {
   if (req.user.role !== "admin") {
     return res.status(403).json({ message: "Admin access only" });
   }

@@ -139,7 +139,7 @@ describe("dashboard notice", () => {
   const renderDashboard = (links) => {
     localStorage.setItem("globentra_token", "saved");
     fakeBackend({
-      "GET /auth/me": { body: { user: { id: "a1", fullName: "Admin", email: "admin@test.local", role: "admin" } } },
+      "GET /auth/me": { body: { user: { id: "a1", fullName: "Admin", email: "admin@test.local", role: "admin", twoFactorEnabled: true } } },
       "GET /admin/stats": { body: { stats: stats(links) } },
       "GET /admin/users": { body: { users: [], total: 0, page: 1, pages: 1 } },
     });

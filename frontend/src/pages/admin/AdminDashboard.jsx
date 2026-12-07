@@ -201,14 +201,6 @@ export default function AdminDashboard() {
 
   return (
     <div>
-      {/* Feature 2: an admin account without two-step sign-in is the easiest way into students' data */}
-      {user && !user.twoFactorEnabled && (
-        <div role="note" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warm bg-warm/30 px-4 py-3 text-sm text-ink">
-          <span><strong>Protect admin access:</strong> turn on two-step sign-in, so a stolen password alone cannot open the admin area.</span>
-          <Link to="/settings#two-step" className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-hover">Turn it on</Link>
-        </div>
-      )}
-
       {/* Welcome header */}
       <section className="relative mb-6 overflow-hidden rounded-2xl bg-brand text-white">
         <div

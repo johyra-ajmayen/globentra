@@ -12,7 +12,7 @@ import {
   resendVerification,
   getEmailStatus,
 } from "../controllers/authController.js";
-import { protect, adminOnly } from "../middleware/authMiddleware.js";
+import { protect, adminOnly, adminRole } from "../middleware/authMiddleware.js";
 import { disableTwoFactor, enableTwoFactor, renewRecoveryCodes, startSetup, verifySignIn } from "../controllers/twoFactorController.js";
 
 const router = express.Router();
@@ -86,8 +86,8 @@ const twoFactorLimiter = rateLimit({
   message: { message: "Too many wrong codes. Please try again in 15 minutes." },
 });
 router.post("/2fa/verify", twoFactorLimiter, verifySignIn);
-router.post("/2fa/setup", protect, adminOnly, startSetup);
-router.post("/2fa/enable", protect, adminOnly, twoFactorLimiter, enableTwoFactor);
+router.post("/2fa/setup", protect, adminRole, startSetup); // adminRole: an admin without it must be able to set it up
+router.post("/2fa/enable", protect, adminRole, twoFactorLimiter, enableTwoFactor);
 router.post("/2fa/disable", protect, adminOnly, twoFactorLimiter, disableTwoFactor);
 router.post("/2fa/recovery-codes", protect, adminOnly, twoFactorLimiter, renewRecoveryCodes);
 

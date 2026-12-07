@@ -21,5 +21,11 @@ export default function RequireAuth({ role }) {
     return <Navigate to="/" replace />;
   }
 
+  // Admins must turn on two-step sign-in before using the admin area (Phase 0). The server
+  // enforces this too; this only sends them to the setup page instead of showing errors.
+  if (role === "admin" && !user.twoFactorEnabled) {
+    return <Navigate to="/admin-setup" replace />;
+  }
+
   return <Outlet />;
 }
