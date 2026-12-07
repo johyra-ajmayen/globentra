@@ -16,6 +16,7 @@
     "seed:categories": "node src/seed/seedCategories.js",
     "seed:documents": "node src/seed/seedDocumentTemplates.js",
     "import:opportunities": "node src/seed/importOpportunities.js",
+    "import:country-guides": "node src/seed/importCountryGuides.js",
     "cleanup:test": "node src/seed/removeTestData.js",
     "migrate:private-drafts": "node src/seed/migratePrivateDrafts.js",
     "storage:copy-to-bucket": "node src/seed/copyFilesToBucket.js"

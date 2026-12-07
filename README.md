@@ -81,6 +81,7 @@ Optional starter content (each one only ADDS data; run them only if you want sam
 npm run seed:categories      # opportunity categories
 npm run seed:documents       # starter document templates (.docx files)
 npm run import:opportunities # sample opportunities from src/seed/data
+npm run import:country-guides # 7 starter country guides, added as drafts to check and publish
 ```
 
 ## Scripts

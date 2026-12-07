@@ -5,9 +5,9 @@ import Badge from "../../components/Badge";
 
 const TYPE_LABELS = {
   user: "User", opportunity: "Opportunity", category: "Category", homepage: "Homepage", template: "Template",
-  guidance: "FAQ / guide", "document-request": "Review", price: "Price", order: "Order", site: "Site info", contact: "Message",
+  guidance: "FAQ / guide", "country-guide": "Country guide", "document-request": "Review", price: "Price", order: "Order", site: "Site info", contact: "Message",
 };
-const FILTERS = ["", "opportunity", "document-request", "order", "price", "user", "template", "category", "guidance", "homepage", "site", "contact"];
+const FILTERS = ["", "opportunity", "document-request", "order", "price", "user", "template", "category", "guidance", "country-guide", "homepage", "site", "contact"];
 
 const fmtTime = (iso) =>
   new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });

@@ -12,6 +12,7 @@ import categoryRoutes from "./routes/categoryRoutes.js";
 import homepageRoutes from "./routes/homepageRoutes.js";
 import documentRoutes from "./routes/documentRoutes.js";
 import guidanceRoutes from "./routes/guidanceRoutes.js";
+import countryGuideRoutes from "./routes/countryGuideRoutes.js";
 import documentRequestRoutes from "./routes/documentRequestRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import applicationRoutes from "./routes/applicationRoutes.js";
@@ -62,6 +63,7 @@ app.use("/api/categories", categoryRoutes);         // all routes in categoryRou
 app.use("/api/homepage", homepageRoutes);            // public homepage content
 app.use("/api/documents", documentRoutes);          // public document templates
 app.use("/api/guidance", guidanceRoutes);           // public FAQs and guidance
+app.use("/api/country-guides", countryGuideRoutes); // public country guides (published only)
 app.use("/api/document-requests", documentRequestRoutes); // user document submission & review
 app.use("/api/dashboard", dashboardRoutes);        // the logged-in user's own dashboard
 app.use("/api/applications", applicationRoutes);   // the logged-in user's application tracker

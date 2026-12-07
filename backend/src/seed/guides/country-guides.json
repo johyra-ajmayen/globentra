@@ -1,0 +1,447 @@
+[
+  {
+    "country": "Germany",
+    "costCurrency": "EUR",
+    "tuitionFrom": 0,
+    "tuitionTo": 3000,
+    "livingPerYear": 11904,
+    "en": {
+      "summary": "Most public universities charge no tuition, even for international master's students, and many master's programmes are taught in English. After graduating you can stay up to 18 months to look for work.",
+      "costs": "Public universities usually charge only a semester contribution of about 150-400 euros. Baden-Württemberg charges non-EU students 1,500 euros a semester. Private universities charge more. For the visa you must show 11,904 euros a year (992 euros a month), usually in a blocked account (2026 figure).",
+      "englishTests": "English-taught programmes usually ask for IELTS 6.5 or TOEFL iBT 80-90; some accept a medium-of-instruction letter from your Bangladeshi university. German-taught programmes need TestDaF or DSH. Check each programme's page.",
+      "visaSteps": [
+        "Get an admission letter (many universities apply through uni-assist).",
+        "Open a blocked account and pay in 11,904 euros, or get a scholarship letter instead.",
+        "Buy travel health insurance for the visa, and plan German public health insurance for enrolment.",
+        "Book a national (D) visa appointment with the German Embassy in Dhaka; waiting times can be long.",
+        "Attend the appointment with your documents and the visa fee; after arrival, register your address and get a residence permit."
+      ],
+      "timeline": [
+        "12-15 months before: shortlist programmes on DAAD and check their requirements.",
+        "10-12 months before: take IELTS or TOEFL and prepare your documents.",
+        "8-10 months before: apply (winter semester deadlines are often 15 January to 31 May).",
+        "5-6 months before: on admission, open the blocked account and book the embassy appointment.",
+        "1-2 months before: collect the visa, book flights and find housing."
+      ],
+      "paperwork": [
+        "Passport valid for the whole study period.",
+        "SSC, HSC and bachelor's certificates and transcripts, attested as the embassy and university ask (education board, university, Ministry of Education, Ministry of Foreign Affairs).",
+        "Bank statements or a sponsor's documents for the blocked account money.",
+        "A student file at your bank in Bangladesh to send money abroad legally.",
+        "CV and motivation letter in the German (Europass) style."
+      ]
+    },
+    "bn": {
+      "summary": "বেশিরভাগ সরকারি বিশ্ববিদ্যালয়ে বিদেশি মাস্টার্স শিক্ষার্থীদেরও টিউশন ফি লাগে না, আর অনেক মাস্টার্স প্রোগ্রাম ইংরেজিতে পড়ানো হয়। পাস করার পর চাকরি খুঁজতে ১৮ মাস পর্যন্ত থাকা যায়।",
+      "costs": "সরকারি বিশ্ববিদ্যালয় সাধারণত প্রতি সেমিস্টারে শুধু প্রায় ১৫০-৪০০ ইউরো সেমিস্টার কন্ট্রিবিউশন নেয়। বাডেন-ভুর্টেমবার্গ রাজ্য অ-ইইউ শিক্ষার্থীদের কাছ থেকে প্রতি সেমিস্টারে ১,৫০০ ইউরো নেয়। প্রাইভেট বিশ্ববিদ্যালয়ে খরচ বেশি। ভিসার জন্য বছরে ১১,৯০৪ ইউরো (মাসে ৯৯২ ইউরো) দেখাতে হয়, সাধারণত ব্লকড অ্যাকাউন্টে (২০২৬ সালের হিসাব)।",
+      "englishTests": "ইংরেজিতে পড়ানো প্রোগ্রাম সাধারণত IELTS ৬.৫ বা TOEFL iBT ৮০-৯০ চায়; কেউ কেউ আপনার বাংলাদেশি বিশ্ববিদ্যালয়ের মিডিয়াম-অব-ইনস্ট্রাকশন চিঠি গ্রহণ করে। জার্মান ভাষার প্রোগ্রামে TestDaF বা DSH লাগে। প্রতিটি প্রোগ্রামের পেজ দেখে নিন।",
+      "visaSteps": [
+        "ভর্তির চিঠি নিন (অনেক বিশ্ববিদ্যালয়ে uni-assist-এর মাধ্যমে আবেদন হয়)।",
+        "ব্লকড অ্যাকাউন্ট খুলে ১১,৯০৪ ইউরো জমা দিন, অথবা এর বদলে স্কলারশিপের চিঠি দিন।",
+        "ভিসার জন্য ভ্রমণ স্বাস্থ্যবীমা কিনুন, আর ভর্তির জন্য জার্মান সরকারি স্বাস্থ্যবীমার পরিকল্পনা করুন।",
+        "ঢাকায় জার্মান দূতাবাসে ন্যাশনাল (D) ভিসার অ্যাপয়েন্টমেন্ট নিন; অপেক্ষার সময় দীর্ঘ হতে পারে।",
+        "কাগজপত্র ও ভিসা ফি নিয়ে অ্যাপয়েন্টমেন্টে যান; পৌঁছানোর পর ঠিকানা নিবন্ধন করে রেসিডেন্স পারমিট নিন।"
+      ],
+      "timeline": [
+        "১২-১৫ মাস আগে: DAAD-এ প্রোগ্রাম বাছাই করে শর্তগুলো দেখুন।",
+        "১০-১২ মাস আগে: IELTS বা TOEFL দিন এবং কাগজপত্র গোছান।",
+        "৮-১০ মাস আগে: আবেদন করুন (শীতকালীন সেমিস্টারের ডেডলাইন প্রায়ই ১৫ জানুয়ারি থেকে ৩১ মে)।",
+        "৫-৬ মাস আগে: ভর্তি নিশ্চিত হলে ব্লকড অ্যাকাউন্ট খুলুন ও দূতাবাসের অ্যাপয়েন্টমেন্ট নিন।",
+        "১-২ মাস আগে: ভিসা সংগ্রহ করুন, টিকিট কাটুন ও থাকার জায়গা খুঁজুন।"
+      ],
+      "paperwork": [
+        "পুরো পড়াশোনার সময় মেয়াদ থাকে এমন পাসপোর্ট।",
+        "এসএসসি, এইচএসসি ও স্নাতকের সনদ ও ট্রান্সক্রিপ্ট, দূতাবাস ও বিশ্ববিদ্যালয় যেভাবে চায় সেভাবে সত্যায়িত (শিক্ষা বোর্ড, বিশ্ববিদ্যালয়, শিক্ষা মন্ত্রণালয়, পররাষ্ট্র মন্ত্রণালয়)।",
+        "ব্লকড অ্যাকাউন্টের টাকার জন্য ব্যাংক স্টেটমেন্ট বা স্পনসরের কাগজপত্র।",
+        "বৈধভাবে বিদেশে টাকা পাঠাতে বাংলাদেশে আপনার ব্যাংকে স্টুডেন্ট ফাইল।",
+        "জার্মান (ইউরোপাস) ধাঁচে সিভি ও মোটিভেশন লেটার।"
+      ]
+    },
+    "sources": [
+      { "label": "Federal Foreign Office: blocked account", "url": "https://www.auswaertiges-amt.de/en/sperrkonto/388600" },
+      { "label": "DAAD: study in Germany", "url": "https://www.daad.de/en/" },
+      { "label": "German Embassy Dhaka", "url": "https://dhaka.diplo.de/" }
+    ]
+  },
+  {
+    "country": "United Kingdom",
+    "costCurrency": "GBP",
+    "tuitionFrom": 15000,
+    "tuitionTo": 30000,
+    "livingPerYear": 14436,
+    "en": {
+      "summary": "Most master's degrees take only one year, so the total cost and time away are lower. After graduating you can apply for the Graduate visa to stay and work.",
+      "costs": "International master's tuition is usually 15,000-30,000 pounds a year, more for MBAs and medicine. For the visa you must show your first year's unpaid tuition plus living costs for up to 9 months: 1,570 pounds a month in London or 1,203 pounds a month elsewhere (for applications from 30 November 2026). The money must be held for 28 days in a row.",
+      "englishTests": "Universities set their own level, often IELTS Academic 6.0-6.5 overall. Many accept TOEFL iBT, PTE Academic or Duolingo, and some accept a medium-of-instruction letter. If you do a pre-sessional English course you may need the IELTS for UKVI version.",
+      "visaSteps": [
+        "Accept an unconditional offer and pay any deposit the university asks for.",
+        "Receive your CAS (Confirmation of Acceptance for Studies) number from the university.",
+        "Take a tuberculosis (TB) test at a UK-approved clinic in Bangladesh.",
+        "Apply online for the Student visa, pay the visa fee and the Immigration Health Surcharge (check today's amounts on GOV.UK).",
+        "Give fingerprints and a photo at the visa centre in Dhaka, then wait for the decision (usually about 3 weeks)."
+      ],
+      "timeline": [
+        "12 months before: shortlist universities and check entry requirements.",
+        "9-11 months before: take an English test and apply (many courses start in September; some in January).",
+        "5-7 months before: accept an offer and arrange money so it is held for 28 days.",
+        "3 months before: get your CAS, do the TB test and apply for the visa.",
+        "1 month before: book flights and accommodation."
+      ],
+      "paperwork": [
+        "Passport and the CAS number.",
+        "Bank statements showing the required money for 28 days in a row, no older than 31 days when you apply.",
+        "TB test certificate from an approved clinic in Bangladesh.",
+        "Academic certificates and transcripts used to get your offer.",
+        "A student file at your bank in Bangladesh to pay tuition abroad."
+      ]
+    },
+    "bn": {
+      "summary": "বেশিরভাগ মাস্টার্স মাত্র এক বছরের, তাই মোট খরচ ও সময় কম লাগে। পাস করার পর থেকে কাজ করতে গ্র্যাজুয়েট ভিসার আবেদন করা যায়।",
+      "costs": "বিদেশি শিক্ষার্থীদের মাস্টার্স টিউশন সাধারণত বছরে ১৫,০০০-৩০,০০০ পাউন্ড, এমবিএ ও মেডিসিনে বেশি। ভিসার জন্য প্রথম বছরের বাকি টিউশন এবং সর্বোচ্চ ৯ মাসের থাকার খরচ দেখাতে হয়: লন্ডনে মাসে ১,৫৭০ পাউন্ড, অন্যত্র মাসে ১,২০৩ পাউন্ড (৩০ নভেম্বর ২০২৬ থেকে করা আবেদনে)। টাকাটা টানা ২৮ দিন অ্যাকাউন্টে থাকতে হবে।",
+      "englishTests": "প্রতিটি বিশ্ববিদ্যালয় নিজের মান ঠিক করে, প্রায়ই IELTS Academic ওভারঅল ৬.০-৬.৫। অনেকে TOEFL iBT, PTE Academic বা Duolingo নেয়, আর কেউ কেউ মিডিয়াম-অব-ইনস্ট্রাকশন চিঠিও নেয়। প্রি-সেশনাল ইংরেজি কোর্স করলে IELTS for UKVI লাগতে পারে।",
+      "visaSteps": [
+        "আনকন্ডিশনাল অফার গ্রহণ করুন এবং বিশ্ববিদ্যালয় চাইলে ডিপোজিট দিন।",
+        "বিশ্ববিদ্যালয় থেকে আপনার CAS (Confirmation of Acceptance for Studies) নম্বর নিন।",
+        "বাংলাদেশে যুক্তরাজ্য-অনুমোদিত ক্লিনিকে যক্ষ্মা (TB) পরীক্ষা করান।",
+        "অনলাইনে স্টুডেন্ট ভিসার আবেদন করুন, ভিসা ফি ও ইমিগ্রেশন হেলথ সারচার্জ দিন (আজকের অঙ্ক GOV.UK-এ দেখুন)।",
+        "ঢাকার ভিসা সেন্টারে আঙুলের ছাপ ও ছবি দিন, তারপর সিদ্ধান্তের অপেক্ষা করুন (সাধারণত প্রায় ৩ সপ্তাহ)।"
+      ],
+      "timeline": [
+        "১২ মাস আগে: বিশ্ববিদ্যালয় বাছাই করে ভর্তির শর্ত দেখুন।",
+        "৯-১১ মাস আগে: ইংরেজি পরীক্ষা দিয়ে আবেদন করুন (অনেক কোর্স সেপ্টেম্বরে শুরু হয়; কিছু জানুয়ারিতে)।",
+        "৫-৭ মাস আগে: অফার গ্রহণ করুন এবং টাকা এমনভাবে রাখুন যেন টানা ২৮ দিন থাকে।",
+        "৩ মাস আগে: CAS নিন, TB পরীক্ষা করান ও ভিসার আবেদন করুন।",
+        "১ মাস আগে: টিকিট ও থাকার ব্যবস্থা করুন।"
+      ],
+      "paperwork": [
+        "পাসপোর্ট ও CAS নম্বর।",
+        "টানা ২৮ দিন প্রয়োজনীয় টাকা দেখানো ব্যাংক স্টেটমেন্ট, আবেদনের সময় ৩১ দিনের বেশি পুরনো নয়।",
+        "বাংলাদেশের অনুমোদিত ক্লিনিকের TB পরীক্ষার সনদ।",
+        "অফার পেতে যে শিক্ষাগত সনদ ও ট্রান্সক্রিপ্ট দিয়েছেন।",
+        "বিদেশে টিউশন পাঠাতে বাংলাদেশে আপনার ব্যাংকে স্টুডেন্ট ফাইল।"
+      ]
+    },
+    "sources": [
+      { "label": "GOV.UK: Student visa", "url": "https://www.gov.uk/student-visa" },
+      { "label": "GOV.UK: money you need", "url": "https://www.gov.uk/student-visa/money" },
+      { "label": "GOV.UK: TB test for a UK visa", "url": "https://www.gov.uk/tb-test-visa" }
+    ]
+  },
+  {
+    "country": "United States",
+    "costCurrency": "USD",
+    "tuitionFrom": 20000,
+    "tuitionTo": 55000,
+    "livingPerYear": 18000,
+    "en": {
+      "summary": "The widest choice of universities and subjects, with research assistantships and teaching assistantships that can cover tuition, especially for PhD students. STEM graduates can work for up to 3 years on OPT.",
+      "costs": "Tuition ranges widely: public universities often charge 20,000-40,000 dollars a year to international students, private ones more. Living costs depend on the city, roughly 15,000-25,000 dollars a year. Your I-20 shows the exact amount you must prove. Visa costs: the SEVIS I-901 fee (350 dollars) and the visa application fee (185 dollars); check travel.state.gov for any new fees.",
+      "englishTests": "Most universities accept TOEFL iBT (often 80-100), IELTS (often 6.5-7.0) or the Duolingo English Test (often 110-125). Some graduate programmes also want the GRE or GMAT.",
+      "visaSteps": [
+        "Get admitted and send proof of funds; the university issues your Form I-20.",
+        "Pay the SEVIS I-901 fee online.",
+        "Fill in the DS-160 form online and pay the visa application fee.",
+        "Book and attend the visa interview at the U.S. Embassy in Dhaka.",
+        "Bring your I-20, fee receipts and financial papers; you can enter the U.S. up to 30 days before your programme starts."
+      ],
+      "timeline": [
+        "15-18 months before: shortlist universities and take TOEFL/IELTS and, if needed, the GRE.",
+        "10-12 months before: apply (many fall deadlines are December to February) and apply for assistantships.",
+        "4-6 months before: accept an offer, send financial documents and receive the I-20.",
+        "3-4 months before: pay SEVIS, complete DS-160 and book the interview early.",
+        "1 month before: book flights and housing."
+      ],
+      "paperwork": [
+        "Passport valid at least 6 months beyond your stay.",
+        "Form I-20 and the SEVIS fee receipt.",
+        "Bank solvency certificate and statements, and sponsor letters if family pays.",
+        "Academic certificates and transcripts; some universities ask for a credential evaluation (e.g. WES).",
+        "A student file at your bank in Bangladesh to pay fees abroad."
+      ]
+    },
+    "bn": {
+      "summary": "বিশ্ববিদ্যালয় ও বিষয়ের সবচেয়ে বড় পছন্দ, সাথে রিসার্চ ও টিচিং অ্যাসিস্ট্যান্টশিপ, যা বিশেষ করে পিএইচডি শিক্ষার্থীদের টিউশন বহন করতে পারে। STEM গ্র্যাজুয়েটরা OPT-তে ৩ বছর পর্যন্ত কাজ করতে পারেন।",
+      "costs": "টিউশন অনেক রকম: সরকারি বিশ্ববিদ্যালয় প্রায়ই বিদেশি শিক্ষার্থীদের কাছ থেকে বছরে ২০,০০০-৪০,০০০ ডলার নেয়, প্রাইভেটে বেশি। থাকার খরচ শহরভেদে মোটামুটি বছরে ১৫,০০০-২৫,০০০ ডলার। কত টাকা দেখাতে হবে তা আপনার I-20-তে লেখা থাকে। ভিসার খরচ: SEVIS I-901 ফি (৩৫০ ডলার) ও ভিসা আবেদন ফি (১৮৫ ডলার); নতুন কোনো ফি আছে কিনা travel.state.gov-এ দেখুন।",
+      "englishTests": "বেশিরভাগ বিশ্ববিদ্যালয় TOEFL iBT (প্রায়ই ৮০-১০০), IELTS (প্রায়ই ৬.৫-৭.০) বা Duolingo English Test (প্রায়ই ১১০-১২৫) নেয়। কিছু গ্র্যাজুয়েট প্রোগ্রাম GRE বা GMAT-ও চায়।",
+      "visaSteps": [
+        "ভর্তি নিশ্চিত করে টাকার প্রমাণ পাঠান; বিশ্ববিদ্যালয় আপনার I-20 ফর্ম দেবে।",
+        "অনলাইনে SEVIS I-901 ফি দিন।",
+        "অনলাইনে DS-160 ফর্ম পূরণ করে ভিসা আবেদন ফি দিন।",
+        "ঢাকায় মার্কিন দূতাবাসে ভিসা ইন্টারভিউয়ের সময় নিয়ে উপস্থিত হন।",
+        "I-20, ফির রসিদ ও আর্থিক কাগজপত্র সাথে নিন; প্রোগ্রাম শুরুর ৩০ দিন আগে পর্যন্ত যুক্তরাষ্ট্রে ঢোকা যায়।"
+      ],
+      "timeline": [
+        "১৫-১৮ মাস আগে: বিশ্ববিদ্যালয় বাছাই করুন, TOEFL/IELTS এবং দরকার হলে GRE দিন।",
+        "১০-১২ মাস আগে: আবেদন করুন (ফল সেশনের অনেক ডেডলাইন ডিসেম্বর থেকে ফেব্রুয়ারি) ও অ্যাসিস্ট্যান্টশিপের জন্য আবেদন করুন।",
+        "৪-৬ মাস আগে: অফার গ্রহণ করুন, আর্থিক কাগজ পাঠিয়ে I-20 নিন।",
+        "৩-৪ মাস আগে: SEVIS ফি দিন, DS-160 পূরণ করুন ও আগেভাগে ইন্টারভিউয়ের সময় নিন।",
+        "১ মাস আগে: টিকিট ও থাকার ব্যবস্থা করুন।"
+      ],
+      "paperwork": [
+        "থাকার মেয়াদের পরও অন্তত ৬ মাস মেয়াদ আছে এমন পাসপোর্ট।",
+        "I-20 ফর্ম ও SEVIS ফির রসিদ।",
+        "ব্যাংক সলভেন্সি সার্টিফিকেট ও স্টেটমেন্ট, পরিবার খরচ দিলে স্পনসর লেটার।",
+        "শিক্ষাগত সনদ ও ট্রান্সক্রিপ্ট; কিছু বিশ্ববিদ্যালয় ক্রেডেনশিয়াল মূল্যায়ন (যেমন WES) চায়।",
+        "বিদেশে ফি পাঠাতে বাংলাদেশে আপনার ব্যাংকে স্টুডেন্ট ফাইল।"
+      ]
+    },
+    "sources": [
+      { "label": "U.S. Department of State: student visa", "url": "https://travel.state.gov/content/travel/en/us-visas/study/student-visa.html" },
+      { "label": "SEVIS I-901 fee", "url": "https://www.fmjfee.com/" },
+      { "label": "EducationUSA", "url": "https://educationusa.state.gov/" }
+    ]
+  },
+  {
+    "country": "Canada",
+    "costCurrency": "CAD",
+    "tuitionFrom": 20000,
+    "tuitionTo": 45000,
+    "livingPerYear": 23448,
+    "en": {
+      "summary": "Good universities and colleges, a clear path to work after graduation through the Post-Graduation Work Permit, and many Bangladeshi communities. The number of study permits is capped, so apply early.",
+      "costs": "International tuition is usually 20,000-45,000 Canadian dollars a year. For the study permit you must show your first year's tuition plus living money: 23,448 dollars for a single student outside Quebec (applications from 1 September 2026); Quebec has its own, higher amount.",
+      "englishTests": "Most universities ask for IELTS Academic 6.5 (no band below 6.0) or TOEFL iBT 86-90; many also accept Duolingo or PTE. Some accept a medium-of-instruction letter. Check each programme.",
+      "visaSteps": [
+        "Get a letter of acceptance from a designated learning institution (DLI).",
+        "Get a provincial or territorial attestation letter (PAL/TAL) from the province, if your programme needs one.",
+        "Apply for the study permit online, with biometrics, and pay the fees.",
+        "Do the immigration medical exam with an approved panel physician if asked.",
+        "On approval you get a letter of introduction; the study permit itself is issued at the Canadian border."
+      ],
+      "timeline": [
+        "12-15 months before: shortlist programmes and take an English test.",
+        "8-12 months before: apply (many September intakes close between December and March).",
+        "5-7 months before: accept an offer, pay the deposit and get the PAL.",
+        "4-5 months before: apply for the study permit and give biometrics.",
+        "1-2 months before: book flights and housing."
+      ],
+      "paperwork": [
+        "Passport and the letter of acceptance.",
+        "Provincial attestation letter (PAL/TAL) if needed.",
+        "Proof of money: bank statements, an education loan or a GIC, and the source of the funds.",
+        "Police clearance and medical exam if requested.",
+        "A study plan explaining why this programme and how it fits your career in Bangladesh."
+      ]
+    },
+    "bn": {
+      "summary": "ভালো বিশ্ববিদ্যালয় ও কলেজ, পোস্ট-গ্র্যাজুয়েশন ওয়ার্ক পারমিটের মাধ্যমে পাস করার পর কাজের পরিষ্কার পথ, আর অনেক বাংলাদেশি কমিউনিটি। স্টাডি পারমিটের সংখ্যা সীমিত, তাই আগেভাগে আবেদন করুন।",
+      "costs": "বিদেশি শিক্ষার্থীদের টিউশন সাধারণত বছরে ২০,০০০-৪৫,০০০ কানাডিয়ান ডলার। স্টাডি পারমিটের জন্য প্রথম বছরের টিউশনের সাথে থাকার খরচ দেখাতে হয়: কুইবেকের বাইরে একা শিক্ষার্থীর জন্য ২৩,৪৪৮ ডলার (১ সেপ্টেম্বর ২০২৬ থেকে করা আবেদনে); কুইবেকের অঙ্ক আলাদা ও বেশি।",
+      "englishTests": "বেশিরভাগ বিশ্ববিদ্যালয় IELTS Academic ৬.৫ (কোনো ব্যান্ড ৬.০-এর নিচে নয়) বা TOEFL iBT ৮৬-৯০ চায়; অনেকে Duolingo বা PTE-ও নেয়। কেউ কেউ মিডিয়াম-অব-ইনস্ট্রাকশন চিঠি নেয়। প্রতিটি প্রোগ্রাম দেখে নিন।",
+      "visaSteps": [
+        "স্বীকৃত শিক্ষাপ্রতিষ্ঠান (DLI) থেকে ভর্তির চিঠি নিন।",
+        "আপনার প্রোগ্রামে লাগলে প্রদেশ থেকে প্রভিন্সিয়াল অ্যাটেস্টেশন লেটার (PAL/TAL) নিন।",
+        "অনলাইনে স্টাডি পারমিটের আবেদন করুন, বায়োমেট্রিক্স দিন ও ফি পরিশোধ করুন।",
+        "চাইলে অনুমোদিত প্যানেল চিকিৎসকের কাছে ইমিগ্রেশন মেডিকেল পরীক্ষা করান।",
+        "অনুমোদন পেলে পরিচিতি পত্র পাবেন; আসল স্টাডি পারমিট কানাডার সীমান্তে দেওয়া হয়।"
+      ],
+      "timeline": [
+        "১২-১৫ মাস আগে: প্রোগ্রাম বাছাই করে ইংরেজি পরীক্ষা দিন।",
+        "৮-১২ মাস আগে: আবেদন করুন (সেপ্টেম্বরের অনেক ইনটেক ডিসেম্বর থেকে মার্চের মধ্যে বন্ধ হয়)।",
+        "৫-৭ মাস আগে: অফার গ্রহণ করুন, ডিপোজিট দিন ও PAL নিন।",
+        "৪-৫ মাস আগে: স্টাডি পারমিটের আবেদন করে বায়োমেট্রিক্স দিন।",
+        "১-২ মাস আগে: টিকিট ও থাকার ব্যবস্থা করুন।"
+      ],
+      "paperwork": [
+        "পাসপোর্ট ও ভর্তির চিঠি।",
+        "দরকার হলে প্রভিন্সিয়াল অ্যাটেস্টেশন লেটার (PAL/TAL)।",
+        "টাকার প্রমাণ: ব্যাংক স্টেটমেন্ট, শিক্ষাঋণ বা GIC, এবং টাকার উৎস।",
+        "চাইলে পুলিশ ক্লিয়ারেন্স ও মেডিকেল পরীক্ষা।",
+        "কেন এই প্রোগ্রাম এবং বাংলাদেশে আপনার ক্যারিয়ারে কীভাবে কাজে লাগবে তা নিয়ে একটি স্টাডি প্ল্যান।"
+      ]
+    },
+    "sources": [
+      { "label": "IRCC: study permit", "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit.html" },
+      { "label": "IRCC: proof of financial support", "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit/get-documents/financial-support.html" }
+    ]
+  },
+  {
+    "country": "Australia",
+    "costCurrency": "AUD",
+    "tuitionFrom": 30000,
+    "tuitionTo": 50000,
+    "livingPerYear": 29710,
+    "en": {
+      "summary": "Highly ranked universities, two intakes a year (February and July) and the right to work part-time while studying. After graduating, many students can apply for the Temporary Graduate visa.",
+      "costs": "International master's tuition is usually 30,000-50,000 Australian dollars a year. For the visa you must show money for travel, tuition and living: the living amount is 29,710 dollars a year for the student. The Student visa (subclass 500) charge is 2,500 dollars for most applicants (from 1 July 2026). You also need Overseas Student Health Cover (OSHC).",
+      "englishTests": "Universities usually ask for IELTS Academic 6.5 (no band below 6.0); PTE Academic and TOEFL iBT are widely accepted. The visa itself has its own minimum English score; check the Home Affairs page for the current level.",
+      "visaSteps": [
+        "Accept an offer and pay the deposit; the university issues your Confirmation of Enrolment (CoE).",
+        "Buy Overseas Student Health Cover for your whole stay.",
+        "Apply online through ImmiAccount for the Student visa (subclass 500) and pay the charge.",
+        "Give biometrics and do the health exam with an approved panel physician in Bangladesh.",
+        "Answer the Genuine Student questions carefully and wait for the decision."
+      ],
+      "timeline": [
+        "12 months before: shortlist universities for the February or July intake.",
+        "8-10 months before: take an English test and apply.",
+        "4-6 months before: accept an offer, pay the deposit and receive the CoE.",
+        "3-4 months before: buy OSHC and apply for the visa; book the medical early.",
+        "1 month before: book flights and housing."
+      ],
+      "paperwork": [
+        "Passport and the CoE.",
+        "Proof of money for 12 months: bank statements, education loan or sponsor documents with the source of funds.",
+        "Health exam results from an approved panel physician.",
+        "Academic certificates, transcripts and English test results.",
+        "Answers to the Genuine Student questions about your study plans and ties to Bangladesh."
+      ]
+    },
+    "bn": {
+      "summary": "উঁচু র‍্যাংকিংয়ের বিশ্ববিদ্যালয়, বছরে দুটি ইনটেক (ফেব্রুয়ারি ও জুলাই) আর পড়ার সময় খণ্ডকালীন কাজের সুযোগ। পাস করার পর অনেকে টেম্পোরারি গ্র্যাজুয়েট ভিসার আবেদন করতে পারেন।",
+      "costs": "বিদেশি শিক্ষার্থীদের মাস্টার্স টিউশন সাধারণত বছরে ৩০,০০০-৫০,০০০ অস্ট্রেলিয়ান ডলার। ভিসার জন্য যাতায়াত, টিউশন ও থাকার টাকা দেখাতে হয়: শিক্ষার্থীর থাকার খরচ বছরে ২৯,৭১০ ডলার। স্টুডেন্ট ভিসা (সাবক্লাস ৫০০)-র ফি বেশিরভাগ আবেদনকারীর জন্য ২,৫০০ ডলার (১ জুলাই ২০২৬ থেকে)। ওভারসিজ স্টুডেন্ট হেলথ কভার (OSHC)-ও লাগে।",
+      "englishTests": "বিশ্ববিদ্যালয়গুলো সাধারণত IELTS Academic ৬.৫ (কোনো ব্যান্ড ৬.০-এর নিচে নয়) চায়; PTE Academic ও TOEFL iBT ব্যাপকভাবে গ্রহণযোগ্য। ভিসার জন্যও আলাদা ন্যূনতম ইংরেজি স্কোর আছে; বর্তমান মান Home Affairs-এর পেজে দেখুন।",
+      "visaSteps": [
+        "অফার গ্রহণ করে ডিপোজিট দিন; বিশ্ববিদ্যালয় আপনার কনফার্মেশন অব এনরোলমেন্ট (CoE) দেবে।",
+        "পুরো সময়ের জন্য ওভারসিজ স্টুডেন্ট হেলথ কভার কিনুন।",
+        "ImmiAccount-এ অনলাইনে স্টুডেন্ট ভিসা (সাবক্লাস ৫০০)-র আবেদন করে ফি দিন।",
+        "বায়োমেট্রিক্স দিন এবং বাংলাদেশে অনুমোদিত প্যানেল চিকিৎসকের কাছে স্বাস্থ্য পরীক্ষা করান।",
+        "জেনুইন স্টুডেন্ট প্রশ্নগুলোর উত্তর যত্ন নিয়ে দিন এবং সিদ্ধান্তের অপেক্ষা করুন।"
+      ],
+      "timeline": [
+        "১২ মাস আগে: ফেব্রুয়ারি বা জুলাই ইনটেকের জন্য বিশ্ববিদ্যালয় বাছাই করুন।",
+        "৮-১০ মাস আগে: ইংরেজি পরীক্ষা দিয়ে আবেদন করুন।",
+        "৪-৬ মাস আগে: অফার গ্রহণ করুন, ডিপোজিট দিন ও CoE নিন।",
+        "৩-৪ মাস আগে: OSHC কিনে ভিসার আবেদন করুন; মেডিকেলের সময় আগেভাগে নিন।",
+        "১ মাস আগে: টিকিট ও থাকার ব্যবস্থা করুন।"
+      ],
+      "paperwork": [
+        "পাসপোর্ট ও CoE।",
+        "১২ মাসের টাকার প্রমাণ: ব্যাংক স্টেটমেন্ট, শিক্ষাঋণ বা স্পনসরের কাগজ, টাকার উৎসসহ।",
+        "অনুমোদিত প্যানেল চিকিৎসকের স্বাস্থ্য পরীক্ষার ফল।",
+        "শিক্ষাগত সনদ, ট্রান্সক্রিপ্ট ও ইংরেজি পরীক্ষার ফল।",
+        "পড়াশোনার পরিকল্পনা ও বাংলাদেশের সাথে আপনার বন্ধন নিয়ে জেনুইন স্টুডেন্ট প্রশ্নের উত্তর।"
+      ]
+    },
+    "sources": [
+      { "label": "Home Affairs: Student visa (subclass 500)", "url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500" },
+      { "label": "Study Australia", "url": "https://www.studyaustralia.gov.au/" }
+    ]
+  },
+  {
+    "country": "Japan",
+    "costCurrency": "JPY",
+    "tuitionFrom": 535800,
+    "tuitionTo": 1500000,
+    "livingPerYear": 1200000,
+    "en": {
+      "summary": "Low tuition at national universities, a growing number of English-taught degrees, and the MEXT scholarship, which pays tuition and a monthly allowance. Learning some Japanese helps a lot with daily life and jobs.",
+      "costs": "National universities charge a standard 535,800 yen a year (a few charge more); private universities charge more, often over 1,000,000 yen. Living costs are roughly 80,000-120,000 yen a month, higher in Tokyo. Students may work up to 28 hours a week with permission.",
+      "englishTests": "English-taught programmes usually ask for TOEFL iBT around 80 or IELTS 6.0-6.5. Japanese-taught programmes ask for the JLPT (often N2 or N1) and some for the EJU exam.",
+      "visaSteps": [
+        "Get admitted (or win a MEXT scholarship through the Embassy of Japan in Dhaka or a university).",
+        "The university applies in Japan for your Certificate of Eligibility (COE).",
+        "When the COE arrives, apply for the student visa at the Embassy of Japan in Dhaka.",
+        "Collect the visa and enter Japan within the COE's validity.",
+        "At the airport you get your residence card; register your address at the local city office."
+      ],
+      "timeline": [
+        "15-18 months before: look at MEXT (the embassy round usually opens in spring) and university programmes.",
+        "10-12 months before: take TOEFL/IELTS or the JLPT and apply.",
+        "5-6 months before: on admission, send the university what it needs for the COE.",
+        "2-3 months before: receive the COE and apply for the visa.",
+        "1 month before: book flights and arrange housing (many universities offer dormitories)."
+      ],
+      "paperwork": [
+        "Passport and the Certificate of Eligibility.",
+        "Academic certificates and transcripts, with English translations.",
+        "Proof of money: bank statements or a scholarship letter, and a sponsor's documents if family pays.",
+        "Passport-size photos in the size the embassy asks for.",
+        "A study plan and recommendation letters (MEXT applications)."
+      ]
+    },
+    "bn": {
+      "summary": "জাতীয় বিশ্ববিদ্যালয়ে কম টিউশন, ইংরেজিতে পড়ানো ডিগ্রির সংখ্যা বাড়ছে, আর আছে MEXT স্কলারশিপ, যা টিউশন ও মাসিক ভাতা দেয়। কিছুটা জাপানি ভাষা শিখলে দৈনন্দিন জীবন ও চাকরিতে অনেক সুবিধা হয়।",
+      "costs": "জাতীয় বিশ্ববিদ্যালয়ের সাধারণ টিউশন বছরে ৫,৩৫,৮০০ ইয়েন (কয়েকটিতে বেশি); প্রাইভেট বিশ্ববিদ্যালয়ে বেশি, প্রায়ই ১০,০০,০০০ ইয়েনের ওপরে। থাকার খরচ মাসে মোটামুটি ৮০,০০০-১,২০,০০০ ইয়েন, টোকিওতে বেশি। অনুমতি নিয়ে শিক্ষার্থীরা সপ্তাহে ২৮ ঘণ্টা পর্যন্ত কাজ করতে পারেন।",
+      "englishTests": "ইংরেজিতে পড়ানো প্রোগ্রাম সাধারণত TOEFL iBT প্রায় ৮০ বা IELTS ৬.০-৬.৫ চায়। জাপানি ভাষার প্রোগ্রাম JLPT (প্রায়ই N2 বা N1) এবং কোনোটি EJU পরীক্ষা চায়।",
+      "visaSteps": [
+        "ভর্তি নিশ্চিত করুন (অথবা ঢাকার জাপান দূতাবাস বা বিশ্ববিদ্যালয়ের মাধ্যমে MEXT স্কলারশিপ পান)।",
+        "বিশ্ববিদ্যালয় জাপানে আপনার সার্টিফিকেট অব এলিজিবিলিটি (COE)-র আবেদন করে।",
+        "COE হাতে পেলে ঢাকার জাপান দূতাবাসে স্টুডেন্ট ভিসার আবেদন করুন।",
+        "ভিসা সংগ্রহ করে COE-র মেয়াদের মধ্যে জাপানে প্রবেশ করুন।",
+        "বিমানবন্দরে রেসিডেন্স কার্ড পাবেন; স্থানীয় সিটি অফিসে ঠিকানা নিবন্ধন করুন।"
+      ],
+      "timeline": [
+        "১৫-১৮ মাস আগে: MEXT (দূতাবাসের রাউন্ড সাধারণত বসন্তে খোলে) ও বিশ্ববিদ্যালয়ের প্রোগ্রাম দেখুন।",
+        "১০-১২ মাস আগে: TOEFL/IELTS বা JLPT দিয়ে আবেদন করুন।",
+        "৫-৬ মাস আগে: ভর্তি নিশ্চিত হলে COE-র জন্য বিশ্ববিদ্যালয় যা চায় পাঠান।",
+        "২-৩ মাস আগে: COE পেয়ে ভিসার আবেদন করুন।",
+        "১ মাস আগে: টিকিট কাটুন ও থাকার ব্যবস্থা করুন (অনেক বিশ্ববিদ্যালয় ডরমিটরি দেয়)।"
+      ],
+      "paperwork": [
+        "পাসপোর্ট ও সার্টিফিকেট অব এলিজিবিলিটি।",
+        "শিক্ষাগত সনদ ও ট্রান্সক্রিপ্ট, ইংরেজি অনুবাদসহ।",
+        "টাকার প্রমাণ: ব্যাংক স্টেটমেন্ট বা স্কলারশিপের চিঠি, পরিবার খরচ দিলে স্পনসরের কাগজ।",
+        "দূতাবাস যে মাপের চায় সেই মাপের পাসপোর্ট সাইজ ছবি।",
+        "স্টাডি প্ল্যান ও সুপারিশপত্র (MEXT আবেদনে)।"
+      ]
+    },
+    "sources": [
+      { "label": "Study in Japan (JASSO)", "url": "https://www.studyinjapan.go.jp/en/" },
+      { "label": "Embassy of Japan in Bangladesh", "url": "https://www.bd.emb-japan.go.jp/" },
+      { "label": "Immigration Services Agency of Japan", "url": "https://www.moj.go.jp/isa/" }
+    ]
+  },
+  {
+    "country": "Malaysia",
+    "costCurrency": "MYR",
+    "tuitionFrom": 15000,
+    "tuitionTo": 45000,
+    "livingPerYear": 24000,
+    "en": {
+      "summary": "Affordable degrees taught in English, close to home, with a large Bangladeshi student community. Several foreign universities have branch campuses there.",
+      "costs": "Master's tuition is often 15,000-45,000 ringgit for the whole programme at public universities and more at private and branch campuses. Living costs are roughly 1,500-2,500 ringgit a month. You also pay the EMGS visa processing fee and medical screening; check the current fee on the EMGS website.",
+      "englishTests": "Universities often ask for IELTS 5.5-6.5 or TOEFL iBT 60-80; many accept a medium-of-instruction letter or an in-house English test. MUET is also accepted by some.",
+      "visaSteps": [
+        "Get an offer letter from a university approved to take international students.",
+        "The university applies to Education Malaysia Global Services (EMGS) for your student pass.",
+        "Receive the electronic visa approval letter (eVAL).",
+        "Apply for the single-entry visa if you need one, then travel to Malaysia.",
+        "Complete the medical screening and hand in your passport so the student pass can be put in it."
+      ],
+      "timeline": [
+        "8-10 months before: shortlist universities (many have intakes in February and September).",
+        "6-8 months before: apply with your documents and English results.",
+        "3-4 months before: accept the offer and send EMGS documents through the university.",
+        "1-2 months before: receive the eVAL and book flights.",
+        "On arrival: medical screening and student pass endorsement."
+      ],
+      "paperwork": [
+        "Passport valid at least 12-18 months, with blank pages.",
+        "Academic certificates and transcripts, attested if the university asks.",
+        "Passport-size photos with a blue or white background as EMGS asks.",
+        "Proof of money or a sponsor letter if asked.",
+        "Medical report from an EMGS-approved clinic, if done before travelling."
+      ]
+    },
+    "bn": {
+      "summary": "কম খরচে ইংরেজিতে পড়ানো ডিগ্রি, দেশের কাছে, আর অনেক বাংলাদেশি শিক্ষার্থী আছেন। কয়েকটি বিদেশি বিশ্ববিদ্যালয়ের শাখা ক্যাম্পাসও সেখানে আছে।",
+      "costs": "সরকারি বিশ্ববিদ্যালয়ে মাস্টার্সের পুরো প্রোগ্রামের টিউশন প্রায়ই ১৫,০০০-৪৫,০০০ রিঙ্গিত, প্রাইভেট ও শাখা ক্যাম্পাসে বেশি। থাকার খরচ মাসে মোটামুটি ১,৫০০-২,৫০০ রিঙ্গিত। EMGS ভিসা প্রসেসিং ফি ও মেডিকেল স্ক্রিনিংয়ের খরচও লাগে; বর্তমান ফি EMGS-এর ওয়েবসাইটে দেখুন।",
+      "englishTests": "বিশ্ববিদ্যালয়গুলো প্রায়ই IELTS ৫.৫-৬.৫ বা TOEFL iBT ৬০-৮০ চায়; অনেকে মিডিয়াম-অব-ইনস্ট্রাকশন চিঠি বা নিজস্ব ইংরেজি পরীক্ষা নেয়। কেউ কেউ MUET-ও নেয়।",
+      "visaSteps": [
+        "বিদেশি শিক্ষার্থী নেওয়ার অনুমোদন আছে এমন বিশ্ববিদ্যালয় থেকে অফার লেটার নিন।",
+        "বিশ্ববিদ্যালয় আপনার স্টুডেন্ট পাসের জন্য এডুকেশন মালয়েশিয়া গ্লোবাল সার্ভিসেস (EMGS)-এ আবেদন করে।",
+        "ইলেকট্রনিক ভিসা অ্যাপ্রুভাল লেটার (eVAL) নিন।",
+        "দরকার হলে সিঙ্গেল-এন্ট্রি ভিসার আবেদন করে মালয়েশিয়ায় যান।",
+        "মেডিকেল স্ক্রিনিং শেষ করে পাসপোর্ট জমা দিন, যাতে স্টুডেন্ট পাস লাগানো যায়।"
+      ],
+      "timeline": [
+        "৮-১০ মাস আগে: বিশ্ববিদ্যালয় বাছাই করুন (অনেকের ইনটেক ফেব্রুয়ারি ও সেপ্টেম্বরে)।",
+        "৬-৮ মাস আগে: কাগজপত্র ও ইংরেজির ফল দিয়ে আবেদন করুন।",
+        "৩-৪ মাস আগে: অফার গ্রহণ করে বিশ্ববিদ্যালয়ের মাধ্যমে EMGS-এর কাগজ পাঠান।",
+        "১-২ মাস আগে: eVAL পেয়ে টিকিট কাটুন।",
+        "পৌঁছানোর পর: মেডিকেল স্ক্রিনিং ও স্টুডেন্ট পাস লাগানো।"
+      ],
+      "paperwork": [
+        "অন্তত ১২-১৮ মাস মেয়াদ ও ফাঁকা পাতা আছে এমন পাসপোর্ট।",
+        "শিক্ষাগত সনদ ও ট্রান্সক্রিপ্ট, বিশ্ববিদ্যালয় চাইলে সত্যায়িত।",
+        "EMGS যেমন চায় নীল বা সাদা ব্যাকগ্রাউন্ডের পাসপোর্ট সাইজ ছবি।",
+        "চাইলে টাকার প্রমাণ বা স্পনসর লেটার।",
+        "যাওয়ার আগে করলে EMGS-অনুমোদিত ক্লিনিকের মেডিকেল রিপোর্ট।"
+      ]
+    },
+    "sources": [
+      { "label": "Education Malaysia Global Services (EMGS)", "url": "https://educationmalaysia.gov.my/" },
+      { "label": "EMGS student visa application", "url": "https://visa.educationmalaysia.gov.my/" }
+    ]
+  }
+]

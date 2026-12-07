@@ -69,6 +69,7 @@ $env:ADMIN_PASSWORD = "a-long-strong-password"
 npm run seed:admin            # creates the admin (resets its password if it already exists)
 npm run seed:categories       # optional: opportunity categories
 npm run import:opportunities  # optional: sample opportunities
+npm run import:country-guides # optional: 7 country guides as drafts (check, then publish in Admin -> Country guides)
 ```
 
 Then **close that terminal**, so the production password isn't left in it. Values set like this take priority over `backend/.env`, so your local settings aren't touched.

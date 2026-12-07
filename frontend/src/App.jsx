@@ -43,6 +43,8 @@ const ComingSoon = lazy(() => import("./pages/ComingSoon"));
 
 const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminCountryGuides = lazy(() => import("./pages/admin/AdminCountryGuides"));
+const AdminCountryGuideForm = lazy(() => import("./pages/admin/AdminCountryGuideForm"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
 const AdminOpportunities = lazy(() => import("./pages/admin/AdminOpportunities"));
 const AdminCategories = lazy(() => import("./pages/admin/AdminCategories"));
@@ -125,6 +127,8 @@ function App() {
             <Route path="homepage" element={<AdminHomepage />} />
             <Route path="documents" element={<AdminDocuments />} />
             <Route path="guidance" element={<AdminGuidance />} />
+            <Route path="country-guides" element={<AdminCountryGuides />} />
+            <Route path="country-guides/:id" element={<AdminCountryGuideForm />} />
             <Route path="orders" element={<AdminOrders />} />
             <Route path="pricing" element={<AdminPricing />} />
             <Route path="messages" element={<AdminMessages />} />

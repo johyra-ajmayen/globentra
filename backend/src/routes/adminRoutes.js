@@ -44,6 +44,7 @@ import {
   updateGuidance,
   deleteGuidance,
 } from "../controllers/guidanceController.js";
+import { listAdminGuides, getAdminGuide, createGuide, updateGuide, deleteGuide } from "../controllers/countryGuideController.js";
 
 const router = express.Router();
 
@@ -137,6 +138,13 @@ router.get("/guidance", listAdminGuidance);
 router.post("/guidance", createGuidance);
 router.put("/guidance/:id", updateGuidance);
 router.delete("/guidance/:id", deleteGuidance);
+
+// Country guides (Phase 1, task 8)
+router.get("/country-guides", listAdminGuides);
+router.get("/country-guides/:id", getAdminGuide);
+router.post("/country-guides", createGuide);
+router.put("/country-guides/:id", updateGuide);
+router.delete("/country-guides/:id", deleteGuide);
 
 // Image upload (multipart/form-data, field name "image"). Admin only (router.use above).
 router.post("/uploads", imageUploadHandler);

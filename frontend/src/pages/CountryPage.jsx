@@ -5,10 +5,13 @@ import { api } from "../lib/api";
 import { countryPhoto } from "../lib/placePhotos";
 import { usePageTitle } from "../lib/usePageTitle";
 import { useLanguage } from "../context/LanguageContext";
+import CountryGuide from "../components/CountryGuide";
 
-// A country guide built ONLY from GLOBENTRA's own published data (no invented facts such as living
-// costs): what is open there now, by kind, degree and funding, what closes soon, and how many
-// listings confirm that Bangladeshi applicants can apply. Everything links into the explorer.
+// A country page: the team's published study guide for the country, if there is one (costs,
+// English tests, visa steps, timeline, Bangladesh paperwork; written and checked by an admin,
+// Phase 1), and what GLOBENTRA lists there now, built from its own published data: by kind,
+// degree and funding, what closes soon, and how many listings confirm that Bangladeshi
+// applicants can apply. Everything links into the explorer.
 
 const TYPE_KEYS = {
   scholarship: "type.scholarship", university: "type.university", destination: "type.destination",
@@ -33,21 +36,26 @@ function Stat({ value, label, to }) {
 export default function CountryPage() {
   const { country: param } = useParams();
   const { t, country: countryName, date } = useLanguage();
-  const [result, setResult] = useState({ key: null, data: null, error: "", notFound: false });
+  const [result, setResult] = useState({ key: null, data: null, guide: null, error: "", notFound: false });
 
   useEffect(() => {
     let ignore = false;
-    api(`/opportunities/countries/${encodeURIComponent(param)}`)
-      .then((data) => { if (!ignore) setResult({ key: param, data, error: "", notFound: false }); })
-      .catch((err) => { if (!ignore) setResult({ key: param, data: null, error: err.message, notFound: err.status === 404 }); });
+    const listings = api(`/opportunities/countries/${encodeURIComponent(param)}`)
+      .then((data) => ({ data }), (err) => ({ error: err.message, notFound: err.status === 404 }));
+    // No guide (404) or a failed guide request simply means the page shows the listings only.
+    const guide = api(`/country-guides/${encodeURIComponent(param)}`).then((d) => d.guide, () => null);
+    Promise.all([listings, guide]).then(([l, g]) => {
+      if (!ignore) setResult({ key: param, data: l.data || null, guide: g, error: l.error || "", notFound: Boolean(l.notFound) });
+    });
     return () => { ignore = true; };
   }, [param]);
 
   const loading = result.key !== param;
   const data = result.data;
-  const name = data?.country || param;
+  const guide = result.guide;
+  const name = data?.country || guide?.country || param;
   const label = countryName(name);
-  usePageTitle(data ? label : null);
+  usePageTitle(data || guide ? label : null);
   const photo = countryPhoto(name);
   const explore = (extra = {}) => `/opportunities?${new URLSearchParams({ country: name, ...extra })}`;
 
@@ -79,6 +87,12 @@ export default function CountryPage() {
       <div className="mx-auto max-w-6xl px-6 py-10">
         {loading && <div className="h-64 animate-pulse rounded-2xl bg-line" aria-busy="true" />}
 
+        {!loading && guide && (
+          <div className="mb-12">
+            <CountryGuide guide={guide} />
+          </div>
+        )}
+
         {!loading && result.error && (
           <div role="alert" className="rounded-2xl border border-line bg-surface p-8 text-center">
             <p className="font-medium text-ink">{result.notFound ? t("country.none", { country: label }) : result.error}</p>
@@ -88,7 +102,8 @@ export default function CountryPage() {
 
         {!loading && data && (
           <>
-            <h2 className="sr-only">{t("country.atAGlance")}</h2>
+            {/* With a guide above, the listings get a visible heading of their own. */}
+            <h2 className={guide ? "mb-4 text-2xl font-semibold text-ink" : "sr-only"}>{guide ? t("guide.listings", { country: label }) : t("country.atAGlance")}</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Stat value={data.open} label={t("country.openNow")} to={explore()} />
               <Stat value={data.fullyFunded} label={t("country.fullyFunded")} to={explore({ funding: "fully-funded" })} />
