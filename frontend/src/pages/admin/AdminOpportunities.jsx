@@ -14,7 +14,7 @@ import { typeVisuals } from "../../lib/opportunityVisuals";
 const fieldClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
 
-const emptyFilters = { category: "", country: "", type: "", status: "", verified: "", deadline: "", link: "" };
+const emptyFilters = { category: "", country: "", type: "", status: "", verified: "", deadline: "", link: "", complete: "" };
 
 // Readable labels for the active-filter chips
 const filterLabels = {
@@ -25,7 +25,22 @@ const filterLabels = {
   verified: "Verification",
   deadline: "Deadline",
   link: "Official link",
+  complete: "Completeness",
 };
+
+// Phase 1: how much of the matching information a listing has (score from the server).
+function CompletenessBadge({ completeness }) {
+  if (!completeness) return null;
+  const { score, missing } = completeness;
+  const title = missing.length ? `Missing: ${missing.map((m) => m.label).join(", ")}` : "Every matching field is filled in";
+  return (
+    <span title={title}>
+      <Badge tone={score === 100 ? "brand" : score >= 60 ? "muted" : "warm"}>
+        {score}% complete<span className="sr-only">. {title}</span>
+      </Badge>
+    </span>
+  );
+}
 const linkFilterLabels = {
   problems: "Needs a look", unchecked: "Not checked yet", ok: "Works", moved: "Moved",
   unsure: "Unconfirmed", broken: "Broken", blocked: "Refused",
@@ -161,6 +176,7 @@ export default function AdminOpportunities() {
     verified: searchParams.get("verified") || "",
     deadline: searchParams.get("deadline") || "",
     link: searchParams.get("link") || "",
+    complete: searchParams.get("complete") || "",
   }));
   const [page, setPage] = useState(1);
 
@@ -372,7 +388,7 @@ export default function AdminOpportunities() {
       <CategoryTabs facets={facets} value={filters.category} onChange={(value) => changeFilter("category", value)} />
 
       {/* Search + filters */}
-      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto_auto_auto]">
+      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto_auto_auto_auto]">
         <div className="relative sm:col-span-2 lg:col-span-1">
           <label htmlFor="opp-search" className="sr-only">Search opportunities</label>
           <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
@@ -443,6 +459,14 @@ export default function AdminOpportunities() {
             {Object.entries(linkFilterLabels).map(([value, label]) => <option key={value} value={value}>Link: {label}</option>)}
           </select>
         </div>
+
+        <div>
+          <label htmlFor="opp-complete" className="sr-only">Filter by completeness</label>
+          <select id="opp-complete" value={filters.complete} onChange={(e) => changeFilter("complete", e.target.value)} className={fieldClass}>
+            <option value="">Any completeness</option>
+            <option value="no">Incomplete listings</option>
+          </select>
+        </div>
       </div>
 
       {/* Active filters, each removable without hunting through the dropdowns */}
@@ -471,7 +495,9 @@ export default function AdminOpportunities() {
                         ? (value === "true" ? "Verified" : "Not verified")
                         : key === "link"
                           ? linkFilterLabels[value] || value
-                          : value}`}
+                          : key === "complete"
+                            ? "Incomplete listings"
+                            : value}`}
             </FilterChip>
           ))}
           <button onClick={clearFilters} className="font-semibold text-brand-text hover:underline">
@@ -555,6 +581,7 @@ export default function AdminOpportunities() {
                     <td className="px-4 py-3">
                       <StatusBadge item={o} />
                       {isLinkProblem(o.linkCheck) && <div className="mt-1"><LinkStatusBadge linkCheck={o.linkCheck} /></div>}
+                      <div className="mt-1"><CompletenessBadge completeness={o.completeness} /></div>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end">
@@ -589,6 +616,7 @@ export default function AdminOpportunities() {
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                   <StatusBadge item={o} />
                   {isLinkProblem(o.linkCheck) && <LinkStatusBadge linkCheck={o.linkCheck} />}
+                  <CompletenessBadge completeness={o.completeness} />
                   <Deadline deadline={o.deadline} />
                 </div>
                 <div className="mt-2"><CategoryList names={namesOf(o)} /></div>

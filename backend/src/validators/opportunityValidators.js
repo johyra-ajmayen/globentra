@@ -43,6 +43,15 @@ const shape = {
   englishRequirements: z.string().trim().max(1000, "English requirements are too long"),
   ieltsMin: z.number({ error: "IELTS score must be a number" }).min(0, "IELTS score must be between 0 and 9").max(9, "IELTS score must be between 0 and 9").multipleOf(0.5, "IELTS score must be in steps of 0.5").nullable(),
 
+  toeflMin: z.number({ error: "TOEFL score must be a number" }).int("TOEFL score must be a whole number").min(0, "TOEFL score must be between 0 and 120").max(120, "TOEFL score must be between 0 and 120").nullable(),
+  duolingoMin: z.number({ error: "Duolingo score must be a number" }).int("Duolingo score must be a whole number").min(10, "Duolingo score must be between 10 and 160").max(160, "Duolingo score must be between 10 and 160").nullable(),
+  cgpaMin: z.number({ error: "Minimum CGPA must be a number" }).min(0, "Minimum CGPA cannot be negative").max(100, "Minimum CGPA is too high").nullable(),
+  cgpaScale: z.union([z.literal(4), z.literal(5), z.literal(10), z.literal(100)], { error: "CGPA scale must be 4, 5, 10 or 100" }),
+  costCurrency: z.string().trim().toUpperCase().refine((v) => v === "" || /^[A-Z]{3}$/.test(v), "Currency must be a 3-letter code, e.g. EUR"),
+  tuitionPerYear: z.number({ error: "Tuition must be a number" }).min(0, "Tuition cannot be negative").max(10000000, "Tuition is too high").nullable(),
+  livingCostPerYear: z.number({ error: "Living cost must be a number" }).min(0, "Living cost cannot be negative").max(10000000, "Living cost is too high").nullable(),
+  rollingDeadline: z.boolean(),
+
   requiredDocuments: textList(30, 150),
   applicationProcess: z.string().trim().max(3000, "Application process is too long"),
 

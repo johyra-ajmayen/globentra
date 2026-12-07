@@ -72,11 +72,21 @@ const opportunitySchema = new mongoose.Schema(
     academicRequirements: { type: String, trim: true, default: "" },
     englishRequirements: { type: String, trim: true, default: "" },
     ieltsMin: { type: Number, min: 0, max: 9, default: null }, // for filtering. Null = not stated
+    // Phase 1 (listing data): more numbers students can be matched against. Null = not stated.
+    toeflMin: { type: Number, min: 0, max: 120, default: null },     // TOEFL iBT total
+    duolingoMin: { type: Number, min: 10, max: 160, default: null }, // Duolingo English Test
+    cgpaMin: { type: Number, min: 0, max: 100, default: null },      // minimum grade, on cgpaScale
+    cgpaScale: { type: Number, enum: [4, 5, 10, 100], default: 4 },  // 4 = the usual Bangladeshi CGPA
+    // Yearly costs in the listing's own currency (as the university publishes them).
+    costCurrency: { type: String, trim: true, uppercase: true, default: "" }, // e.g. "EUR", "GBP"
+    tuitionPerYear: { type: Number, min: 0, default: null },    // 0 = no tuition
+    livingCostPerYear: { type: Number, min: 0, default: null }, // the official estimate
 
     requiredDocuments: [{ type: String, trim: true }],
     applicationProcess: { type: String, trim: true, default: "" },
 
     deadline: { type: Date, default: null },
+    rollingDeadline: { type: Boolean, default: false }, // true = no fixed deadline (applications all year)
     importantDates: [dateItemSchema],
 
     officialLink: { type: String, required: true, trim: true },

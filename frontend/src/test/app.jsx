@@ -138,12 +138,13 @@ export async function waitForPage() {
 
 // Draws the real app at `route` as a visitor (null), student or admin, and waits until it has loaded.
 // lang: "en" (default) or "bn" to start in Bangla, as if the visitor had chosen it before.
-export async function renderApp(route, who = null, { lang = "en" } = {}) {
+// routes: extra or replacement fake-server answers for this test, e.g. { "GET /opportunities/o1": ... }.
+export async function renderApp(route, who = null, { lang = "en", routes = {} } = {}) {
   localStorage.clear();
   document.documentElement.lang = "en";
   if (lang !== "en") localStorage.setItem("globentra_lang", lang);
   if (who) localStorage.setItem("globentra_token", "saved");
-  const fake = fakeBackend({ ...commonRoutes, ...(who === admin ? adminRoutes : {}), "GET /auth/me": who ? { body: { user: who } } : { status: 401, body: {} } });
+  const fake = fakeBackend({ ...commonRoutes, ...(who === admin ? adminRoutes : {}), "GET /auth/me": who ? { body: { user: who } } : { status: 401, body: {} }, ...routes });
   render(
     <MemoryRouter initialEntries={[route]}>
       <ThemeProvider>

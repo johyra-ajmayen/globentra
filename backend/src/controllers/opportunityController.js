@@ -1,3 +1,4 @@
+import { incompleteListingsQuery, listingCompleteness } from "../utils/listingCompleteness.js";
 import mongoose from "mongoose";
 import Opportunity from "../models/opportunity.js";
 import Category from "../models/category.js";
@@ -79,10 +80,22 @@ const stampVerification = (data) => {
 
 // ---------- ADMIN handlers (routes are protected by protect + adminOnly) ----------
 
+// Admin answers carry the listing completeness score (never sent to students).
+const withCompleteness = (o) => ({ ...o.toJSON(), completeness: listingCompleteness(o) });
+
+// The minimum CGPA cannot be above its scale (e.g. 4.5 on a 4-point scale).
+const cgpaProblem = (cgpaMin, cgpaScale) =>
+  cgpaMin != null && cgpaMin > (cgpaScale ?? 4) ? `Minimum CGPA cannot be higher than its scale (${cgpaScale ?? 4})` : "";
+
 // GET /api/admin/opportunities  (drafts and archived items included)
 export const listAdminOpportunities = async (req, res) => {
   try {
-    res.json(await getPage(buildFilter(req.query, { publicOnly: false }), req.query, 10, { forAdmin: true }));
+    const filter = buildFilter(req.query, { publicOnly: false });
+    // ?complete=no -> only listings missing something students are matched on (Phase 1)
+    if (text(req.query.complete) === "no") filter.$and = [...(filter.$and || []), incompleteListingsQuery()];
+    const page = await getPage(filter, req.query, 10, { forAdmin: true });
+    page.opportunities = page.opportunities.map(withCompleteness);
+    res.json(page);
   } catch (error) {
     console.error("Admin list error:", error.message);
     res.status(500).json({ message: "Could not load opportunities" });
@@ -124,7 +137,7 @@ export const getAdminOpportunity = async (req, res) => {
     }
     const opportunity = await Opportunity.findById(req.params.id).select("+linkCheck");
     if (!opportunity) return res.status(404).json({ message: "Opportunity not found" });
-    res.json({ opportunity });
+    res.json({ opportunity: withCompleteness(opportunity) });
   } catch (error) {
     console.error("Admin detail error:", error.message);
     res.status(500).json({ message: "Could not load the opportunity" });
@@ -143,6 +156,8 @@ export const createOpportunity = async (req, res) => {
     if (!(await categoriesExist(data.categories))) {
       return res.status(400).json({ message: "One or more categories do not exist" });
     }
+    const cgpa = cgpaProblem(data.cgpaMin, data.cgpaScale);
+    if (cgpa) return res.status(400).json({ message: cgpa });
 
     // Fields we did not send get their defaults from the model
     const opportunity = await Opportunity.create({ ...data, createdBy: req.user._id });
@@ -178,6 +193,8 @@ export const updateOpportunity = async (req, res) => {
     // $set changes ONLY the listed fields and leaves every other field alone
     const existing = await Opportunity.findById(req.params.id);
     if (!existing) return res.status(404).json({ message: "Opportunity not found" });
+    const cgpa = cgpaProblem(data.cgpaMin !== undefined ? data.cgpaMin : existing.cgpaMin, data.cgpaScale ?? existing.cgpaScale);
+    if (cgpa) return res.status(400).json({ message: cgpa });
 
     const opportunity = await Opportunity.findByIdAndUpdate(
       req.params.id,

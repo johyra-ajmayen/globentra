@@ -26,6 +26,14 @@ const emptyForm = {
   academicRequirements: "",
   englishRequirements: "",
   ieltsMin: "",
+  toeflMin: "",
+  duolingoMin: "",
+  cgpaMin: "",
+  cgpaScale: "4",
+  costCurrency: "",
+  tuitionPerYear: "",
+  livingCostPerYear: "",
+  rollingDeadline: false,
   requiredDocsText: "",
   applicationProcess: "",
   deadline: "",
@@ -172,6 +180,14 @@ export default function OpportunityForm() {
           academicRequirements: o.academicRequirements || "",
           englishRequirements: o.englishRequirements || "",
           ieltsMin: o.ieltsMin != null ? String(o.ieltsMin) : "",
+          toeflMin: o.toeflMin != null ? String(o.toeflMin) : "",
+          duolingoMin: o.duolingoMin != null ? String(o.duolingoMin) : "",
+          cgpaMin: o.cgpaMin != null ? String(o.cgpaMin) : "",
+          cgpaScale: String(o.cgpaScale || 4),
+          costCurrency: o.costCurrency || "",
+          tuitionPerYear: o.tuitionPerYear != null ? String(o.tuitionPerYear) : "",
+          livingCostPerYear: o.livingCostPerYear != null ? String(o.livingCostPerYear) : "",
+          rollingDeadline: Boolean(o.rollingDeadline),
           requiredDocsText: (o.requiredDocuments || []).join("\n"),
           applicationProcess: o.applicationProcess || "",
           deadline: o.deadline ? String(o.deadline).slice(0, 10) : "",
@@ -253,9 +269,17 @@ export default function OpportunityForm() {
       academicRequirements: form.academicRequirements.trim(),
       englishRequirements: form.englishRequirements.trim(),
       ieltsMin: form.ieltsMin === "" ? null : Number(form.ieltsMin),
+      toeflMin: form.toeflMin === "" ? null : Number(form.toeflMin),
+      duolingoMin: form.duolingoMin === "" ? null : Number(form.duolingoMin),
+      cgpaMin: form.cgpaMin === "" ? null : Number(form.cgpaMin),
+      cgpaScale: Number(form.cgpaScale),
+      costCurrency: form.costCurrency.trim().toUpperCase(),
+      tuitionPerYear: form.tuitionPerYear === "" ? null : Number(form.tuitionPerYear),
+      livingCostPerYear: form.livingCostPerYear === "" ? null : Number(form.livingCostPerYear),
+      rollingDeadline: form.rollingDeadline,
       requiredDocuments: toLines(form.requiredDocsText),
       applicationProcess: form.applicationProcess.trim(),
-      deadline: form.deadline || null,
+      deadline: form.rollingDeadline ? null : form.deadline || null, // "no fixed deadline" wins
       importantDates: form.importantDates
         .filter((d) => d.label.trim() && d.date)
         .map((d) => ({ label: d.label.trim(), date: d.date })),
@@ -444,9 +468,29 @@ export default function OpportunityForm() {
               <textarea {...bind("englishRequirements")} rows={2} maxLength={1000} placeholder="Optional" />
             </Field>
 
-            <Field id="ieltsMin" label="Minimum IELTS" hint="Leave empty if not stated.">
-              <input {...bind("ieltsMin")} type="number" min={0} max={9} step={0.5} placeholder="e.g. 6.5" className={inputClass(false)} />
-            </Field>
+            {/* Phase 1: the numbers students are matched on. Leave any of them empty if not stated. */}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field id="ieltsMin" label="Minimum IELTS" hint="Leave empty if not stated.">
+                <input {...bind("ieltsMin")} type="number" min={0} max={9} step={0.5} placeholder="e.g. 6.5" className={inputClass(false)} />
+              </Field>
+              <Field id="toeflMin" label="Minimum TOEFL iBT" hint="0–120">
+                <input {...bind("toeflMin")} type="number" min={0} max={120} step={1} placeholder="e.g. 88" className={inputClass(false)} />
+              </Field>
+              <Field id="duolingoMin" label="Minimum Duolingo" hint="10–160">
+                <input {...bind("duolingoMin")} type="number" min={10} max={160} step={1} placeholder="e.g. 115" className={inputClass(false)} />
+              </Field>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field id="cgpaMin" label="Minimum CGPA" hint="Leave empty if not stated.">
+                <input {...bind("cgpaMin")} type="number" min={0} max={Number(form.cgpaScale)} step={0.01} placeholder="e.g. 3.0" className={inputClass(false)} />
+              </Field>
+              <Field id="cgpaScale" label="CGPA scale">
+                <select {...bind("cgpaScale")}>
+                  {["4", "5", "10", "100"].map((v) => <option key={v} value={v}>{v === "100" ? "Percent (100)" : `Out of ${v}`}</option>)}
+                </select>
+              </Field>
+            </div>
 
             <Field id="subjectsText" label="Subjects" hint="One per line.">
               <textarea {...bind("subjectsText")} rows={3} placeholder={"Computer Science\nPublic Health"} />
@@ -459,6 +503,18 @@ export default function OpportunityForm() {
             <Field id="tuitionInfo" label="Tuition and costs">
               <textarea {...bind("tuitionInfo")} rows={2} maxLength={1000} placeholder="Optional" />
             </Field>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field id="tuitionPerYear" label="Tuition per year" hint="0 = no tuition">
+                <input {...bind("tuitionPerYear")} type="number" min={0} step={1} placeholder="e.g. 0" className={inputClass(false)} />
+              </Field>
+              <Field id="livingCostPerYear" label="Living cost per year" hint="Official estimate">
+                <input {...bind("livingCostPerYear")} type="number" min={0} step={1} placeholder="e.g. 11904" className={inputClass(false)} />
+              </Field>
+              <Field id="costCurrency" label="Currency" hint="3 letters, e.g. EUR">
+                <input {...bind("costCurrency")} maxLength={3} placeholder="EUR" className={`${inputClass(false)} uppercase`} />
+              </Field>
+            </div>
           </div>
         </section>
 
@@ -479,6 +535,15 @@ export default function OpportunityForm() {
         <section className={sectionClass}>
           <h2 className={sectionTitle}>Deadline and key dates</h2>
           <div className="space-y-4">
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={form.rollingDeadline}
+                onChange={(e) => setForm((f) => ({ ...f, rollingDeadline: e.target.checked }))}
+                className="accent-brand"
+              />
+              No fixed deadline (applications are accepted all year)
+            </label>
             <Field id="deadline" label="Application deadline" hint="Leave empty if there is no fixed deadline.">
               <div className="flex items-center gap-3">
                 <input {...bind("deadline")} type="date" className={`${inputClass(false)} sm:w-56`} />

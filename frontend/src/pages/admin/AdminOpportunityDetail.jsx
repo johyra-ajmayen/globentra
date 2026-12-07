@@ -283,6 +283,23 @@ export default function AdminOpportunityDetail() {
         {/* A name, so screen readers can tell it apart from the admin menu (also an aside) */}
         <aside aria-label="Facts and checks" className="space-y-4">
 
+          {o.completeness && (
+            <div className="rounded-2xl border border-line bg-surface p-4">
+              <h2 className="font-sans text-xs font-semibold uppercase tracking-wide text-ink-muted">Listing completeness</h2>
+              <p className="mt-2 text-2xl font-semibold tabular-nums text-ink">{o.completeness.score}%</p>
+              {o.completeness.missing.length > 0 ? (
+                <>
+                  <p className="mt-1 text-sm text-ink-muted">Students are matched on these, so add them (or write "not stated" in the matching text box):</p>
+                  <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-sm text-ink">
+                    {o.completeness.missing.map((m) => <li key={m.key}>{m.label}</li>)}
+                  </ul>
+                </>
+              ) : (
+                <p className="mt-1 text-sm text-ink-muted">Every matching field is filled in.</p>
+              )}
+            </div>
+          )}
+
           <div className="rounded-2xl border border-line bg-surface p-4">
             <h2 className="font-sans text-xs font-semibold uppercase tracking-wide text-ink-muted">Key facts</h2>
             <dl className="mt-2 divide-y divide-line text-sm">
@@ -293,7 +310,12 @@ export default function AdminOpportunityDetail() {
                 ["Subjects", o.subjects?.join(", ")],
                 ["Funding", fundingLabels[o.fundingType]],
                 ["Minimum IELTS", o.ieltsMin ?? ""],
-                ["Deadline", o.deadline ? formatDate(o.deadline) : "No fixed deadline"],
+                ["Minimum TOEFL iBT", o.toeflMin ?? ""],
+                ["Minimum Duolingo", o.duolingoMin ?? ""],
+                ["Minimum CGPA", o.cgpaMin != null ? `${o.cgpaMin} / ${o.cgpaScale || 4}` : ""],
+                ["Tuition per year", o.tuitionPerYear != null ? `${o.tuitionPerYear.toLocaleString("en")} ${o.costCurrency || ""}`.trim() : ""],
+                ["Living cost per year", o.livingCostPerYear != null ? `${o.livingCostPerYear.toLocaleString("en")} ${o.costCurrency || ""}`.trim() : ""],
+                ["Deadline", o.deadline ? formatDate(o.deadline) : o.rollingDeadline ? "No fixed deadline (all year)" : ""],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-3 py-2">
                   <dt className="text-ink-muted">{label}</dt>

@@ -149,6 +149,10 @@ export default function OpportunityDetail() {
   const bd = o.bangladeshEligibility?.status || "needs-verification";
   const bdTone = { confirmed: "brand", "not-eligible": "danger", "needs-verification": "warm" }[bd];
 
+  // A yearly cost in the listing's own currency, e.g. "11,904 EUR" (0 -> "No tuition").
+  const money = (amount, currency, zeroText) =>
+    amount == null ? "" : amount === 0 && zeroText ? zeroText : `${n(amount)} ${currency || ""}`.trim();
+
   // The Key facts rows. A row with no value is removed, so nothing empty is ever shown.
   const facts = [
     [t("detail.country"), country(o.country)],
@@ -158,6 +162,11 @@ export default function OpportunityDetail() {
     [t("detail.subjects"), (o.subjects || []).join(", ")],
     [t("detail.funding"), o.fundingType !== "not-applicable" ? t(`funding.${o.fundingType}`) : ""],
     [t("detail.ielts"), o.ieltsMin != null ? n(o.ieltsMin) : ""],
+    [t("detail.toefl"), o.toeflMin != null ? n(o.toeflMin) : ""],
+    [t("detail.duolingo"), o.duolingoMin != null ? n(o.duolingoMin) : ""],
+    [t("detail.cgpa"), o.cgpaMin != null ? t("detail.cgpaValue", { min: n(o.cgpaMin), scale: n(o.cgpaScale || 4) }) : ""],
+    [t("detail.tuitionYear"), money(o.tuitionPerYear, o.costCurrency, t("detail.noTuition"))],
+    [t("detail.livingYear"), money(o.livingCostPerYear, o.costCurrency)],
   ].filter(([, value]) => value !== "" && value != null);
 
   return (
