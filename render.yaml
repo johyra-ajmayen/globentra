@@ -31,23 +31,19 @@ services:
         sync: false
       - key: CLIENT_URL        # your Vercel address, e.g. https://globentra.vercel.app (comma-separate several)
         sync: false
-      # Payments: "sandbox" = simulated. For real payments (docs/DEPLOYMENT.md, step 8) change it to
-      # "sslcommerz" HERE (a dashboard change would be undone by the next blueprint sync) and remove
-      # the "#" from the four lines below; Render then asks for the store id, password and address.
+      # Payments go through SSLCommerz (docs/DEPLOYMENT.md, step 8). Set the four values below in
+      # Render -> Environment: start with the free TEST store (SSLCOMMERZ_LIVE = false), then the live one.
+      # (For simulated payments instead: value "sandbox" plus ALLOW_SANDBOX_PAYMENTS = "true".)
       - key: PAYMENT_PROVIDER
-        value: sandbox
-      # Simulated payments refuse to start in production unless this is "true" (an online demo;
-      # the site then shows a "Demo payments" banner). Delete it when switching to sslcommerz.
-      - key: ALLOW_SANDBOX_PAYMENTS
-        value: "true"
-      # - key: SSLCOMMERZ_STORE_ID
-      #   sync: false
-      # - key: SSLCOMMERZ_STORE_PASSWORD
-      #   sync: false
-      # - key: SSLCOMMERZ_LIVE          # "false" = SSLCommerz test store, "true" = live store (real money)
-      #   sync: false
-      # - key: PUBLIC_API_URL           # this backend's address, e.g. https://globentra-api.onrender.com
-      #   sync: false
+        value: sslcommerz
+      - key: SSLCOMMERZ_STORE_ID
+        sync: false
+      - key: SSLCOMMERZ_STORE_PASSWORD
+        sync: false
+      - key: SSLCOMMERZ_LIVE          # "false" = SSLCommerz test store, "true" = live store (real money)
+        sync: false
+      - key: PUBLIC_API_URL           # this backend's address, e.g. https://globentra-api.onrender.com
+        sync: false
       # Demo modes (leave as they are for the practicum demo):
       # AI guide: "mock" = demo guide. For the live AI (docs/DEPLOYMENT.md, step 10) change it to
       # "gemini" (free tier) or "claude" (paid) HERE, and remove the "#" from that AI's key lines
