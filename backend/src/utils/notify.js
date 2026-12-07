@@ -76,7 +76,11 @@ const DAY = 24 * 60 * 60 * 1000;
 export async function sendDeadlineReminders(now = new Date()) {
   let created = 0;
   const windows = [
-    { label: "7", min: 1 * DAY, max: 7 * DAY, text: "deadline.week" },
+    // "In about a week": from 7 days down to 2 days before (a deadline 25 hours away gets only
+    // the next reminder, not a misleading "in about a week"). Missed runs catch up: whichever
+    // window the deadline is in when the jobs next run, that reminder is sent (once).
+    { label: "7", min: 2 * DAY, max: 7 * DAY, text: "deadline.week" },
+    // "Tomorrow or today": 48 hours wide, so jobs running at least every 48 hours never skip it.
     { label: "1", min: -1 * DAY, max: 1 * DAY, text: "deadline.day" },
   ];
   for (const w of windows) {

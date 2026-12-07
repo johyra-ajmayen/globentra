@@ -2,9 +2,7 @@ import "dotenv/config"; // loads the values from .env into process.env (must sta
 import connectDB from "./config/db.js";
 import validateEnv, { describeModes } from "./config/env.js";
 import app from "./app.js"; // the Express app: middleware, routes and error handlers
-import { cleanupOrphanPrivateUploads } from "./utils/fileUsage.js";
-import { sendDeadlineReminders } from "./utils/notify.js";
-import { runDailyCheck } from "./utils/dailyCheck.js";
+import { describeJobResult, runScheduledJobs } from "./jobs/scheduledJobs.js";
 
 // Stop early with a clear message if the server is missing important settings.
 try {
@@ -28,21 +26,15 @@ const PORT = process.env.PORT || 5000;
 connectDB().then(() => {
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 
-  // Hourly housekeeping (runs once now, then every hour; ".unref()" lets the process exit normally):
-  // - remove private uploads never attached to a request (older than a day)
-  // - remind students about application deadlines 7 days / 1 day away (each reminder only once)
-  // - the daily check (at most once a day): official links, and archiving expired listings
-  const runCleanup = () => {
-    cleanupOrphanPrivateUploads()
-      .then((removed) => removed > 0 && console.log(`Removed ${removed} unused private upload(s)`))
-      .catch((error) => console.error("Private upload cleanup failed:", error.message));
-    sendDeadlineReminders()
-      .then((sent) => sent > 0 && console.log(`Sent ${sent} deadline reminder(s)`))
-      .catch((error) => console.error("Deadline reminders failed:", error.message));
-    runDailyCheck()
-      .then((r) => r && console.log(`Daily check: ${r.checked} link(s) checked, ${r.newlyBroken} newly broken, ${r.archived} listing(s) archived`))
-      .catch((error) => console.error("Daily check failed:", error.message));
-  };
-  runCleanup();
-  setInterval(runCleanup, 60 * 60 * 1000).unref();
+  // The scheduled jobs (jobs/scheduledJobs.js) also run here every hour while the server is awake.
+  // On free hosting the server sleeps when nobody visits, so a scheduler starts them too
+  // (npm run jobs, or POST /api/jobs/run). RUN_JOBS_IN_SERVER=off leaves them to the scheduler.
+  if (process.env.RUN_JOBS_IN_SERVER !== "off") {
+    const runJobs = () =>
+      runScheduledJobs()
+        .then((result) => console.log(describeJobResult(result)))
+        .catch((error) => console.error("Scheduled jobs failed:", error.message));
+    runJobs();
+    setInterval(runJobs, 60 * 60 * 1000).unref(); // ".unref()" lets the process exit normally
+  }
 });

@@ -1,0 +1,42 @@
+# Starts GLOBENTRA's scheduled jobs (deadline reminders, unused-upload clean-up, the daily check)
+# every 6 hours, for free. Render's free plan puts the server to sleep when nobody visits, so its
+# own hourly timer stops; this call wakes it and runs the jobs (POST /api/jobs/run).
+#
+# Setup (docs/DEPLOYMENT.md, "Scheduled jobs"): copy JOBS_SECRET from Render -> globentra-api ->
+# Environment into GitHub -> Settings -> Secrets and variables -> Actions -> New repository
+# secret, named JOBS_SECRET. Without it this workflow only prints a note.
+name: Scheduled jobs
+
+on:
+  schedule:
+    - cron: "17 */6 * * *" # every 6 hours (UTC), at 17 minutes past
+  workflow_dispatch: # also a "Run workflow" button in the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Start the jobs on the live server
+        env:
+          JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
+          API_URL: ${{ vars.API_URL || 'https://globentra-api.onrender.com' }}
+        run: |
+          if [ -z "$JOBS_SECRET" ]; then
+            echo "JOBS_SECRET is not set in this repository's secrets, so nothing was started."
+            exit 0
+          fi
+          # A sleeping free server needs up to a minute to wake up, so retry a few times.
+          for attempt in 1 2 3; do
+            if curl --fail-with-body --silent --show-error --max-time 300 -X POST \
+                 -H "Authorization: Bearer $JOBS_SECRET" "$API_URL/api/jobs/run"; then
+              echo
+              exit 0
+            fi
+            echo "Attempt $attempt failed; trying again in 30 seconds."
+            sleep 30
+          done
+          exit 1

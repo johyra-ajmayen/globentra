@@ -267,6 +267,26 @@ or Bangla; for facts about opportunities the AI looks things up in GLOBENTRA's p
 
 ---
 
+## Scheduled jobs (free)
+
+Deadline reminders, the clean-up of unused uploads and the daily link check run by themselves.
+On Render's free plan the server sleeps when nobody visits, so a free GitHub Actions workflow
+(`.github/workflows/scheduled-jobs.yml`) wakes it every 6 hours and starts the jobs.
+
+1. In Render → **globentra-api → Environment**, add `JOBS_SECRET` (if it isn't there) with a long random
+   value: use Render's **Generate** button, or run
+   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Save and deploy.
+2. Copy the same value into GitHub → the repository → **Settings → Secrets and variables → Actions →
+   New repository secret**, named `JOBS_SECRET`.
+3. In GitHub → **Actions → Scheduled jobs → Run workflow**, start it once by hand. It should finish green,
+   and Render's logs show `Scheduled jobs: ... (started by the scheduler)`.
+
+Running the reminders at least every 48 hours is enough to never skip a "tomorrow or today" reminder;
+each reminder is sent only once, and the daily check runs at most once every 23 hours, however often
+the jobs are started. (GitHub pauses scheduled workflows in repositories with no activity for 60 days;
+a push or a manual run turns it back on.) On a paid plan you can use a Render cron job instead
+(`npm run jobs`, see the end of `render.yaml`).
+
 ## Updating the live site
 
 Push to `main` on GitHub. That's all:

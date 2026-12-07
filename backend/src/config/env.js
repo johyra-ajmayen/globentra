@@ -91,6 +91,11 @@ export function validateEnv() {
     }
   }
 
+  // The scheduler's key for POST /api/jobs/run (optional). Long, so it cannot be guessed.
+  if (process.env.JOBS_SECRET && String(process.env.JOBS_SECRET).trim().length < 32) {
+    throw new Error("JOBS_SECRET must be at least 32 characters (or leave it out to turn off POST /api/jobs/run).");
+  }
+
   if (process.env.NODE_ENV === "production" && process.env.JWT_SECRET.length < MIN_PRODUCTION_SECRET_LENGTH) {
     throw new Error(
       `JWT_SECRET is too short for production (at least ${MIN_PRODUCTION_SECRET_LENGTH} characters). ` +

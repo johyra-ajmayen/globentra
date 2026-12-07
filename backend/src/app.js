@@ -23,6 +23,7 @@ import accountRoutes from "./routes/accountRoutes.js";
 import savedSearchRoutes from "./routes/savedSearchRoutes.js";
 import { getSitemap } from "./controllers/sitemapController.js";
 import paymentGatewayRoutes from "./routes/paymentGatewayRoutes.js";
+import jobRoutes from "./routes/jobRoutes.js";
 import siteRoutes from "./routes/siteRoutes.js";
 import { mimeForPath } from "./middleware/uploadMiddleware.js";
 import { sendFile, uploadsDir, usesObjectStorage, verifySignedToken } from "./utils/storage.js";
@@ -71,6 +72,7 @@ app.use("/api/notifications", notificationRoutes); // the signed-in user's own n
 app.use("/api/account", accountRoutes);            // download my data / delete my account
 app.use("/api/saved-searches", savedSearchRoutes); // saved Explorer searches + new-match alerts
 app.get("/api/sitemap.xml", getSitemap);           // public pages for search engines (Module 27)
+app.use("/api/jobs", jobRoutes);                  // the free scheduler starts the scheduled jobs (JOBS_SECRET)
 app.use("/api/payments", paymentGatewayRoutes);    // SSLCommerz calls these (Module 28)
 app.use("/api", siteRoutes);                       // contact details + Contact page form (Module 31)
 

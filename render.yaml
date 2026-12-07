@@ -25,6 +25,8 @@ services:
         value: 7d
       - key: JWT_SECRET        # Render generates a long random secret for you
         generateValue: true
+      - key: JOBS_SECRET       # key for the free scheduler (.github/workflows/scheduled-jobs.yml); copy it to GitHub
+        generateValue: true
       - key: TWO_FACTOR_ENCRYPTION_KEY  # encrypts admins' two-step secrets; generated, never change it
         generateValue: true
       - key: MONGODB_URI       # your MongoDB Atlas connection string (use a separate production database)
@@ -102,3 +104,19 @@ services:
     #     value: /var/data/uploads
     #   - key: PRIVATE_UPLOADS_DIR
     #     value: /var/data/private-uploads
+
+  # --- Scheduled jobs (deadline reminders, unused-upload clean-up, the daily check) ---
+  # FREE (in use): GitHub Actions calls the server every 6 hours (.github/workflows/scheduled-jobs.yml,
+  # with JOBS_SECRET), and the server also runs them every hour while it is awake.
+  # PAID alternative: a Render cron job. Render bills cron jobs, so it is commented out. To use it,
+  # remove the "#" below, give it the same MONGODB_URI and other settings as globentra-api, and
+  # optionally set RUN_JOBS_IN_SERVER=off on globentra-api.
+  # - type: cron
+  #   name: globentra-jobs
+  #   runtime: node
+  #   rootDir: backend
+  #   schedule: "17 */6 * * *"
+  #   buildCommand: npm ci
+  #   startCommand: npm run jobs
+  #   envVars:
+  #     (repeat the keys from globentra-api: MONGODB_URI, JWT_SECRET, CLIENT_URL, ...)
