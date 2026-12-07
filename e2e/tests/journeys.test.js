@@ -160,8 +160,10 @@ test("journey: a document request, the team asks a question, the student answers
   // The student sees it: the bell, the dashboard, and the reply form.
   await page.goto(url("/dashboard"), { waitUntil: "networkidle0" });
   await page.waitForSelector('button[aria-label^="Notifications, 1 unread"]');
-  await byText(page, "p", "Our team needs more information on 1 request");
-  await page.goto(url("/document-studio?tab=requests"), { waitUntil: "networkidle0" });
+  // "Your next steps" puts the question first, and its button opens the reply form.
+  const firstStep = await byText(page, "section[aria-labelledby=next-steps] li", "Our team has a question about “My DAAD motivation letter”");
+  await (await firstStep.$("a")).click();
+  await waitForPath(page, "/document-studio");
   await byText(page, "p", "Please add your study goals.");
   await fill(page, "Your reply", "I want to study renewable energy and return to work in Bangladesh.");
   await click(page, "button", "Send reply");

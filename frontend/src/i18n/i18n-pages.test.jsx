@@ -19,11 +19,13 @@ describe("pages in Bangla (Module 23)", () => {
     expect(screen.getByRole("button", { name: /আমার আবেদন ট্র্যাক করুন/ })).toBeInTheDocument();
   }, 20000);
 
-  it("dashboard: welcome, numbers in Bangla digits, and the reply prompt", async () => {
+  it("dashboard: welcome, numbers in Bangla digits, and the next steps", async () => {
     await renderApp("/dashboard", student, { lang: "bn" });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("আবার স্বাগতম, Amina।");
-    expect(screen.getByText("আপনার ১টি অনুরোধে আমাদের টিমের আরও তথ্য দরকার")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /এখনই উত্তর দিন/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "আপনার পরবর্তী ধাপ" })).toBeInTheDocument();
+    expect(screen.getByText("“My Harvard SOP” নিয়ে আমাদের দলের একটি প্রশ্ন আছে। আপনি উত্তর দিলে কাজ আবার চলবে।")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /উত্তর দিন/ })).toHaveAttribute("href", "/document-studio?tab=requests");
+    expect(screen.getByText("DAAD Master Scholarship-এর ডকুমেন্ট শেষ করুন: ২টির মধ্যে ১টি তৈরি।")).toBeInTheDocument();
     expect(screen.getByText("সংরক্ষিত সুযোগ")).toBeInTheDocument();
   }, 20000);
 

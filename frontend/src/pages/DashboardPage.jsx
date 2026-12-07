@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
-  AlertCircle, ArrowRight, Bookmark, CalendarClock, Compass, Download, FileText, Hourglass, ListChecks, Plus, Settings, UserRoundPen,
+  ArrowRight, Bookmark, CalendarClock, Compass, Download, FileText, Hourglass, ListChecks, Plus, Settings, UserRoundPen,
 } from "lucide-react";
 import { applicationStatusTone } from "../lib/applicationOptions";
 import { api } from "../lib/api";
@@ -48,6 +48,55 @@ function DashboardRecommendations() {
   if (loading) return <div className="h-24 animate-pulse rounded-xl bg-line" aria-busy="true" />;
   if (error) return <p role="alert" className="text-sm text-danger-text">{error}</p>;
   return items.length ? <RecommendationList items={items} compact /> : <RecommendationEmpty profileSet={profileSet} />;
+}
+
+// "Your next steps" (Phase 1): the 2-3 most urgent things to do now, worked out by the server
+// from the person's own data (backend/src/utils/nextSteps.js), most urgent first.
+const STEP_ACTIONS = { reply: "next.goReply", finish: "next.goFinish", submit: "next.goSubmit", start: "next.goStart", pay: "next.goPay", save: "next.goSave", track: "next.goTrack" };
+
+function stepText(step, { t, n }) {
+  switch (step.key) {
+    case "reply": return step.count === 1 ? t("next.replyOne", { title: step.title }) : t("next.replyMany", { count: n(step.count) });
+    case "finish": return t("next.finish", { title: step.title, done: n(step.done), total: n(step.total) });
+    case "submit": return t("next.submit", { title: step.title });
+    case "start": return t("next.start", { title: step.title });
+    case "pay": return step.count === 1 ? t("next.payOne") : t("next.payMany", { count: n(step.count) });
+    case "save": return t("next.save");
+    case "track": return t("next.track");
+    default: return "";
+  }
+}
+
+function NextSteps({ steps }) {
+  const lang = useLanguage();
+  const { t } = lang;
+  const known = steps.filter((step) => STEP_ACTIONS[step.key]);
+  return (
+    <section aria-labelledby="next-steps" className="mt-6 rounded-2xl border border-line bg-surface p-5">
+      <h2 id="next-steps" className="font-sans text-base font-semibold text-ink">{t("next.title")}</h2>
+      {known.length === 0 ? (
+        <p className="mt-2 text-sm text-ink-muted">{t("next.allDone")}</p>
+      ) : (
+        <ol className="mt-3 divide-y divide-line">
+          {known.map((step, i) => {
+            const deadline = step.deadline ? deadlineInfo(step.deadline, lang) : null;
+            return (
+              <li key={`${step.key}-${i}`} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${step.key === "reply" ? "bg-danger-bg text-danger-text" : "bg-brand-soft text-brand-text"}`}>
+                  {lang.n(i + 1)}
+                </span>
+                <p className="min-w-0 flex-1 text-sm text-ink">{stepText(step, lang)}</p>
+                {deadline && <Badge tone={deadline.tone}>{deadline.label}</Badge>}
+                <Link to={step.to} className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">
+                  {t(STEP_ACTIONS[step.key])} <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
 }
 
 // "Complete your study profile" (Phase 1): shown until every part is filled in, with what is
@@ -217,6 +266,9 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* The 2-3 most urgent things to do now (Phase 1) */}
+      {!loading && result.data && <NextSteps steps={result.data.nextSteps || []} />}
+
       <VerifyEmailBanner className="mt-6" />
       <ProfilePrompt />
 
@@ -241,32 +293,6 @@ export default function DashboardPage() {
 
       {!loading && data && (
         <>
-          {/* Action needed: the team is waiting for an answer */}
-          {data.requests.needsReply.length > 0 && (
-            <div role="status" className="mt-8 rounded-2xl border border-danger/30 bg-danger-bg p-5">
-              <p className="flex items-center gap-2 text-sm font-semibold text-danger-text">
-                <AlertCircle size={17} aria-hidden="true" />
-                {data.requests.needsReply.length === 1 ? t("dash.needsInfoOne") : t("dash.needsInfoMany", { count: n(data.requests.needsReply.length) })}
-              </p>
-              <ul className="mt-2 space-y-1 text-sm text-ink">
-                {data.requests.needsReply.map((req) => <li key={req._id}>• {req.title}</li>)}
-              </ul>
-              <Link to={STUDIO_REQUESTS} className="mt-3 inline-flex items-center gap-1 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
-                {t("dash.replyNow")} <ArrowRight size={14} aria-hidden="true" />
-              </Link>
-            </div>
-          )}
-
-          {/* Paid services waiting for payment (the team starts after payment) */}
-          {data.requests.awaitingPayment > 0 && (
-            <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warm bg-warm/30 px-5 py-3 text-sm text-ink">
-              <span>
-                {data.requests.awaitingPayment === 1 ? t("dash.awaitingOne") : t("dash.awaitingMany", { count: n(data.requests.awaitingPayment) })}
-              </span>
-              <Link to="/orders" className="rounded-lg bg-brand px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">{t("dash.payNow")}</Link>
-            </div>
-          )}
-
           {/* Headline numbers */}
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile

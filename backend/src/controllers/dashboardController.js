@@ -2,6 +2,7 @@ import Opportunity from "../models/opportunity.js";
 import SavedOpportunity from "../models/savedOpportunity.js";
 import DocumentRequest from "../models/documentRequest.js";
 import Application, { ACTIVE_STATUSES, WAITING_STATUSES } from "../models/application.js";
+import { nextSteps } from "../utils/nextSteps.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -37,6 +38,7 @@ export const getMyDashboard = async (req, res) => {
       applicationStatusCounts,
       applicationDeadlines,
       awaitingPayment,
+      trackedIds,
     ] = await Promise.all([
       // Saved opportunities that are still visible to the public (drafts/archived are not counted).
       Opportunity.countDocuments({ _id: { $in: savedIds }, status: "published" }),
@@ -93,6 +95,9 @@ export const getMyDashboard = async (req, res) => {
 
       // Paid services the user has not paid for yet (the team starts after payment).
       DocumentRequest.countDocuments({ user: userId, paymentStatus: "unpaid" }),
+
+      // Which opportunities the user already tracks (for "start your application" in next steps).
+      Application.distinct("opportunity", { user: userId, opportunity: { $ne: null } }),
     ]);
 
     const appsByStatus = Object.fromEntries(applicationStatusCounts.map((row) => [row._id, row.count]));
@@ -100,6 +105,14 @@ export const getMyDashboard = async (req, res) => {
 
     // The dashboard only needs to know IF a returned file exists, never its private path.
     const summarize = ({ correctedFile, ...rest }) => ({ ...rest, hasReturnedFile: Boolean(correctedFile?.fileUrl) });
+
+    // Only progress numbers, not the full checklist, are sent to the dashboard.
+    const applicationsSoon = applicationDeadlines.map(({ checklist = [], ...app }) => ({
+      ...app,
+      checklistDone: checklist.filter((item) => item.done).length,
+      checklistTotal: checklist.length,
+    }));
+    const applicationsTotal = Object.values(appsByStatus).reduce((sum, count) => sum + count, 0);
 
     const byStatus = Object.fromEntries(requestStatusCounts.map((row) => [row._id, row.count]));
     const requestsTotal = Object.values(byStatus).reduce((sum, count) => sum + count, 0);
@@ -122,18 +135,18 @@ export const getMyDashboard = async (req, res) => {
         recent: recentRequests.map(summarize),
       },
       applications: {
-        total: Object.values(appsByStatus).reduce((sum, count) => sum + count, 0),
+        total: applicationsTotal,
         active: sumOf(ACTIVE_STATUSES),     // planning + preparing
         waiting: sumOf(WAITING_STATUSES),   // submitted + interview
         offers: appsByStatus.offer || 0,
-        // Only progress numbers, not the full checklist, are sent to the dashboard.
-        upcomingDeadlines: applicationDeadlines.map(({ checklist = [], ...app }) => ({
-          ...app,
-          checklistDone: checklist.filter((item) => item.done).length,
-          checklistTotal: checklist.length,
-        })),
+        upcomingDeadlines: applicationsSoon,
       },
       closingSoon,
+      // The 2-3 most urgent things to do now (utils/nextSteps.js).
+      nextSteps: nextSteps({
+        needsReply, awaitingPayment, applications: applicationsSoon, saved: upcomingDeadlines, trackedIds,
+        savedCount: savedPublishedCount, trackedCount: applicationsTotal, now,
+      }),
     });
   } catch (error) {
     console.error("Dashboard error:", error.message);

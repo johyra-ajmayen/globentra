@@ -88,6 +88,11 @@ const commonRoutes = {
       requests: { total: 1, pending: 0, inReview: 0, needsInfo: 1, completed: 0, readyFiles: 0, awaitingPayment: 1, needsReply: [docRequest], recent: [docRequest] },
       applications: { total: 1, active: 1, waiting: 0, offers: 0, upcomingDeadlines: [{ ...application, checklistDone: 1, checklistTotal: 2 }] },
       closingSoon: [opportunity],
+      nextSteps: [
+        { key: "reply", count: 1, title: docRequest.title, to: "/document-studio?tab=requests" },
+        { key: "finish", title: application.title, deadline: soon, done: 1, total: 2, to: "/applications" },
+        { key: "pay", count: 1, to: "/orders" },
+      ],
     },
   },
   "GET /applications": { body: { applications: [application], counts: {}, total: 1 } },

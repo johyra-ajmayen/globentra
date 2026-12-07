@@ -17,6 +17,11 @@ const dashboard = {
   },
   applications: { total: 2, active: 1, waiting: 1, offers: 0, upcomingDeadlines: [] },
   closingSoon: [],
+  nextSteps: [
+    { key: "reply", count: 1, title: "My Harvard SOP", to: "/document-studio?tab=requests" },
+    { key: "start", title: "DAAD Scholarship", deadline: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(), to: "/opportunities/o1" },
+    { key: "pay", count: 2, to: "/orders" },
+  ],
 };
 
 function renderDashboard(routes) {
@@ -36,20 +41,25 @@ describe("DashboardPage", () => {
     expect(screen.getByText("DAAD Scholarship")).toBeInTheDocument();
   });
 
-  it("shows banners for a question from the team, an unpaid request, and an unverified email", async () => {
+  it("starts with the most urgent next steps, in order, each with a way to act", async () => {
     renderDashboard({ "GET /dashboard": { body: dashboard } });
-    expect(await screen.findByText(/Our team needs more information on 1 request/)).toBeInTheDocument();
-    expect(screen.getByText(/1 document request is waiting for payment/)).toBeInTheDocument();
+    const panel = (await screen.findByRole("heading", { name: "Your next steps" })).closest("section");
+    const items = within(panel).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent("Our team has a question about “My Harvard SOP”.");
+    expect(within(items[0]).getByRole("link", { name: "Reply" })).toHaveAttribute("href", "/document-studio?tab=requests");
+    expect(items[1]).toHaveTextContent("Start your application for DAAD Scholarship, which you saved.");
+    expect(items[1]).toHaveTextContent("4 days left");
+    expect(within(items[1]).getByRole("link", { name: "Track it" })).toHaveAttribute("href", "/opportunities/o1");
+    expect(items[2]).toHaveTextContent("Pay for 2 document services so our team can start.");
+    // The panel comes before everything else on the page.
+    expect(panel.compareDocumentPosition(screen.getByText("Saved opportunities")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText(/Please verify your email/)).toBeInTheDocument();
   });
 
-  it("has no banners when nothing needs attention", async () => {
-    renderDashboard({
-      "GET /dashboard": { body: { ...dashboard, requests: { ...dashboard.requests, needsInfo: 0, needsReply: [], awaitingPayment: 0 } } },
-    });
-    await screen.findByText("Saved opportunities");
-    expect(screen.queryByText(/needs more information/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/waiting for payment/)).not.toBeInTheDocument();
+  it("says so when there is nothing to do, and ignores steps it does not know", async () => {
+    renderDashboard({ "GET /dashboard": { body: { ...dashboard, nextSteps: [{ key: "from-the-future", to: "/x" }] } } });
+    expect(await screen.findByText(/You're all caught up/)).toBeInTheDocument();
   });
 
   it("shows the error with a working 'Try again'", async () => {
