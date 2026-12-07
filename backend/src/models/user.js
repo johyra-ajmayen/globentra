@@ -2,6 +2,13 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { LANGUAGES } from "../utils/messages.js";
 
+// Study profile choices (Phase 1). "" = not answered.
+// hsc: finished or finishing HSC / A levels; bachelor-student / bachelor-done; master-student /
+// master-done; working: graduated and working.
+export const CURRENT_LEVELS = ["", "hsc", "bachelor-student", "bachelor-done", "master-student", "master-done", "working"];
+// moi = a "medium of instruction" letter (degree taught in English) instead of a test.
+export const ENGLISH_TESTS = ["", "ielts", "toefl", "duolingo", "moi", "none"];
+
 // A schema describes the shape of one document (one user) in MongoDB
 const userSchema = new mongoose.Schema(
   {
@@ -64,8 +71,18 @@ const userSchema = new mongoose.Schema(
       degree: { type: String, enum: ["", "bachelor", "master", "phd", "other"], default: "" },
       fields: { type: [String], default: [] },     // e.g. ["Computer Science", "Data Science"], up to 5
       countries: { type: [String], default: [] },  // preferred countries, as written in the listings, up to 5
-      ieltsScore: { type: Number, min: 0, max: 9, default: null }, // or the equivalent English level
+      ieltsScore: { type: Number, min: 0, max: 9, default: null }, // kept in step with englishTest "ielts"
       funding: { type: String, enum: ["", "fully-funded", "partially-funded"], default: "" },
+      // Phase 1 (profile): where the student is now, and what they can show.
+      currentLevel: { type: String, enum: CURRENT_LEVELS, default: "" },
+      backgroundSubject: { type: String, trim: true, default: "" }, // e.g. "Electrical Engineering"
+      cgpa: { type: Number, min: 0, max: 100, default: null },
+      cgpaScale: { type: Number, enum: [4, 5, 10, 100], default: 4 },
+      budgetBdt: { type: Number, min: 0, default: null },           // per year, tuition + living, in taka
+      englishTest: { type: String, enum: ENGLISH_TESTS, default: "" },
+      englishScore: { type: Number, min: 0, max: 160, default: null }, // on that test's own scale
+      // Set when the student finished or skipped the short profile step after signing up.
+      onboardedAt: { type: Date, default: null },
       updatedAt: { type: Date, default: null },
     },
 

@@ -105,7 +105,7 @@ test("the study profile is added to Gemini's instructions", async () => {
     .send({ degree: "master", fields: ["Computer Science"], countries: [], ieltsScore: 6.5, funding: "" });
   script = [answer("Here are some ideas.")];
   await ask("Any ideas?");
-  assert.match(calls[0].config.systemInstruction, /study profile from their settings: target degree: master; fields: Computer Science; IELTS \(or equivalent\): 6.5/);
+  assert.match(calls[0].config.systemInstruction, /study profile from their settings: target degree: master; fields: Computer Science; English: IELTS 6.5/);
 });
 
 test("free limit reached (429): the demo guide answers, Gemini pauses, and the page can say it is busy", async () => {

@@ -108,7 +108,7 @@ test("Claude receives the study profile as context, after the question", async (
     assert.equal(res.status, 200);
     const last = calls[0].messages.at(-1);
     assert.equal(last.role, "system");
-    assert.match(last.content, /target degree: master; fields: Computer Science; preferred countries: Germany; IELTS \(or equivalent\): 6.5; funding wanted: fully-funded/);
+    assert.match(last.content, /target degree: master; fields: Computer Science; preferred countries: Germany; English: IELTS 6.5; funding wanted: fully-funded/);
     assert.equal(calls[0].messages.at(-2).role, "user");
   } finally {
     anthropicApi.create = real;

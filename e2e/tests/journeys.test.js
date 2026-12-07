@@ -111,6 +111,13 @@ test("journey: a visitor signs up from an opportunity, saves it and tracks the a
   await fill(page, "Email", STUDENT.email);
   await fill(page, "Password", STUDENT.password);
   await page.click("form button[type=submit]");
+
+  // A new account gets the short profile step first; saving it goes back to the opportunity.
+  await waitForPath(page, "/welcome");
+  await page.waitForSelector("#sp-level");
+  await page.select("#sp-level", "bachelor-done");
+  await fill(page, "CGPA or grade", "3.4");
+  await click(page, "button", "Save and continue");
   await waitForPath(page, `/opportunities/${opportunity._id}`);
 
   await click(page, "button", "Save for later");
@@ -121,6 +128,9 @@ test("journey: a visitor signs up from an opportunity, saves it and tracks the a
   // The backend really stored it all.
   const user = await User.findOne({ email: STUDENT.email }).lean();
   assert.equal(user.fullName, STUDENT.name);
+  assert.equal(user.studyProfile.currentLevel, "bachelor-done");
+  assert.equal(user.studyProfile.cgpa, 3.4);
+  assert.ok(user.studyProfile.onboardedAt);
   assert.equal(await SavedOpportunity.countDocuments({ user: user._id }), 1);
   const app = await Application.findOne({ user: user._id }).lean();
   assert.equal(String(app.opportunity), String(opportunity._id));

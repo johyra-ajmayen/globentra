@@ -62,6 +62,8 @@ export default function AuthPage({ initialMode = "login" }) {
         ? await register(form.fullName, form.email, form.password)
         : await login(form.email, form.password);
       if (user.twoFactorRequired) return setChallenge(user.challenge); // ask for the code next
+      // A new account first gets the short, skippable profile step (pages/WelcomePage.jsx).
+      if (isRegister && user.role !== "admin") return navigate("/welcome", { state: { from } });
       finish(user);
     } catch (err) {
       setError(err.message); // e.g. "Invalid email or password"

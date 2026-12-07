@@ -2,17 +2,27 @@ import { Link } from "react-router";
 import { CalendarClock, Sparkles, Target } from "lucide-react";
 import SaveButton from "./SaveButton";
 import { useLanguage } from "../context/LanguageContext";
+import { englishTestLabel } from "../lib/englishTests";
 
 // "Recommended for you" (feature 1): opportunities that fit the student's study profile, each
-// with the reasons it fits. Used on the dashboard (compact) and on /recommendations (full).
+// with the reasons it fits (e.g. "Your CGPA 3.4 meets the 3.0 minimum"). Used on the dashboard (compact) and on /recommendations (full).
 
-function reasonText(reason, { t, country }) {
+// Numbers like "6.5" or "3.40" as the reader's digits (Bangla digits in Bangla).
+const num = (n, value) => n(Number(value), { maximumFractionDigits: 2 });
+// CGPA always with a decimal: "3.0", not "3".
+const cgpaNum = (n, value) => n(Number(value), { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+
+function reasonText(reason, { t, n, country }) {
+  const v = reason.values || {};
   switch (reason.key) {
+    case "english": return t("rec.english", { test: englishTestLabel(t, v.test), score: num(n, v.score), min: num(n, v.min) });
+    case "cgpa": return t("rec.cgpa", { cgpa: cgpaNum(n, v.cgpa), min: cgpaNum(n, v.min) });
+    case "budget": return t("rec.budget", { cost: n(v.cost) });
+    case "background": return t("rec.background", { subject: reason.value });
     case "field": return t("rec.field", { field: reason.value });
     case "degree": return t("rec.degree", { degree: t(`degree.${reason.value}`) });
     case "country": return t("rec.country", { country: country(reason.value) });
     case "funding": return t(`funding.${reason.value}`);
-    case "ielts": return t("rec.ielts", { score: reason.value });
     case "bangladesh": return t("rec.bangladesh");
     default: return "";
   }

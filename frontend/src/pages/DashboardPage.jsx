@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
-  AlertCircle, ArrowRight, Bookmark, CalendarClock, Compass, Download, FileText, Hourglass, ListChecks, Plus, Settings,
+  AlertCircle, ArrowRight, Bookmark, CalendarClock, Compass, Download, FileText, Hourglass, ListChecks, Plus, Settings, UserRoundPen,
 } from "lucide-react";
 import { applicationStatusTone } from "../lib/applicationOptions";
 import { api } from "../lib/api";
@@ -48,6 +48,39 @@ function DashboardRecommendations() {
   if (loading) return <div className="h-24 animate-pulse rounded-xl bg-line" aria-busy="true" />;
   if (error) return <p role="alert" className="text-sm text-danger-text">{error}</p>;
   return items.length ? <RecommendationList items={items} compact /> : <RecommendationEmpty profileSet={profileSet} />;
+}
+
+// "Complete your study profile" (Phase 1): shown until every part is filled in, with what is
+// still missing. Hidden while loading or if the profile cannot be loaded (nothing to act on).
+function ProfilePrompt() {
+  const { t } = useLanguage();
+  const [missing, setMissing] = useState([]);
+  useEffect(() => {
+    let ignore = false;
+    api("/account/study-profile")
+      .then((d) => { if (!ignore) setMissing(d.status?.missing || []); })
+      .catch(() => {});
+    return () => { ignore = true; };
+  }, []);
+  if (!missing.length) return null;
+  return (
+    <section aria-labelledby="profile-prompt" className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand-soft p-5">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface text-brand-text">
+          <UserRoundPen size={18} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h2 id="profile-prompt" className="font-sans text-base font-semibold text-ink">{t("dash.profileTitle")}</h2>
+          <p className="mt-0.5 text-sm text-ink-muted">
+            {t("dash.profileText", { missing: missing.map((m) => t(`profilePart.${m}`)).join(", ") })}
+          </p>
+        </div>
+      </div>
+      <Link to="/settings#study-profile" className="inline-flex items-center gap-1 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
+        {t("dash.profileCta")} <ArrowRight size={14} aria-hidden="true" />
+      </Link>
+    </section>
+  );
 }
 
 // A titled card with an optional "see all" link.
@@ -185,6 +218,7 @@ export default function DashboardPage() {
       </div>
 
       <VerifyEmailBanner className="mt-6" />
+      <ProfilePrompt />
 
       {loading && (
         <div className="mt-8 space-y-6" aria-busy="true">

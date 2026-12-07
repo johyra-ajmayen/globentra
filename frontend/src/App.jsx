@@ -23,6 +23,7 @@ const OpportunityDetail = lazy(() => import("./pages/OpportunityDetail"));
 const SavedPage = lazy(() => import("./pages/SavedPage"));
 const SearchAlertsPage = lazy(() => import("./pages/SearchAlertsPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const WelcomePage = lazy(() => import("./pages/WelcomePage"));
 const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
 const OrdersPage = lazy(() => import("./pages/OrdersPage"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
@@ -93,6 +94,7 @@ function App() {
         <Route element={<RequireAuth />}>
           <Route element={<PublicLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/welcome" element={<WelcomePage />} />
             <Route path="/applications" element={<ApplicationsPage />} />
             <Route path="/orders" element={<OrdersPage />} />
             <Route path="/checkout/:orderId" element={<CheckoutPage />} />

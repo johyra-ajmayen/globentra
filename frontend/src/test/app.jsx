@@ -79,8 +79,8 @@ const commonRoutes = {
   "GET /assistant/status": { body: { mode: "mock", demo: true, available: true } },
   "GET /site-info": { body: { info: siteInfo, complete: true } },
   "GET /pricing": { body: { prices: [{ serviceType: "check", amount: 500, urgentSurcharge: 0, currency: "BDT" }], testMode: true } },
-  "GET /account/study-profile": { body: { profile: { degree: "master", fields: ["Computer Science"], countries: ["Germany"], ieltsScore: 6.5, funding: "fully-funded", updatedAt: now }, complete: true } },
-  "GET /account/recommendations": { body: { profileSet: true, recommendations: [{ _id: "o1", title: "DAAD Master Scholarship", organization: "DAAD", country: "Germany", type: "scholarship", fundingType: "fully-funded", deadline: soon, reasons: [{ key: "field", value: "Computer Science" }, { key: "degree", value: "master" }, { key: "country", value: "Germany" }, { key: "funding", value: "fully-funded" }, { key: "ielts", value: "6.5" }, { key: "bangladesh", value: "" }] }] } },
+  "GET /account/study-profile": { body: { profile: { currentLevel: "bachelor-done", backgroundSubject: "", degree: "master", fields: ["Computer Science"], countries: ["Germany"], ieltsScore: 6.5, englishTest: "ielts", englishScore: 6.5, cgpa: null, cgpaScale: 4, budgetBdt: null, funding: "fully-funded", onboardedAt: now, updatedAt: now }, complete: true, status: { done: false, missing: ["backgroundSubject", "cgpa"] } } },
+  "GET /account/recommendations": { body: { profileSet: true, recommendations: [{ _id: "o1", title: "DAAD Master Scholarship", organization: "DAAD", country: "Germany", type: "scholarship", fundingType: "fully-funded", deadline: soon, reasons: [{ key: "field", value: "Computer Science" }, { key: "degree", value: "master" }, { key: "country", value: "Germany" }, { key: "funding", value: "fully-funded" }, { key: "english", value: "ielts", values: { test: "ielts", score: "6.5", min: "6" } }, { key: "cgpa", value: "3", values: { cgpa: "3.4", min: "3" } }, { key: "budget", value: "1666560", values: { cost: 1666560 } }, { key: "bangladesh", value: "" }] }] } },
   "GET /dashboard": {
     body: {
       user: { fullName: "Amina Rahman" },
