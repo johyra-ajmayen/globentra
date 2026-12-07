@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ChevronDown, ShieldCheck, LogOut } from "lucide-react";
-import { userLinks } from "../lib/navLinks";
+import { userLinkGroups } from "../lib/navLinks";
 import { useLanguage } from "../context/LanguageContext";
 
 // Style shared by every row in the dropdown
@@ -62,10 +62,16 @@ export default function UserMenu({ user, onLogout }) {
             </Link>
           )}
 
-          {userLinks.map(({ key, to, icon: Icon }) => (
-            <Link key={to} to={to} onClick={() => setOpen(false)} role="menuitem" className={itemClass}>
-              <Icon size={16} /> {t(key)}
-            </Link>
+          {/* The links in labelled groups (plan, documents, account), so the list is easy to scan. */}
+          {userLinkGroups.map((group, i) => (
+            <div key={group.key} role="group" aria-labelledby={`menu-${group.key}`} className={i > 0 ? "mt-1 border-t border-line pt-1" : ""}>
+              <p id={`menu-${group.key}`} className="px-3 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{t(group.key)}</p>
+              {group.links.map(({ key, to, icon: Icon }) => (
+                <Link key={to} to={to} onClick={() => setOpen(false)} role="menuitem" className={itemClass}>
+                  <Icon size={16} aria-hidden="true" /> {t(key)}
+                </Link>
+              ))}
+            </div>
           ))}
 
           <div className="my-1 border-t border-line" />

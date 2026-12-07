@@ -15,7 +15,7 @@ const TITLES = [
   ["/verify-email", "Verify your email"],
   ["/opportunities", "Explore opportunities"],
   ["/opportunities/:id", "Opportunity"],
-  ["/document-templates", "Document templates"],
+  ["/document-templates", "Free templates"],
   ["/guidance", "FAQs & guidance"],
   ["/pricing", "Pricing"],
   ["/about", "About GLOBENTRA"],

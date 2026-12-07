@@ -54,11 +54,11 @@ describe("moving to another page", () => {
     expect(screen.getByTestId("route-announcer")).toHaveTextContent(""); // nothing on first load
 
     const nav = screen.getByRole("navigation", { name: "Main" });
-    await user.click(within(nav).getByRole("link", { name: "Document Templates" }));
+    await user.click(within(nav).getByRole("link", { name: "Free Templates" }));
     await waitForPage();
 
-    await waitFor(() => expect(document.title).toBe("Document templates · GLOBENTRA"));
-    expect(screen.getByTestId("route-announcer")).toHaveTextContent("Document templates page");
+    await waitFor(() => expect(document.title).toBe("Free templates · GLOBENTRA"));
+    expect(screen.getByTestId("route-announcer")).toHaveTextContent("Free templates page");
     await waitFor(() => expect(document.activeElement).toBe(document.getElementById("main-content")));
 
     const problems = await findA11yProblems(document.body);
@@ -73,5 +73,35 @@ describe("moving to another page", () => {
     await waitForPage();
     expect(screen.getByTestId("route-announcer")).toHaveTextContent("");
     expect(document.activeElement).toBe(sort);
+  }, 20000);
+});
+
+describe("menus (Phase 1, task 9)", () => {
+  it("the top bar has no separate AI link: the chat head is the one way in", async () => {
+    await renderApp("/opportunities", student);
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).queryByRole("link", { name: /AI Assistant|AI Guide/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Open GLOBENTRA AI Assistant/ })).toBeInTheDocument();
+  }, 20000);
+
+  it("the user menu groups its links: study plan, documents & payments, account", async () => {
+    const user = userEvent.setup();
+    await renderApp("/opportunities", student);
+    await user.click(screen.getByRole("button", { name: /Amina/ }));
+    const menu = screen.getByRole("menu");
+    const groups = within(menu).getAllByRole("group");
+    expect(groups.map((g) => g.getAttribute("aria-labelledby") && document.getElementById(g.getAttribute("aria-labelledby")).textContent))
+      .toEqual(["Your study plan", "Documents & payments", "Account"]);
+    const names = (g) => within(g).getAllByRole("menuitem").map((i) => i.textContent.trim());
+    expect(names(groups[0])).toEqual(["My Dashboard", "Recommended for you", "My Applications", "Saved Opportunities", "Search Alerts"]);
+    expect(names(groups[1])).toEqual(["Document Studio", "Orders & Payments"]);
+    expect(names(groups[2])).toEqual(["Profile & Settings"]);
+  }, 20000);
+
+  it("Document Studio opens on the person's requests; templates are a tab there and a free page for everyone", async () => {
+    await renderApp("/document-studio", student);
+    expect(screen.getByRole("tab", { name: "My requests" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Start from a template" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByText(/Only need a template\? Free Templates are open to everyone\./)).toBeInTheDocument();
   }, 20000);
 });

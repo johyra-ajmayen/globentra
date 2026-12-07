@@ -533,15 +533,16 @@ function RequestDialog({ open, template, service, onClose, onSuccess }) {
 // ─── Main page ───────────────────────────────────────────────────────────────
 
 const TABS = [
-  { id: "templates", label: "studio.tabTemplates" },
   { id: "my-requests", label: "studio.tabRequests" },
+  { id: "templates", label: "studio.tabTemplates" },
 ];
 
 export default function DocumentStudioPage() {
   const { t } = useLanguage();
-  // "?tab=requests" (used by the dashboard) opens straight on "My Requests".
+  // The Studio is about the person's own requests, so it opens on "My requests" (Phase 1, task 9);
+  // "?tab=templates" opens the templates to start a request from.
   const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState(searchParams.get("tab") === "requests" ? "my-requests" : "templates");
+  const [activeTab, setActiveTab] = useState(searchParams.get("tab") === "templates" ? "templates" : "my-requests");
   const [reloadKey, setReloadKey] = useState(0);
   // "?service=check" (from the Pricing page) opens the request form with that service chosen.
   const startService = ["check", "correction", "make"].includes(searchParams.get("service")) ? searchParams.get("service") : "";

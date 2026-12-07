@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Menu, X, ShieldCheck, LogOut, Moon, Sun } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { publicLinks, userLinks } from "../lib/navLinks";
+import { publicLinks, userLinkGroups } from "../lib/navLinks";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
 import NotificationBell from "./NotificationBell";
@@ -11,7 +11,7 @@ import LanguageToggle from "./LanguageToggle";
 import { useLanguage } from "../context/LanguageContext";
 import { useTheme } from "../context/ThemeContext";
 
-// One top-bar link: a router Link for pages, a plain <a> for homepage sections
+// One top-bar link: a router Link for pages, a plain <a> for a homepage section (if ever needed)
 function NavItem({ link, className, onClick }) {
   const { t } = useLanguage();
   return link.to ? (
@@ -120,11 +120,16 @@ const NavBar = () => {
                     <ShieldCheck size={16} /> {t("nav.adminDashboard")}
                   </Link>
                 )}
-                {userLinks.map(({ key, to, icon: Icon }) => (
-                  <Link key={to} to={to} onClick={closeMenu}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
-                    <Icon size={16} /> {t(key)}
-                  </Link>
+                {userLinkGroups.map((group) => (
+                  <div key={group.key} role="group" aria-labelledby={`mobile-${group.key}`}>
+                    <p id={`mobile-${group.key}`} className="px-3 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{t(group.key)}</p>
+                    {group.links.map(({ key, to, icon: Icon }) => (
+                      <Link key={to} to={to} onClick={closeMenu}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
+                        <Icon size={16} aria-hidden="true" /> {t(key)}
+                      </Link>
+                    ))}
+                  </div>
                 ))}
                 <button onClick={handleLogout}
                   className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
