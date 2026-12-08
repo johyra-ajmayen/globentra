@@ -5,6 +5,7 @@ export const AUDIT_TARGETS = [
   "user", "opportunity", "category", "homepage", "template", "guidance", "document-request", "price", "order",
   "site", "contact", // Module 31: contact details, Contact page messages
   "country-guide", // Phase 1: country guides
+  "community", // Phase 3: community posts and answers
 ];
 
 const ONE_YEAR = 365 * 24 * 60 * 60;

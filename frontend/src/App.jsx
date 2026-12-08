@@ -39,6 +39,9 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
 const DocumentStudioPage = lazy(() => import("./pages/DocumentStudioPage"));
 const GuidancePage = lazy(() => import("./pages/GuidancePage"));
+const CommunityPage = lazy(() => import("./pages/CommunityPage"));
+const CommunityPostPage = lazy(() => import("./pages/CommunityPostPage"));
+const CommunityNewPage = lazy(() => import("./pages/CommunityNewPage"));
 const PhotoCreditsPage = lazy(() => import("./pages/PhotoCreditsPage"));
 const ComingSoon = lazy(() => import("./pages/ComingSoon"));
 
@@ -55,6 +58,7 @@ const AdminGuidance = lazy(() => import("./pages/admin/AdminGuidance"));
 const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
 const AdminPricing = lazy(() => import("./pages/admin/AdminPricing"));
 const AdminMessages = lazy(() => import("./pages/admin/AdminMessages"));
+const AdminCommunity = lazy(() => import("./pages/admin/AdminCommunity"));
 const AdminSiteInfo = lazy(() => import("./pages/admin/AdminSiteInfo"));
 const OpportunityForm = lazy(() => import("./pages/admin/OpportunityForm"));
 const AdminPlaceholder = lazy(() => import("./pages/admin/AdminPlaceholder"));
@@ -79,6 +83,8 @@ function App() {
           <Route path="/opportunities/:id" element={<OpportunityDetail />} />
           <Route path="/document-templates" element={<DocumentsPage />} />
           <Route path="/guidance" element={<GuidancePage />} />
+          <Route path="/community" element={<CommunityPage />} />
+          <Route path="/community/:id" element={<CommunityPostPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/destinations/:country" element={<CountryPage />} />
@@ -109,6 +115,7 @@ function App() {
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/alerts" element={<SearchAlertsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/community/new" element={<CommunityNewPage />} />
             {/* Admins without two-step sign-in are sent here from every admin page (Phase 0) */}
             <Route path="/admin-setup" element={<AdminTwoStepSetupPage />} />
             {/* Document Studio — full service hub for logged-in users */}
@@ -134,6 +141,7 @@ function App() {
             <Route path="orders" element={<AdminOrders />} />
             <Route path="pricing" element={<AdminPricing />} />
             <Route path="messages" element={<AdminMessages />} />
+            <Route path="community" element={<AdminCommunity />} />
             <Route path="site-info" element={<AdminSiteInfo />} />
             <Route path="dev-inbox" element={<AdminDevInbox />} />
             <Route path="activity" element={<AdminActivity />} />

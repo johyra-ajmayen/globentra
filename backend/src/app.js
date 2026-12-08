@@ -26,6 +26,7 @@ import { getSitemap } from "./controllers/sitemapController.js";
 import paymentGatewayRoutes from "./routes/paymentGatewayRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
 import siteRoutes from "./routes/siteRoutes.js";
+import communityRoutes from "./routes/communityRoutes.js";
 import { mimeForPath } from "./middleware/uploadMiddleware.js";
 import { sendFile, uploadsDir, usesRemoteStorage, verifySignedToken } from "./utils/storage.js";
 import { clientOrigins } from "./config/env.js";
@@ -66,6 +67,7 @@ app.use("/api/guidance", guidanceRoutes);           // public FAQs and guidance
 app.use("/api/country-guides", countryGuideRoutes); // public country guides (published only)
 app.use("/api/document-requests", documentRequestRoutes); // user document submission & review
 app.use("/api/dashboard", dashboardRoutes);        // the logged-in user's own dashboard
+app.use("/api/community", communityRoutes);         // success stories and alumni Q&A (task 15)
 app.use("/api/applications", applicationRoutes);   // the logged-in user's application tracker
 app.use("/api/orders", orderRoutes);               // the logged-in user's orders + checkout
 app.use("/api/pricing", pricingRoutes);            // public service prices

@@ -1,4 +1,7 @@
 import express from "express";
+import {
+  adminDeleteAnswer, adminDeletePost, listForReview, moderateAnswer, moderatePost, setAlumni,
+} from "../controllers/communityController.js";
 import { rateLimit } from "express-rate-limit";
 import { checkOneLink, checkLinkBatch } from "../controllers/linkCheckController.js";
 import { getStats, getUsers, toggleUserStatus, listCategories, createCategory, updateCategory, deleteCategory, listDevEmails, listActivity, getEmailStatus, sendTestEmail } from "../controllers/adminController.js";
@@ -64,6 +67,14 @@ const linkBatchLimiter = rateLimit({
 router.get("/stats", getStats);
 router.get("/users", getUsers);
 router.patch("/users/:id/status", toggleUserStatus);
+router.patch("/users/:id/alumni", setAlumni); // community alumni badge (task 15)
+
+// Community (task 15): the review queue
+router.get("/community", listForReview);
+router.patch("/community/posts/:id", moderatePost);
+router.patch("/community/answers/:id", moderateAnswer);
+router.delete("/community/posts/:id", adminDeletePost);
+router.delete("/community/answers/:id", adminDeleteAnswer);
 
 router.get("/opportunities", listAdminOpportunities);
 // "facets" MUST come before "/:id". Otherwise "facets" would be read as an id.

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { MailCheck, MailQuestion, Search, X } from "lucide-react";
+import { GraduationCap, MailCheck, MailQuestion, Search, X } from "lucide-react";
 import { api } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import AlumniDialog from "../../components/admin/AlumniDialog";
 
 // "2026-11-17T..." -> "17 Nov 2026"
 const formatDate = (iso) =>
@@ -16,6 +17,19 @@ function VerifiedBadge({ verified }) {
       {verified ? <MailCheck size={12} aria-hidden="true" /> : <MailQuestion size={12} aria-hidden="true" />}
       {verified ? "Email verified" : "Not verified"}
     </Badge>
+  );
+}
+
+// Community alumni badge (Phase 3, task 15): shows the country, or offers to add one.
+function AlumniButton({ u, onClick }) {
+  return (
+    <button
+      onClick={() => onClick(u)}
+      aria-label={u.alumniOf ? `Alumni badge of ${u.fullName}: ${u.alumniOf}. Change` : `Give ${u.fullName} an alumni badge`}
+      className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-ink hover:bg-brand-soft"
+    >
+      <GraduationCap size={12} aria-hidden="true" /> {u.alumniOf ? `Alumni · ${u.alumniOf}` : "Alumni"}
+    </button>
   );
 }
 
@@ -50,6 +64,7 @@ export default function AdminUsers() {
   const [target, setTarget] = useState(null); // the user we are asking to confirm about
   const [busy, setBusy] = useState(false);    // true while the status change is saving
   const [notice, setNotice] = useState("");   // success message
+  const [alumniTarget, setAlumniTarget] = useState(null); // the user whose alumni badge is being edited
 
   // DEBOUNCE: wait 350ms after the last keystroke before searching,
   // so we don't call the server on every single letter.
@@ -105,6 +120,13 @@ export default function AdminUsers() {
     }
     setBusy(false);
     setTarget(null); // close the dialog
+  };
+
+  // The alumni badge was saved: update that user in the list
+  const handleAlumniSaved = (updated) => {
+    setData((d) => ({ ...d, users: d.users.map((u) => (u._id === updated._id ? { ...u, alumniOf: updated.alumniOf } : u)) }));
+    setNotice(updated.alumniOf ? `${updated.fullName} now has the alumni badge (${updated.alumniOf}).` : `The alumni badge of ${updated.fullName} was removed.`);
+    setAlumniTarget(null);
   };
 
   const { users } = data;
@@ -211,7 +233,10 @@ export default function AdminUsers() {
                     </td>
                     <td className="px-4 py-3 text-ink-muted">{formatDate(u.createdAt)}</td>
                     <td className="px-4 py-3 text-right">
-                      <ActionButton u={u} isMe={u._id === me?._id} onClick={setTarget} />
+                      <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                        <AlumniButton u={u} onClick={setAlumniTarget} />
+                        <ActionButton u={u} isMe={u._id === me?._id} onClick={setTarget} />
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -234,6 +259,7 @@ export default function AdminUsers() {
                   <Badge tone={u.role === "admin" ? "brand" : "muted"}>{u.role}</Badge>
                   <Badge tone={u.isActive ? "muted" : "danger"}>{u.isActive ? "Active" : "Deactivated"}</Badge>
                   <VerifiedBadge verified={u.emailVerified} />
+                  <AlumniButton u={u} onClick={setAlumniTarget} />
                   <span className="text-xs text-ink-muted">Joined {formatDate(u.createdAt)}</span>
                 </div>
               </li>
@@ -262,6 +288,8 @@ export default function AdminUsers() {
           </div>
         </div>
       )}
+
+      <AlumniDialog key={alumniTarget?._id || "closed"} user={alumniTarget} onSaved={handleAlumniSaved} onClose={() => setAlumniTarget(null)} />
 
       {/* The confirm popup. It shows when "target" is a user. */}
       <ConfirmDialog

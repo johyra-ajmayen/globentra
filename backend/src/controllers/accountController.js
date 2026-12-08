@@ -6,6 +6,8 @@ import DocumentRequest from "../models/documentRequest.js";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
 import Notification from "../models/notification.js";
 import SavedSearch from "../models/savedSearch.js";
+import CommunityPost from "../models/communityPost.js";
+import CommunityAnswer from "../models/communityAnswer.js";
 import { listFiles } from "../utils/storage.js";
 import { deleteUploadIfUnused } from "../utils/fileUsage.js";
 
@@ -21,7 +23,7 @@ const fileFacts = (file) => (file?.fileUrl ? { fileName: file.fileName, fileSize
 export const exportMyData = async (req, res) => {
   try {
     const userId = req.user._id;
-    const [user, saved, applications, requests, orders, notifications, searches] = await Promise.all([
+    const [user, saved, applications, requests, orders, notifications, searches, posts, answers] = await Promise.all([
       // The default query never includes the password or token hashes (select: false fields).
       User.findById(userId).select("fullName email role emailVerified emailNotifications language studyProfile isActive createdAt updatedAt").lean(),
       SavedOpportunity.find({ user: userId }).populate("opportunity", "title country").sort({ createdAt: -1 }).lean(),
@@ -30,6 +32,8 @@ export const exportMyData = async (req, res) => {
       Order.find({ user: userId }).sort({ createdAt: -1 }).lean(),
       Notification.find({ user: userId }).sort({ createdAt: -1 }).lean(),
       SavedSearch.find({ user: userId }).sort({ createdAt: -1 }).lean(),
+      CommunityPost.find({ author: userId }).select("kind title body country programme anonymous status rejectReason createdAt publishedAt").sort({ createdAt: -1 }).lean(),
+      CommunityAnswer.find({ author: userId }).select("post body anonymous status rejectReason createdAt publishedAt").sort({ createdAt: -1 }).lean(),
     ]);
 
     const data = {
@@ -46,6 +50,8 @@ export const exportMyData = async (req, res) => {
       orders: orders.map(({ user: _u, __v, ...o }) => o),
       notifications: notifications.map(({ user: _u, __v, dedupeKey: _d, ...n }) => n),
       savedSearches: searches.map(({ user: _u, __v, ...s }) => s),
+      communityPosts: posts,
+      communityAnswers: answers,
     };
 
     const day = new Date().toISOString().slice(0, 10);
@@ -92,6 +98,13 @@ export const deleteMyAccount = async (req, res) => {
       Notification.deleteMany({ user: userId }),
       DocumentRequest.deleteMany({ user: userId }),
       SavedSearch.deleteMany({ user: userId }),
+      // Community (task 15): their answers, and their posts with the answers others gave on them.
+      CommunityAnswer.deleteMany({ author: userId }),
+      CommunityPost.find({ author: userId }).select("_id").lean()
+        .then((posts) => Promise.all([
+          CommunityAnswer.deleteMany({ post: { $in: posts.map((p) => p._id) } }),
+          CommunityPost.deleteMany({ author: userId }),
+        ])),
     ]);
 
     // 2. Orders are financial records: unpaid ones are cancelled, and all of them are anonymised

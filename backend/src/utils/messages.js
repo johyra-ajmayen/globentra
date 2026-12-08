@@ -67,6 +67,20 @@ const en = {
   "match.message": "\"{title}\"{country} matches your saved search \"{search}\".",
   "match.deadline": " Deadline: {date}.",
 
+  // community (task 15)
+  "community.kind.question": "question",
+  "community.kind.story": "success story",
+  "community.kind.answer": "answer",
+  "community.published.title": "Published: {title}",
+  "community.published.message": "Our team approved your {kind}. Thank you for helping other students!",
+  "community.rejected.title": "Not published: {title}",
+  "community.rejected.message": "Our team did not publish your {kind}.",
+  "community.reason": " Reason: {reason}",
+  "community.answered.title": "New answer: {title}",
+  "community.answered.message": "Someone answered your question \"{title}\".",
+  "admin.community.title": "New community {kind} to review",
+  "admin.community.message": "{name} wrote \"{title}\".",
+
   // service names (used in admin notifications)
   "service.check": "Document Check",
   "service.correction": "Correction & Editing",
@@ -138,6 +152,19 @@ const bn = {
   "service.check": "ডকুমেন্ট যাচাই",
   "service.correction": "সংশোধন ও এডিটিং",
   "service.make": "নতুন করে তৈরি (ড্রাফটিং)",
+
+  "community.kind.question": "প্রশ্ন",
+  "community.kind.story": "সাফল্যের গল্প",
+  "community.kind.answer": "উত্তর",
+  "community.published.title": "প্রকাশিত: {title}",
+  "community.published.message": "আমাদের টিম আপনার {kind} অনুমোদন করেছে। অন্য শিক্ষার্থীদের সাহায্য করার জন্য ধন্যবাদ!",
+  "community.rejected.title": "প্রকাশিত হয়নি: {title}",
+  "community.rejected.message": "আমাদের টিম আপনার {kind} প্রকাশ করেনি।",
+  "community.reason": " কারণ: {reason}",
+  "community.answered.title": "নতুন উত্তর: {title}",
+  "community.answered.message": "আপনার প্রশ্ন \"{title}\"-এর একটি উত্তর এসেছে।",
+  "admin.community.title": "কমিউনিটির নতুন {kind} যাচাই করুন",
+  "admin.community.message": "{name} লিখেছেন \"{title}\"।",
 
   "search.all": "সব সুযোগ",
   "search.ielts": "আইইএলটিএস {score} বা কম",

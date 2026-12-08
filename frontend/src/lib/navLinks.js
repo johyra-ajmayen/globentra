@@ -10,6 +10,8 @@ export const publicLinks = [
   { label: "Free Templates", key: "nav.templates", to: "/document-templates" },
   // What each Document Studio service costs (prices from Admin -> Pricing).
   { label: "Pricing", key: "nav.pricing", to: "/pricing" },
+  // Success stories and alumni Q&A, checked by admins (Phase 3, task 15).
+  { label: "Community", key: "nav.community", to: "/community" },
 ];
 
 // Links for a logged-in user (user menu and the phone menu), in labelled groups.

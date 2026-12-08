@@ -81,6 +81,14 @@ const savedSearch = { _id: "s1", name: "Fully funded · Master's · Germany", fi
 const brokenLink = { status: "broken", httpStatus: 404, finalUrl: "https://www.daad.de/example", note: "The page was not found. It may have been removed or moved.", checkedAt: now };
 const notification = { _id: "n1", type: "request-status", title: "We need more information: My Harvard SOP", message: "Please reply.", link: "/document-studio?tab=requests", readAt: null, createdAt: now };
 
+// Community (Phase 3, task 15): one published question with one answer from an alumna.
+export const communityPost = {
+  _id: "cp1", kind: "question", title: "How long did the German visa take?", country: "Germany", programme: "",
+  body: "I got my admission letter.\nHow many weeks did the student visa take for you in Dhaka?",
+  author: { name: "Amina R.", alumniOf: "" }, publishedAt: now,
+};
+export const communityAnswer = { _id: "ca1", body: "About five weeks. Book the appointment early.", author: { name: "Karim H.", alumniOf: "Germany" }, publishedAt: now };
+
 const commonRoutes = {
   "GET /homepage": { body: { published: false, homepage: null } },
   "GET /saved/ids": { body: { ids: [] } },
@@ -120,6 +128,9 @@ const commonRoutes = {
   "GET /orders": { body: { orders: [order], testMode: true } },
   "GET /orders/o1": { body: { order, testMode: true } },
   "GET /orders/o2": { body: { order: { ...order, _id: "o2", status: "paid", paidAt: now, paymentRef: "SBX-1" }, testMode: true } },
+  "GET /community": { body: { posts: [{ ...communityPost, body: undefined, excerpt: "I got my admission letter.", answerCount: 1 }], total: 1, page: 1, pages: 1, countries: ["Germany"] } },
+  "GET /community/cp1": { body: { post: communityPost, answers: [communityAnswer] } },
+  "GET /community/mine": { body: { posts: [{ _id: "cp2", kind: "story", title: "From Rajshahi to a DAAD scholarship", country: "Germany", status: "rejected", rejectReason: "Please remove your phone number.", anonymous: false, createdAt: now }], answers: [] } },
   "GET /saved-searches": { body: { searches: [savedSearch], max: 10 } },
 };
 const adminRoutes = {
@@ -145,6 +156,7 @@ const adminRoutes = {
   "GET /admin/orders": { body: { orders: [order], total: 1, page: 1, pages: 1, counts: { pending: 1, paid: 0, failed: 0, cancelled: 0, refunded: 0 }, revenue: [], testMode: true } },
   "GET /admin/email/status": { body: { provider: "mock", real: false, from: null, devInbox: true, adminEmail: "admin@test.local" } },
   "GET /admin/site-info": { body: { info: siteInfo, complete: true } },
+  "GET /admin/community": { body: { posts: [{ ...communityPost, status: "pending", anonymous: true, rejectReason: "", createdAt: now, author: { _id: "u1", fullName: "Amina Rahman", email: "amina@test.local", alumniOf: "" } }], answers: [{ ...communityAnswer, status: "pending", anonymous: false, rejectReason: "", createdAt: now, post: { _id: "cp1", title: communityPost.title, kind: "question", status: "published" }, author: { _id: "u2", fullName: "Karim Hossain", email: "karim@test.local", alumniOf: "Germany" } }], pending: { posts: 1, answers: 1 } } },
   "GET /admin/messages": { body: { messages: [contactMessage], total: 1, page: 1, pages: 1, counts: { new: 1, handled: 0 } } },
   "GET /admin/pricing": { body: { services: [{ serviceType: "check", price: { serviceType: "check", title: "Document Check", amount: 500, urgentSurcharge: 0, currency: "BDT", isActive: true } }, { serviceType: "correction", price: null }, { serviceType: "make", price: null }], testMode: true } },
   "GET /admin/activity": { body: { entries: [{ _id: "e1", action: "price.update", targetType: "price", summary: "Changed the Document Check price: free → BDT 500", actorName: "Rahim Admin", actorEmail: "admin@test.local", createdAt: now, details: { amountAfter: 500 } }], total: 1, page: 1, pages: 1 } },

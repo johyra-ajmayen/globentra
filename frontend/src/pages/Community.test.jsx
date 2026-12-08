@@ -1,0 +1,150 @@
+// Community (Phase 3, task 15): the public lists, one post with its answers, writing, "My posts",
+// Bangla, and the admin review page and alumni badges.
+import { describe, it, expect } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { admin, communityAnswer, communityPost, renderApp, student } from "../test/app";
+
+const post = (fake, method, path) => fake.calls.find((c) => c.method === method && c.path === path);
+
+describe("Community pages", () => {
+  it("visitors read approved questions, with a link in the top bar and a sign-in button to post", async () => {
+    await renderApp("/community");
+    expect(screen.getByRole("heading", { level: 1, name: "Stories and answers from students like you" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Community" })[0]).toHaveAttribute("href", "/community");
+    expect(screen.getByRole("link", { name: communityPost.title })).toHaveAttribute("href", "/community/cp1");
+    expect(screen.getByText("1 answer")).toBeInTheDocument();
+    expect(screen.getByText("Amina R.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Sign in to ask or share/ })).toHaveAttribute("href", "/login");
+    expect(screen.queryByRole("tab", { name: "My posts" })).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Country" })).toHaveValue("");
+  });
+
+  it("one question: its answers with the alumni badge; visitors are asked to sign in to answer", async () => {
+    await renderApp("/community/cp1");
+    expect(screen.getByRole("heading", { level: 1, name: communityPost.title })).toBeInTheDocument();
+    expect(document.title).toMatch(/^How long did the German visa take\?/);
+    expect(screen.getByText(/How many weeks did the student visa take/)).toBeInTheDocument();
+    const answers = screen.getByRole("region", { name: "Answers" });
+    expect(within(answers).getByText(communityAnswer.body)).toBeInTheDocument();
+    expect(within(answers).getByText("Karim H.")).toBeInTheDocument();
+    expect(within(answers).getByText(/Alumni · studied in Germany/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in to answer this question" })).toHaveAttribute("href", "/login");
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("an anonymous author is shown as a member, without a name or badge", async () => {
+    await renderApp("/community/cp1", null, {
+      routes: { "GET /community/cp1": { body: { post: { ...communityPost, author: { name: null, alumniOf: "" } }, answers: [] } } },
+    });
+    expect(screen.getByText("A GLOBENTRA member")).toBeInTheDocument();
+    expect(screen.getByText("No answers yet")).toBeInTheDocument();
+  });
+
+  it("a member answers; the answer waits for review", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/community/cp1", student, {
+      routes: { "POST /community/cp1/answers": { status: 201, body: { answer: { _id: "ca2" } } } },
+    });
+    await user.type(screen.getByRole("textbox", { name: "Your answer" }), "Mine took six weeks.");
+    await user.click(screen.getByRole("checkbox", { name: /Post anonymously/ }));
+    await user.click(screen.getByRole("button", { name: "Send answer" }));
+    expect(await screen.findByText(/will appear once our team has checked it/)).toBeInTheDocument();
+    expect(post(fake, "POST", "/community/cp1/answers").body).toEqual({ body: "Mine took six weeks.", anonymous: true });
+    expect(screen.getByRole("textbox", { name: "Your answer" })).toHaveValue("");
+  });
+
+  it("a member shares a story: programme included, then told it will be checked", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/community/new?kind=story", student, {
+      routes: { "POST /community": { status: 201, body: { post: { _id: "cp3" } } } },
+    });
+    expect(screen.getByRole("heading", { level: 1, name: "Share your success story" })).toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Title" }), "From Rajshahi to a DAAD scholarship");
+    await user.type(screen.getByRole("textbox", { name: "Your story" }), "I applied three times before I got it. Here is what changed.");
+    await user.type(screen.getByRole("textbox", { name: "Country (optional)" }), "Germany");
+    await user.type(screen.getByRole("textbox", { name: "Scholarship or programme (optional)" }), "DAAD EPOS");
+    await user.click(screen.getByRole("button", { name: "Send for review" }));
+    expect(await screen.findByText(/Our team will check your post/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "My posts" })).toHaveAttribute("href", "/community?tab=mine");
+    expect(post(fake, "POST", "/community").body).toEqual({
+      kind: "story", title: "From Rajshahi to a DAAD scholarship", body: "I applied three times before I got it. Here is what changed.",
+      country: "Germany", programme: "DAAD EPOS", anonymous: false,
+    });
+  });
+
+  it("a question has no programme field, and a refused post shows the server's reason", async () => {
+    const user = userEvent.setup();
+    await renderApp("/community/new?kind=question", student, {
+      routes: { "POST /community": { status: 429, body: { message: "You have posted a lot in the last hour. Please try again later." } } },
+    });
+    expect(screen.getByRole("heading", { level: 1, name: "Ask the community" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /programme/ })).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Title" }), "How long did the German visa take?");
+    await user.type(screen.getByRole("textbox", { name: "Your question" }), "How many weeks did the student visa take for you?");
+    await user.click(screen.getByRole("button", { name: "Send for review" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("You have posted a lot in the last hour");
+  });
+
+  it("My posts: the review status and the reason; deleting asks first", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/community?tab=mine", student, {
+      routes: { "DELETE /community/mine/posts/cp2": { body: { message: "Post deleted" } } },
+    });
+    expect(screen.getByRole("tab", { name: "My posts" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Not published")).toBeInTheDocument();
+    expect(screen.getByText("Reason: Please remove your phone number.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /From Rajshahi to a DAAD scholarship/ }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(post(fake, "DELETE", "/community/mine/posts/cp2")).toBeTruthy());
+    expect(await screen.findByText("You haven't posted anything yet.")).toBeInTheDocument();
+  });
+
+  it("in Bangla", async () => {
+    await renderApp("/community/cp1", null, { lang: "bn" });
+    expect(screen.getByText(/প্রাক্তন শিক্ষার্থী · /)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /কমিউনিটি/ }).length).toBeGreaterThan(0);
+  });
+});
+
+describe("Admin -> Community", () => {
+  it("shows who wrote each item (even anonymous ones), publishes, and rejects with a reason", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/admin/community", admin, {
+      routes: {
+        "PATCH /admin/community/posts/cp1": { body: { post: {} } },
+        "PATCH /admin/community/answers/ca1": { body: { answer: {} } },
+      },
+    });
+    expect(screen.getByRole("heading", { level: 1, name: "Community" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Waiting for review\s*\(2\)/ })).toHaveAttribute("aria-pressed", "true");
+    const posts = screen.getByRole("region", { name: /Questions and stories/ });
+    expect(within(posts).getByText("Amina Rahman")).toBeInTheDocument();
+    expect(within(posts).getByText("amina@test.local")).toBeInTheDocument();
+    expect(within(posts).getByText("Shown as anonymous")).toBeInTheDocument();
+    const answers = screen.getByRole("region", { name: /Answers/ });
+    expect(within(answers).getByText(/Alumni · Germany/)).toBeInTheDocument();
+
+    await user.click(within(posts).getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(post(fake, "PATCH", "/admin/community/posts/cp1")?.body).toEqual({ status: "published" }));
+
+    await user.click(within(answers).getByRole("button", { name: "Reject" }));
+    await user.type(within(answers).getByRole("textbox", { name: /Reason/ }), "Please keep it about the visa.");
+    await user.click(within(answers).getByRole("button", { name: "Reject" }));
+    await waitFor(() => expect(post(fake, "PATCH", "/admin/community/answers/ca1")?.body).toEqual({ status: "rejected", reason: "Please keep it about the visa." }));
+  });
+
+  it("Users: an admin gives a member the alumni badge", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/admin/users", admin, {
+      routes: { "PATCH /admin/users/u1/alumni": ({ body }) => ({ body: { user: { _id: "u1", fullName: "Amina Rahman", alumniOf: body.alumniOf } } }) },
+    });
+    await user.click(screen.getAllByRole("button", { name: "Give Amina Rahman an alumni badge" })[0]);
+    const dialog = screen.getByRole("dialog", { name: "Alumni badge" });
+    await user.type(within(dialog).getByRole("textbox", { name: "Country they studied in" }), "Japan");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Amina Rahman now has the alumni badge (Japan).")).toBeInTheDocument();
+    expect(post(fake, "PATCH", "/admin/users/u1/alumni").body).toEqual({ alumniOf: "Japan" });
+    expect(screen.getAllByRole("button", { name: /Alumni badge of Amina Rahman: Japan/ }).length).toBeGreaterThan(0);
+  });
+});

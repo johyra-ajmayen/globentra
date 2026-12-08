@@ -26,11 +26,12 @@ after(stopStack);
 
 const PAGES = [
   ["/", null], ["/opportunities", null], [() => `/opportunities/${opportunityId}`, null], ["/pricing", null], ["/about", null], ["/destinations/Germany", null], ["/contact", null],
-  ["/document-templates", null], ["/guidance", null], ["/privacy", null], ["/login", null],
+  ["/document-templates", null], ["/guidance", null], ["/privacy", null], ["/login", null], ["/community", null],
   ["/dashboard", "student"], ["/applications", "student"], ["/saved", "student"], ["/document-studio", "student"],
   ["/orders", "student"], ["/assistant", "student"], ["/settings", "student"], ["/welcome", "student"], ["/recommendations", "student"], ["/notifications", "student"],
   ["/admin", "admin"], ["/admin/opportunities", "admin"], ["/admin/documents", "admin"], ["/admin/orders", "admin"],
   ["/admin/users", "admin"], ["/admin/messages", "admin"], ["/admin/site-info", "admin"],
+  ["/community/new?kind=question", "student"], ["/admin/community", "admin"],
 ];
 
 for (const width of [360, 390]) {

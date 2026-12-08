@@ -43,6 +43,7 @@ Built with **React 19 + Vite + Tailwind CSS 4** (frontend) and **Node.js + Expre
   - It answers questions about scholarships, documents and applications using GLOBENTRA's published listings and FAQs. A signed-in student also gets answers about their own applications and saved listings.
   - With `AI_PROVIDER=gemini` (Google, free tier) or `claude` (Anthropic), a live AI answers. Otherwise a demo guide answers from the same data, in English or Bangla. The page says "Demo" or "Live AI".
 - **Notifications:** a bell in the top bar and a full list (`/notifications`) for review updates, payments, deadline reminders and new matches. Important ones (such as review results, payments and deadline reminders) also go by email when email is set up.
+- **Community** (`/community`): questions answered by alumni and other students, and success stories from Bangladeshi students. Everything appears only after an admin approves it. Authors show as first name + initial (or anonymously); alumni get a badge. "My posts" shows each post's review status.
 - **Guidance & FAQs** (`/guidance`), **About**, **Contact** (a message form; messages reach **Admin → Messages**), and a **Privacy Policy, Terms of Service and Refund Policy** written from what GLOBENTRA actually does.
 - **Account** (`/settings`):
   - Profile, study profile, password change, password reset by email, email verification, and light/dark theme.
@@ -60,7 +61,8 @@ Built with **React 19 + Vite + Tailwind CSS 4** (frontend) and **Node.js + Expre
 `{placeholders}` differ.
 
 ### For admins
-- **Dashboard** with real statistics and what needs attention; **Users** (activate/deactivate).
+- **Dashboard** with real statistics and what needs attention; **Users** (activate/deactivate, alumni badges).
+- **Community:** publish, reject (with a reason sent to the author) or delete questions, stories and answers. Admins always see the real author.
 - **Opportunities:**
   - Create, edit, publish and archive listings.
   - Deadline time and time zone are entered as the provider writes them.

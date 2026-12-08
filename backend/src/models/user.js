@@ -65,6 +65,10 @@ const userSchema = new mongoose.Schema(
       lastUsedStep: { type: Number, select: false },  // a code is accepted only once
     },
 
+    // Community (task 15): set by an admin for a member who studied abroad, e.g. "Germany". Their
+    // community answers then show an "Alumni · studied in Germany" badge. Empty = not alumni.
+    alumniOf: { type: String, trim: true, default: "" },
+
     // Study profile (feature 1): optional, filled in by the student in Profile & settings, and used
     // ONLY to recommend opportunities (dashboard, recommendations page, AI guide).
     studyProfile: {
