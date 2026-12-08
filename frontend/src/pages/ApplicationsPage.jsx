@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
-  CheckCircle2, ChevronDown, ChevronUp, Circle, ExternalLink, ListChecks, Loader2, Plus, Trash2, X,
+  CheckCircle2, ChevronDown, ChevronUp, Circle, ExternalLink, ListChecks, Loader2, Plane, Plus, Trash2, X,
 } from "lucide-react";
 import { api } from "../lib/api";
 import Badge from "../components/Badge";
@@ -264,7 +264,7 @@ function ApplicationCard({ application, onChanged, onDelete }) {
   }
 
   return (
-    <li className={`rounded-2xl border border-line bg-surface ${isFinal ? "opacity-80" : ""}`}>
+    <li className={`rounded-2xl border border-line bg-surface ${isFinal && application.status !== "offer" ? "opacity-80" : ""}`}>
       <div className="flex flex-wrap items-start gap-3 p-5">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -283,6 +283,13 @@ function ApplicationCard({ application, onChanged, onDelete }) {
             {application.deadline && <DeadlineTime value={application.deadline} timeZone={application.deadlineTimeZone} labelKey="apps.deadlineOn" />}
             {application.submittedAt && t("apps.submittedOn", { date: date(application.submittedAt) })}
           </p>
+
+          {/* After an offer (task 14): visa, housing and departure checklists */}
+          {application.status === "offer" && (
+            <Link to={`/applications/${application._id}/after-offer`} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-text hover:underline">
+              <Plane size={15} aria-hidden="true" /> {t("apps.afterOfferLink")}
+            </Link>
+          )}
 
           {checklist.length > 0 && (
             <div className="mt-3 flex max-w-xs items-center gap-2">
@@ -491,7 +498,7 @@ export default function ApplicationsPage() {
         filter === value ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-brand-text hover:text-brand-text"
       }`}
     >
-      {label} <span className="tabular-nums opacity-80">({n(count)})</span>
+      {label} <span className="tabular-nums">({n(count)})</span>
     </button>
   );
 

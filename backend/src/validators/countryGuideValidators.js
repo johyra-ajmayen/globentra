@@ -14,6 +14,9 @@ const guideText = z.object({
   visaSteps: list("visa step"),
   timeline: list("timeline step"),
   paperwork: list("paperwork item"),
+  visaChecklist: list("visa checklist item"),
+  housingTips: list("housing tip"),
+  preDeparture: list("pre-departure item"),
 }).partial().strict();
 
 const amount = (label) => z.number({ error: `${label} must be a number` }).min(0, `${label} cannot be negative`).max(100000000, `${label} is too large`).nullable();

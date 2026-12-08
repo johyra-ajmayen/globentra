@@ -9,7 +9,7 @@ import { toBdt } from "../utils/currency.js";
 // Country guides (Phase 1, task 8): admins write them in English and Bangla; the public sees
 // only published ones, on the country page.
 
-const TEXT_PARTS = ["summary", "costs", "englishTests", "visaSteps", "timeline", "paperwork"];
+const TEXT_PARTS = ["summary", "costs", "englishTests", "visaSteps", "timeline", "paperwork", "visaChecklist", "housingTips", "preDeparture"];
 const filled = (v) => (Array.isArray(v) ? v.length > 0 : Boolean(String(v || "").trim()));
 
 // Which parts are still empty, per language (the admin list shows it).

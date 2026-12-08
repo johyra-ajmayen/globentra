@@ -27,6 +27,7 @@ const TITLES = [
   ["/photo-credits", "Photo credits"],
   ["/dashboard", "My dashboard"],
   ["/applications", "My applications"],
+  ["/applications/:id/after-offer", "After your offer"],
   ["/saved", "Saved opportunities"],
   ["/alerts", "Search alerts"],
   ["/document-studio", "Document Studio"],

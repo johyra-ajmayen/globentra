@@ -46,6 +46,9 @@ const applicationSchema = new mongoose.Schema(
 
     notes: { type: String, trim: true, default: "" },
     checklist: { type: [checklistItemSchema], default: [] }, // documents/tasks to prepare
+    // After an offer (task 14): the ids of the visa and pre-departure items the student ticked
+    // (utils/afterOffer.js makes the ids from each item's English text).
+    afterOfferDone: { type: [String], default: [] },
   },
   {
     timestamps: true,

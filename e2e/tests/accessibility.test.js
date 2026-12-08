@@ -11,7 +11,7 @@ import { createUser, clearDatabase } from "../../backend/tests/helpers.js";
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"];
 
-let student, admin, opportunityId;
+let student, admin, opportunityId, offerId;
 before(async () => {
   await startStack();
   const { default: Opportunity } = await import("../../backend/src/models/opportunity.js");
@@ -25,6 +25,14 @@ before(async () => {
     requiredDocuments: ["CV"], deadline: new Date(Date.now() + 20 * 86400000), verified: true, lastVerifiedAt: new Date(),
   });
   opportunityId = String(opp._id);
+  // An application with an offer, for the "After your offer" page (task 14); one item ticked.
+  const { default: Application } = await import("../../backend/src/models/application.js");
+  const { GENERAL_LISTS, itemId } = await import("../../backend/src/utils/afterOffer.js");
+  const offer = await Application.create({
+    user: student.user._id, title: "DAAD Master Scholarship", country: "Germany", status: "offer",
+    afterOfferDone: [itemId("visa", GENERAL_LISTS.visa.en[0])],
+  });
+  offerId = String(offer._id);
 });
 after(stopStack);
 
@@ -52,16 +60,19 @@ async function problemsOn(path, { who = null, dark = false } = {}) {
   return violations.map((v) => `${v.id}: ${v.help}\n    ${v.nodes.join("\n    ")}`);
 }
 
+// A page whose address is known only once the test data exists; label: its name in the test list.
+const dynamic = (label, make) => Object.assign(make, { label });
+
 const PAGES = [
-  ["/", null], ["/opportunities", null], [() => `/opportunities/${opportunityId}`, null], ["/login", null], ["/register", null],
+  ["/", null], ["/opportunities", null], [dynamic("/opportunities/:id", () => `/opportunities/${opportunityId}`), null], ["/login", null], ["/register", null],
   ["/document-templates", null], ["/guidance", null], ["/photo-credits", null], ["/pricing", null], ["/about", null], ["/destinations/Germany", null], ["/contact", null], ["/refund-policy", null],
   ["/dashboard", "student"], ["/applications", "student"], ["/document-studio", "student"], ["/alerts", "student"],
-  ["/settings", "student"], ["/welcome", "student"], ["/recommendations", "student"], ["/settings", "admin"], ["/assistant", "student"], ["/admin", "admin"], ["/admin/country-guides", "admin"],
+  ["/settings", "student"], ["/welcome", "student"], ["/recommendations", "student"], [dynamic("/applications/:id/after-offer", () => `/applications/${offerId}/after-offer`), "student"], ["/settings", "admin"], ["/assistant", "student"], ["/admin", "admin"], ["/admin/country-guides", "admin"],
 ];
 
 for (const dark of [false, true]) {
   for (const [path, who] of PAGES) {
-    const label = typeof path === "function" ? "/opportunities/:id" : path;
+    const label = typeof path === "function" ? path.label : path;
     test(`${label} (${who || "visitor"}, ${dark ? "dark" : "light"} mode) meets WCAG 2.1 AA, including colour contrast`, async () => {
       const problems = await problemsOn(typeof path === "function" ? path() : path, { who: who === "student" ? student : who === "admin" ? admin : null, dark });
       assert.deepEqual(problems, [], problems.join("\n"));

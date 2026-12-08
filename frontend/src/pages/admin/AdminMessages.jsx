@@ -77,7 +77,7 @@ export default function AdminMessages() {
             className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${status === f.id ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-brand-text"}`}
           >
             {f.label}
-            {data?.counts && <span className="ml-1 tabular-nums opacity-80">({f.id ? data.counts[f.id] : data.counts.new + data.counts.handled})</span>}
+            {data?.counts && <span className="ml-1 tabular-nums">({f.id ? data.counts[f.id] : data.counts.new + data.counts.handled})</span>}
           </button>
         ))}
       </div>

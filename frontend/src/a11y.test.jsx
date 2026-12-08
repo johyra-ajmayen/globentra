@@ -17,7 +17,7 @@ const PAGES = [
   ["/", null], ["/login", null], ["/register", null], ["/opportunities", null], ["/opportunities/o1", null],
   ["/document-templates", null], ["/guidance", null], ["/pricing", null], ["/about", null], ["/contact", null], ["/privacy", null], ["/terms", null], ["/refund-policy", null], ["/photo-credits", null], ["/forgot-password", null],
   [`/reset-password?token=${"a".repeat(64)}`, null], ["/verify-email?token=bad", null],
-  ["/dashboard", student], ["/recommendations", student], ["/applications", student], ["/document-studio", student],
+  ["/dashboard", student], ["/recommendations", student], ["/applications", student], ["/applications/ap1/after-offer", student], ["/document-studio", student],
   ["/document-studio?tab=requests", student], ["/saved", student], ["/alerts", student],
   ["/opportunities?country=Germany&degree=master", student], ["/orders", student], ["/checkout/o1", student], ["/orders/o2/receipt", student],
   ["/assistant", student], ["/notifications", student], ["/settings", student],

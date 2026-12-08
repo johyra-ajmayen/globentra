@@ -7,7 +7,10 @@ import Badge from "../../components/Badge";
 // Admin -> Country guides (Phase 1, task 8): one practical guide per study destination, in
 // English and Bangla, shown on /destinations/<country> once published.
 
-const PART_LABELS = { summary: "summary", costs: "costs", englishTests: "English tests", visaSteps: "visa steps", timeline: "timeline", paperwork: "paperwork" };
+const PART_LABELS = {
+  summary: "summary", costs: "costs", englishTests: "English tests", visaSteps: "visa steps", timeline: "timeline", paperwork: "paperwork",
+  visaChecklist: "after-offer visa checklist", housingTips: "housing tips", preDeparture: "before you fly",
+};
 const fmtDate = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export default function AdminCountryGuides() {
@@ -27,7 +30,7 @@ export default function AdminCountryGuides() {
         <div>
           <h1 className="text-2xl font-semibold text-ink">Country guides</h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-            Costs, English tests, visa steps, a timeline and the paperwork to prepare in Bangladesh, in English and Bangla.
+            Costs, English tests, visa steps, a timeline and the paperwork to prepare in Bangladesh, in English and Bangla, plus the after-offer checklists students see once they have an offer.
             Published guides appear on each country page. Check every figure against the official sources before publishing.
           </p>
         </div>

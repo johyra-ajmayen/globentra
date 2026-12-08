@@ -5,7 +5,7 @@ import { api } from "../../lib/api";
 import ConfirmDialog from "../../components/ConfirmDialog";
 
 // Admin -> Country guides -> new / edit (Phase 1, task 8). English and Bangla side by side.
-// Lists (visa steps, timeline, paperwork) and sources are written one per line.
+// Lists (visa steps, timeline, paperwork, and the after-offer lists) and sources are written one per line.
 
 const inputClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
@@ -20,10 +20,16 @@ const LIST_PARTS = [
   { key: "visaSteps", label: "Visa steps", hint: "One step per line, in order." },
   { key: "timeline", label: "Timeline", hint: "One line each, e.g. \"12 months before: ...\"." },
   { key: "paperwork", label: "Paperwork in Bangladesh", hint: "One document per line." },
+  // After an offer (task 14): shown to students whose application reached "offer". Students tick
+  // visa and pre-departure items; keep the Bangla lines in the same order as the English ones.
+  { key: "visaChecklist", label: "After offer: visa checklist", hint: "One item per line. Students tick them off. Empty = a general list is shown." },
+  { key: "housingTips", label: "After offer: housing tips", hint: "One tip per line. Empty = general tips are shown." },
+  { key: "preDeparture", label: "After offer: before you fly", hint: "One item per line. Students tick them off. Empty = a general list is shown." },
 ];
+const LIST_KEYS = LIST_PARTS.map((p) => p.key);
 const LANGS = [{ code: "en", name: "English" }, { code: "bn", name: "Bangla" }];
 
-const emptyText = () => ({ summary: "", costs: "", englishTests: "", visaSteps: "", timeline: "", paperwork: "" });
+const emptyText = () => ({ summary: "", costs: "", englishTests: "", ...Object.fromEntries(LIST_KEYS.map((k) => [k, ""])) });
 const EMPTY = {
   country: "", costCurrency: "", tuitionFrom: "", tuitionTo: "", livingPerYear: "", checkedAt: "", isPublished: false,
   sources: "", en: emptyText(), bn: emptyText(),
@@ -36,7 +42,7 @@ const numberOrNull = (v) => (v === "" || v == null ? null : Number(v));
 function toForm(g) {
   const text = (t = {}) => ({
     summary: t.summary || "", costs: t.costs || "", englishTests: t.englishTests || "",
-    visaSteps: (t.visaSteps || []).join("\n"), timeline: (t.timeline || []).join("\n"), paperwork: (t.paperwork || []).join("\n"),
+    ...Object.fromEntries(LIST_KEYS.map((k) => [k, (t[k] || []).join("\n")])),
   });
   return {
     country: g.country || "", costCurrency: g.costCurrency || "",
@@ -51,7 +57,7 @@ function toForm(g) {
 function toBody(f) {
   const text = (t) => ({
     summary: t.summary, costs: t.costs, englishTests: t.englishTests,
-    visaSteps: lines(t.visaSteps), timeline: lines(t.timeline), paperwork: lines(t.paperwork),
+    ...Object.fromEntries(LIST_KEYS.map((k) => [k, lines(t[k])])),
   });
   return {
     country: f.country, costCurrency: f.costCurrency,

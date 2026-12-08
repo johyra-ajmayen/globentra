@@ -57,4 +57,10 @@ export const applicationCreateSchema = z
   });
 
 // UPDATE: send only what changed. The linked opportunity cannot be changed.
+// Ticking an item of the after-offer checklists (task 14).
+export const afterOfferTickSchema = z.object({
+  item: z.string({ error: "Choose a checklist item" }).regex(/^(visa|departure)-[0-9a-f]{10}$/, "Unknown checklist item"),
+  done: z.boolean({ error: "done must be true or false" }),
+}).strict();
+
 export const applicationUpdateSchema = z.object(shape).partial();

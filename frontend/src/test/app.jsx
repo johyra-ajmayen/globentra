@@ -48,6 +48,25 @@ const docRequest = {
   correctedFile: null, checklist: [{ label: "Clear structure", passed: true, note: "" }], replies: [], score: 70,
   user: { _id: "u1", fullName: "Amina Rahman", email: "amina@test.local" }, createdAt: now, updatedAt: now,
 };
+// "After your offer" (task 14) for the same application, once it has an offer.
+export const afterOffer = {
+  application: { _id: "ap1", title: "DAAD Master Scholarship", organization: "DAAD", country: "Germany", status: "offer" },
+  guide: { country: "Germany", checkedAt: "2026-11-01T00:00:00.000Z", sources: [{ label: "Federal Foreign Office", url: "https://www.auswaertiges-amt.de/" }] },
+  sections: [
+    { key: "visa", kind: "checklist", source: "country", items: [
+      { id: "visa-aaaaaaaaaa", en: "Open a blocked account", bn: "ব্লকড অ্যাকাউন্ট খুলুন", done: true },
+      { id: "visa-bbbbbbbbbb", en: "Book a visa appointment", bn: "", done: false },
+    ] },
+    { key: "housing", kind: "tips", source: "general", items: [
+      { id: "housing-cccccccccc", en: "Apply for university housing early", bn: "আগেভাগে বিশ্ববিদ্যালয়ের আবাসনের জন্য আবেদন করুন", done: false },
+    ] },
+    { key: "departure", kind: "checklist", source: "general", items: [
+      { id: "departure-dddddddddd", en: "Book your flight", bn: "ফ্লাইট বুক করুন", done: false },
+    ] },
+  ],
+  progress: { done: 1, total: 3 },
+};
+
 const application = {
   _id: "ap1", title: "DAAD Master Scholarship", status: "preparing", organization: "DAAD", country: "Germany",
   deadline: soon, link: "https://www.daad.de/example", notes: "", opportunity: "o1", submittedAt: null,
@@ -96,6 +115,7 @@ const commonRoutes = {
     },
   },
   "GET /applications": { body: { applications: [application], counts: {}, total: 1 } },
+  "GET /applications/ap1/after-offer": { body: afterOffer },
   "GET /document-requests": { body: { requests: [docRequest], total: 1, page: 1, pages: 1, summary: { action: 1, progress: 0, ready: 0, all: 1 } } },
   "GET /orders": { body: { orders: [order], testMode: true } },
   "GET /orders/o1": { body: { order, testMode: true } },

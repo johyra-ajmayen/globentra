@@ -16,6 +16,11 @@ const guideText = new mongoose.Schema(
     visaSteps: { type: [String], default: [] },               // the visa process, in order
     timeline: { type: [String], default: [] },                // e.g. "12 months before: shortlist ..."
     paperwork: { type: [String], default: [] },               // documents to prepare in Bangladesh
+    // After an offer (Phase 3, task 14): shown to a student whose application reached "offer".
+    // Item N in Bangla is the translation of item N in English (ticks follow the English text).
+    visaChecklist: { type: [String], default: [] },           // what to gather and do for the student visa
+    housingTips: { type: [String], default: [] },             // finding a place to live
+    preDeparture: { type: [String], default: [] },            // the last things to do before flying
   },
   { _id: false }
 );

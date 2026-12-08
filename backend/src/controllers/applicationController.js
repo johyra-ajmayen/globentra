@@ -4,6 +4,10 @@ import Opportunity from "../models/opportunity.js";
 import { applicationCreateSchema, applicationUpdateSchema } from "../validators/applicationValidators.js";
 import { stripUndefined, text } from "../utils/requestHelpers.js";
 import { BANGLADESH_TIME_ZONE, applyDeadlineInput, timeZoneForCountry } from "../utils/timeZones.js";
+import CountryGuide from "../models/countryGuide.js";
+import { AFTER_OFFER_STATUSES, buildAfterOffer, isCurrentItem } from "../utils/afterOffer.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
+import { afterOfferTickSchema } from "../validators/applicationValidators.js";
 
 // The time zone a student's own deadline is read in when they choose none: the country's if it
 // has a known zone, otherwise Bangladesh time (where most students are).
@@ -141,6 +145,80 @@ export const updateMyApplication = async (req, res) => {
   } catch (error) {
     console.error("Update application error:", error.message);
     res.status(500).json({ message: "Could not update the application" });
+  }
+};
+
+// ---------- After an offer (Phase 3, task 14) ----------
+
+// The student's own application, if it has reached "offer"; otherwise sends the error and
+// returns null.
+async function offerApplication(req, res) {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    res.status(400).json({ message: "Invalid application id" });
+    return null;
+  }
+  const application = await Application.findOne({ _id: req.params.id, user: req.user._id });
+  if (!application) {
+    res.status(404).json({ message: "Application not found" });
+    return null;
+  }
+  if (!AFTER_OFFER_STATUSES.includes(application.status)) {
+    res.status(409).json({ message: "These checklists open once the application's status is Offer" });
+    return null;
+  }
+  return application;
+}
+
+// The published guide for the application's country (any capitals), or null.
+const publishedGuideFor = (country) =>
+  country
+    ? CountryGuide.findOne({ country: { $regex: `^${escapeRegex(country.trim())}$`, $options: "i" }, isPublished: true })
+      .select("country en.visaChecklist en.housingTips en.preDeparture bn.visaChecklist bn.housingTips bn.preDeparture sources checkedAt")
+      .lean()
+    : null;
+
+// GET /api/applications/:id/after-offer
+// -> { application: { _id, title, organization, country, status },
+//      guide: { country, checkedAt, sources } | null, sections, progress }
+export const getAfterOffer = async (req, res) => {
+  try {
+    const application = await offerApplication(req, res);
+    if (!application) return;
+    const guide = await publishedGuideFor(application.country);
+    const { _id, title, organization, country, status } = application;
+    res.json({
+      application: { _id, title, organization, country, status },
+      guide: guide ? { country: guide.country, checkedAt: guide.checkedAt, sources: guide.sources || [] } : null,
+      ...buildAfterOffer(guide, application.afterOfferDone),
+    });
+  } catch (error) {
+    console.error("After-offer error:", error.message);
+    res.status(500).json({ message: "Could not load the checklists" });
+  }
+};
+
+// PATCH /api/applications/:id/after-offer   { item: "visa-3f2a9c01b7", done: true }
+export const tickAfterOffer = async (req, res) => {
+  try {
+    const result = afterOfferTickSchema.safeParse(req.body ?? {});
+    if (!result.success) return res.status(400).json({ message: firstIssue(result) });
+    const application = await offerApplication(req, res);
+    if (!application) return;
+
+    const { item, done } = result.data;
+    const guide = await publishedGuideFor(application.country);
+    const { sections } = buildAfterOffer(guide);
+    if (done && !isCurrentItem(sections, item)) return res.status(400).json({ message: "This checklist item no longer exists. Please reload the page." });
+
+    // Ticks of items an admin has since removed are dropped, so the list never grows without end.
+    const kept = application.afterOfferDone.filter((id) => id !== item && isCurrentItem(sections, id));
+    application.afterOfferDone = done ? [...kept, item] : kept;
+    await application.save();
+    const view = buildAfterOffer(guide, application.afterOfferDone);
+    res.json({ done: application.afterOfferDone, progress: view.progress });
+  } catch (error) {
+    console.error("After-offer tick error:", error.message);
+    res.status(500).json({ message: "Could not save the tick" });
   }
 };
 

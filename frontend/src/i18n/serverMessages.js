@@ -179,6 +179,11 @@ export const SERVER_MESSAGES_BN = {
   "Could not reach the payment service. Please try again in a moment.": "পেমেন্ট সেবার সাথে যোগাযোগ করা যায়নি। একটু পরে আবার চেষ্টা করুন।",
   "Online payments must be between 10 and 500,000 BDT.": "অনলাইন পেমেন্ট ১০ থেকে ৫,০০,০০০ টাকার মধ্যে হতে হবে।",
   "This request is already paid. To cancel it and get your money back, please contact us; our team will refund it.": "এই অনুরোধের টাকা আগেই পরিশোধ করা হয়েছে। বাতিল করে টাকা ফেরত পেতে আমাদের সাথে যোগাযোগ করুন; আমাদের টিম টাকা ফেরত দেবে।",
+  // after an offer (task 14)
+  "These checklists open once the application's status is Offer": "আবেদনের অবস্থা \"অফার পেয়েছেন\" হলে এই চেকলিস্টগুলো খুলবে",
+  "This checklist item no longer exists. Please reload the page.": "এই চেকলিস্টের আইটেমটি আর নেই। পাতাটি আবার লোড করুন।",
+  "Could not load the checklists": "চেকলিস্টগুলো লোড করা যায়নি",
+  "Could not save the tick": "টিকটি সংরক্ষণ করা যায়নি",
 };
 
 // Messages that contain a changing part (a name, a number).

@@ -100,7 +100,7 @@ export default function AdminOrders() {
             }`}
           >
             {s ? orderStatusLabels[s] : "All"}
-            {data?.counts && <span className="ml-1 tabular-nums opacity-80">({s ? data.counts[s] : Object.values(data.counts).reduce((a, b) => a + b, 0)})</span>}
+            {data?.counts && <span className="ml-1 tabular-nums">({s ? data.counts[s] : Object.values(data.counts).reduce((a, b) => a + b, 0)})</span>}
           </button>
         ))}
       </div>
