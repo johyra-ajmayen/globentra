@@ -33,6 +33,10 @@ services:
         sync: false
       - key: CLIENT_URL        # your Vercel address, e.g. https://globentra.vercel.app (comma-separate several)
         sync: false
+      # Uploaded files (images, templates, applicants' documents) are kept INSIDE the MongoDB
+      # database, so they survive redeploys on the free plan. Needs no other setting.
+      - key: STORAGE_DRIVER
+        value: mongodb
       # Payments go through SSLCommerz (docs/DEPLOYMENT.md, step 8). Set the four values below in
       # Render -> Environment: start with the free TEST store (SSLCOMMERZ_LIVE = false), then the live one.
       # (For simulated payments instead: value "sandbox" plus ALLOW_SANDBOX_PAYMENTS = "true".)
@@ -72,13 +76,12 @@ services:
       #   value: "1"
 
     # --- Keeping uploads (images, templates, applicants' documents) ---
-    # On the FREE plan the disk is wiped on every deploy/restart, so uploaded files disappear
-    # (database records stay, but their files are gone).
+    # On the FREE plan the disk is wiped on every deploy/restart. That is why STORAGE_DRIVER above
+    # is "mongodb": files are kept in the database. Mind Atlas's free 512 MB limit.
     #
-    # RECOMMENDED: object storage (works on the free plan). Create a PRIVATE Cloudflare R2 bucket
-    # (docs/DEPLOYMENT.md, "Keeping uploaded files"), then add these to the envVars list above:
-    #   - key: STORAGE_DRIVER
-    #     value: s3
+    # When files outgrow the database: object storage (works on the free plan). Create a PRIVATE
+    # Cloudflare R2 bucket (docs/DEPLOYMENT.md, step 7), then change STORAGE_DRIVER above to s3 and
+    # add these to the envVars list:
     #   - key: S3_BUCKET
     #     sync: false
     #   - key: S3_ENDPOINT          # https://<account-id>.r2.cloudflarestorage.com

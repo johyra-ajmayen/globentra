@@ -78,10 +78,11 @@ export function validateEnv() {
     }
   }
 
-  // File storage (Phase 0): "local" folders, or "s3" = S3-compatible object storage (e.g. Cloudflare R2).
+  // File storage (Phase 0): "local" folders, "s3" = S3-compatible object storage (e.g. Cloudflare R2),
+  // or "mongodb" = inside the app's own database (GridFS).
   const storage = (process.env.STORAGE_DRIVER || "local").toLowerCase();
-  if (!["local", "s3"].includes(storage)) {
-    throw new Error(`STORAGE_DRIVER must be "local" or "s3" (it is "${storage}").`);
+  if (!["local", "s3", "mongodb"].includes(storage)) {
+    throw new Error(`STORAGE_DRIVER must be "local", "s3" or "mongodb" (it is "${storage}").`);
   }
   if (storage === "s3") {
     const missingStorage = ["S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"].filter((name) => !String(process.env[name] || "").trim());
@@ -135,7 +136,7 @@ export function describeModes() {
   const paymentLabel = payments === "sslcommerz" ? `sslcommerz (${testStore ? "test store" : "LIVE store"})` : payments;
   const aiLabel = ai === "gemini" ? `gemini (${process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"})` : ai;
   const storage = (process.env.STORAGE_DRIVER || "local").toLowerCase();
-  const lines = [`Environment: ${env} | Payments: ${paymentLabel} | AI guide: ${aiLabel} | Email: ${email} | Files: ${storage === "s3" ? "object storage (s3)" : "local disk"}`];
+  const lines = [`Environment: ${env} | Payments: ${paymentLabel} | AI guide: ${aiLabel} | Email: ${email} | Files: ${{ s3: "object storage (s3)", mongodb: "database (mongodb)" }[storage] || "local disk"}`];
   if (env === "production" && simulated.length) {
     lines.push(`WARNING: ${simulated.join(", ")} still run in test/demo mode in production.`);
   }
@@ -146,7 +147,7 @@ export function describeModes() {
     lines.push("WARNING: ALLOW_DEV_INBOX=1: admins can read password-reset links in Admin -> Email (demo use only).");
   }
   if (env === "production" && storage === "local" && !process.env.UPLOADS_DIR) {
-    lines.push("WARNING: uploaded files are kept on this server's own disk. On hosts without a persistent disk (e.g. Render's free plan) they are DELETED on every redeploy. Set STORAGE_DRIVER=s3 (see docs/DEPLOYMENT.md).");
+    lines.push("WARNING: uploaded files are kept on this server's own disk. On hosts without a persistent disk (e.g. Render's free plan) they are DELETED on every redeploy. Set STORAGE_DRIVER=mongodb or s3 (see docs/DEPLOYMENT.md).");
   }
   return lines;
 }

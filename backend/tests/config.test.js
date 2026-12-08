@@ -53,7 +53,7 @@ test("the start-up summary warns when demo modes run in production", () => {
 test("file storage: s3 needs its bucket settings; local disk in production is warned about", () => {
   setValid();
   process.env.STORAGE_DRIVER = "dropbox";
-  assert.throws(() => validateEnv(), /STORAGE_DRIVER must be "local" or "s3"/);
+  assert.throws(() => validateEnv(), /STORAGE_DRIVER must be "local", "s3" or "mongodb"/);
 
   process.env.STORAGE_DRIVER = "s3";
   delete process.env.S3_BUCKET;
@@ -70,6 +70,12 @@ test("file storage: s3 needs its bucket settings; local disk in production is wa
   process.env.S3_ENDPOINT = "https://acc.r2.cloudflarestorage.com";
   assert.doesNotThrow(() => validateEnv());
   assert.match(describeModes()[0], /Files: object storage \(s3\)/);
+  assert.ok(!describeModes().some((line) => /DELETED on every redeploy/.test(line)));
+
+  // MongoDB (GridFS) needs no extra settings: it uses the app's own database.
+  process.env.STORAGE_DRIVER = "mongodb";
+  assert.doesNotThrow(() => validateEnv());
+  assert.match(describeModes()[0], /Files: database \(mongodb\)/);
   assert.ok(!describeModes().some((line) => /DELETED on every redeploy/.test(line)));
 
   process.env.STORAGE_DRIVER = "local";

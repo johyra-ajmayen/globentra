@@ -27,7 +27,7 @@ import paymentGatewayRoutes from "./routes/paymentGatewayRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
 import siteRoutes from "./routes/siteRoutes.js";
 import { mimeForPath } from "./middleware/uploadMiddleware.js";
-import { sendFile, uploadsDir, usesObjectStorage, verifySignedToken } from "./utils/storage.js";
+import { sendFile, uploadsDir, usesRemoteStorage, verifySignedToken } from "./utils/storage.js";
 import { clientOrigins } from "./config/env.js";
 
 const app = express();
@@ -78,7 +78,7 @@ app.use("/api/jobs", jobRoutes);                  // the free scheduler starts t
 app.use("/api/payments", paymentGatewayRoutes);    // SSLCommerz calls these (Module 28)
 app.use("/api", siteRoutes);                       // contact details + Contact page form (Module 31)
 
-// A short-lived signed download link (local storage only; with S3 the bucket serves its own
+// A short-lived signed download link (local and MongoDB storage; with S3 the bucket serves its own
 // signed links). The link itself is the permission: it was made after the owner/admin check,
 // names one file, and stops working after a few minutes.
 app.get("/api/files/signed/:token", async (req, res) => {
@@ -100,9 +100,9 @@ app.get("/api/files/signed/:token", async (req, res) => {
 // Serve PUBLIC uploaded files (images and document templates). Filenames are unique and
 // never overwritten, so they can be cached by the browser for a long time.
 // Applicants' private files live in a separate private area that is NOT served here.
-// Local storage: straight from the folder. Object storage (S3/R2): this server reads the file
-// from the private bucket and passes it on, so the bucket never has to be made public.
-if (usesObjectStorage()) {
+// Local storage: straight from the folder. Object storage (S3/R2) or the database (MongoDB):
+// this server reads the file and passes it on, so the store never has to be made public.
+if (usesRemoteStorage()) {
   app.get("/uploads/:name", async (req, res) => {
     const name = req.params.name;
     if (!/^[\w.-]+$/.test(name) || name.startsWith(".")) return res.status(404).json({ message: "Not found" });

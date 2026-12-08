@@ -6,6 +6,8 @@ import {
   S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, DeleteObjectCommand, ListObjectsV2Command,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import mongoose from "mongoose";
+import { escapeRegex } from "./escapeRegex.js";
 
 // ============================================================================
 // Where uploaded files live (Phase 0, task 1).
@@ -18,6 +20,10 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 //       S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_ENDPOINT (R2:
 //       https://<account-id>.r2.cloudflarestorage.com), S3_REGION (R2: "auto").
 //       The bucket stays PRIVATE: nobody can read it directly.
+//   - "mongodb": inside the app's own MongoDB database (GridFS: the "files.files" and
+//       "files.chunks" collections). Files survive redeploys and no extra account is needed.
+//       Mind the database's size limit (MongoDB Atlas free tier: 512 MB in all).
+//       Like "local", private files are handed out through links this server signs itself.
 //
 // Files are addressed by a KEY: "uploads/<name>" (public) or "private/<name>" (private).
 // The database keeps the same paths as always ("/uploads/<name>", "/private/<name>"), so
@@ -29,6 +35,9 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const storageDriver = () => (process.env.STORAGE_DRIVER || "local").toLowerCase();
 export const usesObjectStorage = () => storageDriver() === "s3";
+export const usesDatabaseStorage = () => storageDriver() === "mongodb";
+// True when files are not in a folder on this server, so it must read and pass them on itself.
+export const usesRemoteStorage = () => usesObjectStorage() || usesDatabaseStorage();
 export const SIGNED_LINK_SECONDS = 5 * 60;
 
 // ---------- the two local folders ----------
@@ -93,10 +102,40 @@ const bucket = () => process.env.S3_BUCKET;
 const isMissing = (error) =>
   error?.name === "NoSuchKey" || error?.name === "NotFound" || error?.$metadata?.httpStatusCode === 404;
 
+// ---------- the MongoDB (GridFS) store ----------
+// Uses the app's existing database connection. A new bucket object is made if the connection
+// changes (e.g. between test runs).
+let gridBucket = null;
+let gridDb = null;
+function grid() {
+  const db = mongoose.connection.db;
+  if (!db) throw new Error("The database is not connected, so stored files cannot be reached");
+  if (gridDb !== db) {
+    gridBucket = new mongoose.mongo.GridFSBucket(db, { bucketName: "files" });
+    gridDb = db;
+  }
+  return gridBucket;
+}
+// The newest stored copy of a key, or null.
+const gridFile = (key) => grid().find({ filename: key }).sort({ uploadDate: -1 }).limit(1).next();
+const gridInfo = (doc) => ({ size: doc.length ?? 0, lastModified: doc.uploadDate || null, contentType: doc.metadata?.contentType || "" });
+
 // ---------- the operations every caller uses ----------
 
 // Saves a file. buffer: its bytes; contentType: its MIME type.
 export async function putFile(key, buffer, contentType) {
+  if (usesDatabaseStorage()) {
+    if (!keyForStoredPath(storedPathForKey(key))) throw new Error("Invalid storage key");
+    // Never overwrite an existing file (names are random, so this only stops mistakes).
+    if (await gridFile(key)) throw Object.assign(new Error("File already exists"), { code: "EEXIST" });
+    await new Promise((resolve, reject) => {
+      const upload = grid().openUploadStream(key, { metadata: { contentType: contentType || "" } });
+      upload.once("finish", resolve);
+      upload.once("error", reject);
+      upload.end(buffer);
+    });
+    return;
+  }
   if (usesObjectStorage()) {
     await s3().send(new PutObjectCommand({ Bucket: bucket(), Key: key, Body: buffer, ContentType: contentType }));
     return;
@@ -110,6 +149,10 @@ export async function putFile(key, buffer, contentType) {
 // { size, lastModified } of a file, or null when it does not exist.
 export async function statFile(key) {
   if (!key) return null;
+  if (usesDatabaseStorage()) {
+    const doc = await gridFile(key);
+    return doc ? gridInfo(doc) : null;
+  }
   if (usesObjectStorage()) {
     try {
       const head = await s3().send(new HeadObjectCommand({ Bucket: bucket(), Key: key }));
@@ -127,6 +170,12 @@ export async function statFile(key) {
 // { stream, size, contentType } to send a file, or null when it does not exist.
 export async function readFileStream(key) {
   if (!key) return null;
+  if (usesDatabaseStorage()) {
+    const doc = await gridFile(key);
+    if (!doc) return null;
+    const { size, contentType } = gridInfo(doc);
+    return { stream: grid().openDownloadStream(doc._id), size, contentType };
+  }
   if (usesObjectStorage()) {
     try {
       const object = await s3().send(new GetObjectCommand({ Bucket: bucket(), Key: key }));
@@ -145,6 +194,12 @@ export async function readFileStream(key) {
 // IMPORTANT: call this only after checking nobody else uses the file (utils/fileUsage.js).
 export async function deleteFile(key) {
   if (!key) return;
+  if (usesDatabaseStorage()) {
+    for (const doc of await grid().find({ filename: key }).toArray()) {
+      await grid().delete(doc._id).catch((error) => console.error("Could not delete upload:", error.message));
+    }
+    return;
+  }
   if (usesObjectStorage()) {
     await s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
     return;
@@ -159,6 +214,10 @@ export async function deleteFile(key) {
 // Every file whose key starts with prefix (e.g. "private/" or "private/<userId>-"):
 // [{ key, size, lastModified }].
 export async function listFiles(prefix) {
+  if (usesDatabaseStorage()) {
+    const docs = await grid().find({ filename: { $regex: `^${escapeRegex(String(prefix))}` } }).toArray();
+    return docs.map((doc) => ({ key: doc.filename, size: doc.length ?? 0, lastModified: doc.uploadDate || null }));
+  }
   if (usesObjectStorage()) {
     const files = [];
     let ContinuationToken;

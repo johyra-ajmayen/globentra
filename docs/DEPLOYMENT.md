@@ -17,9 +17,7 @@ Plan for **30–45 minutes** the first time.
 
 > **Free plans are fine for a demo, with two limits:**
 > 1. Render's free backend **sleeps after ~15 minutes without visits**, so the first visit afterwards takes about a minute.
-> 2. Render's free plan has **no persistent disk**. Uploaded images, templates and applicants' documents are **deleted on every redeploy or restart**, while their database records remain.
->
-> For real users, keep uploaded files in a private Cloudflare R2 bucket (free tier, step 7).
+> 2. Render's free plan has **no persistent disk**. That is why `render.yaml` sets `STORAGE_DRIVER` = `mongodb`: uploaded images, templates and applicants' documents are kept **inside your MongoDB database** and survive redeploys (step 7).
 
 ---
 
@@ -122,9 +120,23 @@ The first address is used in links inside emails.
 
 **Email in the demo:** with mock email, nothing is sent. In production the Dev inbox is off. To demonstrate verification and password reset online, add `ALLOW_DEV_INBOX` = `1` in Render's environment. Admins can then read test emails in **Admin → Email**. Remove it once Brevo is connected (step 9).
 
-## Step 7: Keep uploads (for real use)
+## Step 7: Keep uploads
 
-On the free plan, uploaded files disappear on every redeploy. Store them in **object storage** instead. Cloudflare R2 has a free tier (10 GB) and works on Render's free plan.
+On the free plan, files on Render's own disk disappear on every redeploy. GLOBENTRA therefore keeps them **in the MongoDB database** (`STORAGE_DRIVER` = `mongodb`, already set in `render.yaml`). Nothing else is needed: no extra account and no keys. After a redeploy the log shows `Files: database (mongodb)`.
+
+- Files sit in two collections, `files.files` and `files.chunks`. Private documents are still only handed out through 5-minute signed links, after the owner/admin check.
+- **Mind the size limit.** Atlas's free tier holds **512 MB in all** (records and files). Uploads are at most 10 MB each, and unused private uploads are cleaned up daily. Watch **Atlas → your cluster → Metrics → Data size**.
+- If your Blueprint isn't synced, add it by hand: Render → your service → **Environment** → `STORAGE_DRIVER` = `mongodb` → **Save**.
+- **Copy files you already have** (from your PC's `backend/uploads` and `backend/private-uploads`), so existing records keep their files. In PowerShell, in `backend`, with `MONGODB_URI` in `.env` pointing at the production database:
+  ```powershell
+  $env:STORAGE_DRIVER = 'mongodb'
+  npm run storage:copy-to-bucket             # dry run: lists what would be copied
+  npm run storage:copy-to-bucket -- --apply  # really copies (skips files already there)
+  ```
+
+### When files outgrow the database: Cloudflare R2
+
+Cloudflare R2 has a free tier (10 GB) and works on Render's free plan.
 
 **A. Create the bucket (Cloudflare dashboard):**
 1. **R2 Object Storage → Create bucket**, e.g. `globentra-files`. Leave **public access OFF**: the bucket must stay private. The backend serves public pictures and templates itself, and private documents only through 5-minute signed links.
@@ -140,7 +152,7 @@ npm run storage:copy-to-bucket -- --apply  # really copies (skips files already 
 ```
 Close the PowerShell window afterwards, so the keys are forgotten.
 
-**C. Switch Render over:** Render → your service → **Environment** → add `STORAGE_DRIVER` = `s3`, `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION` = `auto`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` → **Save**. After the redeploy the log shows `Files: object storage (s3)`. If a setting is missing, the server refuses to start and names it.
+**C. Switch Render over:** Render → your service → **Environment** → change `STORAGE_DRIVER` to `s3` (also in `render.yaml`), add `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION` = `auto`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` → **Save**. After the redeploy the log shows `Files: object storage (s3)`. If a setting is missing, the server refuses to start and names it.
 
 **Alternative (paid):** in `render.yaml`, change `plan: free` to `plan: starter`, and remove the `#` from the `disk:` lines and the two `UPLOADS_DIR` / `PRIVATE_UPLOADS_DIR` lines. Render attaches a 1 GB disk at `/var/data`.
 
