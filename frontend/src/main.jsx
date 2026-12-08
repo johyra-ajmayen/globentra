@@ -8,8 +8,11 @@ import { ThemeProvider } from './context/ThemeContext.jsx'
 import { SavedProvider } from './context/SavedContext.jsx' // new
 import { HomepageProvider } from './context/HomepageProvider.jsx'
 import { LanguageProvider } from './context/LanguageContext.jsx'
+import { loadLanguage, savedLanguage } from './i18n/translate'
 
-createRoot(document.getElementById('root')).render(
+// Only the chosen language's texts are downloaded. If Bangla was chosen on this device, fetch it
+// before the first paint so the page does not flash in English (on failure: English).
+loadLanguage(savedLanguage()).catch(() => {}).finally(() => createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <ThemeProvider>
@@ -28,4 +31,4 @@ createRoot(document.getElementById('root')).render(
       </ThemeProvider>
     </BrowserRouter>
   </StrictMode>,
-)
+))

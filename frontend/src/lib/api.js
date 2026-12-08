@@ -1,7 +1,7 @@
 // One small helper for talking to our backend.
 // Every page uses this instead of repeating fetch() code.
 
-import { serverMessageInBangla } from "../i18n/serverMessages";
+import { serverMessageInBangla } from "../i18n/translate";
 
 export const API_URL = import.meta.env.VITE_API_URL || "";
 

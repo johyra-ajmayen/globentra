@@ -3,6 +3,11 @@ import "@testing-library/jest-dom/vitest"; // adds checks like expect(el).toBeIn
 import { afterEach, vi } from "vitest";
 import { cleanup, configure } from "@testing-library/react";
 import { clearSiteInfoCache } from "../lib/siteInfo";
+import { loadLanguage } from "../i18n/translate";
+
+// Bangla is normally downloaded only when used (task 12). Tests have it ready from the start, so
+// Bangla pages draw at once; i18n/lazyLanguage.test.jsx checks the download itself.
+await loadLanguage("bn");
 
 // How long "findBy..." / "waitFor" wait for the page to update. The default (1 s) is too short
 // on a busy machine or a CI runner for chains like "restore login -> show bell -> load count";
