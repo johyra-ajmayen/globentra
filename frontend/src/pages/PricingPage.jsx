@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { formatMoney } from "../lib/money";
 import { useLanguage } from "../context/LanguageContext";
 import DemoPaymentsBanner from "../components/DemoPaymentsBanner";
+import PaymentMethods from "../components/PaymentMethods";
 
 // Public "Pricing" page (in the top bar): what each Document Studio service costs and includes.
 // Prices come from the admin's price list (Admin -> Pricing); a service without a price is free.
@@ -114,6 +115,7 @@ export default function PricingPage() {
         <div className="rounded-2xl border border-line bg-surface p-5">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><ShieldCheck size={17} className="text-brand-text" aria-hidden="true" /> {t("pricing.payTitle")}</h2>
           <p className="mt-2 text-sm leading-6 text-ink-muted">{t(result.checkout === "sslcommerz" ? "pricing.payGateway" : "pricing.paySimple")}</p>
+          {result.checkout === "sslcommerz" && <PaymentMethods className="mt-3" />}
           <p className="mt-2 text-sm leading-6 text-ink-muted">
             {t("pricing.refundNote")} <Link to="/refund-policy" className="font-semibold text-brand-text hover:underline">{t("footer.refund")}</Link>
           </p>

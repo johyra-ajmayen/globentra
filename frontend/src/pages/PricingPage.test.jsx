@@ -1,6 +1,6 @@
 // The public Pricing page: real prices from the server, "Free" when none is set.
 import { describe, it, expect } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import PricingPage from "./PricingPage";
 import OrdersPage from "./OrdersPage";
 import { fakeBackend, renderWithRoutes } from "../test/utils";
@@ -20,6 +20,9 @@ describe("PricingPage", () => {
     expect(screen.getByText("Free")).toBeInTheDocument(); // "make" has no price
     expect(screen.queryByRole("note")).not.toBeInTheDocument(); // live store: no test-mode label
     expect(screen.getByText(/SSLCommerz's secure page/)).toBeInTheDocument();
+    // The ways to pay, as a list of names.
+    const methods = within(screen.getByRole("list", { name: "Ways to pay" })).getAllByRole("listitem").map((li) => li.textContent);
+    expect(methods).toEqual(expect.arrayContaining(["bKash", "Nagad", "Rocket", "Visa", "Mastercard", "Internet banking"]));
     expect(screen.getByRole("link", { name: /Request this service: Make One/ })).toHaveAttribute("href", "/document-studio?service=make");
   });
 
@@ -34,6 +37,7 @@ describe("PricingPage", () => {
     fakeBackend({ "GET /pricing": { body: { prices: [{ serviceType: "check", amount: 500, urgentSurcharge: 0, currency: "BDT" }], testMode: true, checkout: "simulated" } } });
     renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
     expect(await screen.findByRole("note")).toHaveTextContent(/Demo payments..*no real money/);
+    expect(screen.queryByRole("list", { name: "Ways to pay" })).not.toBeInTheDocument(); // simulated: no real methods
   });
 
   it("no banner with SSLCommerz's test store (a real gateway page, not the sandbox)", async () => {

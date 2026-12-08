@@ -4,6 +4,7 @@ import { Loader2, LockKeyhole } from "lucide-react";
 import { api } from "../lib/api";
 import { formatMoney } from "../lib/money";
 import { useLanguage } from "../context/LanguageContext";
+import PaymentMethods from "./PaymentMethods";
 
 const inputClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
@@ -57,6 +58,7 @@ export default function SslcommerzCheckout({ order }) {
         {t("pay.button", { amount: formatMoney(order.amount, order.currency) })}
       </button>
       <p className="text-center text-xs leading-5 text-ink-muted">{t("pay.secureNote")}</p>
+      <PaymentMethods className="rounded-lg border border-line p-3" />
       <p className="text-center text-xs leading-5 text-ink-muted">
         {t("legal.agreePay")}{" "}
         <Link to="/terms" className="font-medium text-brand-text hover:underline">{t("footer.terms")}</Link>{" "}
