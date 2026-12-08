@@ -36,7 +36,7 @@ describe("AI guide page", () => {
     expect(await screen.findByText("GLOBENTRA lists the DAAD Development-Related Postgraduate Courses.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /DAAD Development-Related/ })).toHaveAttribute("href", "/opportunities/o1");
     expect(screen.queryByText(/could not answer just now/)).not.toBeInTheDocument();
-    expect(fake.calls.find((c) => c.method === "POST").body).toEqual({ messages: [{ role: "user", content: "Fully funded master's in Germany?" }] });
+    expect(fake.calls.find((c) => c.method === "POST").body).toEqual({ messages: [{ role: "user", content: "Fully funded master's in Germany?" }], language: "en" });
   });
 
   it("an answer from the built-in guide (AI unavailable) is marked as such", async () => {
@@ -94,4 +94,50 @@ describe("AI guide page: accessibility of the Live and busy states", () => {
     const problems = await findA11yProblems(document.body, ["region"]);
     expect(problems, problems.join("\n")).toEqual([]);
   }, 20000);
+});
+
+// Phase 2, task 10: the free first check of an SOP or CV, before the paid human review.
+describe("AI guide page: feedback on an SOP or CV", () => {
+  const draft = "During my BSc I tested wells in 12 villages. ".repeat(4);
+
+  it("sends pasted text with its kind and language, shows the feedback and the human-review link", async () => {
+    const user = userEvent.setup();
+    const fake = fakeBackend({
+      "GET /assistant/status": { body: { mode: "mock", demo: true, available: true } },
+      "POST /assistant/feedback": { body: {
+        mode: "mock", reply: "First check of your CV: 36 words.\n\nThis is a quick automatic first check.",
+        links: [{ label: "Get a human review", to: "/document-studio?service=check" }],
+      } },
+    });
+    render();
+    const panel = await screen.findByRole("region", { name: "Get feedback on your SOP or CV" });
+    expect(panel).toHaveTextContent(/is not saved/);
+
+    await user.click(screen.getByRole("radio", { name: "CV" }));
+    await user.type(screen.getByLabelText("Or paste your text"), draft);
+    await user.click(screen.getByRole("button", { name: "Check my document" }));
+
+    expect(await screen.findByText(/First check of your CV: 36 words\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Get a human review/ })).toHaveAttribute("href", "/document-studio?service=check");
+    expect(fake.calls.find((c) => c.path === "/assistant/feedback").body).toEqual({ kind: "cv", text: draft.trim(), language: "en" });
+  });
+
+  it("checks the draft before sending: too short, or a file type the server refuses", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    const fake = fakeBackend({ "GET /assistant/status": { body: { mode: "mock", demo: true, available: true } } });
+    render();
+    await user.type(await screen.findByLabelText("Or paste your text"), "Too short.");
+    await user.click(screen.getByRole("button", { name: "Check my document" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/too short to review/);
+
+    await user.upload(screen.getByLabelText(/Upload a Word \(\.docx\) or text/), new File(["%PDF"], "cv.pdf", { type: "application/pdf" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/copy the text and paste it below/);
+    expect(fake.calls.some((c) => c.path === "/assistant/feedback")).toBe(false);
+  });
+
+  it("with a live AI, says the text is sent to that AI provider", async () => {
+    fakeBackend({ "GET /assistant/status": { body: { mode: "claude", demo: false, live: true, provider: "claude", available: true } } });
+    render();
+    expect(await screen.findByText(/Your text is sent to Anthropic \(Claude\)/)).toBeInTheDocument();
+  });
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { useLanguage } from "../context/LanguageContext";
 
 // The AI assistant's conversation, shared by the /assistant page and the floating chat widget
 // (one engine, one history). It lives only in this browser tab (sessionStorage) and is never
@@ -32,6 +33,7 @@ function save(messages) {
 
 // active: false delays the status check (the floating widget asks only once it is opened).
 export function useAssistantChat({ active = true } = {}) {
+  const { lang } = useLanguage(); // sent with each question, so the guide answers in this language
   const [messages, setMessages] = useState(load);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -77,7 +79,7 @@ export function useAssistantChat({ active = true } = {}) {
         .filter((m) => !m.welcome)
         .map(({ role, content }) => ({ role, content: content.slice(0, MAX_LENGTH) }))
         .slice(-(MAX_HISTORY + 1));
-      const data = await api("/assistant/chat", { method: "POST", body: { messages: history } });
+      const data = await api("/assistant/chat", { method: "POST", body: { messages: history, language: lang } });
       // The live AI reached its free limit: show "busy" until the page is reloaded.
       if (data.fallbackReason === "quota") setStatus((s) => ({ ...s, busy: true }));
       commit([...latest.current, {
@@ -95,7 +97,7 @@ export function useAssistantChat({ active = true } = {}) {
       setSending(false);
       return false;
     }
-  }, [sending, commit]);
+  }, [sending, commit, lang]);
 
   const retry = useCallback(() => (failed ? send(failed) : Promise.resolve(false)), [failed, send]);
 

@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { DECLINED_ANSWER, GUIDE_INSTRUCTIONS, GUIDE_TOOLS, MAX_ROUNDS, finishAnswer, newSeen, profileNote, runTool } from "./aiGuideCore.js";
+import { DECLINED_ANSWER, GUIDE_INSTRUCTIONS, GUIDE_TOOLS, MAX_ROUNDS, finishAnswer, newSeen, runTool, studentNote } from "./aiGuideCore.js";
 
 // ============================================================================
 // The live AI guide with Google Gemini, used when AI_PROVIDER=gemini (official SDK @google/genai).
@@ -58,10 +58,12 @@ const BLOCKED = ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATIO
 // messages: [{ role: "user"|"assistant", content: "..." }], newest last (already validated).
 // profile: a one-line description of the student's study profile, or "".
 // Returns { reply, links, suggestions, sources }, or throws AiUnavailable.
-export async function geminiReply(messages, { profile = "" } = {}) {
+// userId: the signed-in student (their own-data tools use only this id); language: "en" or "bn".
+export async function geminiReply(messages, { profile = "", userId = null, language = "en" } = {}) {
   if (geminiBusy()) throw new AiUnavailable("quota");
   const contents = messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
-  const systemInstruction = profile ? `${GUIDE_INSTRUCTIONS}\n\n${profileNote(profile)}` : GUIDE_INSTRUCTIONS;
+  const note = studentNote({ profile, language });
+  const systemInstruction = note ? `${GUIDE_INSTRUCTIONS}\n\n${note}` : GUIDE_INSTRUCTIONS;
   const seen = newSeen();
   let response;
 
@@ -97,7 +99,7 @@ export async function geminiReply(messages, { profile = "" } = {}) {
     contents.push(candidate.content);
     const parts = [];
     for (const call of calls) {
-      const [content, isError] = await runTool(call.name, call.args, seen);
+      const [content, isError] = await runTool(call.name, call.args, seen, { userId });
       let result;
       try { result = JSON.parse(content); } catch { result = content; }
       parts.push({ functionResponse: { ...(call.id ? { id: call.id } : {}), name: call.name, response: isError ? { error: result } : { result } } });
@@ -108,4 +110,28 @@ export async function geminiReply(messages, { profile = "" } = {}) {
   const reply = (response.functionCalls?.length ? "" : response.text || "").trim();
   if (!reply) throw new AiUnavailable("error", new Error("no answer (too many look-ups or an empty reply)"));
   return finishAnswer(reply, seen, { cutShort: response.candidates?.[0]?.finishReason === "MAX_TOKENS" });
+}
+
+// One call with no tools, for the first-pass document feedback (utils/documentFeedback.js).
+// Returns the text, or null when Gemini blocks it. Throws AiUnavailable if Gemini is unavailable.
+export async function geminiSingleReply({ system, prompt }) {
+  if (geminiBusy()) throw new AiUnavailable("quota");
+  let response;
+  try {
+    response = await geminiApi.generate({
+      model: geminiModel(),
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      config: { systemInstruction: system, maxOutputTokens: 2048, abortSignal: AbortSignal.timeout(TIMEOUT_MS) },
+    });
+  } catch (error) {
+    if (error?.status === 429) {
+      pausedUntil = Date.now() + pauseFor(error);
+      throw new AiUnavailable("quota", error);
+    }
+    throw new AiUnavailable("error", error);
+  }
+  if (response.promptFeedback?.blockReason || BLOCKED.includes(response.candidates?.[0]?.finishReason)) return null;
+  const reply = (response.text || "").trim();
+  if (!reply) throw new AiUnavailable("error", new Error("empty reply"));
+  return reply;
 }

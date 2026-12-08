@@ -1132,6 +1132,26 @@ const en = {
   "chat.geminiNote": "Answers are written by Gemini, an AI from Google, using GLOBENTRA's published listings and FAQs. AI can make mistakes: always confirm requirements and deadlines on the official page. Each question is sent to Google to be answered, and on Gemini's free service Google may use it to improve its products, so don't share passwords, ID numbers or other private details here. Your conversation stays in this browser tab.",
   "chat.busy": "The live AI has reached its free limit for now. Until it is available again, GLOBENTRA's built-in guide answers.",
   "chat.fallbackQuota": "The live AI reached its free limit, so this answer comes from GLOBENTRA's built-in guide.",
+
+  // Free first check of an SOP or CV on the AI page (Phase 2, task 10)
+  "feedback.title": "Get feedback on your SOP or CV",
+  "feedback.intro": "A free first check of your draft: structure, length, clarity and common mistakes. For a careful review by our team, use the Document Studio afterwards.",
+  "feedback.privacyDemo": "Your file is read once to prepare the feedback and is not saved. Up to 10 checks a day.",
+  "feedback.privacyLive": "Your text is sent to {ai} to prepare the feedback, and GLOBENTRA does not save it. Remove phone numbers, addresses and ID numbers first. Up to 10 checks a day.",
+  "feedback.kind": "What is it?",
+  "feedback.kind.sop": "Statement of purpose",
+  "feedback.kind.cv": "CV",
+  "feedback.file": "Upload a Word (.docx) or text (.txt) file, max 2 MB",
+  "feedback.removeFile": "Remove file",
+  "feedback.paste": "Or paste your text",
+  "feedback.submit": "Check my document",
+  "feedback.checking": "Checking…",
+  "feedback.resultTitle": "Your feedback",
+  "feedback.fallback": "The live AI could not answer just now, so these are GLOBENTRA's automatic checks.",
+  "feedback.wrongType": "Please choose a Word (.docx) or text (.txt) file. For a PDF, copy the text and paste it below.",
+  "feedback.tooLarge": "The file is too large (max 2 MB).",
+  "feedback.tooShort": "The text is too short to review (at least 100 characters).",
+  "feedback.nothing": "Upload a file or paste your text first.",
 };
 
 export default en;

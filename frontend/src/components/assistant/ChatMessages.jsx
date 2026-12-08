@@ -22,8 +22,8 @@ export function UserBubble({ message }) {
 export function AssistantMessage({ message, isLast, onSuggestion, disabled, onLinkClick, demo }) {
   const { t, lang } = useLanguage();
   // The welcome message is written in the chosen language, with its four starting prompts.
-  // The demo guide understands English only, so in Demo mode a translated starting prompt sends
-  // its English wording (the button still shows the chosen language).
+  // In Demo mode a translated starting prompt sends its English wording, which the rule-based
+  // guide matches most reliably; the button shows, and the answer comes in, the chosen language.
   const suggestions = message.welcome
     ? WELCOME_SUGGESTIONS.map((key) => ({ label: t(key), ask: demo ? en[key] : t(key) }))
     : (message.suggestions || []).map((s) => ({ label: s, ask: s }));

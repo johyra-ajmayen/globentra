@@ -107,7 +107,7 @@ describe("floating AI assistant", () => {
     expect(within(panel).getByRole("link", { name: "Germany" })).toHaveAttribute("href", "/destinations/Germany");
     expect(panel.querySelectorAll("time").length).toBe(2); // the question's and the answer's
     // Only role + text go to the server: never the welcome or the links.
-    expect(chatPosts(fake)[0].body).toEqual({ messages: [{ role: "user", content: "Which countries can I study in?" }] });
+    expect(chatPosts(fake)[0].body).toEqual({ messages: [{ role: "user", content: "Which countries can I study in?" }], language: "en" });
     // Shift+Enter makes a new line instead of sending.
     const box = within(panel).getByLabelText("Your question");
     await user.type(box, "line one{Shift>}{Enter}{/Shift}line two");

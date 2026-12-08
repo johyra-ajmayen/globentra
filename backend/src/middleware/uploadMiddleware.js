@@ -63,6 +63,19 @@ export const uploadDocument = multer({
   limits: { fileSize: 10 * MB, files: 1 },
 }).single("file");
 
+// ---------- A DRAFT FOR THE FREE AI FIRST CHECK (Phase 2, task 10) ----------
+// Word (.docx) or plain text, at most 2 MB. It stays in memory and is NEVER saved: the server
+// reads its text, gives feedback and forgets it. (The content is checked in the controller.)
+export const FEEDBACK_EXT = new Set([".docx", ".txt"]);
+export const uploadDraftForFeedback = multer({
+  storage: multer.memoryStorage(),
+  fileFilter(req, file, cb) {
+    if (FEEDBACK_EXT.has(path.extname(file.originalname).toLowerCase())) return cb(null, true);
+    cb(new Error("Only Word (.docx) and text (.txt) files are allowed"));
+  },
+  limits: { fileSize: 2 * MB, files: 1, fields: 5 },
+}).single("file");
+
 // ---------- PRIVATE APPLICANT DOCUMENTS ----------
 // Applicants' drafts and the corrected files we return to them contain personal details, so
 // they live in the PRIVATE area, which is never served directly. They can only be downloaded

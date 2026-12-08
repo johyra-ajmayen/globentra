@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { DECLINED_ANSWER, GUIDE_INSTRUCTIONS, GUIDE_TOOLS, MAX_ROUNDS, finishAnswer, newSeen, profileNote, runTool } from "./aiGuideCore.js";
+import { DECLINED_ANSWER, GUIDE_INSTRUCTIONS, GUIDE_TOOLS, MAX_ROUNDS, finishAnswer, newSeen, runTool, studentNote } from "./aiGuideCore.js";
 
 // ============================================================================
 // The real AI guide: Claude (Anthropic), used when AI_PROVIDER=claude (Module 33).
@@ -32,13 +32,14 @@ const textOf = (content) => content.filter((b) => b.type === "text").map((b) => 
 // messages: [{ role: "user"|"assistant", content: "..." }], newest last (already validated).
 // profile: a one-line description of the student's study profile, or "".
 // Returns { reply, links, suggestions, sources } like the demo guide, or throws if Claude is unavailable.
-export async function claudeReply(messages, { profile = "" } = {}) {
+// userId: the signed-in student (from the login session); their own-data tools use only this id.
+// language: "en" or "bn", the language the student reads the site in.
+export async function claudeReply(messages, { profile = "", userId = null, language = "en" } = {}) {
   const conversation = messages.map((m) => ({ role: m.role, content: m.content }));
   // The student's study profile (feature 1), as an operator note after their question: it tailors
   // suggestions without changing the cached instructions above.
-  if (profile) {
-    conversation.push({ role: "system", content: profileNote(profile) });
-  }
+  const note = studentNote({ profile, language });
+  if (note) conversation.push({ role: "system", content: note });
   const seen = newSeen();
   let response;
 
@@ -63,7 +64,7 @@ export async function claudeReply(messages, { profile = "" } = {}) {
 
     const results = [];
     for (const block of response.content.filter((b) => b.type === "tool_use")) {
-      const [content, isError] = await runTool(block.name, block.input, seen);
+      const [content, isError] = await runTool(block.name, block.input, seen, { userId });
       results.push({ type: "tool_result", tool_use_id: block.id, content, ...(isError ? { is_error: true } : {}) });
     }
     conversation.push({ role: "user", content: results }); // all results in ONE message
@@ -73,4 +74,20 @@ export async function claudeReply(messages, { profile = "" } = {}) {
   if (!reply) throw new Error(`Claude returned no answer (stop reason: ${response.stop_reason})`);
 
   return finishAnswer(reply, seen, { cutShort: response.stop_reason === "max_tokens" });
+}
+
+// One call with no tools, for the first-pass document feedback (utils/documentFeedback.js).
+// Returns the text, or null when Claude declines. Throws if Claude is unavailable.
+export async function claudeSingleReply({ system, prompt }) {
+  const response = await anthropicApi.create({
+    model: claudeModel(),
+    max_tokens: 3000,
+    output_config: { effort: claudeEffort() },
+    system,
+    messages: [{ role: "user", content: prompt }],
+  });
+  if (response.stop_reason === "refusal") return null;
+  const reply = textOf(response.content);
+  if (!reply) throw new Error(`Claude returned no answer (stop reason: ${response.stop_reason})`);
+  return reply;
 }

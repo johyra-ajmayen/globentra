@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, RotateCcw, Send, Sparkles } from "lucide-react";
 import Badge from "../components/Badge";
 import { AssistantMessage, ChatError, TypingIndicator, UserBubble } from "../components/assistant/ChatMessages";
+import DocumentFeedback from "../components/assistant/DocumentFeedback";
 import { MAX_LENGTH, useAssistantChat } from "../lib/assistantChat";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -109,6 +110,9 @@ export default function AssistantPage() {
           <span className="tabular-nums">{n(input.length)} / {n(MAX_LENGTH)}</span>
         </p>
       </form>
+
+      {/* Free first check of an SOP or CV, before the paid human review (Phase 2, task 10) */}
+      <DocumentFeedback status={status} />
     </div>
   );
 }

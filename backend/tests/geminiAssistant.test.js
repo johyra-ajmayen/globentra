@@ -74,7 +74,7 @@ test("Gemini looks up REAL published listings with the shared tools, and the ans
   const [first, second] = calls;
   assert.equal(first.model, "gemini-3.5-flash-lite");
   assert.match(first.config.systemInstruction, /must come ONLY from the search_opportunities and get_opportunity tools/);
-  assert.deepEqual(first.config.tools[0].functionDeclarations.map((d) => d.name), ["search_opportunities", "get_opportunity", "search_faqs"]);
+  assert.deepEqual(first.config.tools[0].functionDeclarations.map((d) => d.name), ["search_opportunities", "get_opportunity", "get_my_applications", "get_my_saved_opportunities", "search_faqs"]);
   assert.equal(first.config.tools[0].functionDeclarations[0].parametersJsonSchema.type, "object");
   assert.deepEqual(first.contents.map((c) => c.role), ["model", "user"]); // the demo greeting became a "model" turn
   // The model's turn goes back unchanged (signature included), then the tool result.

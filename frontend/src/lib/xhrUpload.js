@@ -3,7 +3,8 @@ import { API_URL, getToken, inPageLanguage, messageForStatus, notifySessionExpir
 // Uploads one file with a progress bar (fetch() cannot report upload progress, XMLHttpRequest can).
 // Shared by the image and document uploaders, so there is only one copy of this logic.
 // endpoint: like "/admin/uploads"   fieldName: the form field the backend expects ("image" or "file")
-export function uploadWithProgress(endpoint, fieldName, file, onProgress = () => {}) {
+// fields: other form values sent with the file, e.g. { kind: "sop" } (optional)
+export function uploadWithProgress(endpoint, fieldName, file, onProgress = () => {}, fields = {}) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${API_URL}${endpoint}`);
@@ -28,6 +29,7 @@ export function uploadWithProgress(endpoint, fieldName, file, onProgress = () =>
     xhr.onerror = () => reject(new Error(inPageLanguage(OFFLINE_MESSAGE)));
 
     const form = new FormData();
+    for (const [name, value] of Object.entries(fields)) form.append(name, value);
     form.append(fieldName, file);
     xhr.send(form);
   });
