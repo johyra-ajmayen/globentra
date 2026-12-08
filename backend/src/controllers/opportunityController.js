@@ -7,6 +7,7 @@ import Application from "../models/application.js";
 import { opportunityCreateSchema, opportunityUpdateSchema } from "../validators/opportunityValidators.js";
 import { deleteUploadIfUnused } from "../utils/fileUsage.js";
 import { text, stripUndefined } from "../utils/requestHelpers.js";
+import { applyDeadlineInput, timeZoneForCountry } from "../utils/timeZones.js";
 import { audit, changedFields } from "../utils/audit.js";
 import { buildFilter } from "../utils/opportunityFilter.js";
 import { notifyMatchingSearches } from "../utils/searchAlerts.js";
@@ -17,7 +18,6 @@ export { buildFilter };
 
 // ---------- helpers ----------
 
-const DAY = 24 * 60 * 60 * 1000; // one day in milliseconds
 
 
 // Runs the query and returns one page of results plus the totals.
@@ -30,7 +30,7 @@ const getPage = async (filter, query, limit, { forAdmin = false } = {}) => {
 
   let opportunities;
   if (text(query.sort) === "deadline") {
-    const stillOpen = new Date(Date.now() - DAY);
+    const stillOpen = new Date(); // exact deadline moments (task 11)
     const rows = await Opportunity.aggregate([
       { $match: filter },
       {
@@ -152,7 +152,9 @@ export const createOpportunity = async (req, res) => {
       return res.status(400).json({ message: result.error.issues[0].message });
     }
 
-    const data = stampVerification(stripUndefined(result.data));
+    // The deadline date, time and zone become one exact moment (task 11); the zone defaults to the country's.
+    const data = applyDeadlineInput(stampVerification(stripUndefined(result.data)), null, timeZoneForCountry(result.data.country));
+    data.deadlineTimeZone ||= timeZoneForCountry(data.country); // stored even without a deadline yet
     if (!(await categoriesExist(data.categories))) {
       return res.status(400).json({ message: "One or more categories do not exist" });
     }
@@ -182,7 +184,7 @@ export const updateOpportunity = async (req, res) => {
       return res.status(400).json({ message: result.error.issues[0].message });
     }
 
-    const data = stampVerification(stripUndefined(result.data));
+    let data = stampVerification(stripUndefined(result.data));
     if (Object.keys(data).length === 0) {
       return res.status(400).json({ message: "Nothing to update" });
     }
@@ -195,6 +197,8 @@ export const updateOpportunity = async (req, res) => {
     if (!existing) return res.status(404).json({ message: "Opportunity not found" });
     const cgpa = cgpaProblem(data.cgpaMin !== undefined ? data.cgpaMin : existing.cgpaMin, data.cgpaScale ?? existing.cgpaScale);
     if (cgpa) return res.status(400).json({ message: cgpa });
+    // Deadline date/time/zone -> one exact moment (task 11). Changing only the time or zone keeps the date.
+    data = applyDeadlineInput(data, existing, timeZoneForCountry(data.country ?? existing.country));
 
     const opportunity = await Opportunity.findByIdAndUpdate(
       req.params.id,
@@ -282,7 +286,7 @@ export const getCountryOverview = async (req, res) => {
       Opportunity.countDocuments({ ...open, degreeLevels: "master" }),
       Opportunity.countDocuments({ ...open, degreeLevels: "phd" }),
       Opportunity.find({ ...published, deadline: { $gte: new Date() } })
-        .sort({ deadline: 1 }).limit(4).select("title organization type deadline fundingType").lean(),
+        .sort({ deadline: 1 }).limit(4).select("title organization type deadline deadlineTimeZone fundingType").lean(),
       Opportunity.findOne(published).select("country").lean(), // the name as written in the listings
     ]);
     res.json({

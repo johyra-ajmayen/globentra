@@ -297,6 +297,9 @@ const en = {
   "deadline.lastDay": "Last day to apply",
   "deadline.daysLeft": "{n} days left",
   "deadline.on": "Deadline {date}",
+  // Deadlines in Bangladesh time, with the provider's own wording on hover (Phase 2, task 11)
+  "deadline.bd": "Bangladesh time",
+  "deadline.hover": "Closes {bd} Bangladesh time. As written by the provider: {original}",
 
   // Accessibility helpers and the notification bell
   "a11y.skip": "Skip to main content",
@@ -674,6 +677,9 @@ const en = {
   "apps.orgPlaceholder": "University / provider",
   "apps.country": "Country",
   "apps.deadline": "Deadline",
+  "apps.deadlineTime": "Time (optional, 23:59 if empty)",
+  "apps.timeZone": "Time zone",
+  "apps.timeZoneAuto": "The country's usual zone (or Bangladesh time)",
   "apps.status": "Status",
   "apps.link": "Official link",
   "apps.custom": "Custom application",

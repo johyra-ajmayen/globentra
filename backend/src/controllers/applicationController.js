@@ -3,6 +3,14 @@ import Application, { APPLICATION_STATUSES, MAX_CHECKLIST_ITEMS } from "../model
 import Opportunity from "../models/opportunity.js";
 import { applicationCreateSchema, applicationUpdateSchema } from "../validators/applicationValidators.js";
 import { stripUndefined, text } from "../utils/requestHelpers.js";
+import { BANGLADESH_TIME_ZONE, applyDeadlineInput, timeZoneForCountry } from "../utils/timeZones.js";
+
+// The time zone a student's own deadline is read in when they choose none: the country's if it
+// has a known zone, otherwise Bangladesh time (where most students are).
+const studentFallbackZone = (country) => {
+  const zone = timeZoneForCountry(country);
+  return zone === "UTC" ? BANGLADESH_TIME_ZONE : zone;
+};
 
 // Every handler here works ONLY on the logged-in user's own applications:
 // each query includes { user: req.user._id }, so ids of other people's records lead to "not found".
@@ -56,7 +64,7 @@ export const createApplication = async (req, res) => {
     if (opportunityId) {
       // Only published opportunities can be tracked (drafts are invisible to applicants).
       const opp = await Opportunity.findOne({ _id: opportunityId, status: "published" })
-        .select("title organization country officialLink deadline requiredDocuments")
+        .select("title organization country officialLink deadline deadlineTimeZone requiredDocuments")
         .lean();
       if (!opp) return res.status(404).json({ message: "Opportunity not found" });
 
@@ -73,6 +81,7 @@ export const createApplication = async (req, res) => {
         country: opp.country || "",
         link: opp.officialLink || "",
         deadline: opp.deadline || null,
+        deadlineTimeZone: opp.deadlineTimeZone || timeZoneForCountry(opp.country),
         checklist: (opp.requiredDocuments || [])
           .filter(Boolean)
           .slice(0, MAX_CHECKLIST_ITEMS)
@@ -81,9 +90,11 @@ export const createApplication = async (req, res) => {
     }
 
     // Anything the student typed wins over the copied values.
+    // Deadline fields the student typed (date, time, zone) become the exact moment (task 11).
+    const typed = applyDeadlineInput(fields, null, fromOpportunity.deadlineTimeZone || studentFallbackZone(fields.country));
     const application = await Application.create({
       ...fromOpportunity,
-      ...stampSubmitted(fields),
+      ...stampSubmitted(typed),
       user: req.user._id, // always the logged-in user, never taken from the body
     });
     res.status(201).json({ application });
@@ -123,7 +134,8 @@ export const updateMyApplication = async (req, res) => {
     const existing = await Application.findOne({ _id: req.params.id, user: req.user._id });
     if (!existing) return res.status(404).json({ message: "Application not found" });
 
-    existing.set(stampSubmitted(data, existing));
+    const zone = studentFallbackZone(data.country ?? existing.country);
+    existing.set(stampSubmitted(applyDeadlineInput(data, existing, zone), existing));
     await existing.save();
     res.json({ application: existing });
   } catch (error) {

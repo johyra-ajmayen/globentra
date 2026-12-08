@@ -15,6 +15,7 @@ import { requestStatusTone } from "../lib/documentOptions";
 import { useLanguage } from "../context/LanguageContext";
 import RecommendationList, { RecommendationEmpty } from "../components/RecommendationList";
 import { useRecommendations } from "../lib/useRecommendations";
+import DeadlineTime from "../components/DeadlineTime";
 
 const STUDIO_REQUESTS = "/document-studio?tab=requests";
 
@@ -79,14 +80,14 @@ function NextSteps({ steps }) {
       ) : (
         <ol className="mt-3 divide-y divide-line">
           {known.map((step, i) => {
-            const deadline = step.deadline ? deadlineInfo(step.deadline, lang) : null;
+            const deadline = step.deadline ? deadlineInfo(step.deadline, lang, step.deadlineTimeZone) : null;
             return (
               <li key={`${step.key}-${i}`} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
                 <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${step.key === "reply" ? "bg-danger-bg text-danger-text" : "bg-brand-soft text-brand-text"}`}>
                   {lang.n(i + 1)}
                 </span>
                 <p className="min-w-0 flex-1 text-sm text-ink">{stepText(step, lang)}</p>
-                {deadline && <Badge tone={deadline.tone}>{deadline.label}</Badge>}
+                {deadline && <Badge tone={deadline.tone} title={deadline.title}>{deadline.label}</Badge>}
                 <Link to={step.to} className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">
                   {t(STEP_ACTIONS[step.key])} <ArrowRight size={14} aria-hidden="true" />
                 </Link>
@@ -156,8 +157,8 @@ function EmptyNote({ children }) {
 // One opportunity row: flag, title, country/type, deadline badge.
 function OpportunityRow({ item, showSave = false }) {
   const lang = useLanguage();
-  const { t, country, date } = lang;
-  const deadline = deadlineInfo(item.deadline, lang);
+  const { t, country } = lang;
+  const deadline = deadlineInfo(item.deadline, lang, item.deadlineTimeZone);
   return (
     <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-page text-xl" aria-hidden="true">
@@ -167,13 +168,13 @@ function OpportunityRow({ item, showSave = false }) {
         <Link to={`/opportunities/${item._id}`} className="block truncate text-sm font-medium text-ink hover:text-brand-text">
           {item.title}
         </Link>
-        <p className="truncate text-xs text-ink-muted">
+        <p className="text-xs leading-5 text-ink-muted">
           {country(item.country)}
           {item.type && ` · ${t(`type.${item.type}`)}`}
-          {item.deadline && ` · ${date(item.deadline)}`}
+          {item.deadline && <> · <DeadlineTime value={item.deadline} timeZone={item.deadlineTimeZone} /></>}
         </p>
       </div>
-      <Badge tone={deadline.tone}>{deadline.label}</Badge>
+      <Badge tone={deadline.tone} title={deadline.title}>{deadline.label}</Badge>
       {showSave && <SaveButton opportunityId={item._id} title={item.title} />}
     </li>
   );
@@ -183,7 +184,7 @@ function OpportunityRow({ item, showSave = false }) {
 function ApplicationRow({ app }) {
   const lang = useLanguage();
   const { t, n, country } = lang;
-  const deadline = deadlineInfo(app.deadline, lang);
+  const deadline = deadlineInfo(app.deadline, lang, app.deadlineTimeZone);
   return (
     <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
@@ -197,7 +198,7 @@ function ApplicationRow({ app }) {
           {app.country && ` · ${country(app.country)}`}
         </p>
       </div>
-      <Badge tone={deadline.tone || applicationStatusTone[app.status]}>{deadline.label}</Badge>
+      <Badge tone={deadline.tone || applicationStatusTone[app.status]} title={deadline.title}>{deadline.label}</Badge>
     </li>
   );
 }

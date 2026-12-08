@@ -6,6 +6,7 @@ import { countryPhoto } from "../lib/placePhotos";
 import { usePageTitle } from "../lib/usePageTitle";
 import { useLanguage } from "../context/LanguageContext";
 import CountryGuide from "../components/CountryGuide";
+import DeadlineTime from "../components/DeadlineTime";
 
 // A country page: the team's published study guide for the country, if there is one (costs,
 // English tests, visa steps, timeline, Bangladesh paperwork; written and checked by an admin,
@@ -35,7 +36,7 @@ function Stat({ value, label, to }) {
 
 export default function CountryPage() {
   const { country: param } = useParams();
-  const { t, country: countryName, date } = useLanguage();
+  const { t, country: countryName } = useLanguage();
   const [result, setResult] = useState({ key: null, data: null, guide: null, error: "", notFound: false });
 
   useEffect(() => {
@@ -142,7 +143,7 @@ export default function CountryPage() {
                           <CalendarClock size={18} className="mt-0.5 shrink-0 text-brand-text" aria-hidden="true" />
                           <span className="min-w-0">
                             <span className="block font-semibold text-ink">{o.title}</span>
-                            <span className="block text-sm text-ink-muted">{o.organization} · {t("country.deadline", { date: date(o.deadline) })}</span>
+                            <span className="block text-sm text-ink-muted">{o.organization} · <DeadlineTime value={o.deadline} timeZone={o.deadlineTimeZone} labelKey="country.deadline" /></span>
                           </span>
                         </Link>
                       </li>

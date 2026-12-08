@@ -59,7 +59,7 @@ export default function Opportunities() {
   })();
 
   const rest = shown.filter((item) => item._id !== spotlight?._id).slice(0, 6);
-  const spotlightDeadline = spotlight ? deadlineInfo(spotlight.deadline, lang) : null;
+  const spotlightDeadline = spotlight ? deadlineInfo(spotlight.deadline, lang, spotlight.deadlineTimeZone) : null;
 
   return (
     <section id="opportunities" className="bg-page py-12 md:py-16">
@@ -163,7 +163,7 @@ export default function Opportunities() {
 
               <div className="mt-4 flex flex-wrap gap-2">
                 {spotlight.deadline && (
-                  <Badge tone={spotlightDeadline.tone}>
+                  <Badge tone={spotlightDeadline.tone} title={spotlightDeadline.title}>
                     <CalendarClock size={13} aria-hidden="true" /> {spotlightDeadline.label}
                   </Badge>
                 )}

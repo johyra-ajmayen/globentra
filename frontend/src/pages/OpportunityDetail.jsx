@@ -14,6 +14,7 @@ import { deadlineInfo, isClosed } from "../lib/opportunityOptions";
 import { useLanguage } from "../context/LanguageContext";
 import { setDescription, setStructuredData, shortText } from "../lib/pageMeta";
 import { translateTitle } from "../i18n/translate";
+import DeadlineTime from "../components/DeadlineTime";
 
 // One section of the page. It shows only when it has something to show:
 // give it "text" (plain paragraph text) or "children" (a list, for example).
@@ -145,7 +146,7 @@ export default function OpportunityDetail() {
   }
 
   const o = result.item;
-  const deadline = deadlineInfo(o.deadline, lang);
+  const deadline = deadlineInfo(o.deadline, lang, o.deadlineTimeZone);
   const bd = o.bangladeshEligibility?.status || "needs-verification";
   const bdTone = { confirmed: "brand", "not-eligible": "danger", "needs-verification": "warm" }[bd];
 
@@ -259,8 +260,8 @@ export default function OpportunityDetail() {
               {facts.map(([label, value]) => <Fact key={label} label={label}>{value}</Fact>)}
               <Fact label={t("detail.deadline")}>
                 <span className="inline-flex flex-col items-end gap-1">
-                  {o.deadline && <span>{date(o.deadline)}</span>}
-                  <Badge tone={deadline.tone}>
+                  {o.deadline && <span><DeadlineTime value={o.deadline} timeZone={o.deadlineTimeZone} /></span>}
+                  <Badge tone={deadline.tone} title={deadline.title}>
                     <CalendarClock size={13} aria-hidden="true" /> {deadline.label}
                   </Badge>
                 </span>
@@ -272,6 +273,7 @@ export default function OpportunityDetail() {
                 <AddToCalendarButton
                   title={o.title}
                   deadline={o.deadline}
+                  timeZone={o.deadlineTimeZone}
                   url={o.officialLink}
                   uid={`opportunity-${o._id}`}
                   details={o.organization ? `${o.organization} · ${o.country}` : o.country}

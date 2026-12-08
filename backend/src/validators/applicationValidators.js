@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { APPLICATION_STATUSES, MAX_CHECKLIST_ITEMS } from "../models/application.js";
+import { isCalendarDate, isDateOnly, isTime, isValidTimeZone } from "../utils/timeZones.js";
 
 const objectId = z.string().trim().regex(/^[a-f\d]{24}$/i, "Invalid opportunity id");
 
@@ -35,7 +36,11 @@ const shape = {
   country: z.string().trim().max(80, "Country is too long"),
   link,
   status: z.enum(APPLICATION_STATUSES, { error: "Choose a valid status" }),
-  deadline: optionalDate,
+  // Deadline (task 11): a date with an optional time and time zone, or an exact date-time.
+  deadline: z.string().trim().nullable()
+    .refine((v) => !v || (isDateOnly(v) ? isCalendarDate(v) : !Number.isNaN(new Date(v).getTime())), "Please enter a valid date"),
+  deadlineTime: z.string().trim().refine((v) => v === "" || isTime(v), "The time must look like 23:59"),
+  deadlineTimeZone: z.string().trim().refine((v) => v === "" || isValidTimeZone(v), "Choose a valid time zone"),
   submittedAt: optionalDate,
   notes: z.string().trim().max(3000, "Notes are too long (max 3 000 characters)"),
   checklist,

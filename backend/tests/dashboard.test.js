@@ -47,16 +47,17 @@ test("saved deadlines: only my published items with a deadline in the next 60 da
   const later = await makeOpportunity("In 40 days", { deadline: inDays(40) });
   const soon = await makeOpportunity("In 5 days", { deadline: inDays(5) });
   const past = await makeOpportunity("Already closed", { deadline: inDays(-3) });
-  // A deadline earlier today is still open until the end of the day (same rule as the website).
-  const today = await makeOpportunity("Closes today", { deadline: new Date(Date.now() - 60 * 60 * 1000) });
+  // A deadline is an exact moment (task 11): one an hour ago has closed, one in an hour is open.
+  const today = await makeOpportunity("Closes in an hour", { deadline: new Date(Date.now() + 60 * 60 * 1000) });
+  const justClosed = await makeOpportunity("Closed an hour ago", { deadline: new Date(Date.now() - 60 * 60 * 1000) });
   const far = await makeOpportunity("In 200 days", { deadline: inDays(200) });
   const noDeadline = await makeOpportunity("Rolling");
   const draft = await makeOpportunity("Draft", { status: "draft", deadline: inDays(10) });
-  for (const opp of [later, soon, past, today, far, noDeadline, draft]) await save(a, opp);
+  for (const opp of [later, soon, past, today, justClosed, far, noDeadline, draft]) await save(a, opp);
 
   const res = await getDashboard(a);
-  assert.deepEqual(res.body.saved.upcomingDeadlines.map((o) => o.title), ["Closes today", "In 5 days", "In 40 days"]);
-  assert.equal(res.body.saved.count, 6); // the draft is not counted
+  assert.deepEqual(res.body.saved.upcomingDeadlines.map((o) => o.title), ["Closes in an hour", "In 5 days", "In 40 days"]);
+  assert.equal(res.body.saved.count, 7); // the draft is not counted
 });
 
 test("request counts, items waiting for my reply, and ready files", async () => {

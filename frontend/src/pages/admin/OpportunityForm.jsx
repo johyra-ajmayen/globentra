@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ArrowLeft, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { api } from "../../lib/api";
 import ImagePicker from "../../components/admin/ImagePicker";
-import { typeOptions, degreeOptions, fundingOptions } from "../../lib/opportunityOptions";
+import { typeOptions, degreeOptions, fundingOptions, allTimeZones, zonedParts } from "../../lib/opportunityOptions";
 
 // The full set of fields the backend model supports.
 // Text lists (subjects, documents) are edited as one-per-line textareas and
@@ -37,6 +37,8 @@ const emptyForm = {
   requiredDocsText: "",
   applicationProcess: "",
   deadline: "",
+  deadlineTime: "23:59", // task 11: the closing time, in the zone below
+  deadlineTimeZone: "", // "" = the country's usual time zone (chosen by the server)
   importantDates: [], // { label, date }
   officialLink: "",
   sourceLinks: [], // { label, url }
@@ -190,7 +192,11 @@ export default function OpportunityForm() {
           rollingDeadline: Boolean(o.rollingDeadline),
           requiredDocsText: (o.requiredDocuments || []).join("\n"),
           applicationProcess: o.applicationProcess || "",
-          deadline: o.deadline ? String(o.deadline).slice(0, 10) : "",
+          // The deadline as the provider wrote it, in its own time zone (task 11). An older
+          // date-only deadline (no zone yet) is that date, closing at 23:59.
+          deadline: o.deadline ? zonedParts(o.deadline, o.deadlineTimeZone || "UTC").date : "",
+          deadlineTime: o.deadline && o.deadlineTimeZone ? zonedParts(o.deadline, o.deadlineTimeZone).time : "23:59",
+          deadlineTimeZone: o.deadlineTimeZone || "",
           importantDates: (o.importantDates || []).map((d) => ({
             label: d.label || "",
             date: d.date ? String(d.date).slice(0, 10) : "",
@@ -280,6 +286,8 @@ export default function OpportunityForm() {
       requiredDocuments: toLines(form.requiredDocsText),
       applicationProcess: form.applicationProcess.trim(),
       deadline: form.rollingDeadline ? null : form.deadline || null, // "no fixed deadline" wins
+      deadlineTime: form.deadlineTime || "23:59",
+      deadlineTimeZone: form.deadlineTimeZone,
       importantDates: form.importantDates
         .filter((d) => d.label.trim() && d.date)
         .map((d) => ({ label: d.label.trim(), date: d.date })),
@@ -544,9 +552,16 @@ export default function OpportunityForm() {
               />
               No fixed deadline (applications are accepted all year)
             </label>
-            <Field id="deadline" label="Application deadline" hint="Leave empty if there is no fixed deadline.">
-              <div className="flex items-center gap-3">
+            <Field id="deadline" label="Application deadline" hint="Leave empty if there is no fixed deadline. Enter the date and time exactly as the provider writes them; students see it in Bangladesh time.">
+              <div className="flex flex-wrap items-center gap-3">
                 <input {...bind("deadline")} type="date" className={`${inputClass(false)} sm:w-56`} />
+                <label htmlFor="deadlineTime" className="sr-only">Deadline time</label>
+                <input {...bind("deadlineTime")} type="time" disabled={!form.deadline} className={`${inputClass(false)} sm:w-32`} />
+                <label htmlFor="deadlineTimeZone" className="sr-only">Deadline time zone</label>
+                <select {...bind("deadlineTimeZone")} disabled={!form.deadline} className={`${inputClass(false)} sm:w-64`}>
+                  <option value="">Country's usual time zone</option>
+                  {allTimeZones().map((zone) => <option key={zone} value={zone}>{zone.replace(/_/g, " ")}</option>)}
+                </select>
                 {form.deadline && (
                   <button type="button" onClick={() => setForm((f) => ({ ...f, deadline: "" }))}
                     className="text-sm font-medium text-brand-text hover:underline">

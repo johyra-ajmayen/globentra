@@ -6,6 +6,7 @@ import { geminiBusy, geminiModel, geminiReply } from "./geminiAssistant.js";
 import { describeProfile, isProfileSet, recommendFor } from "./recommendations.js";
 import { demoText } from "./assistantDemoText.js";
 import { myApplications, mySaved } from "./studentData.js";
+import { formatDeadline } from "./timeZones.js";
 
 // ============================================================================
 // GLOBENTRA AI Assistant
@@ -50,12 +51,11 @@ export function assistantStatus() {
   };
 }
 
-const DAY = 24 * 60 * 60 * 1000;
 
 // ---------- small text helpers ----------
 const has = (text, ...patterns) => patterns.some((p) => p.test(text));
-const formatDay = (date, locale = "en-GB") =>
-  new Date(date).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+// A deadline in Bangladesh time, e.g. "1 Apr 2027, 3:59 am (Bangladesh time)" (task 11).
+const formatDay = (date, locale = "en-GB") => formatDeadline(date, locale === "bn-BD" ? "bn" : "en");
 
 // Bangla digits (০-৯) read as 0-9, so "IELTS ৬.৫" works like "IELTS 6.5".
 const BANGLA_DIGITS = "০১২৩৪৫৬৭৮৯";
@@ -126,7 +126,7 @@ async function readFilters(text) {
 async function findOpportunities(filters, extra = {}, limit = 3) {
   const query = {
     status: "published",
-    $or: [{ deadline: null }, { deadline: { $gte: new Date(Date.now() - DAY) } }],
+    $or: [{ deadline: null }, { deadline: { $gte: new Date() } }],
     ...extra,
   };
   if (filters.type) query.type = filters.type;

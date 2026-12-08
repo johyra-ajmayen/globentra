@@ -281,6 +281,9 @@ const bn = {
   "deadline.lastDay": "আজই আবেদনের শেষ দিন",
   "deadline.daysLeft": "আর {n} দিন বাকি",
   "deadline.on": "ডেডলাইন {date}",
+  // বাংলাদেশ সময়ে ডেডলাইন, প্রতিষ্ঠানের নিজের লেখা সময় হোভারে (Phase 2, task 11)
+  "deadline.bd": "বাংলাদেশ সময়",
+  "deadline.hover": "বাংলাদেশ সময় {bd}-এ বন্ধ হবে। প্রতিষ্ঠানের লেখা অনুযায়ী: {original}",
 
   "a11y.skip": "মূল অংশে যান",
   "bell.label": "নোটিফিকেশন",
@@ -725,6 +728,9 @@ const bn = {
   "apps.orgPlaceholder": "বিশ্ববিদ্যালয় / প্রদানকারী",
   "apps.country": "দেশ",
   "apps.deadline": "ডেডলাইন",
+  "apps.deadlineTime": "সময় (ঐচ্ছিক, খালি থাকলে ২৩:৫৯)",
+  "apps.timeZone": "সময় অঞ্চল",
+  "apps.timeZoneAuto": "দেশের প্রচলিত সময় অঞ্চল (অথবা বাংলাদেশ সময়)",
   "apps.status": "অবস্থা",
   "apps.link": "অফিসিয়াল লিংক",
   "apps.custom": "নিজের যোগ করা আবেদন",

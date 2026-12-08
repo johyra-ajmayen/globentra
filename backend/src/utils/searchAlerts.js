@@ -3,7 +3,8 @@ import SavedSearch from "../models/savedSearch.js";
 import User from "../models/user.js";
 import { buildFilter } from "./opportunityFilter.js";
 import { notify } from "./notify.js";
-import { formatDay, translator } from "./messages.js";
+import { translator } from "./messages.js";
+import { formatDeadline } from "./timeZones.js";
 
 // ============================================================================
 // Saved-search alerts (Module 20). When an admin PUBLISHES an opportunity, every student whose
@@ -84,7 +85,7 @@ export async function notifyMatchingSearches(opportunity) {
         title: (t) => t("match.title", { title: opportunity.title }),
         message: (t, lang) =>
           t("match.message", { title: opportunity.title, country: opportunity.country ? ` (${opportunity.country})` : "", search: search.name }) +
-          (opportunity.deadline ? t("match.deadline", { date: formatDay(opportunity.deadline, lang) }) : ""),
+          (opportunity.deadline ? t("match.deadline", { date: formatDeadline(opportunity.deadline, lang) }) : ""),
         link: `/opportunities/${opportunity._id}`,
         dedupeKey: `match-${opportunity._id}`,
         email: true,

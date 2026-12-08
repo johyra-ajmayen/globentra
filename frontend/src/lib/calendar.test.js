@@ -5,23 +5,27 @@ import { buildDeadlineIcs, icsFileName } from "./calendar";
 describe("buildDeadlineIcs", () => {
   const ics = buildDeadlineIcs({
     title: "DAAD Scholarship, Master's; 2027",
-    deadline: "2027-03-31T00:00:00.000Z",
+    // 31 March 2027, 23:59 in Berlin (summer time, UTC+2) = 21:59 UTC
+    deadline: "2027-03-31T21:59:00.000Z",
     details: "German Academic Exchange Service · Germany",
     url: "https://www.daad.de/example",
     uid: "opportunity-123",
   });
   const lines = ics.split("\r\n");
 
-  it("is a valid calendar with one all-day event on the deadline date", () => {
+  it("is a valid calendar with an event ending at the exact closing moment (in UTC)", () => {
     expect(lines[0]).toBe("BEGIN:VCALENDAR");
-    expect(lines).toContain("DTSTART;VALUE=DATE:20270331");
-    expect(lines).toContain("DTEND;VALUE=DATE:20270401"); // all-day: ends the next day
+    expect(lines).toContain("DTSTART:20270331T212900Z"); // half an hour before
+    expect(lines).toContain("DTEND:20270331T215900Z");
+    expect(lines.some((line) => line.includes("VALUE=DATE"))).toBe(false); // no all-day event any more
     expect(lines).toContain("UID:opportunity-123@globentra");
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
   });
 
-  it("reminds one week before", () => {
+  it("reminds one week and one day before", () => {
     expect(lines).toContain("TRIGGER:-P7D");
+    expect(lines).toContain("TRIGGER;RELATED=END:-P1D");
+    expect(lines.filter((line) => line === "BEGIN:VALARM")).toHaveLength(2);
   });
 
   it("escapes commas and semicolons in text, and keeps the official link", () => {

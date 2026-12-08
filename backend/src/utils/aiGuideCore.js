@@ -4,6 +4,7 @@ import Opportunity, { DEGREE_LEVELS, FUNDING_TYPES, OPPORTUNITY_TYPES } from "..
 import Guidance from "../models/guidance.js";
 import { escapeRegex } from "./escapeRegex.js";
 import { myApplications, mySaved } from "./studentData.js";
+import { formatDeadline, formatOriginal, timeZoneForCountry } from "./timeZones.js";
 
 // ============================================================================
 // What every LIVE AI guide shares (Claude and Gemini): the instructions, the three read-only
@@ -13,7 +14,6 @@ import { myApplications, mySaved } from "./studentData.js";
 // ============================================================================
 
 export const MAX_ROUNDS = 5; // at most 5 calls to the AI per question (tool look-ups included)
-const DAY = 24 * 60 * 60 * 1000;
 
 // The instructions (kept identical between requests, so they can be cached).
 export const GUIDE_INSTRUCTIONS = `You are "GLOBENTRA AI Assistant", the study-abroad assistant on GLOBENTRA, an international education guidance platform. Most students using it are from Bangladesh and are preparing applications for scholarships, universities, fellowships, exchanges and courses abroad.
@@ -117,11 +117,16 @@ const faqInput = z.object({ query: z.string().trim().min(1).max(200) }).strict()
 const noInput = z.object({}).strict(); // the student tools take no arguments: who is asking comes from the login
 
 const day = (date) => (date ? new Date(date).toISOString().slice(0, 10) : null);
+// A deadline for the AI (task 11): in Bangladesh time, plus how the provider wrote it.
+const deadlineFields = (date, timeZone, country, none) =>
+  date
+    ? { deadline: formatDeadline(date, "en"), deadline_as_written: formatOriginal(date, timeZone || timeZoneForCountry(country)) }
+    : { deadline: none };
 const cut = (text, max) => (text && text.length > max ? `${text.slice(0, max)}…` : text || "");
 
 async function searchOpportunities(input) {
   const query = { status: "published" };
-  if (!input.include_closed) query.$or = [{ deadline: null }, { deadline: { $gte: new Date(Date.now() - DAY) } }];
+  if (!input.include_closed) query.$or = [{ deadline: null }, { deadline: { $gte: new Date() } }];
   if (input.type) query.type = input.type;
   if (input.degree_level) query.degreeLevels = input.degree_level;
   if (input.funding) query.fundingType = input.funding;
@@ -134,7 +139,7 @@ async function searchOpportunities(input) {
     });
   }
   const found = await Opportunity.find(query)
-    .select("title organization country type degreeLevels fundingType deadline ieltsMin")
+    .select("title organization country type degreeLevels fundingType deadline deadlineTimeZone ieltsMin")
     .limit(40).lean();
   const time = (o) => (o.deadline ? new Date(o.deadline).getTime() : Infinity);
   const list = found.sort((a, b) => time(a) - time(b)).slice(0, 8);
@@ -142,7 +147,7 @@ async function searchOpportunities(input) {
     found: list.length,
     opportunities: list.map((o) => ({
       id: String(o._id), title: o.title, provider: o.organization, country: o.country, type: o.type,
-      degree_levels: o.degreeLevels, funding: o.fundingType, deadline: day(o.deadline) || "no fixed deadline listed",
+      degree_levels: o.degreeLevels, funding: o.fundingType, ...deadlineFields(o.deadline, o.deadlineTimeZone, o.country, "no fixed deadline listed"),
       ielts_minimum: o.ieltsMin ?? "not stated", page: `/opportunities/${o._id}`,
     })),
   };
@@ -158,7 +163,7 @@ async function getOpportunity({ id }) {
     tuition: cut(o.tuitionInfo, 300), description: cut(o.description, 1500), eligibility: cut(o.eligibility, 1000),
     academic_requirements: cut(o.academicRequirements, 600), english_requirements: cut(o.englishRequirements, 400),
     ielts_minimum: o.ieltsMin ?? "not stated", required_documents: o.requiredDocuments,
-    application_process: cut(o.applicationProcess, 800), deadline: day(o.deadline) || "no fixed deadline listed",
+    application_process: cut(o.applicationProcess, 800), ...deadlineFields(o.deadline, o.deadlineTimeZone, o.country, "no fixed deadline listed"),
     important_dates: (o.importantDates || []).map((d) => ({ label: d.label, date: day(d.date) })),
     bangladesh_eligibility: o.bangladeshEligibility?.status || "needs-verification",
     official_link: o.officialLink, last_verified: day(o.lastVerifiedAt), page: `/opportunities/${o._id}`,
@@ -192,12 +197,12 @@ export async function runTool(name, input, seen, ctx = {}) {
       if (name === "get_my_applications") {
         const applications = await myApplications(ctx.userId);
         seen.mine = true;
-        return [JSON.stringify({ found: applications.length, applications: applications.map(({ opportunity, ...a }) => ({ ...a, deadline: a.deadline || "no deadline set", page: "/applications" })) }), false];
+        return [JSON.stringify({ found: applications.length, applications: applications.map(({ opportunity, deadlineTimeZone, ...a }) => ({ ...a, ...deadlineFields(a.deadline, deadlineTimeZone, a.country, "no deadline set"), page: "/applications" })) }), false];
       }
       const saved = await mySaved(ctx.userId);
       for (const o of saved) seen.opportunities.set(o.id, o.title);
       seen.mine = true;
-      return [JSON.stringify({ found: saved.length, saved: saved.map((o) => ({ ...o, deadline: o.deadline || "no fixed deadline listed" })) }), false];
+      return [JSON.stringify({ found: saved.length, saved: saved.map(({ deadlineTimeZone, ...o }) => ({ ...o, ...deadlineFields(o.deadline, deadlineTimeZone, o.country, "no fixed deadline listed") })) }), false];
     }
     if (name === "search_opportunities") {
       const result = await searchOpportunities(searchInput.parse(input ?? {}));

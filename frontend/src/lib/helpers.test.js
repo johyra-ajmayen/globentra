@@ -35,12 +35,21 @@ describe("timeAgo", () => {
 });
 
 describe("deadlineInfo", () => {
-  it("counts a deadline as open until the end of its day", () => {
+  it("counts a deadline as open until its exact closing moment (task 11)", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-02T15:00:00Z"));
-    expect(deadlineInfo("2026-12-02T00:00:00Z").label).toBe("Last day to apply");
-    expect(deadlineInfo("2026-12-01T00:00:00Z").label).toBe("Closed");
-    expect(deadlineInfo("2026-12-12T00:00:00Z").label).toBe("11 days left");
+    // 2 Dec, 23:59 in Berlin (22:59 UTC) is still open; 2 Dec, 14:00 UTC has passed.
+    expect(deadlineInfo("2026-12-02T22:59:00Z").label).toBe("Last day to apply");
+    expect(deadlineInfo("2026-12-02T14:00:00Z").label).toBe("Closed");
+    expect(deadlineInfo("2026-12-12T22:59:00Z").label).toBe("11 days left");
     expect(deadlineInfo(null).label).toBe("No fixed deadline");
+  });
+
+  it("gives a hover text with the Bangladesh time and the provider's own wording", () => {
+    const { title } = deadlineInfo("2027-03-31T21:59:00Z", undefined, "Europe/Berlin");
+    expect(title).toContain("1 Apr 2027");
+    expect(title).toContain("3:59");
+    expect(title).toContain("Bangladesh time");
+    expect(title).toContain("31 Mar 2027, 23:59 (Berlin)");
   });
 });

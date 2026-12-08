@@ -21,13 +21,16 @@ function fold(line) {
   return parts.join("\r\n");
 }
 
-// "2027-03-31T00:00:00.000Z" -> "20270331" (deadlines are dates without a time, stored in UTC)
-const dateOnly = (iso) => new Date(iso).toISOString().slice(0, 10).replace(/-/g, "");
-const nextDay = (iso) => dateOnly(new Date(new Date(iso).getTime() + 24 * 60 * 60 * 1000).toISOString());
-const stamp = (date = new Date()) => date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+// A moment in the calendar format, in UTC: "2027-03-31T21:59:00Z" -> "20270331T215900Z".
+// Calendar apps then show it in the person's own time (Bangladesh time for most students).
+const stamp = (date = new Date()) => new Date(date).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const HALF_HOUR = 30 * 60 * 1000;
 
-// title: what the deadline is for; deadline: ISO date; details: extra text; url: official page
+// title: what the deadline is for; deadline: the exact closing moment (task 11); details: extra
+// text (e.g. the closing time in Bangladesh time and as the provider wrote it); url: official page.
+// The event is the last half hour before the deadline, ending exactly when applications close.
 export function buildDeadlineIcs({ title, deadline, details = "", url = "", uid }) {
+  const end = new Date(deadline);
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -35,10 +38,10 @@ export function buildDeadlineIcs({ title, deadline, details = "", url = "", uid 
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${uid || `${dateOnly(deadline)}-${Math.random().toString(36).slice(2)}`}@globentra`,
+    `UID:${uid || `${stamp(end)}-${Math.random().toString(36).slice(2)}`}@globentra`,
     `DTSTAMP:${stamp()}`,
-    `DTSTART;VALUE=DATE:${dateOnly(deadline)}`,
-    `DTEND;VALUE=DATE:${nextDay(deadline)}`, // all-day event: ends at the start of the next day
+    `DTSTART:${stamp(new Date(end.getTime() - HALF_HOUR))}`,
+    `DTEND:${stamp(end)}`, // ends exactly when applications close
     `SUMMARY:${escapeText(`Deadline: ${title}`)}`,
     `DESCRIPTION:${escapeText([details, "Always confirm the deadline on the official page.", url].filter(Boolean).join("\n"))}`,
     ...(url ? [`URL:${url}`] : []),
@@ -46,6 +49,11 @@ export function buildDeadlineIcs({ title, deadline, details = "", url = "", uid 
     "ACTION:DISPLAY",
     `DESCRIPTION:${escapeText(`One week left: ${title}`)}`,
     "TRIGGER:-P7D", // remind one week before
+    "END:VALARM",
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${escapeText(`One day left: ${title}`)}`,
+    "TRIGGER;RELATED=END:-P1D", // and one day before it closes
     "END:VALARM",
     "END:VEVENT",
     "END:VCALENDAR",

@@ -3,7 +3,8 @@ import User from "../models/user.js";
 import Application, { ACTIVE_STATUSES } from "../models/application.js";
 import { sendEmail } from "./email.js";
 import { primaryClientUrl } from "../config/env.js";
-import { formatDay, formatNumber, normalizeLanguage, translator } from "./messages.js";
+import { formatNumber, normalizeLanguage, translator } from "./messages.js";
+import { formatDeadline } from "./timeZones.js";
 
 const appBase = () => primaryClientUrl();
 
@@ -80,8 +81,9 @@ export async function sendDeadlineReminders(now = new Date()) {
     // the next reminder, not a misleading "in about a week"). Missed runs catch up: whichever
     // window the deadline is in when the jobs next run, that reminder is sent (once).
     { label: "7", min: 2 * DAY, max: 7 * DAY, text: "deadline.week" },
-    // "Tomorrow or today": 48 hours wide, so jobs running at least every 48 hours never skip it.
-    { label: "1", min: -1 * DAY, max: 1 * DAY, text: "deadline.day" },
+    // "Tomorrow or today": the last 48 hours before the exact deadline moment (task 11), so jobs
+    // running at least every 48 hours never skip it.
+    { label: "1", min: 0, max: 2 * DAY, text: "deadline.day" },
   ];
   for (const w of windows) {
     const apps = await Application.find({
@@ -96,7 +98,7 @@ export async function sendDeadlineReminders(now = new Date()) {
         type: "application-deadline",
         title: (t) => t("deadline.title", { when: t(w.text), title: app.title }),
         message: (t, lang) =>
-          t("deadline.message", { title: app.title, date: formatDay(app.deadline, lang) }) +
+          t("deadline.message", { title: app.title, date: formatDeadline(app.deadline, lang) }) +
           (missing === 1 ? t("deadline.missingOne") : missing > 1 ? t("deadline.missingMany", { count: formatNumber(missing, lang) }) : "") +
           t("deadline.confirm"),
         link: "/applications",

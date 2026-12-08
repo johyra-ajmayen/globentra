@@ -49,7 +49,8 @@ describe("DashboardPage", () => {
     expect(items[0]).toHaveTextContent("Our team has a question about “My Harvard SOP”.");
     expect(within(items[0]).getByRole("link", { name: "Reply" })).toHaveAttribute("href", "/document-studio?tab=requests");
     expect(items[1]).toHaveTextContent("Start your application for DAAD Scholarship, which you saved.");
-    expect(items[1]).toHaveTextContent("4 days left");
+    expect(items[1]).toHaveTextContent("3 days left"); // exact moment: 3 days from now (task 11)
+    expect(items[1]).toHaveTextContent(/Bangladesh time/);
     expect(within(items[1]).getByRole("link", { name: "Track it" })).toHaveAttribute("href", "/opportunities/o1");
     expect(items[2]).toHaveTextContent("Pay for 2 document services so our team can start.");
     // The panel comes before everything else on the page.

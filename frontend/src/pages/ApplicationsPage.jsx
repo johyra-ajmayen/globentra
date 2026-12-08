@@ -7,19 +7,58 @@ import { api } from "../lib/api";
 import Badge from "../components/Badge";
 import ConfirmDialog from "../components/ConfirmDialog";
 import AddToCalendarButton from "../components/AddToCalendarButton";
-import { deadlineInfo } from "../lib/opportunityOptions";
+import { COMMON_TIME_ZONES, deadlineInfo, zonedParts } from "../lib/opportunityOptions";
 import {
   ACTIVE_APPLICATION_STATUSES, FINAL_APPLICATION_STATUSES,
   applicationStatusOptions, applicationStatusTone,
 } from "../lib/applicationOptions";
 import { useLanguage } from "../context/LanguageContext";
+import DeadlineTime from "../components/DeadlineTime";
 
 const inputClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
 const labelClass = "mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-muted";
 
-// A stored date -> "YYYY-MM-DD" for <input type="date"> (deadlines are dates without a time, in UTC).
-const toDateInput = (iso) => (iso ? new Date(iso).toISOString().slice(0, 10) : "");
+// A stored deadline -> the date and time fields, as written in its own time zone (task 11).
+// An older date-only deadline (no zone yet) shows its date and no time.
+const toDeadlineFields = (iso, timeZone) => {
+  if (!iso) return { deadline: "", deadlineTime: "", deadlineTimeZone: timeZone || "" };
+  const parts = zonedParts(iso, timeZone || "UTC");
+  return { deadline: parts.date, deadlineTime: timeZone ? parts.time : "", deadlineTimeZone: timeZone || "" };
+};
+
+// What the server needs for a deadline: the date (or null), and the optional time and zone.
+const deadlineBody = (v) => ({
+  deadline: v.deadline || null,
+  deadlineTime: v.deadline ? v.deadlineTime : "",
+  deadlineTimeZone: v.deadline ? v.deadlineTimeZone : "",
+});
+
+// Date, optional time and time zone fields for a deadline (task 11). Without a time it closes at
+// 23:59; without a zone the server uses the country's usual one, or Bangladesh time.
+function DeadlineFields({ idPrefix, value, onChange }) {
+  const { t } = useLanguage();
+  const zones = [...new Set([value.deadlineTimeZone, ...COMMON_TIME_ZONES].filter(Boolean))];
+  return (
+    <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
+      <div>
+        <label htmlFor={`${idPrefix}-deadline`} className={labelClass}>{t("apps.deadline")}</label>
+        <input id={`${idPrefix}-deadline`} type="date" value={value.deadline} onChange={(e) => onChange({ deadline: e.target.value })} className={inputClass} />
+      </div>
+      <div>
+        <label htmlFor={`${idPrefix}-time`} className={labelClass}>{t("apps.deadlineTime")}</label>
+        <input id={`${idPrefix}-time`} type="time" value={value.deadlineTime} disabled={!value.deadline} onChange={(e) => onChange({ deadlineTime: e.target.value })} className={inputClass} />
+      </div>
+      <div>
+        <label htmlFor={`${idPrefix}-zone`} className={labelClass}>{t("apps.timeZone")}</label>
+        <select id={`${idPrefix}-zone`} value={value.deadlineTimeZone} disabled={!value.deadline} onChange={(e) => onChange({ deadlineTimeZone: e.target.value })} className={inputClass}>
+          <option value="">{t("apps.timeZoneAuto")}</option>
+          {zones.map((zone) => <option key={zone} value={zone}>{zone === "Asia/Dhaka" ? t("deadline.bd") : zone.replace(/_/g, " ")}</option>)}
+        </select>
+      </div>
+    </div>
+  );
+}
 
 // Order: still working on it (nearest deadline first), then waiting for an answer, then finished.
 function sortApplications(list) {
@@ -37,7 +76,7 @@ function sortApplications(list) {
 function AddApplicationDialog({ open, onClose, onCreated }) {
   const ref = useRef(null);
   const { t } = useLanguage();
-  const empty = { title: "", organization: "", country: "", link: "", deadline: "", status: "planning" };
+  const empty = { title: "", organization: "", country: "", link: "", deadline: "", deadlineTime: "", deadlineTimeZone: "", status: "planning" };
   const [form, setForm] = useState(empty);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -65,7 +104,7 @@ function AddApplicationDialog({ open, onClose, onCreated }) {
     try {
       const data = await api("/applications", {
         method: "POST",
-        body: { ...form, title: form.title.trim(), deadline: form.deadline || null },
+        body: { ...form, title: form.title.trim(), ...deadlineBody(form) },
       });
       setForm(empty);
       onCreated(data.application);
@@ -111,10 +150,7 @@ function AddApplicationDialog({ open, onClose, onCreated }) {
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="app-deadline" className={labelClass}>{t("apps.deadline")}</label>
-              <input id="app-deadline" type="date" value={form.deadline} onChange={set("deadline")} className={inputClass} />
-            </div>
+            <DeadlineFields idPrefix="app" value={form} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
             <div>
               <label htmlFor="app-status" className={labelClass}>{t("apps.status")}</label>
               <select id="app-status" value={form.status} onChange={set("status")} className={inputClass}>
@@ -157,7 +193,7 @@ function ApplicationCard({ application, onChanged, onDelete }) {
   // The checklist is NOT part of this: every checklist change is saved straight away.
   const [draft, setDraft] = useState(() => ({
     notes: application.notes || "",
-    deadline: toDateInput(application.deadline),
+    ...toDeadlineFields(application.deadline, application.deadlineTimeZone),
     link: application.link || "",
   }));
   const [newItem, setNewItem] = useState("");
@@ -167,7 +203,7 @@ function ApplicationCard({ application, onChanged, onDelete }) {
 
   const checklist = application.checklist || [];
   const done = checklist.filter((c) => c.done).length;
-  const deadline = deadlineInfo(application.deadline, lang);
+  const deadline = deadlineInfo(application.deadline, lang, application.deadlineTimeZone);
   const isFinal = FINAL_APPLICATION_STATUSES.includes(application.status);
 
   async function save(body) {
@@ -219,7 +255,7 @@ function ApplicationCard({ application, onChanged, onDelete }) {
     setSavedMessage("");
     setSaving(true);
     try {
-      await save({ notes: draft.notes, deadline: draft.deadline || null, link: draft.link.trim() });
+      await save({ notes: draft.notes, ...deadlineBody(draft), link: draft.link.trim() });
       setSavedMessage(t("apps.saved"));
     } catch (err) {
       setError(err.message);
@@ -233,7 +269,7 @@ function ApplicationCard({ application, onChanged, onDelete }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={applicationStatusTone[application.status]}>{t(`appStatus.${application.status}`)}</Badge>
-            {application.deadline && !isFinal && <Badge tone={deadline.tone}>{deadline.label}</Badge>}
+            {application.deadline && !isFinal && <Badge tone={deadline.tone} title={deadline.title}>{deadline.label}</Badge>}
           </div>
           <h3 className="mt-1.5 text-sm font-semibold text-ink">
             {application.opportunity ? (
@@ -244,7 +280,7 @@ function ApplicationCard({ application, onChanged, onDelete }) {
           </h3>
           <p className="mt-0.5 text-xs text-ink-muted">
             {[application.organization, country(application.country)].filter(Boolean).join(" · ") || t("apps.custom")}
-            {application.deadline && t("apps.deadlineOn", { date: date(application.deadline) })}
+            {application.deadline && <DeadlineTime value={application.deadline} timeZone={application.deadlineTimeZone} labelKey="apps.deadlineOn" />}
             {application.submittedAt && t("apps.submittedOn", { date: date(application.submittedAt) })}
           </p>
 
@@ -333,12 +369,12 @@ function ApplicationCard({ application, onChanged, onDelete }) {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor={`deadline-${application._id}`} className={labelClass}>{t("apps.deadline")}</label>
-              <input id={`deadline-${application._id}`} type="date" value={draft.deadline} onChange={(e) => setDraft((d) => ({ ...d, deadline: e.target.value }))} className={inputClass} />
+            <div className="sm:col-span-2">
+              <DeadlineFields idPrefix={`deadline-${application._id}`} value={draft} onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))} />
               <AddToCalendarButton
                 title={application.title}
                 deadline={application.deadline}
+                timeZone={application.deadlineTimeZone}
                 url={/^https?:\/\//i.test(application.link || "") ? application.link : ""}
                 uid={`application-${application._id}`}
                 details={[application.organization, application.country].filter(Boolean).join(" · ")}

@@ -8,10 +8,13 @@ const tones = {
   warm: "bg-warm text-[#282333]",
 };
 
-export default function Badge({ tone = "muted", children }) {
+// title: optional extra detail, shown on hover and read out by screen readers (e.g. a deadline's
+// exact Bangladesh time and the provider's own wording).
+export default function Badge({ tone = "muted", title = "", children }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>
+    <span title={title || undefined} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>
       {children}
+      {title && <span className="sr-only">. {title}</span>}
     </span>
   );
 }

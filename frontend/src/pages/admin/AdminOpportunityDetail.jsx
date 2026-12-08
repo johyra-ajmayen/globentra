@@ -11,7 +11,7 @@ import ConfirmDialog from "../../components/ConfirmDialog";
 import { LinkHealthPanel } from "../../components/admin/LinkHealth";
 import {
   typeLabels, degreeLabels, fundingLabels, statusLabels, bdEligibilityLabels,
-  formatDate, deadlineInfo,
+  formatDate, deadlineInfo, formatDeadline, formatOriginal,
 } from "../../lib/opportunityOptions";
 
 // One icon per opportunity type (used when an entry has no image yet)
@@ -125,7 +125,7 @@ export default function AdminOpportunityDetail() {
 
   const o = result.item;
   const TypeIcon = typeIcons[o.type] || Globe;
-  const deadline = deadlineInfo(o.deadline);
+  const deadline = deadlineInfo(o.deadline, undefined, o.deadlineTimeZone);
   const published = o.status === "published";
   const archived = o.status === "archived";
 
@@ -170,7 +170,7 @@ export default function AdminOpportunityDetail() {
               {o.verified ? "Verified" : "Not verified"}
             </Badge>
             <Badge>{typeLabels[o.type]}</Badge>
-            <Badge tone={deadline.tone}><CalendarClock size={12} aria-hidden="true" /> {deadline.label}</Badge>
+            <Badge tone={deadline.tone} title={deadline.title}><CalendarClock size={12} aria-hidden="true" /> {deadline.label}</Badge>
           </div>
           <h1 className="mt-2 text-2xl font-semibold leading-tight text-ink">{o.title}</h1>
           <p className="mt-1 text-sm text-ink-muted">
@@ -315,7 +315,7 @@ export default function AdminOpportunityDetail() {
                 ["Minimum CGPA", o.cgpaMin != null ? `${o.cgpaMin} / ${o.cgpaScale || 4}` : ""],
                 ["Tuition per year", o.tuitionPerYear != null ? `${o.tuitionPerYear.toLocaleString("en")} ${o.costCurrency || ""}`.trim() : ""],
                 ["Living cost per year", o.livingCostPerYear != null ? `${o.livingCostPerYear.toLocaleString("en")} ${o.costCurrency || ""}`.trim() : ""],
-                ["Deadline", o.deadline ? formatDate(o.deadline) : o.rollingDeadline ? "No fixed deadline (all year)" : ""],
+                ["Deadline", o.deadline ? `${formatOriginal(o.deadline, o.deadlineTimeZone)} · ${formatDeadline(o.deadline)} Bangladesh time` : o.rollingDeadline ? "No fixed deadline (all year)" : ""],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-3 py-2">
                   <dt className="text-ink-muted">{label}</dt>

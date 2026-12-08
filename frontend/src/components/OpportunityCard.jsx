@@ -11,7 +11,7 @@ import { useLanguage } from "../context/LanguageContext";
 export default function OpportunityCard({ item }) {
   const lang = useLanguage();
   const { t, country } = lang;
-  const deadline = deadlineInfo(item.deadline, lang);
+  const deadline = deadlineInfo(item.deadline, lang, item.deadlineTimeZone);
   const degrees = item.degreeLevels || [];
 
   return (
@@ -66,7 +66,7 @@ export default function OpportunityCard({ item }) {
           {/* Deadline row. mt-auto pushes it to the bottom, so every card in a row lines up. */}
           <div className="mt-auto pt-4">
             <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
-              <Badge tone={deadline.tone}>
+              <Badge tone={deadline.tone} title={deadline.title}>
                 <CalendarClock size={13} aria-hidden="true" /> {deadline.label}
               </Badge>
               <span className="inline-flex items-center gap-1 text-sm font-medium text-brand-text">

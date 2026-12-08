@@ -8,7 +8,6 @@ export const LINK_PROBLEMS = ["moved", "unsure", "broken", "blocked"];
 // Shared by the Opportunity Explorer (opportunityController) and saved-search alerts
 // (utils/searchAlerts.js), so a saved search always matches exactly what the Explorer shows.
 
-const DAY = 24 * 60 * 60 * 1000; // one day in milliseconds
 
 // Builds the MongoDB filter from the URL:
 // ?search=&type=&category=&country=&degree=&funding=&status=&verified=
@@ -77,9 +76,9 @@ export const buildFilter = (query, { publicOnly }) => {
     extra.push({ $or: [{ ieltsMin: null }, { ieltsMin: { $lte: ielts } }] });
   }
 
-  // Still open: ?open=1 -> no deadline, or a deadline that has not passed (open until the end of its day)
+  // Still open: ?open=1 -> no deadline, or a deadline whose exact moment has not passed (task 11)
   if (text(query.open) === "1") {
-    extra.push({ $or: [{ deadline: null }, { deadline: { $gte: new Date(Date.now() - DAY) } }] });
+    extra.push({ $or: [{ deadline: null }, { deadline: { $gte: new Date() } }] });
   }
 
   if (extra.length) filter.$and = [...(filter.$and || []), ...extra];

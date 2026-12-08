@@ -85,7 +85,10 @@ const opportunitySchema = new mongoose.Schema(
     requiredDocuments: [{ type: String, trim: true }],
     applicationProcess: { type: String, trim: true, default: "" },
 
+    // The exact closing moment, and the time zone the provider wrote it in (Phase 2, task 11):
+    // "23:59 on 31 March, Europe/Berlin" is stored as 21:59 UTC + "Europe/Berlin".
     deadline: { type: Date, default: null },
+    deadlineTimeZone: { type: String, trim: true, default: "" },
     rollingDeadline: { type: Boolean, default: false }, // true = no fixed deadline (applications all year)
     importantDates: [dateItemSchema],
 
@@ -120,14 +123,13 @@ const opportunitySchema = new mongoose.Schema(
 );
 
 // A VIRTUAL is a value calculated on the fly. It is never stored, so it can never be out of date.
-// Deadlines are stored as a date at midnight UTC, so we compare against the start of today (UTC).
+// A deadline is an exact moment (task 11), so it is compared with the current moment.
 opportunitySchema.virtual("deadlineState").get(function () {
   if (!this.deadline) return "open"; // no fixed deadline
-  const todayStart = new Date();
-  todayStart.setUTCHours(0, 0, 0, 0);
-  const deadline = new Date(this.deadline);
-  if (deadline < todayStart) return "expired";
-  if (deadline <= new Date(todayStart.getTime() + 30 * DAY)) return "closing-soon";
+  const now = Date.now();
+  const deadline = new Date(this.deadline).getTime();
+  if (deadline < now) return "expired";
+  if (deadline <= now + 30 * DAY) return "closing-soon";
   return "open";
 });
 

@@ -129,7 +129,7 @@ export async function recommendFor(user, { limit = 6 } = {}) {
       { $or: anyMatch },
     ],
   })
-    .select("title organization country type degreeLevels subjects fundingType deadline ieltsMin toeflMin duolingoMin cgpaMin cgpaScale costCurrency tuitionPerYear livingCostPerYear image bangladeshEligibility")
+    .select("title organization country type degreeLevels subjects fundingType deadline deadlineTimeZone ieltsMin toeflMin duolingoMin cgpaMin cgpaScale costCurrency tuitionPerYear livingCostPerYear image bangladeshEligibility")
     .limit(400)
     .lean();
 

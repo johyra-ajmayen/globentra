@@ -13,8 +13,9 @@
 const DAY = 24 * 60 * 60 * 1000;
 const SOON = 14; // days
 
-// Days until the end of the deadline day (the same rule as deadlineInfo on the website).
-export const daysLeft = (deadline, now = new Date()) => Math.ceil((new Date(deadline).getTime() + DAY - now.getTime()) / DAY);
+// Days until the exact deadline moment, rounded up (the same rule as deadlineInfo on the website):
+// 1 = less than a day left.
+export const daysLeft = (deadline, now = new Date()) => Math.ceil((new Date(deadline).getTime() - now.getTime()) / DAY) || 0; // "|| 0": never -0
 
 export function nextSteps({
   needsReply = [], awaitingPayment = 0, applications = [], saved = [], trackedIds = [],
@@ -33,7 +34,7 @@ export function nextSteps({
     steps.push({
       key: unfinished ? "finish" : "submit",
       rank: (days <= 7 ? 10 : 30) + days,
-      title: app.title, deadline: app.deadline, done: app.checklistDone, total: app.checklistTotal,
+      title: app.title, deadline: app.deadline, deadlineTimeZone: app.deadlineTimeZone, done: app.checklistDone, total: app.checklistTotal,
       to: "/applications",
     });
   }
@@ -42,7 +43,7 @@ export function nextSteps({
   for (const o of saved) {
     const days = daysLeft(o.deadline, now);
     if (!o.deadline || days < 1 || days > SOON || tracked.has(String(o._id))) continue;
-    steps.push({ key: "start", rank: (days <= 7 ? 10 : 30) + days + 0.5, title: o.title, deadline: o.deadline, to: `/opportunities/${o._id}` });
+    steps.push({ key: "start", rank: (days <= 7 ? 10 : 30) + days + 0.5, title: o.title, deadline: o.deadline, deadlineTimeZone: o.deadlineTimeZone, to: `/opportunities/${o._id}` });
   }
 
   if (awaitingPayment > 0) steps.push({ key: "pay", rank: 20, count: awaitingPayment, to: "/orders" });

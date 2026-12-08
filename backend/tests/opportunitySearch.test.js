@@ -40,12 +40,13 @@ test("my IELTS score shows listings I meet, plus those with no stated minimum", 
   assert.equal((await titles("ielts=12")).length, 3);
 });
 
-test("'still open' hides closed deadlines but keeps today's and rolling ones", async () => {
+test("'still open' hides closed deadlines (to the exact moment) but keeps upcoming and rolling ones", async () => {
   await make("Closed", { deadline: inDays(-5) });
-  await make("Closes today", { deadline: new Date(Date.now() - 2 * 60 * 60 * 1000) });
+  await make("Closed two hours ago", { deadline: new Date(Date.now() - 2 * 60 * 60 * 1000) });
+  await make("Closes in two hours", { deadline: new Date(Date.now() + 2 * 60 * 60 * 1000) });
   await make("Later", { deadline: inDays(30) });
   await make("Rolling");
-  assert.deepEqual((await titles("open=1")).sort(), ["Closes today", "Later", "Rolling"]);
+  assert.deepEqual((await titles("open=1")).sort(), ["Closes in two hours", "Later", "Rolling"]);
 });
 
 test("sort by deadline: nearest upcoming first, then rolling, then closed", async () => {

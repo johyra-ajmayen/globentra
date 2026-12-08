@@ -415,7 +415,7 @@ export default function AdminDashboard() {
           ) : (
             <ul className="divide-y divide-line">
               {stats.closingSoon.map((item) => {
-                const deadline = deadlineInfo(item.deadline);
+                const deadline = deadlineInfo(item.deadline, undefined, item.deadlineTimeZone);
                 return (
                   <li key={item._id}>
                     <Link to={`/admin/opportunities/${item._id}`} className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-brand-soft/40">
@@ -424,7 +424,7 @@ export default function AdminDashboard() {
                         <span className="block truncate text-sm font-medium text-ink">{item.title}</span>
                         <span className="block truncate text-xs text-ink-muted">{item.country || typeLabels[item.type]}</span>
                       </span>
-                      <Badge tone={deadline.tone}>{deadline.label}</Badge>
+                      <Badge tone={deadline.tone} title={deadline.title}>{deadline.label}</Badge>
                     </Link>
                   </li>
                 );

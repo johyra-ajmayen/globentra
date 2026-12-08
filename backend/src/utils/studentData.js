@@ -10,7 +10,8 @@ import SavedOpportunity from "../models/savedOpportunity.js";
 // ============================================================================
 
 const LIMIT = 10;
-const day = (date) => (date ? new Date(date).toISOString().slice(0, 10) : null);
+// The exact deadline moment as ISO text (task 11), or null.
+const moment = (date) => (date ? new Date(date).toISOString() : null);
 const time = (date) => (date ? new Date(date).getTime() : Infinity);
 const validId = (userId) => userId && mongoose.isValidObjectId(String(userId));
 
@@ -18,7 +19,7 @@ const validId = (userId) => userId && mongoose.isValidObjectId(String(userId));
 export async function myApplications(userId) {
   if (!validId(userId)) return [];
   const list = await Application.find({ user: userId })
-    .select("title organization country status deadline checklist opportunity")
+    .select("title organization country status deadline deadlineTimeZone checklist opportunity")
     .sort({ updatedAt: -1 })
     .limit(50)
     .lean();
@@ -31,7 +32,8 @@ export async function myApplications(userId) {
       provider: a.organization || "",
       country: a.country || "",
       status: a.status,
-      deadline: day(a.deadline),
+      deadline: moment(a.deadline),
+      deadlineTimeZone: a.deadlineTimeZone || "",
       done: (a.checklist || []).filter((item) => item.done).length,
       total: (a.checklist || []).length,
       // What is still missing, so the guide can say what to do next.
@@ -46,7 +48,7 @@ export async function mySaved(userId) {
   const saved = await SavedOpportunity.find({ user: userId })
     .sort({ createdAt: -1 })
     .limit(100)
-    .populate({ path: "opportunity", match: { status: "published" }, select: "title organization country deadline fundingType" })
+    .populate({ path: "opportunity", match: { status: "published" }, select: "title organization country deadline deadlineTimeZone fundingType" })
     .lean();
   return saved
     .filter((s) => s.opportunity)
@@ -59,7 +61,8 @@ export async function mySaved(userId) {
       provider: o.organization || "",
       country: o.country || "",
       funding: o.fundingType,
-      deadline: day(o.deadline),
+      deadline: moment(o.deadline),
+      deadlineTimeZone: o.deadlineTimeZone || "",
       page: `/opportunities/${o._id}`,
     }));
 }

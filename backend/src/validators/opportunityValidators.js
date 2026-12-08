@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   OPPORTUNITY_TYPES, DEGREE_LEVELS, FUNDING_TYPES, STATUSES, BD_ELIGIBILITY,
 } from "../models/opportunity.js";
+import { isCalendarDate, isDateOnly, isTime, isValidTimeZone } from "../utils/timeZones.js";
 
 // Links must start with http:// or https:// (this blocks things like "javascript:...")
 const webLink = (message) => z.string().trim().refine((v) => /^https?:\/\/\S+$/i.test(v), message);
@@ -13,6 +14,13 @@ const optionalDate = z
   .nullable()
   .refine((v) => !v || !Number.isNaN(new Date(v).getTime()), "Date must be a valid date")
   .transform((v) => (v ? new Date(v) : null));
+
+// A deadline as sent by the form: a calendar date, an exact date-time, or empty/null (no deadline).
+export const deadlineInput = z
+  .string()
+  .trim()
+  .nullable()
+  .refine((v) => !v || (isDateOnly(v) ? isCalendarDate(v) : !Number.isNaN(new Date(v).getTime())), "Deadline must be a valid date");
 
 // A list of short texts, like subjects or required documents
 const textList = (maxItems, maxLength) => z.array(z.string().trim().min(1).max(maxLength)).max(maxItems);
@@ -55,7 +63,11 @@ const shape = {
   requiredDocuments: textList(30, 150),
   applicationProcess: z.string().trim().max(3000, "Application process is too long"),
 
-  deadline: optionalDate,
+  // Deadline (task 11): a date "2027-03-31" with an optional time ("23:59" if left out) and time
+  // zone (the country's if left out), or an exact date-time. The controller turns it into a moment.
+  deadline: deadlineInput,
+  deadlineTime: z.string().trim().refine((v) => v === "" || isTime(v), "Deadline time must look like 23:59"),
+  deadlineTimeZone: z.string().trim().refine((v) => v === "" || isValidTimeZone(v), "Choose a valid time zone"),
   importantDates: z.array(z.object({
     label: z.string().trim().min(1, "Each date needs a label").max(100),
     date: z.string().trim().refine((v) => !Number.isNaN(new Date(v).getTime()), "Important date must be a valid date").transform((v) => new Date(v)),

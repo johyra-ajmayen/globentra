@@ -42,7 +42,7 @@ test("opportunity create / edit (with status change) / delete are recorded with 
   const { entries } = (await activity(admin)).body;
   assert.deepEqual(entries.map((e) => e.action), ["opportunity.delete", "opportunity.update", "opportunity.create"]);
   assert.equal(entries[1].summary, 'Edited opportunity "DAAD Scholarship" (draft → published)');
-  assert.deepEqual(entries[1].details.changed, ["deadline", "status"]);
+  assert.deepEqual(entries[1].details.changed, ["deadline", "deadlineTimeZone", "status"]);
   assert.equal(entries[0].actorEmail, admin.user.email);
   assert.equal(entries[0].targetId, id);
 });

@@ -5,6 +5,7 @@ import Opportunity from "../models/opportunity.js";
 import Category from "../models/category.js";
 import User from "../models/user.js";
 import { opportunityCreateSchema } from "../validators/opportunityValidators.js";
+import { applyDeadlineInput, timeZoneForCountry } from "../utils/timeZones.js";
 
 // Run with: npm run import:opportunities
 // It reads EVERY .json file inside src/seed/data/.
@@ -35,7 +36,9 @@ const run = async () => {
         failed++;
         continue;
       }
-      const data = parsed.data;
+      // A date-only deadline closes at 23:59 in the country's time zone (task 11), like in the admin form.
+      const data = applyDeadlineInput(parsed.data, null, timeZoneForCountry(parsed.data.country));
+      data.deadlineTimeZone ||= timeZoneForCountry(data.country);
 
       // Every category slug must exist
       const slugs = data.categories ?? [];

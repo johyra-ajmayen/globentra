@@ -60,6 +60,35 @@ describe("ApplicationsPage", () => {
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Waiting for answer"]);
   });
 
+  it("shows the deadline in Bangladesh time and saves a time and time zone (task 11)", async () => {
+    const user = userEvent.setup();
+    // 31 March 2027, 23:59 in Berlin = 21:59 UTC = 1 April, 3:59 am in Bangladesh
+    const app = { ...applications[3], deadline: "2027-03-31T21:59:00Z", deadlineTimeZone: "Europe/Berlin" };
+    const fake = fakeBackend({
+      "GET /applications": { body: { applications: [app], counts: {}, total: 1 } },
+      "PATCH /applications/a4": ({ body }) => ({ body: { application: { ...app, ...body } } }),
+    });
+    renderWithRouter(<ApplicationsPage />);
+    await screen.findByText("Due soon");
+    const time = document.querySelector(`time[datetime="2027-03-31T21:59:00.000Z"]`);
+    expect(time).toHaveTextContent("1 Apr 2027, 3:59 am (Bangladesh time)");
+    expect(time).toHaveAttribute("title", expect.stringContaining("31 Mar 2027, 23:59 (Berlin)"));
+
+    await user.click(screen.getByRole("button", { name: "Show details" }));
+    const field = (name) => document.getElementById(`deadline-a4-${name}`);
+    // The form shows the deadline as the provider wrote it.
+    expect(field("deadline")).toHaveValue("2027-03-31");
+    expect(field("time")).toHaveValue("23:59");
+    expect(field("zone")).toHaveValue("Europe/Berlin");
+
+    await user.clear(field("time"));
+    await user.type(field("time"), "17:00");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(fake.calls.find((c) => c.method === "PATCH")?.body).toMatchObject({
+      deadline: "2027-03-31", deadlineTime: "17:00", deadlineTimeZone: "Europe/Berlin",
+    }));
+  });
+
   it("explains what to do when there are no applications yet", async () => {
     fakeBackend({ "GET /applications": { body: { applications: [], counts: {}, total: 0 } } });
     renderWithRouter(<ApplicationsPage />);

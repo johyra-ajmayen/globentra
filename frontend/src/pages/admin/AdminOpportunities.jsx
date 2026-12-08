@@ -7,7 +7,7 @@ import ConfirmDialog from "../../components/ConfirmDialog";
 import CategoryTabs from "../../components/admin/CategoryTabs";
 import { LinkStatusBadge } from "../../components/admin/LinkHealth";
 import { isLinkProblem } from "../../lib/linkHealth";
-import { typeOptions, typeLabels, statusLabels, formatDate, deadlineInfo } from "../../lib/opportunityOptions";
+import { typeOptions, typeLabels, statusLabels, deadlineInfo, formatDeadline, formatOriginal } from "../../lib/opportunityOptions";
 import { typeVisuals } from "../../lib/opportunityVisuals";
 
 // Shared style for the search box and the dropdowns
@@ -108,13 +108,14 @@ function CategoryList({ names }) {
   );
 }
 
-// The deadline cell: a date, "No deadline", plus a badge only when it needs attention
-function Deadline({ deadline }) {
+// The deadline cell: as the provider wrote it (task 11), the Bangladesh time on hover,
+// "No deadline", plus a badge only when it needs attention
+function Deadline({ deadline, timeZone }) {
   if (!deadline) return <span className="text-ink-muted">No deadline</span>;
-  const info = deadlineInfo(deadline);
+  const info = deadlineInfo(deadline, undefined, timeZone);
   return (
     <span className="inline-flex flex-wrap items-center gap-2 text-ink-muted">
-      {formatDate(deadline)}
+      <span title={`${formatDeadline(deadline)} Bangladesh time`}>{formatOriginal(deadline, timeZone)}</span>
       {info.tone !== "muted" && <Badge tone={info.tone}>{info.label}</Badge>}
     </span>
   );
@@ -577,7 +578,7 @@ export default function AdminOpportunities() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3"><Deadline deadline={o.deadline} /></td>
+                    <td className="px-4 py-3"><Deadline deadline={o.deadline} timeZone={o.deadlineTimeZone} /></td>
                     <td className="px-4 py-3">
                       <StatusBadge item={o} />
                       {isLinkProblem(o.linkCheck) && <div className="mt-1"><LinkStatusBadge linkCheck={o.linkCheck} /></div>}
@@ -617,7 +618,7 @@ export default function AdminOpportunities() {
                   <StatusBadge item={o} />
                   {isLinkProblem(o.linkCheck) && <LinkStatusBadge linkCheck={o.linkCheck} />}
                   <CompletenessBadge completeness={o.completeness} />
-                  <Deadline deadline={o.deadline} />
+                  <Deadline deadline={o.deadline} timeZone={o.deadlineTimeZone} />
                 </div>
                 <div className="mt-2"><CategoryList names={namesOf(o)} /></div>
                 <div className="mt-3 border-t border-line pt-3">

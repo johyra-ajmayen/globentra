@@ -7,7 +7,7 @@ import { nextSteps } from "../utils/nextSteps.js";
 const DAY = 24 * 60 * 60 * 1000;
 
 // Only the fields the dashboard shows, so the answer stays small.
-const OPPORTUNITY_FIELDS = "title type country organization deadline image fundingType";
+const OPPORTUNITY_FIELDS = "title type country organization deadline deadlineTimeZone image fundingType";
 const REQUEST_FIELDS = "title serviceType documentType status priority paymentStatus targetDeadline correctedFile.fileUrl updatedAt createdAt";
 
 // GET /api/dashboard  (protected: any logged-in user)
@@ -17,9 +17,8 @@ export const getMyDashboard = async (req, res) => {
   try {
     const userId = req.user._id;
     const now = new Date();
-    // A deadline is a date without a time and stays open until the END of that day,
-    // the same rule the website uses (isClosed in frontend/src/lib/opportunityOptions.js).
-    const stillOpen = new Date(now.getTime() - DAY);
+    // A deadline is an exact moment (task 11): open until that moment has passed.
+    const stillOpen = now;
     const in60Days = new Date(now.getTime() + 60 * DAY);
     const in30Days = new Date(now.getTime() + 30 * DAY);
 
@@ -90,7 +89,7 @@ export const getMyDashboard = async (req, res) => {
       Application.find({ user: userId, status: { $in: ACTIVE_STATUSES }, deadline: { $gte: stillOpen, $lte: in60Days } })
         .sort({ deadline: 1 })
         .limit(5)
-        .select("title organization country status deadline checklist")
+        .select("title organization country status deadline deadlineTimeZone checklist")
         .lean(),
 
       // Paid services the user has not paid for yet (the team starts after payment).

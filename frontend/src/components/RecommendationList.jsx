@@ -3,6 +3,7 @@ import { CalendarClock, Sparkles, Target } from "lucide-react";
 import SaveButton from "./SaveButton";
 import { useLanguage } from "../context/LanguageContext";
 import { englishTestLabel } from "../lib/englishTests";
+import DeadlineTime from "./DeadlineTime";
 
 // "Recommended for you" (feature 1): opportunities that fit the student's study profile, each
 // with the reasons it fits (e.g. "Your CGPA 3.4 meets the 3.0 minimum"). Used on the dashboard (compact) and on /recommendations (full).
@@ -30,7 +31,7 @@ function reasonText(reason, { t, n, country }) {
 
 export default function RecommendationList({ items, compact = false }) {
   const lang = useLanguage();
-  const { t, date, country } = lang;
+  const { t, country } = lang;
   return (
     <ul className={compact ? "divide-y divide-line" : "grid gap-4 md:grid-cols-2"}>
       {items.map((item) => (
@@ -44,7 +45,7 @@ export default function RecommendationList({ items, compact = false }) {
               <p className="mt-0.5 text-xs text-ink-muted">
                 {item.organization} · {country(item.country)}
                 {item.deadline && (
-                  <span className="ml-1 inline-flex items-center gap-1"><CalendarClock size={12} aria-hidden="true" /> {t("country.deadline", { date: date(item.deadline) })}</span>
+                  <span className="ml-1 inline-flex items-center gap-1"><CalendarClock size={12} aria-hidden="true" /> <DeadlineTime value={item.deadline} timeZone={item.deadlineTimeZone} labelKey="country.deadline" /></span>
                 )}
               </p>
               <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t("rec.why")}>

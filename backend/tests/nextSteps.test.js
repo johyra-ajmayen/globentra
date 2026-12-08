@@ -10,10 +10,11 @@ const NOW = new Date("2027-03-10T09:00:00Z");
 const inDays = (days, from = NOW) => new Date(from.getTime() + days * DAY);
 const keys = (steps) => steps.map((s) => s.key);
 
-test("days left counts to the end of the deadline day", () => {
-  assert.equal(daysLeft(inDays(3), NOW), 4); // 3 days + the rest of that day
-  assert.equal(daysLeft(new Date(NOW.getTime() - 60 * 60 * 1000), NOW), 1); // earlier today: still the last day
-  assert.equal(daysLeft(inDays(-2), NOW), -1);
+test("days left counts to the exact deadline moment (task 11)", () => {
+  assert.equal(daysLeft(inDays(3), NOW), 3);
+  assert.equal(daysLeft(new Date(NOW.getTime() + 60 * 60 * 1000), NOW), 1); // less than a day: the last day
+  assert.equal(daysLeft(new Date(NOW.getTime() - 60 * 60 * 1000), NOW), 0); // an hour ago: closed
+  assert.equal(daysLeft(inDays(-2), NOW), -2);
 });
 
 test("a question from the team comes first, then close deadlines, then payment", () => {

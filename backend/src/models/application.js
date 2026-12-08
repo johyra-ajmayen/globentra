@@ -40,7 +40,8 @@ const applicationSchema = new mongoose.Schema(
     link: { type: String, trim: true, default: "" }, // official page (http/https only)
 
     status: { type: String, enum: APPLICATION_STATUSES, default: "planning" },
-    deadline: { type: Date, default: null },
+    deadline: { type: Date, default: null }, // the exact closing moment (task 11)
+    deadlineTimeZone: { type: String, trim: true, default: "" }, // the zone it was written in, e.g. "Europe/Berlin"
     submittedAt: { type: Date, default: null }, // stamped automatically when marked "submitted"
 
     notes: { type: String, trim: true, default: "" },
