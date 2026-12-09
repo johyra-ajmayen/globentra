@@ -21,6 +21,8 @@
     "migrate:private-drafts": "node src/seed/migratePrivateDrafts.js",
     "migrate:deadlines": "node src/seed/migrateDeadlines.js",
     "fill:after-offer": "node src/seed/fillAfterOffer.js",
+    "backup": "node src/seed/backup.js",
+    "backup:restore": "node src/seed/restoreBackup.js",
     "storage:copy-to-bucket": "node src/seed/copyFilesToBucket.js"
   },
   "keywords": [],

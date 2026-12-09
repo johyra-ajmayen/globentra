@@ -10,3 +10,5 @@ private-uploads/
 
 # Migration logs list request ids and file names (needed for --rollback, kept locally only)
 migration-logs/
+# Encrypted backups (npm run backup / backup:restore). Made locally only when you run them.
+backups/

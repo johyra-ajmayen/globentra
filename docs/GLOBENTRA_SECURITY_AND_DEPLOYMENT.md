@@ -273,7 +273,7 @@ or several server copies never run it twice):
 - [x] Real payment provider with server-side verification (SSLCommerz, Module 28). Still to do by you: create the store and set its keys (docs/DEPLOYMENT.md, step 8)
 - [ ] Optional: connect a real AI provider (`backend/src/utils/aiAssistant.js`), keeping the limits and grounding
 - [ ] Put uploads on a persistent volume (`UPLOADS_DIR`, `PRIVATE_UPLOADS_DIR`) or move them to object storage
-- [ ] Turn on MongoDB Atlas automated backups and test a restore once
+- [x] Backups: weekly encrypted backups with a test restore every time (`.github/workflows/backup.yml`, Phase 4). Still to do by you: add the two secrets (docs/DEPLOYMENT.md, "Backups") and keep the passphrase safe
 - [ ] Use a shared rate-limit store (e.g. Redis) if the API runs as more than one instance
 - [ ] On any server copy of the database, run `npm run migrate:private-drafts` (dry run), then `-- --apply` if it lists files
 - [ ] Do a manual browser pass on phone and desktop: sign-up, verification, reset, request + payment, review, tracker, AI guide
