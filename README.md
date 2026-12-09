@@ -135,6 +135,7 @@ npm run import:country-guides # 7 starter country guides, added as drafts to che
 | backend | `npm run jobs` | Run the scheduled jobs once |
 | backend | `npm run cleanup:test` | List opportunities titled "(test data)"; add `-- --delete` to remove them |
 | backend | `npm run migrate:deadlines` | One-off: give older date-only deadlines a time and time zone (dry run first; `-- --apply`, `-- --rollback <log>`) |
+| backend | `npm run fill:after-offer` | Add the starter visa checklist, housing tips and before-you-fly lists to guides already in the database; fills only empty lists (dry run first; `-- --apply`, `-- --rollback <log>`) |
 | backend | `npm run migrate:private-drafts` | One-off: move applicants' old drafts into private storage (dry run first) |
 | backend | `npm run storage:copy-to-bucket` | Copy local upload folders into the database or the S3/R2 bucket (dry run first) |
 | frontend | `npm run dev` | Start the website |

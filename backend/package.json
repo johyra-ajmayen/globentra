@@ -20,6 +20,7 @@
     "cleanup:test": "node src/seed/removeTestData.js",
     "migrate:private-drafts": "node src/seed/migratePrivateDrafts.js",
     "migrate:deadlines": "node src/seed/migrateDeadlines.js",
+    "fill:after-offer": "node src/seed/fillAfterOffer.js",
     "storage:copy-to-bucket": "node src/seed/copyFilesToBucket.js"
   },
   "keywords": [],

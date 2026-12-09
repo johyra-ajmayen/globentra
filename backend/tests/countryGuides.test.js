@@ -105,12 +105,56 @@ test("the starter guides for seven countries are valid and complete in both lang
     assert.ok(parsed.success, `${guide.country}: ${parsed.error?.issues[0].message}`);
     assert.equal(guide.isPublished, undefined, `${guide.country} must be imported as a draft`);
     for (const lang of ["en", "bn"]) {
-      for (const part of ["summary", "costs", "englishTests", "visaSteps", "timeline", "paperwork"]) {
+      for (const part of ["summary", "costs", "englishTests", "visaSteps", "timeline", "paperwork", "visaChecklist", "housingTips", "preDeparture"]) {
         const value = guide[lang][part];
         assert.ok(Array.isArray(value) ? value.length >= 3 : value.length > 20, `${guide.country} ${lang}.${part}`);
       }
       assert.equal(guide.en.visaSteps.length, guide.bn.visaSteps.length, `${guide.country}: same number of visa steps`);
+      // After an offer: item N in Bangla translates item N in English (ticks follow the English text).
+      for (const part of ["visaChecklist", "housingTips", "preDeparture"]) {
+        assert.equal(guide.en[part].length, guide.bn[part].length, `${guide.country}: same number of ${part}`);
+        assert.ok(guide.bn[part].every((item) => /[ঀ-৿]/.test(item)), `${guide.country}: ${part} in Bangla`);
+      }
     }
     assert.ok(guide.sources.length >= 1 && guide.sources.every((s) => s.url.startsWith("https://")), guide.country);
   }
+});
+
+test("filling the after-offer lists of existing guides: only empty lists, nothing else changes, and it can be undone", async () => {
+  const { default: CountryGuide } = await import("../src/models/countryGuide.js");
+  const { planAfterOfferFill, applyAfterOfferFill, rollbackAfterOfferFill } = await import("../src/utils/fillAfterOffer.js");
+  const starters = JSON.parse(await readFile(new URL("../src/seed/guides/country-guides.json", import.meta.url), "utf8"));
+  const checkedAt = new Date("2026-11-01T00:00:00Z");
+  const germany = await CountryGuide.create({ ...GUIDE, isPublished: true, checkedAt });
+  // An admin already wrote housing tips for Japan: they must stay.
+  const japan = await CountryGuide.create({ country: "japan", en: { housingTips: ["Our own tip"] }, bn: { housingTips: ["আমাদের টিপ"] } });
+  const before = (await CountryGuide.findById(germany._id).lean()).updatedAt;
+
+  const plan = await planAfterOfferFill(starters);
+  assert.deepEqual(plan.map((p) => p.country).sort(), ["Germany", "japan"]); // only guides that exist
+  assert.deepEqual(Object.keys(plan.find((p) => p.country === "japan").parts).sort(), ["preDeparture", "visaChecklist"]);
+  assert.equal(await CountryGuide.countDocuments(), 2); // planning changes nothing
+  assert.equal((await CountryGuide.findById(germany._id).lean()).en.visaChecklist.length, 0);
+
+  assert.equal(await applyAfterOfferFill(plan), 5);
+  const g = await CountryGuide.findById(germany._id).lean();
+  const deStarter = starters.find((s) => s.country === "Germany");
+  assert.deepEqual(g.en.visaChecklist, deStarter.en.visaChecklist);
+  assert.deepEqual(g.bn.preDeparture, deStarter.bn.preDeparture);
+  assert.equal(g.en.summary, GUIDE.en.summary); // the rest is untouched
+  assert.equal(g.isPublished, true);
+  assert.equal(g.checkedAt.toISOString(), checkedAt.toISOString());
+  assert.equal(g.updatedAt.toISOString(), before.toISOString());
+  const j = await CountryGuide.findById(japan._id).lean();
+  assert.deepEqual(j.en.housingTips, ["Our own tip"]);
+  assert.ok(j.en.visaChecklist.length > 0);
+  assert.equal(await applyAfterOfferFill(plan), 0); // running it twice adds nothing
+
+  // Undo: an admin edited Germany's checklist since, so that one list is kept.
+  await CountryGuide.updateOne({ _id: germany._id }, { $set: { "en.visaChecklist": ["Edited by an admin"], "bn.visaChecklist": ["অ্যাডমিন বদলেছেন"] } });
+  assert.equal(await rollbackAfterOfferFill(plan), 4);
+  const after = await CountryGuide.findById(germany._id).lean();
+  assert.deepEqual(after.en.visaChecklist, ["Edited by an admin"]);
+  assert.deepEqual(after.en.housingTips, []);
+  assert.deepEqual((await CountryGuide.findById(japan._id).lean()).en.housingTips, ["Our own tip"]);
 });

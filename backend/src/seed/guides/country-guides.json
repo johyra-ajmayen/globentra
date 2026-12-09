@@ -29,6 +29,30 @@
         "Bank statements or a sponsor's documents for the blocked account money.",
         "A student file at your bank in Bangladesh to send money abroad legally.",
         "CV and motivation letter in the German (Europass) style."
+      ],
+      "visaChecklist": [
+        "Passport valid for your whole stay, and recent biometric photos",
+        "Admission letter from the German university",
+        "Proof of money: blocked account confirmation or a scholarship award letter",
+        "Health insurance that covers you from arrival until you enrol",
+        "Certificates and transcripts (SSC, HSC, bachelor's) with the attestations the embassy asks for",
+        "Proof of the language skills used for admission (for example your IELTS result)",
+        "The completed national (D) visa application form and the visa fee",
+        "Book the appointment early and follow the current checklist on the German Embassy Dhaka website"
+      ],
+      "housingTips": [
+        "Apply for a student hall room (Studierendenwerk) as soon as you are admitted: waiting lists are long.",
+        "Shared flats (WG) are the most common option; ask your university's international office where students look.",
+        "Never pay a deposit before you have a written contract and know the landlord is real.",
+        "\"Warm\" rent includes heating and other costs; \"cold\" rent does not.",
+        "Ask the landlord for the landlord confirmation (Wohnungsgeberbestätigung): you need it to register your address."
+      ],
+      "preDeparture": [
+        "Check the name, dates and passport number on your visa",
+        "Keep money for the first weeks: the blocked account pays out only after you open a German bank account",
+        "Carry your original certificates, admission letter and insurance papers in your hand luggage",
+        "Book a place to stay for your first nights if your room is not ready",
+        "Plan the first steps after arrival: register your address within two weeks, enrol, and apply for your residence permit before the visa ends"
       ]
     },
     "bn": {
@@ -55,6 +79,30 @@
         "ব্লকড অ্যাকাউন্টের টাকার জন্য ব্যাংক স্টেটমেন্ট বা স্পনসরের কাগজপত্র।",
         "বৈধভাবে বিদেশে টাকা পাঠাতে বাংলাদেশে আপনার ব্যাংকে স্টুডেন্ট ফাইল।",
         "জার্মান (ইউরোপাস) ধাঁচে সিভি ও মোটিভেশন লেটার।"
+      ],
+      "visaChecklist": [
+        "পুরো অবস্থানকাল জুড়ে মেয়াদ থাকা পাসপোর্ট এবং সাম্প্রতিক বায়োমেট্রিক ছবি",
+        "জার্মান বিশ্ববিদ্যালয়ের ভর্তির চিঠি",
+        "অর্থের প্রমাণ: ব্লকড অ্যাকাউন্টের নিশ্চয়তাপত্র বা বৃত্তির চিঠি",
+        "পৌঁছানো থেকে ভর্তি পর্যন্ত সময়ের স্বাস্থ্য বিমা",
+        "সনদ ও ট্রান্সক্রিপ্ট (এসএসসি, এইচএসসি, স্নাতক), দূতাবাস যে সত্যায়ন চায় তা সহ",
+        "ভর্তির জন্য ব্যবহৃত ভাষা দক্ষতার প্রমাণ (যেমন আইইএলটিএস ফলাফল)",
+        "পূরণ করা ন্যাশনাল (D) ভিসার আবেদন ফর্ম এবং ভিসা ফি",
+        "আগেভাগে অ্যাপয়েন্টমেন্ট নিন এবং ঢাকার জার্মান দূতাবাসের ওয়েবসাইটের সর্বশেষ চেকলিস্ট মেনে চলুন"
+      ],
+      "housingTips": [
+        "ভর্তি নিশ্চিত হওয়ার সঙ্গে সঙ্গে ছাত্রাবাসের (Studierendenwerk) রুমের জন্য আবেদন করুন: অপেক্ষার তালিকা লম্বা।",
+        "শেয়ার করা ফ্ল্যাট (WG) সবচেয়ে প্রচলিত; শিক্ষার্থীরা কোথায় খোঁজে তা বিশ্ববিদ্যালয়ের ইন্টারন্যাশনাল অফিসে জিজ্ঞেস করুন।",
+        "লিখিত চুক্তি পাওয়ার আগে এবং বাড়িওয়ালা আসল কিনা নিশ্চিত হওয়ার আগে কখনো জামানত দেবেন না।",
+        "\"ওয়ার্ম\" ভাড়ায় হিটিং ও অন্যান্য খরচ ধরা থাকে; \"কোল্ড\" ভাড়ায় থাকে না।",
+        "বাড়িওয়ালার কাছ থেকে নিশ্চয়তাপত্র (Wohnungsgeberbestätigung) নিন: ঠিকানা নিবন্ধনের জন্য এটি লাগে।"
+      ],
+      "preDeparture": [
+        "ভিসায় নাম, তারিখ ও পাসপোর্ট নম্বর ঠিক আছে কিনা দেখুন",
+        "প্রথম কয়েক সপ্তাহের টাকা হাতে রাখুন: জার্মান ব্যাংক অ্যাকাউন্ট খোলার পরেই ব্লকড অ্যাকাউন্ট থেকে টাকা আসে",
+        "মূল সনদ, ভর্তির চিঠি ও বিমার কাগজ হাতের ব্যাগে রাখুন",
+        "রুম প্রস্তুত না থাকলে প্রথম কয়েক রাতের থাকার জায়গা বুক করুন",
+        "পৌঁছানোর পরের কাজ ঠিক করুন: দুই সপ্তাহের মধ্যে ঠিকানা নিবন্ধন, ভর্তি সম্পন্ন করা, এবং ভিসার মেয়াদ শেষ হওয়ার আগে রেসিডেন্স পারমিটের আবেদন"
       ]
     },
     "sources": [
@@ -93,6 +141,28 @@
         "TB test certificate from an approved clinic in Bangladesh.",
         "Academic certificates and transcripts used to get your offer.",
         "A student file at your bank in Bangladesh to pay tuition abroad."
+      ],
+      "visaChecklist": [
+        "Your CAS number from the university",
+        "Passport valid for your journey",
+        "Proof of money for tuition and living costs, held for 28 days in a row (check the rules and amounts on GOV.UK)",
+        "TB test certificate from a UK-approved clinic in Bangladesh",
+        "The academic and English test documents your university used to give you the CAS",
+        "Pay the visa fee and the Immigration Health Surcharge, then give fingerprints and a photo at the visa centre"
+      ],
+      "housingTips": [
+        "Apply for university accommodation early: many universities guarantee first-year international students a room if they apply by a date.",
+        "In England and Wales a landlord must protect your deposit in a government-approved scheme: ask which one.",
+        "Private landlords often ask for a UK guarantor; without one, you may have to pay rent in advance or use a guarantor service.",
+        "Check which bills are included. Full-time students usually do not pay council tax, but you must tell the council.",
+        "Never send money for a room you have not seen or that the university cannot confirm."
+      ],
+      "preDeparture": [
+        "Create your UKVI account and check your eVisa is linked to the passport you will travel with",
+        "Carry your CAS, offer letter, proof of money and TB certificate in your hand luggage",
+        "Book an airport pickup if your university offers one, and confirm your arrival date with your accommodation",
+        "Plan the first steps after arrival: register with a doctor (GP) and open a UK bank account",
+        "Know your work limit: usually up to 20 hours a week in term time for degree students (check your visa conditions)"
       ]
     },
     "bn": {
@@ -119,6 +189,28 @@
         "বাংলাদেশের অনুমোদিত ক্লিনিকের TB পরীক্ষার সনদ।",
         "অফার পেতে যে শিক্ষাগত সনদ ও ট্রান্সক্রিপ্ট দিয়েছেন।",
         "বিদেশে টিউশন পাঠাতে বাংলাদেশে আপনার ব্যাংকে স্টুডেন্ট ফাইল।"
+      ],
+      "visaChecklist": [
+        "বিশ্ববিদ্যালয় থেকে পাওয়া আপনার CAS নম্বর",
+        "ভ্রমণের জন্য মেয়াদ থাকা পাসপোর্ট",
+        "টিউশন ও থাকার খরচের অর্থের প্রমাণ, টানা ২৮ দিন অ্যাকাউন্টে রাখা (নিয়ম ও অঙ্ক GOV.UK-এ দেখুন)",
+        "বাংলাদেশে যুক্তরাজ্য-অনুমোদিত ক্লিনিকের যক্ষ্মা (TB) পরীক্ষার সনদ",
+        "CAS দেওয়ার সময় বিশ্ববিদ্যালয় যে শিক্ষাগত ও ইংরেজি পরীক্ষার কাগজ দেখেছে",
+        "ভিসা ফি ও ইমিগ্রেশন হেলথ সারচার্জ দিন, তারপর ভিসা সেন্টারে আঙুলের ছাপ ও ছবি দিন"
+      ],
+      "housingTips": [
+        "আগেভাগে বিশ্ববিদ্যালয়ের আবাসনের জন্য আবেদন করুন: নির্দিষ্ট তারিখের মধ্যে আবেদন করলে অনেক বিশ্ববিদ্যালয় প্রথম বর্ষের আন্তর্জাতিক শিক্ষার্থীদের রুম নিশ্চিত করে।",
+        "ইংল্যান্ড ও ওয়েলসে বাড়িওয়ালাকে আপনার জামানত সরকার-অনুমোদিত স্কিমে রাখতে হয়: কোন স্কিমে রাখা হয়েছে জিজ্ঞেস করুন।",
+        "ব্যক্তিগত বাড়িওয়ালারা প্রায়ই যুক্তরাজ্যের জামিনদার চান; না থাকলে আগাম ভাড়া দিতে হতে পারে বা জামিনদার সেবা নিতে হতে পারে।",
+        "কোন কোন বিল ভাড়ায় ধরা আছে দেখুন। পূর্ণকালীন শিক্ষার্থীরা সাধারণত কাউন্সিল ট্যাক্স দেন না, তবে কাউন্সিলকে জানাতে হয়।",
+        "যে রুম দেখেননি বা বিশ্ববিদ্যালয় নিশ্চিত করতে পারে না, তার জন্য কখনো টাকা পাঠাবেন না।"
+      ],
+      "preDeparture": [
+        "UKVI অ্যাকাউন্ট খুলুন এবং যে পাসপোর্টে ভ্রমণ করবেন তার সঙ্গে আপনার ই-ভিসা যুক্ত আছে কিনা দেখুন",
+        "CAS, অফার লেটার, অর্থের প্রমাণ ও TB সনদ হাতের ব্যাগে রাখুন",
+        "বিশ্ববিদ্যালয় দিলে এয়ারপোর্ট পিকআপ বুক করুন, এবং আবাসনকে আপনার পৌঁছানোর তারিখ জানান",
+        "পৌঁছানোর পরের কাজ ঠিক করুন: একজন ডাক্তারের (GP) কাছে নিবন্ধন এবং যুক্তরাজ্যের ব্যাংক অ্যাকাউন্ট খোলা",
+        "কাজের সীমা জানুন: ডিগ্রি শিক্ষার্থীরা সাধারণত সেমিস্টার চলাকালে সপ্তাহে সর্বোচ্চ ২০ ঘণ্টা (আপনার ভিসার শর্ত দেখুন)"
       ]
     },
     "sources": [
@@ -157,6 +249,29 @@
         "Bank solvency certificate and statements, and sponsor letters if family pays.",
         "Academic certificates and transcripts; some universities ask for a credential evaluation (e.g. WES).",
         "A student file at your bank in Bangladesh to pay fees abroad."
+      ],
+      "visaChecklist": [
+        "Passport valid for at least six months beyond your planned stay",
+        "Your Form I-20, signed by you and the university",
+        "SEVIS I-901 fee receipt",
+        "DS-160 confirmation page, visa fee receipt and interview appointment letter",
+        "Transcripts, certificates and test scores (IELTS or TOEFL, GRE or GMAT if you used them)",
+        "Financial papers: bank statements, sponsor letters or scholarship letters",
+        "Practise explaining your study plan, how you will pay, and your plans after graduating"
+      ],
+      "housingTips": [
+        "Apply for on-campus housing as soon as you are admitted: first-year places fill quickly.",
+        "Off-campus leases are often for 12 months and need a deposit; read the lease before you sign.",
+        "Ask the international student office and the Bangladeshi student association about shared housing.",
+        "Check the bus or train route to campus: in many US towns you need a car without it.",
+        "Never wire money for a place you have not seen or before you have a signed lease."
+      ],
+      "preDeparture": [
+        "Check that your visa and I-20 details match your passport",
+        "Carry your passport, I-20 and financial papers in your hand luggage: officers can ask for them on arrival",
+        "Plan to arrive no more than 30 days before the start date on your I-20",
+        "Send your university the vaccination records it asks for, and check its health insurance rules",
+        "After arrival, check in with the international student office so your SEVIS record is active"
       ]
     },
     "bn": {
@@ -183,6 +298,29 @@
         "ব্যাংক সলভেন্সি সার্টিফিকেট ও স্টেটমেন্ট, পরিবার খরচ দিলে স্পনসর লেটার।",
         "শিক্ষাগত সনদ ও ট্রান্সক্রিপ্ট; কিছু বিশ্ববিদ্যালয় ক্রেডেনশিয়াল মূল্যায়ন (যেমন WES) চায়।",
         "বিদেশে ফি পাঠাতে বাংলাদেশে আপনার ব্যাংকে স্টুডেন্ট ফাইল।"
+      ],
+      "visaChecklist": [
+        "পরিকল্পিত অবস্থানের পরও অন্তত ছয় মাস মেয়াদ থাকা পাসপোর্ট",
+        "আপনার ও বিশ্ববিদ্যালয়ের স্বাক্ষর করা ফর্ম I-20",
+        "SEVIS I-901 ফি পরিশোধের রসিদ",
+        "DS-160 কনফার্মেশন পেজ, ভিসা ফির রসিদ ও ইন্টারভিউ অ্যাপয়েন্টমেন্টের চিঠি",
+        "ট্রান্সক্রিপ্ট, সনদ ও পরীক্ষার স্কোর (আইইএলটিএস বা টোফেল, ব্যবহার করে থাকলে জিআরই বা জিম্যাট)",
+        "আর্থিক কাগজ: ব্যাংক স্টেটমেন্ট, স্পনসরের চিঠি বা বৃত্তির চিঠি",
+        "আপনার পড়াশোনার পরিকল্পনা, খরচ কীভাবে চালাবেন এবং পাশ করার পরের পরিকল্পনা গুছিয়ে বলার অনুশীলন করুন"
+      ],
+      "housingTips": [
+        "ভর্তি নিশ্চিত হলেই ক্যাম্পাসের আবাসনে আবেদন করুন: প্রথম বর্ষের আসন দ্রুত ভরে যায়।",
+        "ক্যাম্পাসের বাইরের লিজ প্রায়ই ১২ মাসের হয় এবং জামানত লাগে; সই করার আগে লিজ পড়ে নিন।",
+        "শেয়ার করা থাকার জায়গার বিষয়ে ইন্টারন্যাশনাল স্টুডেন্ট অফিস ও বাংলাদেশি শিক্ষার্থী সংগঠনকে জিজ্ঞেস করুন।",
+        "ক্যাম্পাসে যাওয়ার বাস বা ট্রেনের পথ দেখে নিন: যুক্তরাষ্ট্রের অনেক শহরে তা না থাকলে গাড়ি লাগে।",
+        "না দেখা জায়গার জন্য বা সই করা লিজ পাওয়ার আগে কখনো টাকা পাঠাবেন না।"
+      ],
+      "preDeparture": [
+        "ভিসা ও I-20-এর তথ্য পাসপোর্টের সঙ্গে মিলছে কিনা দেখুন",
+        "পাসপোর্ট, I-20 ও আর্থিক কাগজ হাতের ব্যাগে রাখুন: পৌঁছানোর সময় কর্মকর্তারা এগুলো দেখতে চাইতে পারেন",
+        "I-20-তে লেখা শুরুর তারিখের ৩০ দিনের বেশি আগে পৌঁছাবেন না",
+        "বিশ্ববিদ্যালয় যে টিকার রেকর্ড চায় তা পাঠান, এবং তাদের স্বাস্থ্য বিমার নিয়ম দেখে নিন",
+        "পৌঁছানোর পর ইন্টারন্যাশনাল স্টুডেন্ট অফিসে যোগাযোগ করুন, যাতে আপনার SEVIS রেকর্ড সক্রিয় হয়"
       ]
     },
     "sources": [
@@ -221,6 +359,27 @@
         "Proof of money: bank statements, an education loan or a GIC, and the source of the funds.",
         "Police clearance and medical exam if requested.",
         "A study plan explaining why this programme and how it fits your career in Bangladesh."
+      ],
+      "visaChecklist": [
+        "Letter of acceptance from a designated learning institution (DLI)",
+        "Provincial or territorial attestation letter (PAL/TAL), unless your programme is exempt",
+        "Proof of money for tuition and living costs (check today's amount on the IRCC website)",
+        "Passport, photos, transcripts and English test results",
+        "A clear study plan explaining why this programme and how it fits your goals",
+        "Give biometrics at the visa application centre, and do the medical exam if IRCC asks"
+      ],
+      "housingTips": [
+        "Apply for a campus residence early, especially for your first year.",
+        "Rental rules differ by province: read your province's tenant rights page before signing.",
+        "Ask whether heating and electricity are included: winter bills can be high.",
+        "Never send money before you have seen the place (or a trusted person has) and have a written lease."
+      ],
+      "preDeparture": [
+        "Carry your letter of introduction, acceptance letter, proof of money and passport with visa in your hand luggage",
+        "At the border, check the details on your study permit before you leave the officer",
+        "Find out how health insurance works in your province and at your university",
+        "Plan for the cold: buy a proper winter coat and boots soon after you arrive",
+        "To work part-time you need a Social Insurance Number (SIN): apply after arrival"
       ]
     },
     "bn": {
@@ -247,6 +406,27 @@
         "টাকার প্রমাণ: ব্যাংক স্টেটমেন্ট, শিক্ষাঋণ বা GIC, এবং টাকার উৎস।",
         "চাইলে পুলিশ ক্লিয়ারেন্স ও মেডিকেল পরীক্ষা।",
         "কেন এই প্রোগ্রাম এবং বাংলাদেশে আপনার ক্যারিয়ারে কীভাবে কাজে লাগবে তা নিয়ে একটি স্টাডি প্ল্যান।"
+      ],
+      "visaChecklist": [
+        "ডেজিগনেটেড লার্নিং ইনস্টিটিউশন (DLI) থেকে ভর্তির চিঠি",
+        "প্রাদেশিক বা টেরিটোরিয়াল অ্যাটেস্টেশন লেটার (PAL/TAL), যদি না আপনার প্রোগ্রাম এর বাইরে থাকে",
+        "টিউশন ও থাকার খরচের অর্থের প্রমাণ (বর্তমান অঙ্ক IRCC ওয়েবসাইটে দেখুন)",
+        "পাসপোর্ট, ছবি, ট্রান্সক্রিপ্ট ও ইংরেজি পরীক্ষার ফলাফল",
+        "এই প্রোগ্রাম কেন এবং আপনার লক্ষ্যের সঙ্গে কীভাবে মেলে, তা ব্যাখ্যা করা একটি স্পষ্ট স্টাডি প্ল্যান",
+        "ভিসা আবেদন কেন্দ্রে বায়োমেট্রিক দিন, এবং IRCC চাইলে মেডিক্যাল পরীক্ষা করান"
+      ],
+      "housingTips": [
+        "বিশেষ করে প্রথম বছরের জন্য আগেভাগে ক্যাম্পাসের আবাসনে আবেদন করুন।",
+        "ভাড়ার নিয়ম প্রদেশভেদে আলাদা: সই করার আগে আপনার প্রদেশের ভাড়াটিয়া অধিকারের পাতাটি পড়ুন।",
+        "হিটিং ও বিদ্যুৎ ভাড়ায় ধরা আছে কিনা জিজ্ঞেস করুন: শীতে বিল অনেক বেশি হতে পারে।",
+        "জায়গাটি নিজে (বা বিশ্বস্ত কেউ) না দেখে এবং লিখিত লিজ ছাড়া কখনো টাকা পাঠাবেন না।"
+      ],
+      "preDeparture": [
+        "লেটার অব ইন্ট্রোডাকশন, ভর্তির চিঠি, অর্থের প্রমাণ ও ভিসাসহ পাসপোর্ট হাতের ব্যাগে রাখুন",
+        "সীমান্তে কর্মকর্তার কাছ থেকে চলে আসার আগে স্টাডি পারমিটের তথ্য ঠিক আছে কিনা দেখুন",
+        "আপনার প্রদেশে ও বিশ্ববিদ্যালয়ে স্বাস্থ্য বিমা কীভাবে কাজ করে তা জেনে নিন",
+        "ঠান্ডার প্রস্তুতি নিন: পৌঁছানোর পর দ্রুত ভালো শীতের কোট ও বুট কিনুন",
+        "খণ্ডকালীন কাজের জন্য সোশ্যাল ইনস্যুরেন্স নম্বর (SIN) লাগে: পৌঁছানোর পর আবেদন করুন"
       ]
     },
     "sources": [
@@ -284,6 +464,27 @@
         "Health exam results from an approved panel physician.",
         "Academic certificates, transcripts and English test results.",
         "Answers to the Genuine Student questions about your study plans and ties to Bangladesh."
+      ],
+      "visaChecklist": [
+        "Confirmation of Enrolment (CoE) from your university",
+        "Overseas Student Health Cover (OSHC) for your whole stay",
+        "Passport, English test results and academic documents",
+        "Proof you can pay for travel, tuition and living costs (check the amounts on the Home Affairs website)",
+        "Clear, honest answers to the Genuine Student questions",
+        "Biometrics and the health exam with an approved panel physician"
+      ],
+      "housingTips": [
+        "Apply for university accommodation or a homestay early; many students then move to shared houses.",
+        "Rent is usually quoted per week, not per month.",
+        "Your bond (deposit) should be lodged with the state's rental bond authority: ask for the receipt.",
+        "Inspect the place (or ask someone you trust to) before paying, and get a written lease."
+      ],
+      "preDeparture": [
+        "Read your visa grant letter, especially the conditions such as work limits",
+        "Carry your CoE, OSHC details and visa grant letter in your hand luggage",
+        "Australia has strict biosecurity rules: declare any food you bring, or leave it at home",
+        "Book a place for your first nights and an airport pickup if your university offers one",
+        "To work part-time you need a Tax File Number (TFN): apply online after arrival"
       ]
     },
     "bn": {
@@ -310,6 +511,27 @@
         "অনুমোদিত প্যানেল চিকিৎসকের স্বাস্থ্য পরীক্ষার ফল।",
         "শিক্ষাগত সনদ, ট্রান্সক্রিপ্ট ও ইংরেজি পরীক্ষার ফল।",
         "পড়াশোনার পরিকল্পনা ও বাংলাদেশের সাথে আপনার বন্ধন নিয়ে জেনুইন স্টুডেন্ট প্রশ্নের উত্তর।"
+      ],
+      "visaChecklist": [
+        "বিশ্ববিদ্যালয় থেকে কনফার্মেশন অব এনরোলমেন্ট (CoE)",
+        "পুরো অবস্থানকালের জন্য ওভারসিজ স্টুডেন্ট হেলথ কভার (OSHC)",
+        "পাসপোর্ট, ইংরেজি পরীক্ষার ফলাফল ও শিক্ষাগত কাগজ",
+        "যাতায়াত, টিউশন ও থাকার খরচ চালাতে পারবেন তার প্রমাণ (অঙ্ক হোম অ্যাফেয়ার্স ওয়েবসাইটে দেখুন)",
+        "জেনুইন স্টুডেন্ট প্রশ্নগুলোর স্পষ্ট ও সৎ উত্তর",
+        "বায়োমেট্রিক এবং অনুমোদিত প্যানেল চিকিৎসকের কাছে স্বাস্থ্য পরীক্ষা"
+      ],
+      "housingTips": [
+        "আগেভাগে বিশ্ববিদ্যালয়ের আবাসন বা হোমস্টের জন্য আবেদন করুন; পরে অনেকে শেয়ার করা বাসায় চলে যান।",
+        "ভাড়া সাধারণত মাস নয়, সপ্তাহ হিসেবে বলা হয়।",
+        "আপনার বন্ড (জামানত) রাজ্যের রেন্টাল বন্ড কর্তৃপক্ষের কাছে জমা হওয়া উচিত: রসিদ চেয়ে নিন।",
+        "টাকা দেওয়ার আগে জায়গাটি দেখুন (বা বিশ্বস্ত কাউকে দেখতে বলুন) এবং লিখিত লিজ নিন।"
+      ],
+      "preDeparture": [
+        "ভিসা অনুমোদনের চিঠি পড়ুন, বিশেষ করে কাজের সীমার মতো শর্তগুলো",
+        "CoE, OSHC-এর তথ্য ও ভিসা অনুমোদনের চিঠি হাতের ব্যাগে রাখুন",
+        "অস্ট্রেলিয়ার জৈব নিরাপত্তার নিয়ম কঠোর: সঙ্গে আনা খাবার ঘোষণা করুন, নইলে না আনাই ভালো",
+        "প্রথম কয়েক রাতের থাকার জায়গা বুক করুন, আর বিশ্ববিদ্যালয় দিলে এয়ারপোর্ট পিকআপ নিন",
+        "খণ্ডকালীন কাজের জন্য ট্যাক্স ফাইল নম্বর (TFN) লাগে: পৌঁছানোর পর অনলাইনে আবেদন করুন"
       ]
     },
     "sources": [
@@ -347,6 +569,26 @@
         "Proof of money: bank statements or a scholarship letter, and a sponsor's documents if family pays.",
         "Passport-size photos in the size the embassy asks for.",
         "A study plan and recommendation letters (MEXT applications)."
+      ],
+      "visaChecklist": [
+        "Certificate of Eligibility (COE), on paper or by email, from your university",
+        "Passport, the visa application form and a recent photo",
+        "Your admission letter (and MEXT scholarship letter, if you have one)",
+        "Any extra documents on the Embassy of Japan in Dhaka's current checklist",
+        "Enter Japan while the COE is still valid (usually within three months of issue)"
+      ],
+      "housingTips": [
+        "Apply for a university dormitory or international house first: it is the cheapest and easiest start.",
+        "Private flats often charge key money and a deposit, and need a guarantor or a guarantee company.",
+        "Share houses and agencies that work with foreign students are easier to rent from.",
+        "Learn your area's rubbish sorting rules: neighbours take them seriously."
+      ],
+      "preDeparture": [
+        "Check your visa and keep the COE with your passport",
+        "Fly into an airport that issues residence cards on arrival (for example Narita, Haneda or Kansai)",
+        "If you want a part-time job, ask for work permission at the airport or later at immigration",
+        "Register your address at the city office within 14 days and join National Health Insurance there",
+        "Bring some cash in yen for the first days: many places still prefer cash"
       ]
     },
     "bn": {
@@ -373,6 +615,26 @@
         "টাকার প্রমাণ: ব্যাংক স্টেটমেন্ট বা স্কলারশিপের চিঠি, পরিবার খরচ দিলে স্পনসরের কাগজ।",
         "দূতাবাস যে মাপের চায় সেই মাপের পাসপোর্ট সাইজ ছবি।",
         "স্টাডি প্ল্যান ও সুপারিশপত্র (MEXT আবেদনে)।"
+      ],
+      "visaChecklist": [
+        "বিশ্ববিদ্যালয় থেকে সার্টিফিকেট অব এলিজিবিলিটি (COE), কাগজে বা ইমেইলে",
+        "পাসপোর্ট, ভিসার আবেদন ফর্ম ও সাম্প্রতিক ছবি",
+        "ভর্তির চিঠি (এবং থাকলে MEXT বৃত্তির চিঠি)",
+        "ঢাকার জাপান দূতাবাসের সর্বশেষ চেকলিস্টে থাকা অতিরিক্ত কাগজপত্র",
+        "COE-র মেয়াদ থাকতেই জাপানে প্রবেশ করুন (সাধারণত ইস্যুর তিন মাসের মধ্যে)"
+      ],
+      "housingTips": [
+        "প্রথমে বিশ্ববিদ্যালয়ের ডরমিটরি বা ইন্টারন্যাশনাল হাউসে আবেদন করুন: শুরুর জন্য এটিই সবচেয়ে সস্তা ও সহজ।",
+        "ব্যক্তিগত ফ্ল্যাটে প্রায়ই কি-মানি ও জামানত লাগে, এবং জামিনদার বা গ্যারান্টি কোম্পানি লাগে।",
+        "শেয়ার হাউস এবং বিদেশি শিক্ষার্থীদের সঙ্গে কাজ করা এজেন্সির মাধ্যমে ভাড়া নেওয়া সহজ।",
+        "আপনার এলাকার ময়লা আলাদা করার নিয়ম শিখে নিন: প্রতিবেশীরা এগুলো গুরুত্বের সঙ্গে দেখেন।"
+      ],
+      "preDeparture": [
+        "ভিসা দেখে নিন এবং COE পাসপোর্টের সঙ্গে রাখুন",
+        "এমন বিমানবন্দরে নামুন যেখানে পৌঁছানোর সময়ই রেসিডেন্স কার্ড দেওয়া হয় (যেমন নারিতা, হানেদা বা কানসাই)",
+        "খণ্ডকালীন কাজ করতে চাইলে বিমানবন্দরে বা পরে ইমিগ্রেশন অফিসে কাজের অনুমতি চান",
+        "১৪ দিনের মধ্যে সিটি অফিসে ঠিকানা নিবন্ধন করুন এবং সেখানেই জাতীয় স্বাস্থ্য বিমায় যুক্ত হন",
+        "প্রথম কয়েক দিনের জন্য কিছু ইয়েন নগদ রাখুন: অনেক জায়গায় এখনো নগদ টাকাই পছন্দ"
       ]
     },
     "sources": [
@@ -411,6 +673,26 @@
         "Passport-size photos with a blue or white background as EMGS asks.",
         "Proof of money or a sponsor letter if asked.",
         "Medical report from an EMGS-approved clinic, if done before travelling."
+      ],
+      "visaChecklist": [
+        "Offer letter from a university approved to take international students",
+        "Passport valid for long enough (check EMGS's current rule) and passport photos",
+        "Academic certificates and transcripts for the university's EMGS application",
+        "Pay the EMGS and visa fees the way your university tells you",
+        "Wait for the electronic visa approval letter (eVAL), then apply for the entry visa if you need one"
+      ],
+      "housingTips": [
+        "Most universities have hostels: book one for your first semester.",
+        "Many students later share a condominium unit near campus.",
+        "Read the tenancy agreement: check the deposit, the notice period and who pays the bills.",
+        "Ask seniors from Bangladesh at your university which areas are safe and close to transport."
+      ],
+      "preDeparture": [
+        "Print your eVAL and offer letter and keep them with your passport",
+        "Tell your university your flight details so they can meet you at the airport",
+        "Do the medical screening at an EMGS-registered clinic soon after arrival",
+        "Hand in your passport to the university so the student pass can be put in it",
+        "Check what your student pass allows: part-time work has strict rules"
       ]
     },
     "bn": {
@@ -437,6 +719,26 @@
         "EMGS যেমন চায় নীল বা সাদা ব্যাকগ্রাউন্ডের পাসপোর্ট সাইজ ছবি।",
         "চাইলে টাকার প্রমাণ বা স্পনসর লেটার।",
         "যাওয়ার আগে করলে EMGS-অনুমোদিত ক্লিনিকের মেডিকেল রিপোর্ট।"
+      ],
+      "visaChecklist": [
+        "আন্তর্জাতিক শিক্ষার্থী নিতে অনুমোদিত বিশ্ববিদ্যালয়ের অফার লেটার",
+        "যথেষ্ট মেয়াদের পাসপোর্ট (EMGS-এর বর্তমান নিয়ম দেখুন) ও পাসপোর্ট সাইজের ছবি",
+        "বিশ্ববিদ্যালয়ের EMGS আবেদনের জন্য শিক্ষাগত সনদ ও ট্রান্সক্রিপ্ট",
+        "বিশ্ববিদ্যালয়ের নির্দেশমতো EMGS ও ভিসা ফি পরিশোধ করুন",
+        "ইলেকট্রনিক ভিসা অনুমোদন চিঠি (eVAL) আসার অপেক্ষা করুন, তারপর প্রয়োজন হলে প্রবেশ ভিসার আবেদন করুন"
+      ],
+      "housingTips": [
+        "বেশিরভাগ বিশ্ববিদ্যালয়ের হোস্টেল আছে: প্রথম সেমিস্টারের জন্য একটি বুক করুন।",
+        "অনেক শিক্ষার্থী পরে ক্যাম্পাসের কাছে কন্ডোমিনিয়াম ইউনিট ভাগ করে থাকেন।",
+        "ভাড়ার চুক্তি পড়ুন: জামানত, নোটিশের সময় এবং কে বিল দেবে তা দেখুন।",
+        "আপনার বিশ্ববিদ্যালয়ের বাংলাদেশি সিনিয়রদের জিজ্ঞেস করুন কোন এলাকা নিরাপদ ও যাতায়াতের কাছাকাছি।"
+      ],
+      "preDeparture": [
+        "eVAL ও অফার লেটার প্রিন্ট করে পাসপোর্টের সঙ্গে রাখুন",
+        "বিশ্ববিদ্যালয়কে ফ্লাইটের তথ্য জানান, যাতে তারা বিমানবন্দরে আপনাকে নিতে পারে",
+        "পৌঁছানোর পর দ্রুত EMGS-নিবন্ধিত ক্লিনিকে মেডিক্যাল স্ক্রিনিং করান",
+        "স্টুডেন্ট পাস লাগানোর জন্য পাসপোর্ট বিশ্ববিদ্যালয়ে জমা দিন",
+        "স্টুডেন্ট পাসে কী অনুমতি আছে দেখুন: খণ্ডকালীন কাজের নিয়ম কঠোর"
       ]
     },
     "sources": [
