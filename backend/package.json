@@ -18,6 +18,7 @@
     "import:opportunities": "node src/seed/importOpportunities.js",
     "import:country-guides": "node src/seed/importCountryGuides.js",
     "cleanup:test": "node src/seed/removeTestData.js",
+    "cleanup:example-accounts": "node src/seed/removeExampleAccounts.js",
     "migrate:private-drafts": "node src/seed/migratePrivateDrafts.js",
     "migrate:deadlines": "node src/seed/migrateDeadlines.js",
     "fill:after-offer": "node src/seed/fillAfterOffer.js",

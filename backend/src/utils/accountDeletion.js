@@ -1,0 +1,49 @@
+import User from "../models/user.js";
+import SavedOpportunity from "../models/savedOpportunity.js";
+import Application from "../models/application.js";
+import DocumentRequest from "../models/documentRequest.js";
+import Order, { PAYABLE_STATUSES } from "../models/order.js";
+import Notification from "../models/notification.js";
+import SavedSearch from "../models/savedSearch.js";
+import CommunityPost from "../models/communityPost.js";
+import CommunityAnswer from "../models/communityAnswer.js";
+import { listFiles } from "./storage.js";
+import { deleteUploadIfUnused } from "./fileUsage.js";
+
+// Removes one account and everything GLOBENTRA keeps about it (Module 15). Used by
+// "Delete my account" (accountController) and by `npm run cleanup:example-accounts`.
+// The caller checks who may do this (password, last admin, ...).
+export async function removeUserAndData(userId) {
+  const requests = await DocumentRequest.find({ user: userId }).select("userFile correctedFile").lean();
+
+  // 1. The person's own records.
+  await Promise.all([
+    SavedOpportunity.deleteMany({ user: userId }),
+    Application.deleteMany({ user: userId }),
+    Notification.deleteMany({ user: userId }),
+    DocumentRequest.deleteMany({ user: userId }),
+    SavedSearch.deleteMany({ user: userId }),
+    // Community (task 15): their answers, and their posts with the answers others gave on them.
+    CommunityAnswer.deleteMany({ author: userId }),
+    CommunityPost.find({ author: userId }).select("_id").lean()
+      .then((posts) => Promise.all([
+        CommunityAnswer.deleteMany({ post: { $in: posts.map((p) => p._id) } }),
+        CommunityPost.deleteMany({ author: userId }),
+      ])),
+  ]);
+
+  // 2. Orders are financial records: unpaid ones are cancelled, and all of them are anonymised
+  //    (amounts, dates and references stay; the link to the person is removed).
+  const now = new Date();
+  await Order.updateMany({ user: userId, status: { $in: PAYABLE_STATUSES } }, { $set: { status: "cancelled", cancelledAt: now } });
+  await Order.updateMany({ user: userId }, { $set: { user: null, customerDeleted: true } });
+
+  // 3. Files: drafts and returned files of their requests, plus any private upload carrying their
+  //    id that was never attached. Each is removed only if nothing else still uses it.
+  const files = new Set(requests.flatMap((r) => [r.userFile?.fileUrl, r.correctedFile?.fileUrl]).filter(Boolean));
+  for (const file of await listFiles(`private/${userId}-`).catch(() => [])) files.add(`/${file.key}`);
+  for (const fileUrl of files) await deleteUploadIfUnused(fileUrl);
+
+  // 4. Finally the account itself. Any token it had stops working at once (user not found).
+  await User.deleteOne({ _id: userId });
+}
