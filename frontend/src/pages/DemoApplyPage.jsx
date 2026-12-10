@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
-import { CheckCircle2, FileText, Info, Upload } from "lucide-react";
-import { DEMO_PORTALS, demoReference } from "../lib/demoPortals";
+import { Link, useParams, useSearchParams } from "react-router";
+import { CheckCircle2, FileText, Info, Loader2, Upload } from "lucide-react";
+import { COUNTRIES, DEMO_PORTALS, SUBJECTS, demoReference } from "../lib/demoPortals";
+import { markApplied } from "../lib/markApplied";
+import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 
 // A pretend university application portal for the fictional demo listings (lib/demoPortals.js).
 // It looks like a separate university website on purpose, so a presentation can show the whole
-// journey: Apply on GLOBENTRA -> fill in the university's form -> come back to GLOBENTRA, answer
-// "Did you apply?" -> follow the application in My Applications.
+// journey: Apply on GLOBENTRA -> fill in the university's form -> "Applied" in My Applications.
 //
-// NOTHING is sent or stored: the form never calls the API, chosen files stay in the browser, and
-// a banner at the top says so. The portal itself is in English, like a real foreign university's.
+// The form's details and files are NEVER sent: the form never posts them and chosen files stay in
+// the browser. The only thing saved is, for a signed-in student, the status "Submitted" of their
+// GLOBENTRA application for this listing (exactly what "Did you apply?" -> Yes does). The banner
+// says so. The portal itself is in English, like a real foreign university's.
 const STEPS = ["Personal details", "Academic background", "Documents and declaration"];
 
 const field = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-300";
@@ -45,6 +48,11 @@ export default function DemoApplyPage() {
   const [files, setFiles] = useState({}); // document name -> chosen file name (the file stays here)
   const [reference, setReference] = useState(null);
   const [values, setValues] = useState({}); // what was typed, so "Back" shows it again
+  const [tracking, setTracking] = useState(null); // null | "saving" | {status} | {error} | "signed-out" | "no-link"
+  const { user } = useAuth();
+  // The listing's id, added to the Apply link by lib/demoPortals.js (applyHref).
+  const [params] = useSearchParams();
+  const opportunityId = /^[a-f\d]{24}$/i.test(params.get("opportunity") || "") ? params.get("opportunity") : null;
 
   // The GLOBENTRA banner: always visible, in the student's language.
   const banner = (
@@ -80,9 +88,24 @@ export default function DemoApplyPage() {
       setStep(step + 1);
     } else {
       setReference(demoReference(portal.code));
+      track();
     }
     window.scrollTo?.({ top: 0 });
   };
+
+  // After "Submit": the one thing that IS saved. A signed-in student's GLOBENTRA application
+  // for this listing becomes Submitted, so My Applications shows it as applied. The form's
+  // details and files are still not sent.
+  async function track() {
+    if (!opportunityId) return setTracking("no-link"); // opened directly, not from a listing
+    if (!user) return setTracking("signed-out");
+    setTracking("saving");
+    try {
+      setTracking({ status: await markApplied(opportunityId) });
+    } catch (err) {
+      setTracking({ error: err.message });
+    }
+  }
 
   const name = [values.firstName, values.lastName].filter(Boolean).join(" ");
   const pick = (id) => ({ id, defaultValue: values[id] ?? "" }); // an input's id and earlier value
@@ -107,15 +130,18 @@ export default function DemoApplyPage() {
       <main id="main" className="mx-auto max-w-4xl px-6 py-8">
         {reference ? (
           <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8" aria-live="polite">
-            <CheckCircle2 size={40} className="text-green-700" aria-hidden="true" />
-            <h1 className="mt-3 text-2xl font-semibold">Application submitted</h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <CheckCircle2 size={40} className="text-green-700" aria-hidden="true" />
+              <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-800">✓ Applied</span>
+            </div>
+            <h1 className="mt-3 text-2xl font-semibold">Application done</h1>
             <p className="mt-2 text-slate-700">
               Thank you{name ? `, ${name}` : ""}. Your application for the <strong>{portal.scheme}</strong>
               {values.programme ? <> ({values.programme}, {portal.intake})</> : null} has been received.
             </p>
             <dl className="mt-5 grid gap-3 rounded-md bg-slate-50 p-4 text-sm sm:grid-cols-2">
               <div><dt className="text-slate-500">Application reference</dt><dd className="font-mono text-base font-semibold">{reference}</dd></div>
-              <div><dt className="text-slate-500">Status</dt><dd className="font-semibold">Submitted, under review</dd></div>
+              <div><dt className="text-slate-500">Status</dt><dd className="font-semibold">Applied, under review</dd></div>
             </dl>
             <h2 className="mt-6 font-semibold">What happens next</h2>
             <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">
@@ -123,8 +149,24 @@ export default function DemoApplyPage() {
               <li>Shortlisted applicants are invited to a short online interview.</li>
               <li>You receive the decision by email{values.email ? ` at ${values.email}` : ""}.</li>
             </ol>
-            <div className="mt-8 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-              <p>{t("demoPortal.nextStep")}</p>
+            {/* GLOBENTRA's part (in the student's language): is it now in My Applications? */}
+            <div className="mt-8 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950" aria-live="polite">
+              {tracking === "saving" && (
+                <p className="flex items-center gap-2"><Loader2 size={14} className="animate-spin" aria-hidden="true" />{t("demoPortal.saving")}</p>
+              )}
+              {tracking?.status && (
+                <p className="font-semibold">
+                  ✓ {tracking.status === "submitted" ? t("demoPortal.saved") : t("applied.already", { status: t(`appStatus.${tracking.status}`) })}
+                </p>
+              )}
+              {tracking === "signed-out" && <p>{t("demoPortal.signedOut")}</p>}
+              {tracking === "no-link" && <p>{t("demoPortal.nextStep")}</p>}
+              {tracking?.error && (
+                <div role="alert">
+                  <p>{tracking.error}</p>
+                  <button type="button" onClick={track} className="mt-2 font-medium underline">{t("demoPortal.retry")}</button>
+                </div>
+              )}
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <button type="button" onClick={backToGlobentra} className="rounded-md bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700">
                   {t("demoPortal.back")}
@@ -161,7 +203,8 @@ export default function DemoApplyPage() {
                   <Input {...pick("email")} text="Email address *" type="email" autoComplete="off" />
                   <Input {...pick("phone")} text="Phone number *" type="tel" autoComplete="off" />
                   <Input {...pick("dob")} text="Date of birth *" type="date" />
-                  <Select {...pick("nationality")} text="Nationality *" options={["Bangladesh", "India", "Nepal", "Pakistan", "Sri Lanka", "Other"]} />
+                  <Select {...pick("nationality")} text="Nationality *" options={COUNTRIES} />
+                  <Select {...pick("residence")} text="Country of residence *" options={COUNTRIES} />
                   <Input {...pick("passport")} text="Passport number *" autoComplete="off" />
                   <Select {...pick("programme")} text="Programme *" options={portal.programmes} />
                 </div>
@@ -169,8 +212,10 @@ export default function DemoApplyPage() {
 
               {step === 1 && (
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <Select {...pick("qualification")} text="Highest qualification *" options={["HSC / A levels", "Bachelor's degree", "Master's degree"]} />
+                  <Select {...pick("qualification")} text="Highest qualification *" options={["HSC / A levels", "Diploma", "Bachelor's degree", "Master's degree"]} />
+                  <Select {...pick("subject")} text="Subject of previous study *" options={SUBJECTS} />
                   <Input {...pick("institution")} text="Institution *" autoComplete="off" />
+                  <Select {...pick("studyCountry")} text="Country of previous study *" options={COUNTRIES} />
                   <Input {...pick("cgpa")} text="CGPA or grade *" type="number" step="0.01" min="0" max="100" />
                   <Select {...pick("scale")} text="Grading scale *" options={["Out of 4.00", "Out of 5.00", "Percentage"]} />
                   <Input {...pick("year")} text="Year of completion *" type="number" min="1990" max="2030" />

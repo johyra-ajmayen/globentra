@@ -7,6 +7,7 @@ import SaveButton from "../components/SaveButton";
 import TrackApplicationButton from "../components/TrackApplicationButton";
 import AppliedPrompt from "../components/AppliedPrompt";
 import { rememberApplyClick } from "../lib/applyClick";
+import { applyHref } from "../lib/demoPortals";
 import AddToCalendarButton from "../components/AddToCalendarButton";
 import { usePageTitle } from "../lib/usePageTitle";
 import OpportunityVisual from "../components/OpportunityVisual";
@@ -295,7 +296,7 @@ export default function OpportunityDetail() {
 
             {/* The one primary action, and a clear note that the user is leaving GLOBENTRA */}
             <a
-              href={o.officialLink}
+              href={applyHref(o)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => { rememberApplyClick(o._id); setApplyClicks((n) => n + 1); }}
@@ -371,7 +372,7 @@ export default function OpportunityDetail() {
             <p className="truncate text-sm font-semibold text-ink">{o.title}</p>
           </div>
           <a
-            href={o.officialLink}
+            href={applyHref(o)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => { rememberApplyClick(o._id); setApplyClicks((n) => n + 1); }}

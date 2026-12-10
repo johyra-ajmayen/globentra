@@ -1,17 +1,15 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { CheckCircle2, Loader2, X } from "lucide-react";
-import { api } from "../lib/api";
+import { markApplied as markAppliedFor } from "../lib/markApplied";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { clickedOn, forgetApplyClick as forget } from "../lib/applyClick";
 
 // "Did you apply?" (Phase 4). Students apply on the provider's official site, so after they
 // click Apply we ask, once, whether they did. "Yes" puts the opportunity in My Applications as
-// Submitted (or moves an application they already track to Submitted).
+// Submitted (or moves an application they already track to Submitted): lib/markApplied.js.
 // The question is remembered for this browser tab (lib/applyClick.js).
-
-const BEFORE_SUBMITTED = ["planning", "preparing"];
 
 // show: the parent's "Apply was just clicked" flag (give it key={clicks} so each click asks again).
 // onTracked: refresh the Track button.
@@ -29,16 +27,9 @@ export default function AppliedPrompt({ opportunity, show, onTracked }) {
   async function markApplied() {
     setState({ busy: true, error: "", done: "" });
     try {
-      const { applications } = await api(`/applications?opportunity=${opportunity._id}`);
-      const existing = applications[0];
-      if (!existing) {
-        await api("/applications", { method: "POST", body: { opportunityId: opportunity._id, status: "submitted" } });
-      } else if (BEFORE_SUBMITTED.includes(existing.status)) {
-        await api(`/applications/${existing._id}`, { method: "PATCH", body: { status: "submitted" } });
-      }
+      const done = await markAppliedFor(opportunity._id);
       forget();
       onTracked();
-      const done = !existing || BEFORE_SUBMITTED.includes(existing.status) ? "submitted" : existing.status;
       setState({ busy: false, error: "", done });
     } catch (err) {
       setState({ busy: false, error: err.message, done: "" });

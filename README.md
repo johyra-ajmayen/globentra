@@ -100,8 +100,9 @@ To show the full application journey (finding, tracking, interview, offer, after
 GLOBENTRA has demo students and fictional universities and scholarships. Every demo listing says it
 is fictional, and the demo people have example.com emails. A listing's **Apply** button opens a
 pretend university portal on your own site (`/demo-apply/<university>`): a full application form
-that sends and saves nothing, ending with a reference number. Back on GLOBENTRA, "Did you apply?"
-then puts the application in My Applications, so you can show the whole journey.
+whose details and files are never sent, ending with "Application done" and a reference number. For
+a signed-in student it then marks that listing as Submitted in My Applications by itself (the only
+thing saved), so you can show the whole journey from Apply to tracking.
 
 Run the commands with `DEMO_SITE_URL=https://your-site` (e.g. `https://globentra.vercel.app`) when
 your `CLIENT_URL` is localhost, so the Apply links point at the live site.
