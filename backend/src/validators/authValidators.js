@@ -21,6 +21,8 @@ export const registerSchema = z.object({
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Please enter a valid email"),
   password: z.string().min(1, "Password is required").max(200, "Invalid email or password"),
+  // Two-step sign-in: the key of a device the person chose to trust for 30 days (optional).
+  deviceKey: z.string().max(200).optional(),
 });
 // Account recovery (Module 9)
 const newPassword = z

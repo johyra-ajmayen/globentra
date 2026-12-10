@@ -1,6 +1,6 @@
 import User from "../models/user.js";
 import generateToken from "../utils/generateToken.js";
-import { createChallenge } from "../utils/twoFactor.js";
+import { createChallenge, isTrustedDevice } from "../utils/twoFactor.js";
 import {
   registerSchema,
   loginSchema,
@@ -97,10 +97,11 @@ export const loginUser = async (req, res) => {
     if (!result.success) {
       return res.status(400).json({ message: result.error.issues[0].message });
     }
-    const { email, password } = result.data;
+    const { email, password, deviceKey } = result.data;
 
     // "+password" asks Mongoose to include the hidden password field, because we need it to compare
-    const user = await User.findOne({ email }).select("+password");
+    // (and the trusted devices, for two-step sign-in).
+    const user = await User.findOne({ email }).select("+password +twoFactor.trustedDevices");
 
     // Same message for "no such email" and "wrong password", so attackers cannot learn which emails exist
     if (!user || !(await user.comparePassword(password))) {
@@ -114,7 +115,8 @@ export const loginUser = async (req, res) => {
 
     // Two-step sign-in (feature 2): the password was right, now the code is needed.
     // No sign-in token yet: only a 5-minute challenge for POST /api/auth/2fa/verify.
-    if (user.twoFactor?.enabled) {
+    // A device the person chose to trust (for 30 days, after a correct code) skips the code.
+    if (user.twoFactor?.enabled && !isTrustedDevice(user, deviceKey)) {
       return res.json({ twoFactorRequired: true, challenge: createChallenge(user) });
     }
 

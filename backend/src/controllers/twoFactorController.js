@@ -5,14 +5,18 @@ import { publicUser } from "./authController.js";
 import { audit } from "../utils/audit.js";
 import {
   decryptSecret, encryptSecret, generateRecoveryCodes, generateSecret, hashRecoveryCode,
-  looksLikeRecoveryCode, otpauthUrl, readChallenge, verifyCode,
+  looksLikeRecoveryCode, otpauthUrl, readChallenge, trustNewDevice, verifyCode, TRUST_DAYS,
 } from "../utils/twoFactor.js";
 
 // Two-step sign-in (feature 2). Setup, turning it off and new recovery codes are for signed-in
 // ADMINS (routes); the verify step finishes a sign-in that the password step started.
 
 const codeSchema = z.object({ code: z.string().trim().min(6, "Enter the 6-digit code").max(20) });
-const verifySchema = z.object({ challenge: z.string().min(10).max(2000), code: z.string().trim().min(6, "Enter the 6-digit code").max(20) });
+const verifySchema = z.object({
+  challenge: z.string().min(10).max(2000),
+  code: z.string().trim().min(6, "Enter the 6-digit code").max(20),
+  rememberDevice: z.boolean().optional(), // "Trust this device for 30 days"
+});
 const disableSchema = z.object({ password: z.string().min(1, "Enter your password").max(200), code: z.string().trim().min(6, "Enter the 6-digit code").max(20) });
 const first = (r) => r.error.issues[0].message;
 const WITH_SECRETS = "+twoFactor.secret +twoFactor.pendingSecret +twoFactor.recoveryCodes +twoFactor.lastUsedStep";
@@ -47,7 +51,7 @@ export const verifySignIn = async (req, res) => {
     let challenge;
     try { challenge = readChallenge(parsed.data.challenge); } catch { return res.status(401).json({ message: expired }); }
 
-    const user = await User.findById(challenge.id).select(WITH_SECRETS);
+    const user = await User.findById(challenge.id).select(`${WITH_SECRETS} +twoFactor.trustedDevices`);
     // A password change (tokenVersion) or a deactivation since the password step ends it too.
     if (!user || !user.isActive || !user.twoFactor?.enabled || (user.tokenVersion || 0) !== challenge.v) {
       return res.status(401).json({ message: expired });
@@ -55,8 +59,16 @@ export const verifySignIn = async (req, res) => {
     const via = await checkSecondFactor(user, parsed.data.code);
     if (!via) return res.status(401).json({ message: WRONG_CODE });
 
+    // "Trust this device": a key for this browser only; the code is skipped there for 30 days.
+    let trusted = {};
+    if (parsed.data.rememberDevice) {
+      const { key, devices } = trustNewDevice(user);
+      await User.updateOne({ _id: user._id }, { $set: { "twoFactor.trustedDevices": devices } });
+      trusted = { deviceKey: key, trustedDays: TRUST_DAYS };
+    }
+
     const left = via === "recovery" ? (await User.findById(user._id).select("+twoFactor.recoveryCodes").lean()).twoFactor.recoveryCodes.length : undefined;
-    res.json({ token: generateToken(user), user: publicUser(user), ...(left !== undefined ? { recoveryCodesLeft: left } : {}) });
+    res.json({ token: generateToken(user), user: publicUser(user), ...trusted, ...(left !== undefined ? { recoveryCodesLeft: left } : {}) });
   } catch (error) {
     console.error("Two-step verify error:", error.message);
     res.status(500).json({ message: "Something went wrong. Please try again." });
@@ -119,7 +131,7 @@ export const disableTwoFactor = async (req, res) => {
 
     const updated = await User.findByIdAndUpdate(
       user._id,
-      { $set: { "twoFactor.enabled": false, "twoFactor.enabledAt": null }, $unset: { "twoFactor.secret": "", "twoFactor.pendingSecret": "", "twoFactor.recoveryCodes": "", "twoFactor.lastUsedStep": "" } },
+      { $set: { "twoFactor.enabled": false, "twoFactor.enabledAt": null }, $unset: { "twoFactor.secret": "", "twoFactor.pendingSecret": "", "twoFactor.recoveryCodes": "", "twoFactor.lastUsedStep": "", "twoFactor.trustedDevices": "" } },
       { returnDocument: "after" }
     );
     await audit(req, { action: "user.2fa-off", targetType: "user", targetId: user._id, summary: "Turned off two-step sign-in" });

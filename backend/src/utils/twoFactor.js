@@ -114,6 +114,32 @@ export function generateRecoveryCodes(count = 8) {
   return { codes, hashes: codes.map(hashRecoveryCode) };
 }
 
+// ---------- "Trust this device for 30 days" ----------
+// After a correct code, the browser can get a random device key (kept in that browser only). The
+// next password sign-in with that key skips the code until it expires. Only a fingerprint of the
+// key is stored, at most MAX_TRUSTED_DEVICES per person; a password change (tokenVersion) or
+// turning two-step off ends every trust.
+export const TRUST_DAYS = 30;
+export const MAX_TRUSTED_DEVICES = 5;
+const hashDeviceKey = (key) => crypto.createHash("sha256").update(`globentra-device:${key}`).digest("hex");
+
+// A new key, and the user's list with it added (expired ones and the oldest beyond the limit dropped).
+export function trustNewDevice(user, now = Date.now()) {
+  const key = crypto.randomBytes(32).toString("base64url");
+  const kept = (user.twoFactor?.trustedDevices || []).filter((d) => d.expiresAt && new Date(d.expiresAt).getTime() > now);
+  const devices = [...kept, { hash: hashDeviceKey(key), v: user.tokenVersion || 0, expiresAt: new Date(now + TRUST_DAYS * 86400000) }]
+    .slice(-MAX_TRUSTED_DEVICES);
+  return { key, devices };
+}
+
+// True when the key belongs to a trusted, unexpired device of this user (same password version).
+export function isTrustedDevice(user, key, now = Date.now()) {
+  if (typeof key !== "string" || key.length < 20 || key.length > 200) return false;
+  const hash = hashDeviceKey(key);
+  return (user.twoFactor?.trustedDevices || []).some((d) =>
+    d.hash === hash && d.v === (user.tokenVersion || 0) && d.expiresAt && new Date(d.expiresAt).getTime() > now);
+}
+
 // ---------- the challenge between "password OK" and "code OK" ----------
 const challengeKey = () => `${process.env.JWT_SECRET}|globentra-2fa-challenge`;
 

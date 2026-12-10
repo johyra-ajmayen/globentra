@@ -104,6 +104,75 @@ test("the challenge expires, is tied to the account, and dies with a password ch
   assert.equal((await verify(challenge)).status, 401);
 });
 
+test("'trust this device': the code is skipped there for 30 days, until a password change or turning it off", async () => {
+  const admin = await createUser({ role: "admin", twoFactor: false });
+  const { secret, token } = await turnOn(admin);
+  // Each code can be used once: let the current one be used again for the next step of this test.
+  const reuse = () => User.updateOne({ _id: admin.user._id }, { $unset: { "twoFactor.lastUsedStep": "" } });
+  const loginWith = (deviceKey) => request(app).post("/api/auth/login").send({ email: admin.user.email, password: admin.password, deviceKey });
+
+  // Not ticked: no key.
+  await reuse();
+  const first = await request(app).post("/api/auth/2fa/verify").send({ challenge: (await loginWith()).body.challenge, code: codeNow(secret) });
+  assert.equal(first.body.deviceKey, undefined);
+
+  // Ticked: a key for this browser; the next sign-in with it needs no code.
+  await reuse();
+  const trusted = await request(app).post("/api/auth/2fa/verify").send({ challenge: (await loginWith()).body.challenge, code: codeNow(secret), rememberDevice: true });
+  assert.equal(trusted.status, 200, JSON.stringify(trusted.body));
+  assert.equal(trusted.body.trustedDays, 30);
+  const key = trusted.body.deviceKey;
+  assert.ok(key.length >= 40);
+  const skipped = await loginWith(key);
+  assert.ok(skipped.body.token, "a trusted device signs in with the password only");
+  assert.equal(skipped.body.twoFactorRequired, undefined);
+  assert.equal((await me(skipped.body.token)).status, 200);
+
+  // Only a fingerprint is stored; a wrong key, the password alone, or a wrong password still fail.
+  const stored = await User.findById(admin.user._id).select("+twoFactor.trustedDevices").lean();
+  assert.equal(stored.twoFactor.trustedDevices.length, 1);
+  assert.notEqual(stored.twoFactor.trustedDevices[0].hash, key);
+  assert.equal((await loginWith(`${key.slice(0, -2)}xx`)).body.twoFactorRequired, true);
+  assert.equal((await loginWith()).body.twoFactorRequired, true);
+  assert.equal((await request(app).post("/api/auth/login").send({ email: admin.user.email, password: "wrong-password", deviceKey: key })).status, 401);
+
+  // Expired after 30 days.
+  await User.updateOne({ _id: admin.user._id }, { $set: { "twoFactor.trustedDevices.0.expiresAt": new Date(Date.now() - 1000) } });
+  assert.equal((await loginWith(key)).body.twoFactorRequired, true);
+  await User.updateOne({ _id: admin.user._id }, { $set: { "twoFactor.trustedDevices.0.expiresAt": new Date(Date.now() + 86400000) } });
+  assert.ok((await loginWith(key)).body.token);
+
+  // A password change (tokenVersion) ends the trust.
+  await User.updateOne({ _id: admin.user._id }, { $inc: { tokenVersion: 1 } });
+  assert.equal((await loginWith(key)).body.twoFactorRequired, true);
+
+  // Turning two-step off removes every trusted device.
+  await reuse();
+  const fresh = await request(app).post("/api/auth/2fa/verify").send({ challenge: (await loginWith()).body.challenge, code: codeNow(secret), rememberDevice: true });
+  assert.ok(fresh.body.deviceKey);
+  await reuse();
+  const off = await request(app).post("/api/auth/2fa/disable").set("Authorization", `Bearer ${fresh.body.token}`).send({ password: admin.password, code: codeNow(secret) });
+  assert.equal(off.status, 200, JSON.stringify(off.body));
+  const after = await User.findById(admin.user._id).select("+twoFactor.trustedDevices").lean();
+  assert.equal(after.twoFactor.trustedDevices, undefined);
+  assert.ok(token);
+});
+
+test("at most 5 trusted devices are kept (the oldest goes)", () => {
+  let user = { tokenVersion: 0, twoFactor: { trustedDevices: [] } };
+  const keys = [];
+  for (let i = 0; i < 7; i += 1) {
+    const { key, devices } = tf.trustNewDevice(user);
+    keys.push(key);
+    user = { ...user, twoFactor: { trustedDevices: devices } };
+  }
+  assert.equal(user.twoFactor.trustedDevices.length, tf.MAX_TRUSTED_DEVICES);
+  assert.equal(tf.isTrustedDevice(user, keys[0]), false);
+  assert.equal(tf.isTrustedDevice(user, keys[6]), true);
+  assert.equal(tf.isTrustedDevice(user, "short"), false);
+  assert.equal(tf.isTrustedDevice(user, undefined), false);
+});
+
 test("only admins can set it up; turning it off needs the password and a code", async () => {
   const student = await createUser();
   assert.equal((await request(app).post("/api/auth/2fa/setup").set("Authorization", student.auth)).status, 403);

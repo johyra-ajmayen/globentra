@@ -33,7 +33,46 @@ describe("signing in with two-step sign-in", () => {
     await user.click(screen.getByRole("button", { name: "Verify and sign in" }));
     await waitFor(() => expect(localStorage.getItem("globentra_token")).toBe("real-token"));
     expect(await screen.findByRole("heading", { level: 1, name: /Welcome back/ })).toBeInTheDocument(); // the admin dashboard
-    expect(fake.calls.filter((c) => c.path === "/auth/2fa/verify").at(-1).body).toEqual({ challenge: "challenge-token-123", code: "654321" });
+    expect(fake.calls.filter((c) => c.path === "/auth/2fa/verify").at(-1).body).toEqual({ challenge: "challenge-token-123", code: "654321", rememberDevice: false });
+  }, 20000);
+
+  it("'trust this device': the key is kept in this browser and sent next time, so no code is asked", async () => {
+    const user = userEvent.setup();
+    await renderApp("/login");
+    const email = adminUser.email;
+    const fake = fakeBackend({
+      "GET /auth/me": { status: 401, body: {} },
+      "POST /auth/login": ({ body }) => (body.deviceKey === "device-key-abc"
+        ? { body: { token: "trusted-token", user: { ...adminUser, twoFactorEnabled: true } } }
+        : { body: { twoFactorRequired: true, challenge: "c1" } }),
+      "POST /auth/2fa/verify": { body: { token: "real-token", user: { ...adminUser, twoFactorEnabled: true }, deviceKey: "device-key-abc", trustedDays: 30 } },
+    });
+    await user.type(screen.getByLabelText("Email"), email);
+    await user.type(screen.getByLabelText("Password"), "correct-horse");
+    await user.click(screen.getAllByRole("button", { name: "Sign In" }).at(-1));
+    await user.type(await screen.findByLabelText("Code"), "654321");
+    await user.click(screen.getByRole("checkbox", { name: /Trust this device for 30 days/ }));
+    await user.click(screen.getByRole("button", { name: "Verify and sign in" }));
+    await waitFor(() => expect(localStorage.getItem("globentra_token")).toBe("real-token"));
+    expect(fake.calls.find((c) => c.path === "/auth/2fa/verify").body.rememberDevice).toBe(true);
+    expect(localStorage.getItem(`globentra_trusted_device:${email.toLowerCase()}`)).toBe("device-key-abc");
+  }, 20000);
+
+  it("a trusted device signs in with the password only; an ended trust is forgotten", async () => {
+    const user = userEvent.setup();
+    const email = adminUser.email;
+    await renderApp("/login");
+    localStorage.setItem(`globentra_trusted_device:${email.toLowerCase()}`, "old-key"); // renderApp clears storage
+    const fake = fakeBackend({
+      "GET /auth/me": { status: 401, body: {} },
+      "POST /auth/login": { body: { twoFactorRequired: true, challenge: "c2" } }, // the trust has ended
+    });
+    await user.type(screen.getByLabelText("Email"), email);
+    await user.type(screen.getByLabelText("Password"), "correct-horse");
+    await user.click(screen.getAllByRole("button", { name: "Sign In" }).at(-1));
+    expect(await screen.findByRole("heading", { name: "Two-step sign-in" })).toBeInTheDocument();
+    expect(fake.calls.find((c) => c.path === "/auth/login").body.deviceKey).toBe("old-key");
+    expect(localStorage.getItem(`globentra_trusted_device:${email.toLowerCase()}`)).toBe(null);
   }, 20000);
 
   it("offers a recovery code instead of the app's code", async () => {

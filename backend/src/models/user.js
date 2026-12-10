@@ -63,6 +63,13 @@ const userSchema = new mongoose.Schema(
       pendingSecret: { type: String, select: false }, // encrypted; during setup, before the first code
       recoveryCodes: { type: [String], select: false }, // SHA-256 fingerprints; each used once
       lastUsedStep: { type: Number, select: false },  // a code is accepted only once
+      // "Trust this device for 30 days": fingerprints (SHA-256) of device keys, never the keys.
+      // "v" ties each to the password (tokenVersion): a password change ends every trust.
+      trustedDevices: {
+        type: [{ hash: String, v: Number, expiresAt: Date, _id: false }],
+        select: false,
+        default: undefined,
+      },
     },
 
     // Community (task 15): set by an admin for a member who studied abroad, e.g. "Germany". Their

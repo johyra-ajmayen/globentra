@@ -5,6 +5,9 @@ import { api, getToken, SESSION_EXPIRED_EVENT } from "../lib/api";
 // so we don't have to pass "user" down through every component by hand.
 const AuthContext = createContext(null);
 
+// Where this browser keeps a trusted-device key for two-step sign-in (one per account).
+const deviceKeyName = (email) => `globentra_trusted_device:${String(email || "").trim().toLowerCase()}`;
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null); // the logged-in user, or null
 
@@ -58,12 +61,21 @@ export function AuthProvider({ children }) {
 
   // With two-step sign-in on (feature 2), the password step returns { twoFactorRequired, challenge }
   // instead of a sign-in: the page then asks for the code and calls verifyTwoFactor.
+  // A device the person trusted ("Trust this device for 30 days") sends its key, so the code step
+  // is skipped. The key stays in this browser even after logging out; one per account.
   const login = async (email, password) => {
-    const data = await api("/auth/login", { method: "POST", body: { email, password } });
-    return data.twoFactorRequired ? { twoFactorRequired: true, challenge: data.challenge } : saveSession(data);
+    const keyName = deviceKeyName(email);
+    const deviceKey = localStorage.getItem(keyName) || undefined;
+    const data = await api("/auth/login", { method: "POST", body: { email, password, deviceKey } });
+    if (data.twoFactorRequired) {
+      if (deviceKey) localStorage.removeItem(keyName); // expired, or the trust was ended
+      return { twoFactorRequired: true, challenge: data.challenge };
+    }
+    return saveSession(data);
   };
-  const verifyTwoFactor = async (challenge, code) => {
-    const data = await api("/auth/2fa/verify", { method: "POST", body: { challenge, code } });
+  const verifyTwoFactor = async (challenge, code, rememberDevice = false) => {
+    const data = await api("/auth/2fa/verify", { method: "POST", body: { challenge, code, rememberDevice } });
+    if (data.deviceKey && data.user?.email) localStorage.setItem(deviceKeyName(data.user.email), data.deviceKey);
     return { user: saveSession(data), recoveryCodesLeft: data.recoveryCodesLeft };
   };
 

@@ -1185,6 +1185,8 @@ const en = {
   "tf.codeLabel": "Code",
   "tf.recoveryLabel": "Recovery code",
   "tf.verify": "Verify and sign in",
+  "tf.trust": "Trust this device for 30 days",
+  "tf.trustHint": "No code needed here until then. Only tick this on your own device.",
   "tf.useRecovery": "Lost your phone? Use a recovery code",
   "tf.useApp": "Use the code from my app",
   "tf.startAgain": "Start again",

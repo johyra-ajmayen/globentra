@@ -12,13 +12,14 @@ export default function TwoFactorSignIn({ challenge, onDone, onCancel }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [trustDevice, setTrustDevice] = useState(false);
 
   async function submit(e) {
     e.preventDefault();
     setError("");
     setBusy(true);
     try {
-      const result = await verifyTwoFactor(challenge, code.trim());
+      const result = await verifyTwoFactor(challenge, code.trim(), trustDevice);
       onDone(result.user, result.recoveryCodesLeft);
     } catch (err) {
       setError(err.message);
@@ -49,6 +50,14 @@ export default function TwoFactorSignIn({ challenge, onDone, onCancel }) {
             className="w-full rounded-lg border border-line bg-page px-3 py-2.5 text-center font-mono text-lg tracking-[0.3em] text-ink focus:outline-none focus:ring-2 focus:ring-brand/40"
           />
         </div>
+        {/* Skip the code on this browser for 30 days (ends on a password change). */}
+        <label className="flex min-h-10 cursor-pointer items-start gap-2 text-sm text-ink">
+          <input type="checkbox" checked={trustDevice} onChange={(e) => setTrustDevice(e.target.checked)} aria-describedby="tf-trust-hint" className="mt-0.5 h-4 w-4 accent-brand" />
+          <span>
+            {t("tf.trust")}
+            <span id="tf-trust-hint" className="block text-xs text-ink-muted">{t("tf.trustHint")}</span>
+          </span>
+        </label>
         {error && <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{error}</p>}
         <button type="submit" disabled={busy || code.trim().length < 6}
           className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60">
