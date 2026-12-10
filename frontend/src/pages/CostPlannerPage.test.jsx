@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderApp, opportunity } from "../test/app";
+import { renderApp, opportunity, student } from "../test/app";
 
 const taka = (v) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "BDT", maximumFractionDigits: 0 }).format(v).replace(/\s/g, " ");
 const figure = (label) => screen.getByText(label, { selector: "dt" }).parentElement.querySelector("dd");
@@ -106,6 +106,93 @@ describe("Cost planner", () => {
     await user.selectOptions(screen.getByLabelText("Currency of tuition and living costs"), "EUR");
     await user.type(screen.getByLabelText("Tuition per year"), "100");
     expect(figure("Each year")).toHaveTextContent(taka(14000));
+  });
+
+  it("visitors are asked to sign in to save; their figures are kept in the tab meanwhile", async () => {
+    const user = userEvent.setup();
+    await renderApp("/cost-planner?country=Germany", null);
+    expect(await screen.findByRole("link", { name: "Sign in to save this plan" })).toHaveAttribute("href", "/login");
+    await user.clear(screen.getByLabelText("Living costs per year"));
+    await user.type(screen.getByLabelText("Living costs per year"), "10000");
+    expect(JSON.parse(sessionStorage.getItem("globentra_cost_draft")).livingPerYear).toBe(10000);
+  });
+
+  it("coming back (e.g. after signing in) keeps the changed figures, unless another country is asked for", async () => {
+    const draft = { country: "Germany", currency: "EUR", tuitionPerYear: 0, livingPerYear: 10000, years: 3, scholarship: { type: "none", coversPerYear: 0 }, oneTimeCosts: [], opportunity: null, opportunityTitle: "" };
+    sessionStorage.setItem("globentra_cost_draft", JSON.stringify(draft));
+    await renderApp("/cost-planner?country=Germany", student);
+    expect(await screen.findByLabelText("Living costs per year")).toHaveValue(10000);
+    expect(screen.getByLabelText("Length of the course (years)")).toHaveValue(3);
+  });
+
+  it("a draft for another country is not used", async () => {
+    sessionStorage.setItem("globentra_cost_draft", JSON.stringify({ country: "Canada", currency: "CAD", tuitionPerYear: 1, livingPerYear: 1, years: 1, scholarship: { type: "none" }, oneTimeCosts: [] }));
+    await renderApp("/cost-planner?country=Germany", null);
+    await screen.findByText("Fills in typical figures for that country. You can change every number.");
+    expect(screen.getByLabelText("Living costs per year")).toHaveValue(11904);
+    expect(screen.getByLabelText("Currency of tuition and living costs")).toHaveValue("EUR");
+  });
+
+  it("signed in: saves a plan with a name, then saves changes to it; the budget is compared", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/cost-planner?country=Germany", student, {
+      routes: {
+        "POST /cost-plans": ({ body }) => ({ status: 201, body: { plan: { ...body, _id: "p1" } } }),
+        "PUT /cost-plans/p1": ({ body }) => ({ body: { plan: { ...body, _id: "p1" } } }),
+        "GET /account/study-profile": { body: { profile: { budgetBdt: 2000000 }, status: { missing: [] } } },
+      },
+    });
+    // Each year 14,904 EUR x 140 = 2,086,560: 86,560 over a 2,000,000 budget.
+    expect(await screen.findByText(/This plan is BDT\s86,560 a year over it\./)).toBeInTheDocument();
+    expect(screen.getByLabelText("Plan name")).toHaveValue("Germany");
+    await user.clear(screen.getByLabelText("Plan name"));
+    await user.type(screen.getByLabelText("Plan name"), "TU Munich");
+    await user.click(screen.getByRole("button", { name: "Save plan" }));
+
+    expect(await screen.findByText(/Plan saved\./)).toBeInTheDocument();
+    const posted = fake.calls.find((c) => c.method === "POST" && c.path === "/cost-plans").body;
+    expect(posted).toMatchObject({
+      name: "TU Munich", country: "Germany", currency: "EUR", tuitionPerYear: 3000, livingPerYear: 11904, years: 2,
+      scholarship: { type: "none", coversPerYear: 0 },
+    });
+    expect(posted.oneTimeCosts).toHaveLength(3);
+    expect(posted.oneTimeCosts[2]).toEqual({ label: "Blocked account", amount: 11904, currency: "EUR", proofOfFunds: true });
+    expect(screen.getByRole("heading", { name: "Your saved plans" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: "Pays all tuition" }));
+    expect(screen.getByText("This plan fits within it.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Changes saved.")).toBeInTheDocument();
+    expect(fake.calls.find((c) => c.method === "PUT").body.scholarship.type).toBe("tuition");
+  });
+
+  it("opens a saved plan from the dashboard link, and deletes one after confirming", async () => {
+    const user = userEvent.setup();
+    const savedPlan = {
+      _id: "p9", name: "UK backup", country: "", currency: "GBP", tuitionPerYear: 20000, livingPerYear: 12000, years: 1,
+      scholarship: { type: "none", coversPerYear: 0 }, oneTimeCosts: [],
+    };
+    const fake = await renderApp("/cost-planner?plan=p9", student, {
+      routes: { "GET /cost-plans": { body: { plans: [savedPlan], max: 10 } }, "DELETE /cost-plans/p9": { body: { message: "Plan deleted" } } },
+    });
+    expect(await screen.findByDisplayValue("UK backup")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tuition per year")).toHaveValue(20000);
+    expect(figure("Whole course")).toHaveTextContent(taka(32000 * 163));
+    expect(screen.getByText("(open now)")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Delete UK backup" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Delete this plan?" })).getByRole("button", { name: "Delete plan" }));
+    expect(fake.calls.filter((c) => c.method === "DELETE")).toHaveLength(1);
+    expect(await screen.findByRole("button", { name: "Save plan" })).toBeInTheDocument(); // the figures stay, as a new plan
+    expect(screen.queryByRole("heading", { name: "Your saved plans" })).not.toBeInTheDocument();
+  });
+
+  it("the dashboard lists saved plans", async () => {
+    await renderApp("/dashboard", student, {
+      routes: { "GET /cost-plans": { body: { plans: [{ _id: "p9", name: "UK backup" }], max: 10 } } },
+    });
+    const panel = (await screen.findByRole("heading", { name: "Your cost plans" })).closest("section");
+    expect(within(panel).getByRole("link", { name: "UK backup" })).toHaveAttribute("href", "/cost-planner?plan=p9");
   });
 
   it("reads in Bangla, with the one-time costs' Bangla names", async () => {

@@ -144,6 +144,7 @@ const commonRoutes = {
   "GET /community/mine": { body: { posts: [{ _id: "cp2", kind: "story", title: "From Rajshahi to a DAAD scholarship", country: "Germany", status: "rejected", rejectReason: "Please remove your phone number.", anonymous: false, createdAt: now }], answers: [] } },
   "GET /saved-searches": { body: { searches: [savedSearch], max: 10 } },
   "GET /consultations/mine": { body: { upcoming: null, past: [] } },
+  "GET /cost-plans": { body: { plans: [], max: 10 } },
   "GET /cost-planner": { body: { countries: [costGuide], rates: { BDT: 1, EUR: 140, GBP: 163 }, ratesChecked: "2026-12" } },
   "GET /consultations/slots": { body: { slots: [{ _id: "sl1", startsAt: soon, durationMinutes: 30 }, { _id: "sl2", startsAt: new Date(new Date(soon).getTime() + 30 * 60000).toISOString(), durationMinutes: 30 }] } },
 };

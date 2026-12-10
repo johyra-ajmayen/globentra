@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
-  ArrowRight, Bookmark, CalendarClock, Compass, Download, FileText, Hourglass, ListChecks, Plus, Settings, UserRoundPen, Video,
+  ArrowRight, Bookmark, CalendarClock, Calculator, Compass, Download, FileText, Hourglass, ListChecks, Plus, Settings, UserRoundPen, Video,
 } from "lucide-react";
 import { formatSlot } from "../lib/consultations";
 import { applicationStatusTone } from "../lib/applicationOptions";
@@ -171,6 +171,35 @@ function DashboardConsultation() {
             {t("dash.consultNone")}
           </EmptyNote>
         )}
+      </Panel>
+    </div>
+  );
+}
+
+// Cost planner (Phase 5): the student's saved cost plans, newest first. Shown only when there are some.
+function DashboardCostPlans() {
+  const { t } = useLanguage();
+  const [plans, setPlans] = useState([]);
+  useEffect(() => {
+    let ignore = false;
+    api("/cost-plans")
+      .then((d) => { if (!ignore) setPlans(d.plans || []); })
+      .catch(() => {});
+    return () => { ignore = true; };
+  }, []);
+  if (!plans.length) return null;
+  return (
+    <div className="mt-6">
+      <Panel title={t("dash.plansTitle")} linkTo="/cost-planner" linkLabel={t("dash.plansOpen")}>
+        <ul className="divide-y divide-line">
+          {plans.slice(0, 3).map((p) => (
+            <li key={p._id} className="py-2.5">
+              <Link to={`/cost-planner?plan=${p._id}`} className="inline-flex items-center gap-2 text-sm font-medium text-ink hover:text-brand-text">
+                <Calculator size={15} aria-hidden="true" className="text-brand-text" /> {p.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </Panel>
     </div>
   );
@@ -414,6 +443,7 @@ export default function DashboardPage() {
           </div>
 
           <DashboardConsultation />
+          <DashboardCostPlans />
 
           {/* Applications the student is still preparing, nearest deadline first */}
           <div className="mt-6">

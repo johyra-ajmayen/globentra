@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { Calculator, ExternalLink, Plus, Printer, Scale, Video, X } from "lucide-react";
+import { Link, useLocation, useSearchParams } from "react-router";
+import { Calculator, ExternalLink, Plus, Printer, Save, Scale, Trash2, Video, X } from "lucide-react";
 import { api } from "../lib/api";
 import { useLanguage } from "../context/LanguageContext";
+import { useAuth } from "../context/AuthContext";
+import ConfirmDialog from "../components/ConfirmDialog";
 import { MAX_COMPARE, SCHOLARSHIP_TYPES, planFromCountry, planFromListing, planTotals } from "../lib/costPlanner";
 
 // Cost planner (Phase 5): "How much will it cost?" for everyone, no account needed.
@@ -150,18 +152,207 @@ function Comparison({ items, onRemove }) {
   );
 }
 
+// What the server stores for a plan (empty boxes become 0; empty one-time rows are left out).
+function planBody(plan, name) {
+  const amount = (v) => (v === "" || v == null ? 0 : Number(v));
+  return {
+    name: name.trim(),
+    country: plan.country || "",
+    opportunity: plan.opportunity || null,
+    opportunityTitle: plan.opportunityTitle || "",
+    currency: plan.currency,
+    tuitionPerYear: amount(plan.tuitionPerYear),
+    livingPerYear: amount(plan.livingPerYear),
+    years: plan.years === "" ? 0 : Number(plan.years),
+    scholarship: { type: plan.scholarship.type, coversPerYear: amount(plan.scholarship.coversPerYear) },
+    oneTimeCosts: plan.oneTimeCosts
+      .filter((c) => String(c.label || "").trim() || amount(c.amount))
+      .map((c) => ({ label: String(c.label || "").trim(), amount: amount(c.amount), currency: c.currency, proofOfFunds: Boolean(c.proofOfFunds) })),
+  };
+}
+
+// Signed in: save the plan (new, or changes to the one opened), with a name. Visitors: sign in first
+// (the plan is kept in this tab while they do).
+function SavePlan({ plan, defaultName, count, max, onSaved }) {
+  const { t, n } = useLanguage();
+  const { user } = useAuth();
+  const location = useLocation();
+  const [name, setName] = useState(plan.name || defaultName);
+  const [state, setState] = useState({ busy: false, error: "", done: "" });
+  const [lastDefault, setLastDefault] = useState(defaultName);
+  // Follow the suggested name (e.g. after choosing another country) until the person types one.
+  if (defaultName !== lastDefault) {
+    setLastDefault(defaultName);
+    if (!plan._id && name === lastDefault) setName(defaultName);
+  }
+
+  if (!user) {
+    return (
+      <p className="mt-4 text-sm text-ink-muted print:hidden">
+        <Link to="/login" state={{ from: location }} className="font-semibold text-brand-text hover:underline">{t("plan.signInToSave")}</Link>{" "}
+        {t("plan.signInToSaveHint")}
+      </p>
+    );
+  }
+
+  async function save(asNew) {
+    setState({ busy: true, error: "", done: "" });
+    try {
+      const body = planBody(plan, name);
+      const editing = plan._id && !asNew;
+      const d = await api(editing ? `/cost-plans/${plan._id}` : "/cost-plans", { method: editing ? "PUT" : "POST", body });
+      setState({ busy: false, error: "", done: editing ? t("plan.savedChanges") : t("plan.saved") });
+      onSaved(d.plan);
+    } catch (err) {
+      setState({ busy: false, error: err.message, done: "" });
+    }
+  }
+
+  const full = count >= max;
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); save(false); }} className="mt-4 rounded-xl border border-line bg-surface p-4 print:hidden">
+      <label htmlFor="plan-name" className={labelClass}>{t("plan.name")}</label>
+      <input id="plan-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} className={inputClass} />
+      {state.error && <p role="alert" className="mt-2 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{state.error}</p>}
+      {state.done && <p role="status" className="mt-2 text-sm text-brand-text">{state.done}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="submit" disabled={state.busy || (!plan._id && full)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
+          <Save size={15} aria-hidden="true" /> {plan._id ? t("plan.saveChanges") : t("plan.save")}
+        </button>
+        {plan._id && !full && (
+          <button type="button" onClick={() => save(true)} disabled={state.busy}
+            className="rounded-lg border border-line px-3 py-2 text-sm font-semibold text-ink hover:bg-brand-soft disabled:opacity-60">
+            {t("plan.saveAsNew")}
+          </button>
+        )}
+      </div>
+      {full && <p className="mt-2 text-xs text-ink-muted">{t("plan.savedFull", { max: n(max) })}</p>}
+    </form>
+  );
+}
+
+function SavedPlans({ plans, openId, onOpen, onDelete }) {
+  const { t } = useLanguage();
+  const [asking, setAsking] = useState(null);
+  const [state, setState] = useState({ busy: false, error: "" });
+  async function remove() {
+    setState({ busy: true, error: "" });
+    try {
+      await api(`/cost-plans/${asking._id}`, { method: "DELETE" });
+      onDelete(asking._id);
+      setAsking(null);
+      setState({ busy: false, error: "" });
+    } catch (err) {
+      setAsking(null);
+      setState({ busy: false, error: err.message });
+    }
+  }
+  return (
+    <section aria-labelledby="saved-plans" className="mt-10 print:hidden">
+      <h2 id="saved-plans" className="font-sans text-lg font-semibold text-ink">{t("plan.savedTitle")}</h2>
+      {state.error && <p role="alert" className="mt-2 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{state.error}</p>}
+      <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-surface">
+        {plans.map((p) => (
+          <li key={p._id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+            <span className="min-w-0">
+              <span className="font-medium text-ink">{p.name}</span>
+              {p._id === openId && <span className="ml-2 text-xs text-brand-text">{t("plan.openNow")}</span>}
+            </span>
+            <span className="flex gap-1">
+              <button type="button" onClick={() => onOpen(p)} aria-label={t("plan.openPlan", { name: p.name })}
+                className="rounded-lg px-3 py-1.5 font-semibold text-brand-text hover:bg-brand-soft">{t("plan.open")}</button>
+              <button type="button" onClick={() => setAsking(p)} aria-label={t("plan.deletePlan", { name: p.name })}
+                className="rounded-lg p-2 text-ink-muted hover:bg-danger-bg hover:text-danger-text"><Trash2 size={15} aria-hidden="true" /></button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <ConfirmDialog
+        open={Boolean(asking)}
+        title={t("plan.deleteTitle")}
+        message={asking ? t("plan.deleteMessage", { name: asking.name }) : ""}
+        confirmLabel={t("plan.delete")}
+        danger
+        busy={state.busy}
+        onConfirm={remove}
+        onCancel={() => setAsking(null)}
+      />
+    </section>
+  );
+}
+
+// The student's yearly budget (study profile) next to the yearly cost.
+function BudgetCheck({ budget, perYear }) {
+  const { t, n } = useLanguage();
+  const bdt = (v) => n(v, { style: "currency", currency: "BDT", maximumFractionDigits: 0 });
+  if (budget == null) {
+    return (
+      <p className="mt-3 text-sm text-ink-muted">
+        <Link to="/settings#study-profile" className="font-semibold text-brand-text hover:underline">{t("plan.budgetAdd")}</Link> {t("plan.budgetAddHint")}
+      </p>
+    );
+  }
+  const over = perYear - budget;
+  return (
+    <p className={`mt-3 rounded-lg px-3 py-2 text-sm ${over > 0 ? "bg-warm text-[#282333]" : "bg-brand-soft text-ink"}`}>
+      {t("plan.budgetYours", { budget: bdt(budget) })}{" "}
+      <strong>{over > 0 ? t("plan.budgetOver", { amount: bdt(over) }) : t("plan.budgetWithin")}</strong>
+    </p>
+  );
+}
+
+const DRAFT_KEY = "globentra_cost_draft";
+function readDraft() {
+  try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null"); } catch { return null; }
+}
+
 export default function CostPlannerPage() {
   const { t, n, lang, country: countryName, date } = useLanguage();
+  const { user } = useAuth();
   const [params] = useSearchParams();
   const [data, setData] = useState(null); // { countries, rates, ratesChecked }
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const [plan, setPlan] = useState(blankPlan);
-  const [compare, setCompare] = useState(readCompare);
-  const [notice, setNotice] = useState("");
-
   const wantedListing = params.get("opportunity");
   const wantedCountry = params.get("country");
+  const wantedPlan = params.get("plan");
+  // Carry on with the plan from earlier in this tab (e.g. after signing in to save it) when the
+  // address asks for nothing else, or for the same listing or country the plan started from.
+  const [resumed] = useState(() => {
+    const draft = readDraft();
+    if (!draft || wantedPlan) return null;
+    if (wantedListing) return draft.opportunity === wantedListing ? draft : null;
+    if (wantedCountry) return !draft.opportunity && String(draft.country).toLowerCase() === wantedCountry.toLowerCase() ? draft : null;
+    return draft;
+  });
+  const [plan, setPlan] = useState(() => resumed || blankPlan());
+  const [compare, setCompare] = useState(readCompare);
+  const [notice, setNotice] = useState("");
+  const [saved, setSaved] = useState({ plans: [], max: 10 });
+  const [budget, setBudget] = useState(undefined); // undefined: not known (yet); null: not set
+  // Starts the save box afresh (its name and messages) when ANOTHER plan is opened, not on saving.
+  const [saveBoxKey, setSaveBoxKey] = useState(0);
+
+  // Signed in: the saved plans (opening ?plan=<id>) and the budget from the study profile.
+  useEffect(() => {
+    if (!user) return undefined;
+    let ignore = false;
+    api("/cost-plans")
+      .then((d) => {
+        if (ignore) return;
+        setSaved({ plans: d.plans, max: d.max });
+        const wanted = wantedPlan && d.plans.find((p) => p._id === wantedPlan);
+        if (wanted) { setPlan({ ...blankPlan(), ...wanted }); setSaveBoxKey((k) => k + 1); }
+      })
+      .catch(() => {});
+    api("/account/study-profile")
+      .then((d) => { if (!ignore) setBudget(d.profile?.budgetBdt ?? null); })
+      .catch(() => {});
+    return () => { ignore = true; };
+  }, [user, wantedPlan]);
+
+  useEffect(() => { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(plan)); }, [plan]);
 
   // Load the figures; then fill in the plan from ?opportunity= or ?country=.
   useEffect(() => {
@@ -180,7 +371,7 @@ export default function CostPlannerPage() {
         if (ignore) return;
         setData(figures);
         setError("");
-        if (start) setPlan((p) => ({ ...p, ...start }));
+        if (start && !resumed) setPlan((p) => ({ ...p, ...start }));
       } catch (err) {
         if (!ignore) setError(err.message);
       }
@@ -203,14 +394,33 @@ export default function CostPlannerPage() {
     setNotice("");
     setPlan((p) => (g
       ? { ...p, ...planFromCountry(g, lang), opportunity: null, opportunityTitle: "" }
-      : { ...blankPlan(), years: p.years, scholarship: p.scholarship }));
+      : { ...blankPlan(), _id: p._id, name: p.name, years: p.years, scholarship: p.scholarship }));
   };
 
   const bdt = (v) => n(v, { style: "currency", currency: "BDT", maximumFractionDigits: 0 });
   const inCurrency = (v, code) => {
     try { return n(v, { style: "currency", currency: code, maximumFractionDigits: 0 }); } catch { return `${code} ${n(v)}`; }
   };
-  const planName = plan.opportunityTitle || (plan.country ? countryName(plan.country) : t("plan.ownFigures"));
+  const suggestedName = plan.opportunityTitle || (plan.country ? countryName(plan.country) : t("plan.ownFigures"));
+  const planName = plan.name || suggestedName;
+  const openPlan = (p) => {
+    setPlan({ ...blankPlan(), ...p });
+    setSaveBoxKey((k) => k + 1);
+    setNotice(t("plan.opened", { name: p.name }));
+    document.getElementById("plan-figures")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  };
+  const afterSave = (p) => {
+    setPlan({ ...blankPlan(), ...p });
+    setSaved((s) => ({ ...s, plans: [p, ...s.plans.filter((x) => x._id !== p._id)] }));
+  };
+  const afterDelete = (id) => {
+    setSaved((s) => ({ ...s, plans: s.plans.filter((x) => x._id !== id) }));
+    // The open plan was deleted: keep its figures, as a new unsaved plan.
+    if (plan._id === id) {
+      setPlan((p) => ({ ...p, _id: undefined, name: "" }));
+      setSaveBoxKey((k) => k + 1);
+    }
+  };
 
   const addToCompare = () => {
     if (compare.length >= MAX_COMPARE) return;
@@ -315,6 +525,7 @@ export default function CostPlannerPage() {
                   <Figure label={t("plan.once")} value={bdt(totals.once)} />
                   {totals.proof > 0 && <Figure label={t("plan.proof")} value={bdt(totals.proof)} hint={t("plan.proofHint")} />}
                 </dl>
+                {user && budget !== undefined && <BudgetCheck budget={budget} perYear={totals.perYear} />}
                 {totals.unknownCurrencies.length > 0 && (
                   <p role="alert" className="mt-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">
                     {t("plan.unknownCurrency", { codes: totals.unknownCurrencies.join(", ") })}
@@ -334,6 +545,7 @@ export default function CostPlannerPage() {
                 </button>
               </div>
               {compare.length >= MAX_COMPARE && <p className="mt-2 text-xs text-ink-muted print:hidden">{t("plan.compareFull", { max: n(MAX_COMPARE) })}</p>}
+              <SavePlan key={saveBoxKey} plan={plan} defaultName={suggestedName} count={saved.plans.length} max={saved.max} onSaved={afterSave} />
 
               <div className="mt-6 space-y-2 text-xs text-ink-muted">
                 <p>{t("plan.estimate", { date: monthYear(data.ratesChecked, lang) })}</p>
@@ -353,6 +565,7 @@ export default function CostPlannerPage() {
             </section>
           </div>
 
+          {user && saved.plans.length > 0 && <SavedPlans plans={saved.plans} openId={plan._id} onOpen={openPlan} onDelete={afterDelete} />}
           {compare.length > 0 && <Comparison items={compare} onRemove={(id) => setCompare((list) => list.filter((x) => x.id !== id))} />}
         </>
       )}
