@@ -23,7 +23,8 @@ describe("Community pages", () => {
   it("one question: its answers with the alumni badge; visitors are asked to sign in to answer", async () => {
     await renderApp("/community/cp1");
     expect(screen.getByRole("heading", { level: 1, name: communityPost.title })).toBeInTheDocument();
-    expect(document.title).toMatch(/^How long did the German visa take\?/);
+    // The tab title is set just after the page renders; a slow computer can check too early.
+    await waitFor(() => expect(document.title).toMatch(/^How long did the German visa take\?/));
     expect(screen.getByText(/How many weeks did the student visa take/)).toBeInTheDocument();
     const answers = screen.getByRole("region", { name: "Answers" });
     expect(within(answers).getByText(communityAnswer.body)).toBeInTheDocument();
