@@ -15,7 +15,7 @@ async function expectAccessible(route, who) {
 
 const PAGES = [
   ["/", null], ["/login", null], ["/register", null], ["/opportunities", null], ["/opportunities/o1", null],
-  ["/document-templates", null], ["/guidance", null], ["/pricing", null], ["/about", null], ["/contact", null], ["/privacy", null], ["/terms", null], ["/refund-policy", null], ["/photo-credits", null], ["/community", null], ["/community/cp1", null], ["/forgot-password", null],
+  ["/document-templates", null], ["/guidance", null], ["/cost-planner", null], ["/cost-planner?country=Germany", student], ["/pricing", null], ["/about", null], ["/contact", null], ["/privacy", null], ["/terms", null], ["/refund-policy", null], ["/photo-credits", null], ["/community", null], ["/community/cp1", null], ["/forgot-password", null],
   [`/reset-password?token=${"a".repeat(64)}`, null], ["/verify-email?token=bad", null],
   ["/dashboard", student], ["/recommendations", student], ["/applications", student], ["/applications/ap1/after-offer", student], ["/document-studio", student],
   ["/document-studio?tab=requests", student], ["/saved", student], ["/alerts", student], ["/consultations", student],

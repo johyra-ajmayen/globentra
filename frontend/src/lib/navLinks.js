@@ -1,4 +1,4 @@
-import { LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings, BellRing, Target, Video } from "lucide-react";
+import { LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings, BellRing, Calculator, Target, Video } from "lucide-react";
 
 // Links in the top bar. "key" is the translation key (i18n/en.js, bn.js); "label" is the English text.
 // The AI assistant has ONE entry point: the chat head on every page, which also opens the full
@@ -26,6 +26,8 @@ export const userLinkGroups = [
       { label: "Search Alerts", key: "user.alerts", to: "/alerts", icon: BellRing },
       // A free video call with an advisor, in a time the admin opened (Phase 5).
       { label: "Book a consultation", key: "user.consultations", to: "/consultations", icon: Video },
+      // How much studying abroad will cost, in taka (Phase 5); also in the footer for visitors.
+      { label: "Cost planner", key: "user.costPlanner", to: "/cost-planner", icon: Calculator },
     ],
   },
   {

@@ -20,6 +20,7 @@ const groups = [
       { label: "nav.ai", to: "/assistant" },
       { label: "nav.templates", to: "/document-templates" },
       { label: "footer.faqs", to: "/guidance" },
+      { label: "footer.costPlanner", to: "/cost-planner" },
       { label: "footer.tracker", to: "/applications" },
     ],
   },

@@ -17,6 +17,7 @@ const TITLES = [
   ["/opportunities/:id", "Opportunity"],
   ["/document-templates", "Free templates"],
   ["/guidance", "FAQs & guidance"],
+  ["/cost-planner", "Cost planner"],
   ["/community", "Community"],
   ["/community/new", "Write a community post"],
   ["/community/:id", "Community post"],

@@ -93,7 +93,7 @@ describe("menus (Phase 1, task 9)", () => {
     expect(groups.map((g) => g.getAttribute("aria-labelledby") && document.getElementById(g.getAttribute("aria-labelledby")).textContent))
       .toEqual(["Your study plan", "Documents & payments", "Account"]);
     const names = (g) => within(g).getAllByRole("menuitem").map((i) => i.textContent.trim());
-    expect(names(groups[0])).toEqual(["My Dashboard", "Recommended for you", "My Applications", "Saved Opportunities", "Search Alerts", "Book a consultation"]);
+    expect(names(groups[0])).toEqual(["My Dashboard", "Recommended for you", "My Applications", "Saved Opportunities", "Search Alerts", "Book a consultation", "Cost planner"]);
     expect(names(groups[1])).toEqual(["Document Studio", "Orders & Payments"]);
     expect(names(groups[2])).toEqual(["Profile & Settings"]);
   }, 20000);

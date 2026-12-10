@@ -44,6 +44,17 @@ before(async () => {
     startsAt: new Date(day.getTime() + 86400000), durationMinutes: 30, status: "booked", student: other.user._id,
     topic: "funding", question: "Which scholarships fit me?", bookedAt: new Date(), createdBy: admin.user._id,
   });
+  // Cost planner (Phase 5): a published Germany guide with yearly and one-time costs.
+  const { default: CountryGuide } = await import("../../backend/src/models/countryGuide.js");
+  await CountryGuide.create({
+    country: "Germany", en: { summary: "Low or no tuition at public universities." }, isPublished: true,
+    costCurrency: "EUR", tuitionFrom: 0, tuitionTo: 3000, livingPerYear: 11904, checkedAt: new Date(),
+    oneTimeCosts: [
+      { labelEn: "Visa fee", labelBn: "ভিসা ফি", amount: 75, currency: "EUR" },
+      { labelEn: "Blocked account", labelBn: "ব্লকড অ্যাকাউন্ট", amount: 11904, currency: "EUR", proofOfFunds: true },
+    ],
+    sources: [{ label: "DAAD", url: "https://www.daad.de/en/" }],
+  });
 });
 after(stopStack);
 
@@ -81,6 +92,7 @@ const PAGES = [
   ["/settings", "student"], ["/welcome", "student"], ["/recommendations", "student"], [dynamic("/applications/:id/after-offer", () => `/applications/${offerId}/after-offer`), "student"], ["/settings", "admin"], ["/assistant", "student"], ["/admin", "admin"], ["/admin/country-guides", "admin"],
   ["/community?tab=mine", "student"], ["/community/new?kind=story", "student"], ["/admin/community", "admin"],
   ["/consultations", "student"], ["/admin/consultations", "admin"],
+  ["/cost-planner?country=Germany", null], [dynamic("/cost-planner?opportunity=:id", () => `/cost-planner?opportunity=${opportunityId}`), "student"],
 ];
 
 for (const dark of [false, true]) {

@@ -40,6 +40,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage"));
 const DocumentStudioPage = lazy(() => import("./pages/DocumentStudioPage"));
 const GuidancePage = lazy(() => import("./pages/GuidancePage"));
+const CostPlannerPage = lazy(() => import("./pages/CostPlannerPage"));
 const CommunityPage = lazy(() => import("./pages/CommunityPage"));
 const CommunityPostPage = lazy(() => import("./pages/CommunityPostPage"));
 const CommunityNewPage = lazy(() => import("./pages/CommunityNewPage"));
@@ -88,6 +89,7 @@ function App() {
           <Route path="/opportunities/:id" element={<OpportunityDetail />} />
           <Route path="/document-templates" element={<DocumentsPage />} />
           <Route path="/guidance" element={<GuidancePage />} />
+          <Route path="/cost-planner" element={<CostPlannerPage />} />
           <Route path="/community" element={<CommunityPage />} />
           <Route path="/community/:id" element={<CommunityPostPage />} />
           <Route path="/pricing" element={<PricingPage />} />

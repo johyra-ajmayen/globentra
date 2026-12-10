@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, ArrowRight, ExternalLink, CalendarClock, ShieldCheck, ShieldAlert, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calculator, ExternalLink, CalendarClock, ShieldCheck, ShieldAlert, MapPin } from "lucide-react";
 import { api } from "../lib/api";
 import Badge from "../components/Badge";
 import SaveButton from "../components/SaveButton";
@@ -273,6 +273,10 @@ export default function OpportunityDetail() {
                 </span>
               </Fact>
             </dl>
+            {/* Cost planner (Phase 5): the whole cost in taka, starting from this listing's figures. */}
+            <Link to={`/cost-planner?opportunity=${o._id}`} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-text hover:underline">
+              <Calculator size={15} aria-hidden="true" /> {t("detail.planCost")}
+            </Link>
 
             {o.deadline && !isClosed(o.deadline) && (
               <div className="mt-3">

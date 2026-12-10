@@ -1,7 +1,9 @@
 import mongoose from "mongoose";
 
 export const MAX_COST_PLANS = 10;
-export const SCHOLARSHIP_TYPES = ["none", "full", "partial"];
+// none; partial: a set amount a year off the yearly cost; tuition: pays all tuition;
+// full: pays tuition and living costs (one-time costs are still the student's).
+export const SCHOLARSHIP_TYPES = ["none", "partial", "tuition", "full"];
 
 // A cost plan a signed-in student saved in the cost planner (Phase 5). Only the student's own
 // inputs are stored; totals are worked out on the page with the current exchange rates.
@@ -20,7 +22,7 @@ const costPlanSchema = new mongoose.Schema(
     years: { type: Number, min: 0.5, max: 8, default: 2 },
     scholarship: {
       type: { type: String, enum: SCHOLARSHIP_TYPES, default: "none" },
-      coversPerYear: { type: Number, min: 0, default: 0 }, // "partial": how much of the tuition it pays
+      coversPerYear: { type: Number, min: 0, default: 0 }, // "partial": how much a year it pays, in the plan's currency
     },
     oneTimeCosts: {
       type: [{

@@ -89,6 +89,17 @@ export const communityPost = {
 };
 export const communityAnswer = { _id: "ca1", body: "About five weeks. Book the appointment early.", author: { name: "Karim H.", alumniOf: "Germany" }, publishedAt: now };
 
+// Cost planner (Phase 5): Germany's published figures.
+export const costGuide = {
+  country: "Germany", costCurrency: "EUR", tuitionFrom: 0, tuitionTo: 3000, livingPerYear: 11904, checkedAt: now,
+  oneTimeCosts: [
+    { labelEn: "Visa fee", labelBn: "ভিসা ফি", amount: 75, currency: "EUR", proofOfFunds: false },
+    { labelEn: "Flight from Dhaka", labelBn: "ঢাকা থেকে বিমান ভাড়া", amount: 90000, currency: "BDT", proofOfFunds: false },
+    { labelEn: "Blocked account", labelBn: "ব্লকড অ্যাকাউন্ট", amount: 11904, currency: "EUR", proofOfFunds: true },
+  ],
+  sources: [{ label: "DAAD", url: "https://www.daad.de/en/" }],
+};
+
 const commonRoutes = {
   "GET /homepage": { body: { published: false, homepage: null } },
   "GET /saved/ids": { body: { ids: [] } },
@@ -133,6 +144,7 @@ const commonRoutes = {
   "GET /community/mine": { body: { posts: [{ _id: "cp2", kind: "story", title: "From Rajshahi to a DAAD scholarship", country: "Germany", status: "rejected", rejectReason: "Please remove your phone number.", anonymous: false, createdAt: now }], answers: [] } },
   "GET /saved-searches": { body: { searches: [savedSearch], max: 10 } },
   "GET /consultations/mine": { body: { upcoming: null, past: [] } },
+  "GET /cost-planner": { body: { countries: [costGuide], rates: { BDT: 1, EUR: 140, GBP: 163 }, ratesChecked: "2026-12" } },
   "GET /consultations/slots": { body: { slots: [{ _id: "sl1", startsAt: soon, durationMinutes: 30 }, { _id: "sl2", startsAt: new Date(new Date(soon).getTime() + 30 * 60000).toISOString(), durationMinutes: 30 }] } },
 };
 // Phase 5: one booked consultation still waiting for its video link.

@@ -1,4 +1,5 @@
-import { BadgeCheck, CalendarRange, ExternalLink, FileCheck2, Languages, ListOrdered, Wallet } from "lucide-react";
+import { Link } from "react-router";
+import { BadgeCheck, Calculator, CalendarRange, ExternalLink, FileCheck2, Languages, ListOrdered, Wallet } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 
 // A published country guide (Phase 1, task 8), written by GLOBENTRA's team in English and
@@ -73,6 +74,11 @@ export default function CountryGuide({ guide }) {
             </div>
           )}
         </dl>
+      )}
+      {(tuition || guide.livingPerYear != null || guide.oneTimeCosts?.length > 0) && (
+        <Link to={`/cost-planner?country=${encodeURIComponent(guide.country)}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-text hover:underline">
+          <Calculator size={15} aria-hidden="true" /> {t("guide.planCost")}
+        </Link>
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">
