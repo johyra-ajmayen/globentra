@@ -16,6 +16,7 @@ import {
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
 import { deleteContactMessage, getAdminSiteInfo, listContactMessages, updateContactMessage, updateSiteInfo } from "../controllers/siteController.js";
 import { adminCreateSlots, adminDeleteSlot, adminList as adminConsultations, adminUpdate as adminUpdateConsultation } from "../controllers/consultationController.js";
+import { adminAddQuestion, adminDeleteQuestion, adminListQuestions, adminUpdateQuestion } from "../controllers/interviewController.js";
 import {
   imageUploadHandler,
   uploadDocument,
@@ -150,6 +151,11 @@ router.get("/consultations", adminConsultations);
 router.post("/consultations", adminCreateSlots);
 router.patch("/consultations/:id", adminUpdateConsultation);
 router.delete("/consultations/:id", adminDeleteSlot);
+// Visa interview practice questions (Phase 5)
+router.get("/interview-questions", adminListQuestions);
+router.post("/interview-questions", adminAddQuestion);
+router.put("/interview-questions/:key", adminUpdateQuestion);
+router.delete("/interview-questions/:key", adminDeleteQuestion);
 
 router.get("/guidance", listAdminGuidance);
 router.post("/guidance", createGuidance);

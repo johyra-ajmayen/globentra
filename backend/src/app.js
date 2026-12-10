@@ -24,6 +24,7 @@ import accountRoutes from "./routes/accountRoutes.js";
 import savedSearchRoutes from "./routes/savedSearchRoutes.js";
 import consultationRoutes from "./routes/consultationRoutes.js";
 import { plannerRouter, plansRouter } from "./routes/costPlannerRoutes.js";
+import interviewRoutes from "./routes/interviewRoutes.js";
 import { getSitemap } from "./controllers/sitemapController.js";
 import paymentGatewayRoutes from "./routes/paymentGatewayRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
@@ -80,6 +81,7 @@ app.use("/api/saved-searches", savedSearchRoutes); // saved Explorer searches + 
 app.use("/api/consultations", consultationRoutes); // free video consultations: free times, book, cancel (Phase 5)
 app.use("/api/cost-planner", plannerRouter); // public cost figures per country + exchange rates (Phase 5)
 app.use("/api/cost-plans", plansRouter); // a student's saved cost plans (Phase 5)
+app.use("/api/interview", interviewRoutes); // visa interview practice: questions, feedback, saved scores (Phase 5)
 app.get("/api/sitemap.xml", getSitemap);           // public pages for search engines (Module 27)
 app.use("/api/jobs", jobRoutes);                  // the free scheduler starts the scheduled jobs (JOBS_SECRET)
 app.use("/api/payments", paymentGatewayRoutes);    // SSLCommerz calls these (Module 28)
