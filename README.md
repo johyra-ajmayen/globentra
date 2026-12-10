@@ -121,7 +121,7 @@ npm run demo:live                  # shows what is there now
 Students keep their tracked applications while the listings are hidden. Sign in to the admin side
 with your own admin account. No community posts are added on the live site (they would be public).
 
-Sign in with the password `Demo-Globentra-2026` (or your `DEMO_PASSWORD`):
+Set `DEMO_PASSWORD` in `backend/.env` first (at least 12 characters). Sign in with that password:
 
 | Account | Shows |
 |---|---|

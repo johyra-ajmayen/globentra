@@ -10,7 +10,8 @@
 //
 // Fictional listings are recognised by their links (https://example.com/demo/...), demo students
 // by their example.com emails. Nothing else on the site is changed.
-// Demo password: DEMO_PASSWORD, or "Demo-Globentra-2026".
+// Demo password: DEMO_PASSWORD (required for --add). There is no built-in default, because the
+// code is public: a default written here would let anyone sign in to the demo accounts.
 import "dotenv/config";
 import mongoose from "mongoose";
 import { addLiveDemo, liveDemoStatus, removeLiveDemo, setLiveDemoPublished } from "../utils/demoSeed.js";
@@ -20,10 +21,13 @@ async function main() {
   await mongoose.connect(process.env.MONGODB_URI);
   try {
     if (args.includes("--add")) {
-      const password = process.env.DEMO_PASSWORD || "Demo-Globentra-2026";
+      const password = process.env.DEMO_PASSWORD;
+      if (!password || password.length < 12) {
+        throw new Error("Set DEMO_PASSWORD in backend/.env (at least 12 characters) before --add.");
+      }
       const result = await addLiveDemo({ password });
       console.log(`Added ${result.opportunities} fictional listings (as DRAFTS: hidden) and ${result.applications} applications.`);
-      console.log(`Demo students (password: ${process.env.DEMO_PASSWORD ? "your DEMO_PASSWORD" : password}):`);
+      console.log("Demo students (password: your DEMO_PASSWORD):");
       for (const email of result.students) console.log(`  ${email}`);
       console.log("\nBefore the presentation: npm run demo:live -- --publish");
     } else if (args.includes("--publish")) {
