@@ -27,6 +27,7 @@
     "demo:seed": "node src/seed/demoSeed.js",
     "demo:server": "node src/seed/demoServer.js",
     "demo:copy-admins": "node src/seed/demoCopyAdmins.js",
+    "demo:live": "node src/seed/demoLive.js",
     "storage:copy-to-bucket": "node src/seed/copyFilesToBucket.js"
   },
   "keywords": [],

@@ -96,10 +96,25 @@ keys, stops the server at start-up with a message naming what is missing; it nev
 
 ### Demo data for presentations
 
-To show the full application journey (finding, tracking, interview, offer, after the offer) without
-touching the live site, GLOBENTRA has a separate **demo database** with fictional universities,
-scholarships and students. Every demo listing says it is fictional, its links go to example.com, and
-the demo people have example.com emails.
+To show the full application journey (finding, tracking, interview, offer, after the offer),
+GLOBENTRA has demo students and fictional universities and scholarships. Every demo listing says it
+is fictional, its links go to example.com, and the demo people have example.com emails.
+
+**On the live site** (the fictional listings stay hidden until you publish them):
+
+```bash
+cd backend
+npm run demo:live -- --add         # 4 demo students + 6 fictional listings as DRAFTS (hidden)
+npm run demo:live -- --publish     # just before the presentation: everyone can see the listings
+npm run demo:live -- --unpublish   # straight after: hidden again
+npm run demo:live -- --remove      # when you no longer need the demo: removes all of it
+npm run demo:live                  # shows what is there now
+```
+
+Students keep their tracked applications while the listings are hidden. Sign in to the admin side
+with your own admin account. No community posts are added on the live site (they would be public).
+
+**Or on your laptop only**, in a separate demo database:
 
 ```bash
 cd backend
@@ -170,6 +185,7 @@ npm run import:country-guides # 7 starter country guides, added as drafts to che
 | backend | `npm run demo:seed` | Fill the separate demo database with fictional universities, scholarships and students (`-- --reset` to start over). Never touches the live database |
 | backend | `npm run demo:server` | Run the backend on the demo database (simulated payments, no emails) |
 | backend | `npm run demo:copy-admins` | Copy your live admin account(s) into the demo database, to sign in there with the same details |
+| backend | `npm run demo:live -- <--add, --publish, --unpublish or --remove>` | The presentation demo on the live site: demo students and fictional listings (hidden until published) |
 | backend | `npm run cleanup:example-accounts` | List leftover test accounts (example.com emails, never admins); `-- --apply` removes them with their data, like "Delete my account" |
 | backend | `npm run migrate:private-drafts` | One-off: move applicants' old drafts into private storage (dry run first) |
 | backend | `npm run storage:copy-to-bucket` | Copy local upload folders into the database or the S3/R2 bucket (dry run first) |

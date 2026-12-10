@@ -149,15 +149,7 @@ export async function seedDemo({ password }) {
     throw new Error("The demo database is not empty. Run again with --reset to start it over.");
   }
 
-  // People. Passwords are hashed by the user model; everyone's email counts as verified.
-  const people = {};
-  for (const [key, person] of Object.entries(DEMO_PEOPLE)) {
-    const { studyProfile, ...rest } = person;
-    people[key] = await User.create({
-      ...rest, password, emailVerified: true,
-      studyProfile: studyProfile ? { ...studyProfile, onboardedAt: ago(30), updatedAt: ago(30) } : undefined,
-    });
-  }
+  const people = await createDemoPeople(password, Object.keys(DEMO_PEOPLE));
 
   for (const { slug, ...rest } of CATEGORY_ITEMS) await Category.create({ slug, ...rest });
 
@@ -172,45 +164,8 @@ export async function seedDemo({ password }) {
     });
   }
 
-  // Opportunities, published and verified, with a clear "fictional" note.
-  const opps = {};
-  for (const o of DEMO_OPPORTUNITIES) {
-    const { key, deadlineDays, timeZone, bd, rolling, ...fields } = o;
-    opps[key] = await Opportunity.create({
-      ...fields,
-      categories: [fields.type === "fellowship" ? "fellowships-internships" : fields.type === "university" ? "university-programs" : "scholarships"],
-      description: `${fields.organization} offers this ${fields.type === "university" ? "programme" : fields.type} to international students. ${FICTIONAL}`,
-      aboutOrganization: `${fields.organization} is a fictional university created for GLOBENTRA demonstrations.`,
-      eligibility: "International applicants with a good academic record and the English level below.",
-      englishRequirements: fields.ieltsMin ? `IELTS ${fields.ieltsMin} overall, or an equivalent test.` : "",
-      deadline: rolling ? null : closesIn(deadlineDays, timeZone), deadlineTimeZone: rolling ? "" : timeZone, rollingDeadline: Boolean(rolling),
-      officialLink: `https://example.com/demo/${key}`,
-      bangladeshEligibility: { status: bd, note: bd === "confirmed" ? "Bangladeshi applicants are eligible (demo)." : "" },
-      verified: true, lastVerifiedAt: ago(5), status: "published", createdBy: people.admin._id,
-    });
-  }
-
-  // Applications at every stage, copied from the opportunities like the "Track" button does.
-  const track = (who, key, status, extra = {}) => {
-    const o = opps[key];
-    return Application.create({
-      user: people[who]._id, opportunity: o._id, title: o.title, organization: o.organization, country: o.country,
-      link: o.officialLink, deadline: o.deadline, deadlineTimeZone: o.deadlineTimeZone, status,
-      checklist: o.requiredDocuments.map((label, i) => ({ label, done: status !== "planning" && (status !== "preparing" || i < 2) })),
-      ...extra,
-    });
-  };
-  const applications = await Promise.all([
-    track("nusrat", "rheinwald", "offer", { submittedAt: ago(60), notes: "Interview on 3 November went well. Offer received!" }),
-    track("nusrat", "northbridge", "interview", { submittedAt: ago(25), notes: "Online interview next Tuesday, 3 pm UK time." }),
-    track("nusrat", "kitamura", "submitted", { submittedAt: ago(4) }),
-    track("tanvir", "eastmoor", "preparing", { notes: "Emailed Prof. Mahmud about supervision; waiting for a reply." }),
-    track("tanvir", "scmu", "planning"),
-    track("farhana", "rheinwald", "offer", { submittedAt: ago(400) }),
-  ]);
-  for (const [who, key] of [["tanvir", "kitamura"], ["rakib", "rheinwald"], ["rakib", "kitamura"]]) {
-    await SavedOpportunity.create({ user: people[who]._id, opportunity: opps[key]._id });
-  }
+  const opps = await createDemoOpportunities(people.admin._id, "published");
+  const applications = await createDemoActivity(people, opps);
 
   // Country guides: the starter guides, published in the demo database so "After your offer"
   // and the country pages show their full content.
@@ -238,11 +193,7 @@ export async function seedDemo({ password }) {
     body: "Some Canadian universities ask for a research statement and others do not. Should I contact supervisors before applying, and how long should the statement be?",
   });
 
-  await Notification.create([
-    { user: people.nusrat._id, type: "application-deadline", title: `Deadline in 20 days: ${opps.northbridge.title}`, message: "Check your checklist in My Applications.", link: "/applications" },
-    { user: people.tanvir._id, type: "opportunity-match", title: `New match: ${opps.kitamura.title}`, message: "A new opportunity matches your saved search.", link: `/opportunities/${opps.kitamura._id}` },
-    { user: people.admin._id, type: "community", title: "New community question to review", message: "A member wrote \"Is a research proposal needed for a Canadian PhD?\".", link: "/admin/community" },
-  ]);
+  await Notification.create({ user: people.admin._id, type: "community", title: "New community question to review", message: "A member wrote \"Is a research proposal needed for a Canadian PhD?\".", link: "/admin/community" });
 
   return {
     people: Object.values(people).map((p) => ({ name: p.fullName, email: p.email, role: p.role })),
@@ -250,6 +201,122 @@ export async function seedDemo({ password }) {
     applications: applications.length,
     guides: guides.length,
   };
+}
+
+// ---------- the parts, shared by the demo database and the live-site demo ----------
+
+// The demo people (keys of DEMO_PEOPLE). Passwords are hashed by the user model; their emails
+// count as verified.
+async function createDemoPeople(password, keys) {
+  const people = {};
+  for (const key of keys) {
+    const { studyProfile, ...rest } = DEMO_PEOPLE[key];
+    people[key] = await User.create({
+      ...rest, password, emailVerified: true,
+      studyProfile: studyProfile ? { ...studyProfile, onboardedAt: ago(30), updatedAt: ago(30) } : undefined,
+    });
+  }
+  return people;
+}
+
+// The fictional opportunities, verified, with a clear "fictional" note and example.com links.
+async function createDemoOpportunities(createdBy, status) {
+  const opps = {};
+  for (const o of DEMO_OPPORTUNITIES) {
+    const { key, deadlineDays, timeZone, bd, rolling, ...fields } = o;
+    opps[key] = await Opportunity.create({
+      ...fields,
+      categories: [fields.type === "fellowship" ? "fellowships-internships" : fields.type === "university" ? "university-programs" : "scholarships"],
+      description: `${fields.organization} offers this ${fields.type === "university" ? "programme" : fields.type} to international students. ${FICTIONAL}`,
+      aboutOrganization: `${fields.organization} is a fictional university created for GLOBENTRA demonstrations.`,
+      eligibility: "International applicants with a good academic record and the English level below.",
+      englishRequirements: fields.ieltsMin ? `IELTS ${fields.ieltsMin} overall, or an equivalent test.` : "",
+      deadline: rolling ? null : closesIn(deadlineDays, timeZone), deadlineTimeZone: rolling ? "" : timeZone, rollingDeadline: Boolean(rolling),
+      officialLink: `${DEMO_LINK}${key}`,
+      bangladeshEligibility: { status: bd, note: bd === "confirmed" ? "Bangladeshi applicants are eligible (demo)." : "" },
+      verified: true, lastVerifiedAt: ago(5), status, createdBy,
+    });
+  }
+  return opps;
+}
+
+// Applications at every stage (copied from the opportunities like the "Track" button does),
+// saved listings and a few notifications for the demo students.
+async function createDemoActivity(people, opps) {
+  const track = (who, key, status, extra = {}) => {
+    const o = opps[key];
+    return Application.create({
+      user: people[who]._id, opportunity: o._id, title: o.title, organization: o.organization, country: o.country,
+      link: o.officialLink, deadline: o.deadline, deadlineTimeZone: o.deadlineTimeZone, status,
+      checklist: o.requiredDocuments.map((label, i) => ({ label, done: status !== "planning" && (status !== "preparing" || i < 2) })),
+      ...extra,
+    });
+  };
+  const applications = await Promise.all([
+    track("nusrat", "rheinwald", "offer", { submittedAt: ago(60), notes: "Interview on 3 November went well. Offer received!" }),
+    track("nusrat", "northbridge", "interview", { submittedAt: ago(25), notes: "Online interview next Tuesday, 3 pm UK time." }),
+    track("nusrat", "kitamura", "submitted", { submittedAt: ago(4) }),
+    track("tanvir", "eastmoor", "preparing", { notes: "Emailed Prof. Mahmud about supervision; waiting for a reply." }),
+    track("tanvir", "scmu", "planning"),
+    track("farhana", "rheinwald", "offer", { submittedAt: ago(400) }),
+  ]);
+  for (const [who, key] of [["tanvir", "kitamura"], ["rakib", "rheinwald"], ["rakib", "kitamura"]]) {
+    await SavedOpportunity.create({ user: people[who]._id, opportunity: opps[key]._id });
+  }
+  await Notification.create([
+    { user: people.nusrat._id, type: "application-deadline", title: `Deadline in 20 days: ${opps.northbridge.title}`, message: "Check your checklist in My Applications.", link: "/applications" },
+    { user: people.tanvir._id, type: "opportunity-match", title: `New match: ${opps.kitamura.title}`, message: "A new opportunity matches your saved search.", link: `/opportunities/${opps.kitamura._id}` },
+  ]);
+  return applications;
+}
+
+// ---------- the demo on the LIVE site (the owner's choice, for presentations) ----------
+// Demo students (example.com) and the fictional listings, added as DRAFTS so the public sees
+// nothing until the owner publishes them for a presentation. No community posts (those would be
+// public), no fake admin (the owner uses their own), no other data is touched.
+
+const DEMO_LINK = "https://example.com/demo/";
+const DEMO_LINK_MATCH = /^https:\/\/example\.com\/demo\//;
+const LIVE_STUDENTS = ["nusrat", "tanvir", "farhana", "rakib"];
+const studentEmails = () => LIVE_STUDENTS.map((key) => DEMO_PEOPLE[key].email);
+
+export async function liveDemoStatus() {
+  const [students, published, drafts] = await Promise.all([
+    User.countDocuments({ email: { $in: studentEmails() } }),
+    Opportunity.countDocuments({ officialLink: DEMO_LINK_MATCH, status: "published" }),
+    Opportunity.countDocuments({ officialLink: DEMO_LINK_MATCH, status: { $ne: "published" } }),
+  ]);
+  return { students, published, drafts };
+}
+
+export async function addLiveDemo({ password }) {
+  if (!password || password.length < 8) throw new Error("The demo password must be at least 8 characters");
+  const status = await liveDemoStatus();
+  if (status.students || status.published || status.drafts) throw new Error("The demo is already on this site. Use --remove first to add it again.");
+  const admin = await User.findOne({ role: "admin" }).select("_id");
+  const people = await createDemoPeople(password, LIVE_STUDENTS);
+  const opps = await createDemoOpportunities(admin?._id, "draft");
+  const applications = await createDemoActivity(people, opps);
+  return { students: LIVE_STUDENTS.map((key) => DEMO_PEOPLE[key].email), opportunities: Object.keys(opps).length, applications: applications.length };
+}
+
+// Publishes or hides (back to draft) ONLY the fictional listings.
+export async function setLiveDemoPublished(published) {
+  const result = await Opportunity.updateMany({ officialLink: DEMO_LINK_MATCH }, { $set: { status: published ? "published" : "draft" } });
+  return result.matchedCount;
+}
+
+// Removes the demo students (like "Delete my account") and the fictional listings, with any saved
+// bookmarks of them. A real student's own tracker entry is kept: it holds its own copy of the
+// details and works without the listing.
+export async function removeLiveDemo() {
+  const { removeUserAndData } = await import("./accountDeletion.js");
+  const users = await User.find({ email: { $in: studentEmails() } }).select("_id").lean();
+  for (const u of users) await removeUserAndData(u._id);
+  const ids = (await Opportunity.find({ officialLink: DEMO_LINK_MATCH }).select("_id").lean()).map((o) => o._id);
+  await SavedOpportunity.deleteMany({ opportunity: { $in: ids } });
+  const { deletedCount } = await Opportunity.deleteMany({ _id: { $in: ids } });
+  return { students: users.length, opportunities: deletedCount };
 }
 
 // Empties the demo database (only ever called after demoUri() approved its name).
