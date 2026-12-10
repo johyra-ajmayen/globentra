@@ -34,6 +34,7 @@ const TITLES = [
   ["/applications/:id/after-offer", "After your offer"],
   ["/saved", "Saved opportunities"],
   ["/alerts", "Search alerts"],
+  ["/consultations", "Book a consultation"],
   ["/document-studio", "Document Studio"],
   ["/orders", "Orders & payments"],
   ["/checkout/:orderId", "Checkout"],

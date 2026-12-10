@@ -33,6 +33,17 @@ before(async () => {
     afterOfferDone: [itemId("visa", GENERAL_LISTS.visa.en[0])],
   });
   offerId = String(offer._id);
+  // Consultations (Phase 5): free times for the student to pick, and one booked by another
+  // student, which the admin sees with its video-link field.
+  const { default: Consultation } = await import("../../backend/src/models/consultation.js");
+  const other = await createUser();
+  const day = new Date(Date.now() + 3 * 86400000);
+  day.setUTCHours(10, 0, 0, 0); // 4:00 pm in Bangladesh
+  await Consultation.insertMany([0, 1, 2].map((i) => ({ startsAt: new Date(day.getTime() + i * 30 * 60000), durationMinutes: 30, status: "open", createdBy: admin.user._id })));
+  await Consultation.create({
+    startsAt: new Date(day.getTime() + 86400000), durationMinutes: 30, status: "booked", student: other.user._id,
+    topic: "funding", question: "Which scholarships fit me?", bookedAt: new Date(), createdBy: admin.user._id,
+  });
 });
 after(stopStack);
 
@@ -69,6 +80,7 @@ const PAGES = [
   ["/dashboard", "student"], ["/applications", "student"], ["/document-studio", "student"], ["/alerts", "student"],
   ["/settings", "student"], ["/welcome", "student"], ["/recommendations", "student"], [dynamic("/applications/:id/after-offer", () => `/applications/${offerId}/after-offer`), "student"], ["/settings", "admin"], ["/assistant", "student"], ["/admin", "admin"], ["/admin/country-guides", "admin"],
   ["/community?tab=mine", "student"], ["/community/new?kind=story", "student"], ["/admin/community", "admin"],
+  ["/consultations", "student"], ["/admin/consultations", "admin"],
 ];
 
 for (const dark of [false, true]) {

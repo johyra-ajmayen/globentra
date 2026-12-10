@@ -1,4 +1,4 @@
-import { LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings, BellRing, Target } from "lucide-react";
+import { LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings, BellRing, Target, Video } from "lucide-react";
 
 // Links in the top bar. "key" is the translation key (i18n/en.js, bn.js); "label" is the English text.
 // The AI assistant has ONE entry point: the chat head on every page, which also opens the full
@@ -24,6 +24,8 @@ export const userLinkGroups = [
       { label: "My Applications", key: "user.applications", to: "/applications", icon: ListChecks },
       { label: "Saved Opportunities", key: "user.saved", to: "/saved", icon: Bookmark },
       { label: "Search Alerts", key: "user.alerts", to: "/alerts", icon: BellRing },
+      // A free video call with an advisor, in a time the admin opened (Phase 5).
+      { label: "Book a consultation", key: "user.consultations", to: "/consultations", icon: Video },
     ],
   },
   {

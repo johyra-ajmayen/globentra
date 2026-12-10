@@ -22,6 +22,7 @@ const LegalPage = lazy(() => import("./pages/LegalPage"));
 const OpportunityDetail = lazy(() => import("./pages/OpportunityDetail"));
 const SavedPage = lazy(() => import("./pages/SavedPage"));
 const SearchAlertsPage = lazy(() => import("./pages/SearchAlertsPage"));
+const ConsultationsPage = lazy(() => import("./pages/ConsultationsPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const WelcomePage = lazy(() => import("./pages/WelcomePage"));
 const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
@@ -118,6 +119,7 @@ function App() {
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/alerts" element={<SearchAlertsPage />} />
+            <Route path="/consultations" element={<ConsultationsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/community/new" element={<CommunityNewPage />} />
             {/* Admins without two-step sign-in are sent here from every admin page (Phase 0) */}

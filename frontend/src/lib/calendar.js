@@ -61,6 +61,34 @@ export function buildDeadlineIcs({ title, deadline, details = "", url = "", uid 
   return lines.map(fold).join("\r\n") + "\r\n";
 }
 
+// A plain event with a start and an end, e.g. a consultation (Phase 5), with one reminder an
+// hour before. title/details/url as above.
+export function buildEventIcs({ title, start, end, details = "", url = "", uid }) {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//GLOBENTRA//Events//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${uid || `${stamp(start)}-${Math.random().toString(36).slice(2)}`}@globentra`,
+    `DTSTAMP:${stamp()}`,
+    `DTSTART:${stamp(start)}`,
+    `DTEND:${stamp(end)}`,
+    `SUMMARY:${escapeText(title)}`,
+    `DESCRIPTION:${escapeText([details, url].filter(Boolean).join("\n"))}`,
+    ...(url ? [`URL:${url}`] : []),
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${escapeText(title)}`,
+    "TRIGGER:-PT1H", // one hour before
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  return lines.map(fold).join("\r\n") + "\r\n";
+}
+
 // Lets the browser save the .ics file ("Add to calendar").
 export function downloadIcs(fileName, content) {
   const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });

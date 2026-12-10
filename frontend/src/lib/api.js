@@ -96,6 +96,7 @@ export async function api(path, { method = "GET", body } = {}) {
     // plus the status code for pages that treat one case specially (e.g. 409 "already saved").
     const error = new Error(inPageLanguage(data?.message || messageForStatus(response.status)));
     error.status = response.status;
+    if (data?.code) error.code = data.code; // e.g. "SLOT_TAKEN", for pages that react to one case
     throw error;
   }
   return data ?? {};

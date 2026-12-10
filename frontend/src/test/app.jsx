@@ -132,6 +132,8 @@ const commonRoutes = {
   "GET /community/cp1": { body: { post: communityPost, answers: [communityAnswer] } },
   "GET /community/mine": { body: { posts: [{ _id: "cp2", kind: "story", title: "From Rajshahi to a DAAD scholarship", country: "Germany", status: "rejected", rejectReason: "Please remove your phone number.", anonymous: false, createdAt: now }], answers: [] } },
   "GET /saved-searches": { body: { searches: [savedSearch], max: 10 } },
+  "GET /consultations/mine": { body: { upcoming: null, past: [] } },
+  "GET /consultations/slots": { body: { slots: [{ _id: "sl1", startsAt: soon, durationMinutes: 30 }, { _id: "sl2", startsAt: new Date(new Date(soon).getTime() + 30 * 60000).toISOString(), durationMinutes: 30 }] } },
 };
 // Phase 5: one booked consultation still waiting for its video link.
 export const consultation = {

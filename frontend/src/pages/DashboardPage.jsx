@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
-  ArrowRight, Bookmark, CalendarClock, Compass, Download, FileText, Hourglass, ListChecks, Plus, Settings, UserRoundPen,
+  ArrowRight, Bookmark, CalendarClock, Compass, Download, FileText, Hourglass, ListChecks, Plus, Settings, UserRoundPen, Video,
 } from "lucide-react";
+import { formatSlot } from "../lib/consultations";
 import { applicationStatusTone } from "../lib/applicationOptions";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
@@ -130,6 +131,48 @@ function ProfilePrompt() {
         {t("dash.profileCta")} <ArrowRight size={14} aria-hidden="true" />
       </Link>
     </section>
+  );
+}
+
+// "Talk to an advisor" (Phase 5): the student's next free video consultation, or a way to book one.
+// Hidden while loading or if it cannot be loaded (the rest of the dashboard matters more).
+function DashboardConsultation() {
+  const { t, lang } = useLanguage();
+  const [mine, setMine] = useState(null);
+  useEffect(() => {
+    let ignore = false;
+    api("/consultations/mine")
+      .then((d) => { if (!ignore) setMine(d); })
+      .catch(() => {});
+    return () => { ignore = true; };
+  }, []);
+  if (!mine) return null;
+  const next = mine.upcoming;
+  return (
+    <div className="mt-6">
+      <Panel title={t("dash.consultTitle")} linkTo="/consultations" linkLabel={next ? t("dash.consultOpen") : t("dash.consultBook")}>
+        {next ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-medium text-ink">{formatSlot(next.startsAt, lang)}</p>
+              <p className="text-sm text-ink-muted">{t(`consult.topic.${next.topic}`)}</p>
+            </div>
+            {next.meetingLink ? (
+              <a href={next.meetingLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
+                <Video size={15} aria-hidden="true" /> {t("consult.join")}<span className="sr-only"> {t("common.newTab")}</span>
+              </a>
+            ) : (
+              <p className="text-sm text-ink-muted">{t("consult.noLinkYet")}</p>
+            )}
+          </div>
+        ) : (
+          <EmptyNote>
+            <Video size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
+            {t("dash.consultNone")}
+          </EmptyNote>
+        )}
+      </Panel>
+    </div>
   );
 }
 
@@ -369,6 +412,8 @@ export default function DashboardPage() {
               <DashboardRecommendations />
             </Panel>
           </div>
+
+          <DashboardConsultation />
 
           {/* Applications the student is still preparing, nearest deadline first */}
           <div className="mt-6">

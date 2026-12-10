@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ChevronDown, Search, X } from "lucide-react";
+import { ChevronDown, Search, Video, X } from "lucide-react";
 import { api } from "../lib/api";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -231,6 +231,22 @@ export default function GuidancePage() {
           </p>
         </>
       )}
+
+      {/* Phase 5: when reading is not enough, a free video call with an advisor. */}
+      <section aria-labelledby="guidance-advisor" className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/30 bg-brand-soft p-5">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface text-brand-text">
+            <Video size={18} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 id="guidance-advisor" className="font-sans text-base font-semibold text-ink">{t("guidance.advisorTitle")}</h2>
+            <p className="mt-0.5 text-sm text-ink-muted">{t("guidance.advisorText")}</p>
+          </div>
+        </div>
+        <Link to="/consultations" className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
+          {t("guidance.advisorCta")}
+        </Link>
+      </section>
     </div>
   );
 }
