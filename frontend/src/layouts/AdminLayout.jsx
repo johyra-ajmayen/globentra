@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
-import { Menu, X, Home, LogOut } from "lucide-react";
+import { Menu, X, Home, LogOut, Settings } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { adminNav } from "../lib/adminNav";
 import ThemeToggle from "../components/ThemeToggle";
@@ -69,8 +69,12 @@ function SidebarContent({ onNavigate }) {
 
       {/* Bottom area: website link, who is logged in, theme, log out */}
       <div className="space-y-1 border-t border-line p-3">
-        <Link to="/" className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-brand-soft hover:text-ink">
+        <Link to="/" className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-brand-soft hover:text-ink">
           <Home size={17} aria-hidden="true" /> View website
+        </Link>
+        {/* Profile, password and two-step sign-in live on the shared settings page */}
+        <Link to="/settings" className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-brand-soft hover:text-ink">
+          <Settings size={17} aria-hidden="true" /> Profile &amp; settings
         </Link>
         <div className="flex items-center justify-between px-3 py-1">
           <div className="min-w-0">
@@ -79,7 +83,7 @@ function SidebarContent({ onNavigate }) {
           </div>
           <ThemeToggle />
         </div>
-        <button onClick={handleLogout} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-brand-soft hover:text-ink">
+        <button onClick={handleLogout} className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-brand-soft hover:text-ink">
           <LogOut size={17} aria-hidden="true" /> Log out
         </button>
       </div>
@@ -118,7 +122,7 @@ export default function AdminLayout() {
           <button
             onClick={() => setDrawerOpen(true)}
             aria-label="Open admin menu"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink hover:bg-brand-soft"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-ink hover:bg-brand-soft"
           >
             <Menu size={20} />
           </button>
@@ -133,7 +137,7 @@ export default function AdminLayout() {
             <button
               onClick={() => setDrawerOpen(false)}
               aria-label="Close admin menu"
-              className="absolute right-2 top-3 flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-soft"
+              className="absolute right-2 top-3 flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-soft"
             >
               <X size={18} />
             </button>

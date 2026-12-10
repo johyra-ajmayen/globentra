@@ -5,8 +5,9 @@ import { userLinkGroups } from "../lib/navLinks";
 import { useLanguage } from "../context/LanguageContext";
 
 // Style shared by every row in the dropdown
+// (min-h-10: an easy target for a finger, too).
 const itemClass =
-  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink hover:bg-brand-soft hover:text-brand-text";
+  "flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink hover:bg-brand-soft hover:text-brand-text";
 
 export default function UserMenu({ user, onLogout }) {
   const [open, setOpen] = useState(false);
@@ -37,7 +38,7 @@ export default function UserMenu({ user, onLogout }) {
         onClick={() => setOpen(!open)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-sm text-ink transition hover:border-brand-text"
+        className="flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-sm text-ink transition hover:border-brand-text"
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">
           {firstName[0].toUpperCase()}
@@ -47,7 +48,10 @@ export default function UserMenu({ user, onLogout }) {
       </button>
 
       {open && (
-        <div role="menu" className="absolute right-0 mt-2 w-64 rounded-xl border border-line bg-raised p-1.5 shadow-lg">
+        // The top bar stays pinned while the page scrolls, so a list taller than the window could
+        // never be scrolled into view: it scrolls inside itself instead (Profile & Settings and
+        // Log out are at the bottom).
+        <div role="menu" className="absolute right-0 mt-2 max-h-[calc(100dvh-5rem)] w-64 overflow-y-auto overscroll-contain rounded-xl border border-line bg-raised p-1.5 shadow-lg">
           {/* Who is logged in */}
           <div className="px-3 py-2">
             <p className="truncate text-sm font-semibold text-ink">{user.fullName}</p>

@@ -36,8 +36,9 @@ const NavBar = () => {
     navigate("/");
   };
 
+  // z-55: the open menus sit above the floating assistant button (z-50), below its chat panel (z-60)
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-page print:hidden">
+    <header className="sticky top-0 z-55 border-b border-line bg-page print:hidden">
       <nav className="mx-auto max-w-7xl px-4 py-3 sm:px-6" aria-label={t("nav.main")}>
         <div className="flex items-center justify-between gap-2 sm:gap-4">
 
@@ -89,7 +90,7 @@ const NavBar = () => {
               aria-label={menuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-brand-soft lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-ink hover:bg-brand-soft lg:hidden"
             >
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -98,13 +99,15 @@ const NavBar = () => {
 
         {/* Mobile menu */}
         {menuOpen && (
-          <div id="mobile-menu" className="mt-3 space-y-1 border-t border-line pt-3 text-sm lg:hidden">
+          // Inside the pinned top bar: it scrolls by itself when taller than the screen, so the last
+          // links (Profile & Settings, Log out) can always be reached.
+          <div id="mobile-menu" className="mt-3 max-h-[calc(100dvh-5rem)] space-y-1 overflow-y-auto overscroll-contain border-t border-line pb-2 pt-3 text-sm lg:hidden">
             {publicLinks.map((link) => (
-              <NavItem key={link.key} link={link} onClick={closeMenu} className="block rounded-lg px-3 py-2 text-ink hover:bg-brand-soft" />
+              <NavItem key={link.key} link={link} onClick={closeMenu} className="flex min-h-11 items-center rounded-lg px-3 py-2 text-ink hover:bg-brand-soft" />
             ))}
 
             <button type="button" onClick={toggleTheme}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft sm:hidden">
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft sm:hidden">
               {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
               {theme === "dark" ? t("theme.toLight") : t("theme.toDark")}
             </button>
@@ -116,7 +119,7 @@ const NavBar = () => {
                 <p className="px-3 py-1 text-xs text-ink-muted">{t("nav.signedInAs", { name: user.fullName })}</p>
                 {user.role === "admin" && (
                   <Link to="/admin" onClick={closeMenu}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
+                    className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
                     <ShieldCheck size={16} /> {t("nav.adminDashboard")}
                   </Link>
                 )}
@@ -125,14 +128,14 @@ const NavBar = () => {
                     <p id={`mobile-${group.key}`} className="px-3 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{t(group.key)}</p>
                     {group.links.map(({ key, to, icon: Icon }) => (
                       <Link key={to} to={to} onClick={closeMenu}
-                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
+                        className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
                         <Icon size={16} aria-hidden="true" /> {t(key)}
                       </Link>
                     ))}
                   </div>
                 ))}
                 <button onClick={handleLogout}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
                   <LogOut size={16} /> {t("nav.logout")}
                 </button>
               </>
