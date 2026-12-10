@@ -368,6 +368,11 @@ const en = {
   "applied.done": "Marked as submitted in My Applications.",
   "applied.already": "It is already in My Applications as {status}.",
   "applied.open": "Open My Applications",
+  "demoPortal.banner": "Demonstration portal for GLOBENTRA. This university is fictional and nothing you type or upload is sent or saved.",
+  "demoPortal.notFound": "This demonstration portal does not exist.",
+  "demoPortal.back": "Back to GLOBENTRA",
+  "demoPortal.nextStep": "Now go back to the GLOBENTRA tab and answer “Did you apply?” with Yes. The application then appears in My Applications, where you can follow it to a result.",
+  "demoPortal.filesStay": "(Demo: the files stay on your device.)",
   "calendar.add": "Add to calendar",
   // Document types and purposes (Module 23)
   "docType.cv": "CV / Resume",

@@ -10,8 +10,9 @@ import { useLanguage } from "../../context/LanguageContext";
 
 // The floating "GLOBENTRA AI Assistant": a chat head at the bottom right that opens a small chat
 // window (full screen on phones). It shares its conversation with the /assistant page.
-// Not shown in the admin area, on the sign-in pages, or on /assistant itself.
-const HIDDEN = [/^\/admin(\/|$)/, /^\/login$/, /^\/register$/, /^\/assistant$/];
+// Not shown in the admin area, on the sign-in pages, on /assistant itself, or on the demo
+// university portal (which plays a separate website).
+const HIDDEN = [/^\/admin(\/|$)/, /^\/login$/, /^\/register$/, /^\/assistant$/, /^\/demo-apply\//];
 // Pages with a phone "apply" bar along the bottom: the chat head moves up above it.
 const RAISED = [/^\/opportunities\/[^/]+$/];
 const SEEN_KEY = "globentra_assistant_seen"; // the chat head stops pulsing once opened (this tab)

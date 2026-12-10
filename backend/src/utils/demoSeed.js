@@ -10,6 +10,7 @@ import Application from "../models/application.js";
 import SavedOpportunity from "../models/savedOpportunity.js";
 import Notification from "../models/notification.js";
 import { zonedToUtc } from "./timeZones.js";
+import { primaryClientUrl } from "../config/env.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -120,7 +121,8 @@ async function createDemoPeople(password, keys) {
   return people;
 }
 
-// The fictional opportunities, verified, with a clear "fictional" note and example.com links.
+// The fictional opportunities, verified, with a clear "fictional" note. "Apply" opens the site's
+// own demonstration portal (/demo-apply/<key>), a pretend university form that sends nothing.
 async function createDemoOpportunities(createdBy, status) {
   const opps = {};
   for (const o of DEMO_OPPORTUNITIES) {
@@ -133,7 +135,7 @@ async function createDemoOpportunities(createdBy, status) {
       eligibility: "International applicants with a good academic record and the English level below.",
       englishRequirements: fields.ieltsMin ? `IELTS ${fields.ieltsMin} overall, or an equivalent test.` : "",
       deadline: rolling ? null : closesIn(deadlineDays, timeZone), deadlineTimeZone: rolling ? "" : timeZone, rollingDeadline: Boolean(rolling),
-      officialLink: `${DEMO_LINK}${key}`,
+      officialLink: `${demoLink()}${key}`,
       bangladeshEligibility: { status: bd, note: bd === "confirmed" ? "Bangladeshi applicants are eligible (demo)." : "" },
       verified: true, lastVerifiedAt: ago(5), status, createdBy,
     });
@@ -176,8 +178,11 @@ async function createDemoActivity(people, opps) {
 // nothing until the owner publishes them for a presentation. No community posts (those would be
 // public), no fake admin (the owner uses their own), no other data is touched.
 
-const DEMO_LINK = "https://example.com/demo/";
-const DEMO_LINK_MATCH = /^https:\/\/example\.com\/demo\//;
+// DEMO_SITE_URL (optional) is the website the demo portal lives on, e.g. https://globentra.vercel.app
+// when the command runs on a laptop whose CLIENT_URL is localhost.
+const demoLink = () => `${(process.env.DEMO_SITE_URL || primaryClientUrl()).trim().replace(/\/+$/, "")}/demo-apply/`;
+// Finds the fictional listings: the portal links, and the example.com links of the first version.
+const DEMO_LINK_MATCH = /(^https:\/\/example\.com\/demo\/|\/demo-apply\/[a-z]+$)/;
 const LIVE_STUDENTS = ["nusrat", "tanvir", "farhana", "rakib"];
 const studentEmails = () => LIVE_STUDENTS.map((key) => DEMO_PEOPLE[key].email);
 

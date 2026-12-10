@@ -98,7 +98,13 @@ keys, stops the server at start-up with a message naming what is missing; it nev
 
 To show the full application journey (finding, tracking, interview, offer, after the offer),
 GLOBENTRA has demo students and fictional universities and scholarships. Every demo listing says it
-is fictional, its links go to example.com, and the demo people have example.com emails.
+is fictional, and the demo people have example.com emails. A listing's **Apply** button opens a
+pretend university portal on your own site (`/demo-apply/<university>`): a full application form
+that sends and saves nothing, ending with a reference number. Back on GLOBENTRA, "Did you apply?"
+then puts the application in My Applications, so you can show the whole journey.
+
+Run the commands with `DEMO_SITE_URL=https://your-site` (e.g. `https://globentra.vercel.app`) when
+your `CLIENT_URL` is localhost, so the Apply links point at the live site.
 
 On the live site, with the fictional listings hidden until you publish them:
 

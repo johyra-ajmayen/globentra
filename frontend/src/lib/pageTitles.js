@@ -28,6 +28,7 @@ const TITLES = [
   ["/terms", "Terms of Service"],
   ["/refund-policy", "Refund Policy"],
   ["/photo-credits", "Photo credits"],
+  ["/demo-apply/:key", "Demo application portal"],
   ["/dashboard", "My dashboard"],
   ["/applications", "My applications"],
   ["/applications/:id/after-offer", "After your offer"],

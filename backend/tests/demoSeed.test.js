@@ -16,14 +16,20 @@ before(async () => {
 after(stopTestApp);
 beforeEach(clearDatabase);
 
-test("the demo is clearly fictional: example.com links and emails, every application stage", async () => {
+test("the demo is clearly fictional: demo-portal links, example.com emails, every application stage", async () => {
   await createUser({ role: "admin" });
-  await addLiveDemo({ password: "Demo-Globentra-2026" });
+  process.env.DEMO_SITE_URL = "https://demo-site.example/";
+  try {
+    await addLiveDemo({ password: "Demo-Globentra-2026" });
+  } finally {
+    delete process.env.DEMO_SITE_URL;
+  }
   for (const o of await Opportunity.find().lean()) {
     assert.match(o.description, /fictional listing/);
-    assert.match(o.officialLink, /^https:\/\/example\.com\/demo\//);
+    assert.match(o.officialLink, /^https:\/\/demo-site\.example\/demo-apply\/[a-z]+$/);
     assert.equal(o.status, "draft");
   }
+  assert.ok(await Application.exists({ link: "https://demo-site.example/demo-apply/rheinwald" }));
   for (const person of Object.values(DEMO_PEOPLE)) assert.match(person.email, /@example\.com$/);
   const statuses = (await Application.find().lean()).map((x) => x.status);
   for (const st of ["planning", "preparing", "submitted", "interview", "offer"]) assert.ok(statuses.includes(st), st);
@@ -50,7 +56,7 @@ test("the live-site demo: added hidden, published and hidden on request, removed
 
   assert.equal(await setLiveDemoPublished(true), 6);
   assert.equal((await request(app).get("/api/opportunities")).body.total, 7);
-  const fake = (await Opportunity.findOne({ officialLink: /example\.com\/demo\/rheinwald/ }))._id;
+  const fake = (await Opportunity.findOne({ officialLink: /\/demo-apply\/rheinwald$/ }))._id;
   const tracked = await request(app).post("/api/applications").set("Authorization", realStudent.auth).send({ opportunityId: String(fake) });
   assert.equal(tracked.status, 201);
   await setLiveDemoPublished(false);
@@ -62,4 +68,12 @@ test("the live-site demo: added hidden, published and hidden on request, removed
   assert.equal(await Opportunity.countDocuments(), 1); // the real listing stays
   assert.ok(await Application.exists({ user: realStudent.user._id })); // the real student keeps their own tracker entry
   assert.equal(await Application.countDocuments({ user: { $ne: realStudent.user._id } }), 0);
+});
+
+test("listings from the first demo version (example.com links) are still found and removed", async () => {
+  await Opportunity.create({ title: "Old demo listing", type: "scholarship", country: "Germany", description: "Fictional.", officialLink: "https://example.com/demo/rheinwald", status: "draft" });
+  await Opportunity.create({ title: "A real one", type: "scholarship", country: "Germany", description: "Real.", officialLink: "https://example.com/apply", status: "published" });
+  assert.deepEqual(await liveDemoStatus(), { students: 0, published: 0, drafts: 1 });
+  assert.deepEqual(await removeLiveDemo(), { students: 0, opportunities: 1 });
+  assert.equal(await Opportunity.countDocuments(), 1);
 });

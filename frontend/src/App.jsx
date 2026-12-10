@@ -44,6 +44,7 @@ const CommunityPostPage = lazy(() => import("./pages/CommunityPostPage"));
 const CommunityNewPage = lazy(() => import("./pages/CommunityNewPage"));
 const PhotoCreditsPage = lazy(() => import("./pages/PhotoCreditsPage"));
 const ComingSoon = lazy(() => import("./pages/ComingSoon"));
+const DemoApplyPage = lazy(() => import("./pages/DemoApplyPage"));
 
 const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
@@ -76,6 +77,8 @@ function App() {
         <Route path="/" element={<Homepage />} />
         <Route path="/login" element={<AuthPage initialMode="login" />} />
         <Route path="/register" element={<AuthPage initialMode="register" />} />
+        {/* The pretend university portal of the fictional demo listings (its own look, no navbar) */}
+        <Route path="/demo-apply/:key" element={<DemoApplyPage />} />
 
         {/* Public pages that share the navbar + footer frame */}
         <Route element={<PublicLayout />}>
