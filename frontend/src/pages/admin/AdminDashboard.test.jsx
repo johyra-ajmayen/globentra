@@ -79,3 +79,34 @@ describe("AdminDashboard daily check", () => {
     expect(await screen.findByText(/has not run yet/)).toBeInTheDocument();
   });
 });
+
+describe("AdminDashboard database storage (Phase 4)", () => {
+  const storage = (percent, level) => ({ usedMb: Math.round(5.12 * percent * 10) / 10, limitMb: 512, percent, level, filesMb: 1.5 });
+
+  it("shows the meter, and no warning while there is plenty of room", async () => {
+    renderDashboard({ ...baseStats, storage: storage(0.4, "ok") });
+    const meter = await screen.findByRole("meter", { name: "Database storage used" });
+    expect(meter).toHaveAttribute("aria-valuenow", "0.4");
+    expect(screen.getByText(/2 MB of 512 MB/)).toBeInTheDocument();
+    expect(screen.getByText(/files take 1.5 MB/)).toBeInTheDocument();
+    expect(screen.queryByText(/The database is/)).not.toBeInTheDocument();
+  });
+
+  it("warns from 80%", async () => {
+    renderDashboard({ ...baseStats, storage: storage(83, "warning") });
+    const warning = await screen.findByRole("status");
+    expect(warning).toHaveTextContent("The database is getting full: 83% used (425 MB of 512 MB).");
+    expect(warning).toHaveTextContent(/deleting unused uploads/);
+  });
+
+  it("from 95% the warning is urgent and says what stops working", async () => {
+    renderDashboard({ ...baseStats, storage: storage(96, "critical") });
+    const alert = await screen.findByText(/The database is almost full: 96% used/);
+    expect(alert.closest("[role='alert']")).toHaveTextContent(/sign-ups, applications and uploads stop working/);
+  });
+
+  it("says so when the size is not available", async () => {
+    renderDashboard({ ...baseStats, storage: null });
+    expect(await screen.findByText("Database size is not available right now.")).toBeInTheDocument();
+  });
+});

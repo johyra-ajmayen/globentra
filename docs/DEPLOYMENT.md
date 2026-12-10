@@ -125,7 +125,7 @@ The first address is used in links inside emails.
 On the free plan, files on Render's own disk disappear on every redeploy. GLOBENTRA therefore keeps them **in the MongoDB database** (`STORAGE_DRIVER` = `mongodb`, already set in `render.yaml`). Nothing else is needed: no extra account and no keys. After a redeploy the log shows `Files: database (mongodb)`.
 
 - Files sit in two collections, `files.files` and `files.chunks`. Private documents are still only handed out through 5-minute signed links, after the owner/admin check.
-- **Mind the size limit.** Atlas's free tier holds **512 MB in all** (records and files). Uploads are at most 10 MB each, and unused private uploads are cleaned up daily. Watch **Atlas → your cluster → Metrics → Data size**.
+- **Mind the size limit.** Atlas's free tier holds **512 MB in all** (records and files). Uploads are at most 10 MB each, and unused private uploads are cleaned up daily. Watch **Atlas → your cluster → Metrics → Data size**, or the **Database storage** meter on the admin dashboard, which warns from 80% (set `DB_SIZE_LIMIT_MB` on Render if you move to a bigger plan).
 - If your Blueprint isn't synced, add it by hand: Render → your service → **Environment** → `STORAGE_DRIVER` = `mongodb` → **Save**.
 - **Copy files you already have** (from your PC's `backend/uploads` and `backend/private-uploads`), so existing records keep their files. In PowerShell, in `backend`, with `MONGODB_URI` in `.env` pointing at the production database:
   ```powershell

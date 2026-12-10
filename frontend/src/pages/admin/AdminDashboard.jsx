@@ -12,6 +12,7 @@ import Badge from "../../components/Badge";
 import { typeLabels, statusLabels, deadlineInfo } from "../../lib/opportunityOptions";
 import { typeVisuals } from "../../lib/opportunityVisuals";
 import DashboardWelcome from "../../assets/illustrations/DashboardWelcome";
+import { StorageMeter, StorageWarning } from "../../components/admin/StorageUsage";
 import EmptyStateArt from "../../assets/illustrations/EmptyStateArt";
 
 // "2026-11-17T..." -> "17 Nov 2026"
@@ -245,6 +246,9 @@ export default function AdminDashboard() {
         </div>
       )}
 
+      {/* Phase 4: the database is getting full (from 80%) */}
+      <StorageWarning storage={stats?.storage} />
+
       {/* Official links that need a look (Module 21) */}
       {stats?.links?.problems > 0 && (
         <Link
@@ -316,6 +320,7 @@ export default function AdminDashboard() {
             )}
           </p>
         )}
+        {stats && <StorageMeter storage={stats.storage} />}
       </section>
 
       {/* Services & engagement */}

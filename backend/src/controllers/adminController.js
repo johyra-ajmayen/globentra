@@ -15,6 +15,7 @@ import AuditLog, { AUDIT_TARGETS } from "../models/auditLog.js";
 import { LINK_PROBLEMS } from "../utils/opportunityFilter.js";
 import JobRun from "../models/jobRun.js";
 import { archiveAfterDays } from "../utils/dailyCheck.js";
+import { getStorageUsage } from "../utils/storageUsage.js";
 
 // An empty icon means "keep the current one / use the default", so it is not saved.
 const withoutEmptyIcon = (data) => {
@@ -131,11 +132,14 @@ export const getStats = async (req, res) => {
     const insights = await getInsights(now);
     // Feature 3: when the automatic daily check last ran, and what it did (counts only).
     const dailyCheck = await JobRun.findOne({ name: "daily-check" }).select("lastRunAt lastResult -_id").lean();
+    // Phase 4: how full the database is (free plan: 512 MB for records and files together).
+    const storage = await getStorageUsage();
 
     res.json({
       stats: {
         ...insights,
         dailyCheck: dailyCheck ? { ...dailyCheck, archiveAfterDays: archiveAfterDays() } : null,
+        storage,
         totalUsers, applicants, admins, inactive, newThisWeek,
         opportunities: { total: oppTotal, published, draft, archived, scholarships },
         byType: byType.map((t) => ({ type: t._id, count: t.count })),
