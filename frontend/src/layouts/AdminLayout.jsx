@@ -22,17 +22,19 @@ function SidebarContent({ onNavigate }) {
   return (
     <div className="flex h-full flex-col">
       {/* Brand + Admin label */}
-      <div className="flex items-center justify-between border-b border-line px-4 py-4">
-        <Link to="/admin" onClick={onNavigate} className="font-display text-xl font-semibold text-brand-text">
-          <Logo markClassName="h-8 w-8" />
-        </Link>
-        <span className="flex items-center gap-1">
+      {/* The "Admin" label sits under the logo, so logo, label and bell fit the sidebar's width
+          (side by side they spilled over the page heading on laptop screens). */}
+      <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <span className="flex min-w-0 flex-col items-start gap-1">
+          <Link to="/admin" onClick={onNavigate} className="font-display text-xl font-semibold text-brand-text">
+            <Logo markClassName="h-8 w-8" />
+          </Link>
           <span className="rounded bg-brand-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-text">
             Admin
           </span>
-          {/* Opens towards the page content (to the right of the sidebar) */}
-          {!onNavigate && <NotificationBell align="left" />}
         </span>
+        {/* Opens towards the page content (to the right of the sidebar) */}
+        {!onNavigate && <NotificationBell align="left" />}
       </div>
 
       {/* Navigation groups */}
