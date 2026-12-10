@@ -100,6 +100,15 @@ export const costGuide = {
   sources: [{ label: "DAAD", url: "https://www.daad.de/en/" }],
 };
 
+// Phase 5: visa interview practice questions (as the student page gets them: no keywords).
+export const interviewQuestions = [
+  { key: "general-why-country", country: "", topic: "purpose", textEn: "Why do you want to study in {country}?", textBn: "আপনি কেন {country}-এ পড়তে চান?", points: [{ en: "A real reason linked to your subject", bn: "আপনার বিষয়ের সাথে যুক্ত একটি সত্যিকারের কারণ" }] },
+  { key: "general-funding", country: "", topic: "funding", textEn: "How will you pay for your studies and living costs?", textBn: "পড়াশোনা ও থাকার খরচ আপনি কীভাবে দেবেন?", points: [{ en: "Who pays, and how much", bn: "কে খরচ দেবেন, আর কত" }] },
+  { key: "de-blocked-account", country: "Germany", topic: "funding", textEn: "How will you cover your living costs in Germany?", textBn: "জার্মানিতে থাকার খরচ কীভাবে চালাবেন?", points: [{ en: "Your blocked account or other proof", bn: "আপনার ব্লকড অ্যাকাউন্ট বা অন্য প্রমাণ" }] },
+  { key: "general-after", country: "", topic: "plans", textEn: "What will you do after you finish your studies?", textBn: "পড়াশোনা শেষে আপনি কী করবেন?", points: [{ en: "Your plan to come back to Bangladesh", bn: "বাংলাদেশে ফিরে আসার পরিকল্পনা" }] },
+];
+const interviewCountries = ["United Kingdom", "United States", "Canada", "Australia", "Germany", "Japan", "Malaysia"];
+
 const commonRoutes = {
   "GET /homepage": { body: { published: false, homepage: null } },
   "GET /saved/ids": { body: { ids: [] } },
@@ -145,6 +154,11 @@ const commonRoutes = {
   "GET /saved-searches": { body: { searches: [savedSearch], max: 10 } },
   "GET /consultations/mine": { body: { upcoming: null, past: [] } },
   "GET /cost-plans": { body: { plans: [], max: 10 } },
+  "GET /interview/questions": ({ url }) => {
+    const country = new URL(url, "http://x").searchParams.get("country");
+    return { body: country ? { countries: interviewCountries, country, questions: interviewQuestions } : { countries: interviewCountries } };
+  },
+  "GET /interview/practices": { body: { practices: [] } },
   "GET /cost-planner": { body: { countries: [costGuide], rates: { BDT: 1, EUR: 140, GBP: 163 }, ratesChecked: "2026-12" } },
   "GET /consultations/slots": { body: { slots: [{ _id: "sl1", startsAt: soon, durationMinutes: 30 }, { _id: "sl2", startsAt: new Date(new Date(soon).getTime() + 30 * 60000).toISOString(), durationMinutes: 30 }] } },
 };
@@ -157,6 +171,7 @@ export const consultation = {
 
 const adminRoutes = {
   "GET /admin/consultations": { body: { consultations: [consultation], view: "upcoming", counts: { upcoming: 1, open: 3, needsLink: 1 } } },
+  "GET /admin/interview-questions": { body: { questions: [{ ...interviewQuestions[2], builtIn: true, edited: false, hidden: false, points: [{ en: "Your blocked account or other proof", bn: "", keywords: ["blocked account"], details: false }] }, { key: "custom-1", builtIn: false, edited: false, hidden: true, country: "", topic: "other", textEn: "Which city will you live in?", textBn: "", points: [] }], countries: interviewCountries, builtInCountries: interviewCountries, topics: ["purpose", "other"] } },
   "GET /admin/stats": {
     body: {
       stats: {

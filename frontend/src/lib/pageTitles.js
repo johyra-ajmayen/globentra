@@ -49,6 +49,7 @@ const TITLES = [
   ["/admin/activity", "Admin · Activity log"],
   ["/admin/messages", "Admin · Messages"],
   ["/admin/consultations", "Admin · Consultations"],
+  ["/admin/interview-questions", "Admin · Interview questions"],
   ["/admin/community", "Admin · Community"],
   ["/admin/site-info", "Admin · Site & contact info"],
   ["/admin/opportunities", "Admin · Opportunities"],
