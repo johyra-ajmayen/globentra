@@ -27,7 +27,7 @@ export default function AppliedPrompt({ opportunity, show, onTracked }) {
   async function markApplied() {
     setState({ busy: true, error: "", done: "" });
     try {
-      const done = await markAppliedFor(opportunity._id);
+      const { status: done } = await markAppliedFor(opportunity._id);
       forget();
       onTracked();
       setState({ busy: false, error: "", done });

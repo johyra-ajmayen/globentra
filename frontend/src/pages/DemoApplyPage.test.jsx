@@ -54,7 +54,11 @@ describe("DemoApplyPage", () => {
     const fake = await renderApp(`/demo-apply/rheinwald?opportunity=${ID}`, student, {
       routes: {
         "GET /applications": { body: { applications: [], counts: {}, total: 0 } },
-        "POST /applications": { status: 201, body: { application: { _id: "ap1", status: "submitted" } } },
+        "POST /applications": {
+          status: 201,
+          body: { application: { _id: "ap1", status: "submitted", checklist: DEMO_PORTALS.rheinwald.documents.map((label) => ({ label, done: false })) } },
+        },
+        "PATCH /applications/ap1": ({ body }) => ({ body: { application: { _id: "ap1", status: "submitted", ...body } } }),
       },
     });
     expect(screen.getByRole("note")).toHaveTextContent(/not sent or saved/);
@@ -72,19 +76,35 @@ describe("DemoApplyPage", () => {
     expect(await screen.findByText(/Applied! It is now in My Applications as Submitted/)).toBeInTheDocument();
     const post = fake.calls.find((c) => c.method === "POST" && c.path === "/applications");
     expect(post.body).toEqual({ opportunityId: ID, status: "submitted" }); // only the status, none of the form
+    // The uploaded documents are ticked in the checklist.
+    const patch = fake.calls.find((c) => c.method === "PATCH" && c.path === "/applications/ap1");
+    expect(patch.body).toEqual({ checklist: DEMO_PORTALS.rheinwald.documents.map((label) => ({ label, done: true })) });
   });
 
-  it("an application the student was preparing moves to Submitted", async () => {
+  it("an application the student was preparing moves to Submitted; only the portal's documents are ticked", async () => {
     const user = userEvent.setup();
+    const checklist = [
+      { label: "CV (Europass format)", done: true },
+      { label: "Statement of purpose", done: false },
+      { label: "Book a visa appointment", done: false }, // the student's own item: left alone
+    ];
     const fake = await renderApp(`/demo-apply/rheinwald?opportunity=${ID}`, student, {
       routes: {
-        "GET /applications": { body: { applications: [{ _id: "ap7", status: "preparing" }], counts: {}, total: 1 } },
-        "PATCH /applications/ap7": { body: { application: { _id: "ap7", status: "submitted" } } },
+        "GET /applications": { body: { applications: [{ _id: "ap7", status: "preparing", checklist }], counts: {}, total: 1 } },
+        "PATCH /applications/ap7": ({ body }) => ({ body: { application: { _id: "ap7", status: "submitted", checklist, ...body } } }),
       },
     });
     await fillAndSubmit(user);
     expect(await screen.findByText(/Applied! It is now in My Applications/)).toBeInTheDocument();
-    expect(fake.calls.find((c) => c.method === "PATCH").body).toEqual({ status: "submitted" });
+    const patches = fake.calls.filter((c) => c.method === "PATCH").map((c) => c.body);
+    expect(patches).toEqual([
+      { status: "submitted" },
+      { checklist: [
+        { label: "CV (Europass format)", done: true },
+        { label: "Statement of purpose", done: true },
+        { label: "Book a visa appointment", done: false },
+      ] },
+    ]);
   });
 
   it("a visitor (not signed in) is told to sign in on GLOBENTRA, and nothing is saved", async () => {

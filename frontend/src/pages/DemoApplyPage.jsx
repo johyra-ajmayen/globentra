@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { CheckCircle2, FileText, Info, Loader2, Upload } from "lucide-react";
 import { COUNTRIES, DEMO_PORTALS, SUBJECTS, demoReference } from "../lib/demoPortals";
-import { markApplied } from "../lib/markApplied";
+import { markApplied, tickChecklist } from "../lib/markApplied";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -101,7 +101,10 @@ export default function DemoApplyPage() {
     if (!user) return setTracking("signed-out");
     setTracking("saving");
     try {
-      setTracking({ status: await markApplied(opportunityId) });
+      const { status, application } = await markApplied(opportunityId);
+      // The documents were "uploaded" here, so tick them in the application's checklist too.
+      await tickChecklist(application, portal.documents);
+      setTracking({ status });
     } catch (err) {
       setTracking({ error: err.message });
     }
