@@ -5,6 +5,8 @@ import { api } from "../lib/api";
 import Badge from "../components/Badge";
 import SaveButton from "../components/SaveButton";
 import TrackApplicationButton from "../components/TrackApplicationButton";
+import AppliedPrompt from "../components/AppliedPrompt";
+import { rememberApplyClick } from "../lib/applyClick";
 import AddToCalendarButton from "../components/AddToCalendarButton";
 import { usePageTitle } from "../lib/usePageTitle";
 import OpportunityVisual from "../components/OpportunityVisual";
@@ -99,6 +101,9 @@ export default function OpportunityDetail() {
   // The sticky mobile bar would otherwise cover the footer at the end of the page.
   // Hiding it while the footer is on screen keeps the small print readable.
   const [atFooter, setAtFooter] = useState(false);
+  // "Did you apply?" after the Apply link is clicked; trackKey refreshes the Track button after "Yes".
+  const [applyClicks, setApplyClicks] = useState(0);
+  const [trackKey, setTrackKey] = useState(0);
   useEffect(() => {
     const footer = document.querySelector("footer");
     if (!footer || typeof IntersectionObserver === "undefined") return;
@@ -293,6 +298,7 @@ export default function OpportunityDetail() {
               href={o.officialLink}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => { rememberApplyClick(o._id); setApplyClicks((n) => n + 1); }}
               className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-hover"
             >
               {t("detail.apply")} <ExternalLink size={15} aria-hidden="true" />
@@ -302,7 +308,7 @@ export default function OpportunityDetail() {
             </p>
             <div className="mt-3 space-y-2">
               <SaveButton opportunityId={o._id} title={o.title} variant="button" />
-              <TrackApplicationButton opportunityId={o._id} />
+              <TrackApplicationButton key={trackKey} opportunityId={o._id} />
             </div>
           </div>
 
@@ -354,6 +360,8 @@ export default function OpportunityDetail() {
         </section>
       )}
 
+      <AppliedPrompt key={applyClicks} opportunity={o} show={applyClicks > 0} onTracked={() => setTrackKey((k) => k + 1)} />
+
       {/* Mobile apply bar: keeps the main action reachable without scrolling back up.
           Hidden on large screens, where the sidebar action is always visible. */}
       <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur transition-transform duration-200 lg:hidden ${atFooter ? "translate-y-full" : ""}`}>
@@ -366,6 +374,7 @@ export default function OpportunityDetail() {
             href={o.officialLink}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => { rememberApplyClick(o._id); setApplyClicks((n) => n + 1); }}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-hover"
           >
             {t("detail.applyShort")} <ExternalLink size={14} aria-hidden="true" />

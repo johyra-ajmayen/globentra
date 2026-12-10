@@ -23,6 +23,8 @@
     "fill:after-offer": "node src/seed/fillAfterOffer.js",
     "backup": "node src/seed/backup.js",
     "backup:restore": "node src/seed/restoreBackup.js",
+    "demo:seed": "node src/seed/demoSeed.js",
+    "demo:server": "node src/seed/demoServer.js",
     "storage:copy-to-bucket": "node src/seed/copyFilesToBucket.js"
   },
   "keywords": [],
