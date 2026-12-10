@@ -7,6 +7,7 @@ import Notification from "../models/notification.js";
 import SavedSearch from "../models/savedSearch.js";
 import CommunityPost from "../models/communityPost.js";
 import CommunityAnswer from "../models/communityAnswer.js";
+import Consultation from "../models/consultation.js";
 import { listFiles } from "./storage.js";
 import { deleteUploadIfUnused } from "./fileUsage.js";
 
@@ -31,6 +32,14 @@ export async function removeUserAndData(userId) {
         CommunityPost.deleteMany({ author: userId }),
       ])),
   ]);
+
+  // 1b. Consultations (Phase 5): a booking still to come goes back to "open" so another student
+  //     can take the time; past ones stay in the advisor's history without the link to the person.
+  await Consultation.updateMany(
+    { student: userId, status: "booked", startsAt: { $gt: new Date() } },
+    { $set: { status: "open", student: null, topic: "", question: "", meetingLink: "", bookedAt: null } }
+  );
+  await Consultation.updateMany({ student: userId }, { $set: { student: null, question: "" } });
 
   // 2. Orders are financial records: unpaid ones are cancelled, and all of them are anonymised
   //    (amounts, dates and references stay; the link to the person is removed).

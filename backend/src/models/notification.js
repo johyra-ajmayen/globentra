@@ -14,6 +14,8 @@ export const NOTIFICATION_TYPES = [
   "maintenance",        // (admins) the daily check archived listings or found broken links
   "community",          // a community post or answer was approved or not, or a question got an answer;
                         // (admins) a new post or answer waits for review
+  "consultation",       // a consultation was booked, got its video link, was cancelled, or is soon;
+                        // (admins) a student booked or cancelled one (Phase 5)
 ];
 
 const NINETY_DAYS = 90 * 24 * 60 * 60;

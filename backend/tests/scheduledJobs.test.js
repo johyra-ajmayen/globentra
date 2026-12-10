@@ -101,6 +101,9 @@ test("a failed job is reported (and makes `npm run jobs` exit with an error)", a
   const bad = { ...good, remindersSent: { error: "database down" } };
   assert.equal(hadFailure(bad), true);
   assert.match(describeJobResult(bad), /FAILED reminder/);
+  // Phase 5: consultation reminders are part of the run, and of the summary line.
+  assert.match(describeJobResult({ ...good, consultationReminders: 1 }), /daily check already done in the last 23 hours, 1 consultation reminder\(s\)$/);
+  assert.equal(hadFailure({ ...good, consultationReminders: { error: "x" } }), true);
 });
 
 test("JOBS_SECRET must be long", async () => {

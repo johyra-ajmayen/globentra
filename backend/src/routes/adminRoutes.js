@@ -15,6 +15,7 @@ import {
 } from "../controllers/opportunityController.js";
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
 import { deleteContactMessage, getAdminSiteInfo, listContactMessages, updateContactMessage, updateSiteInfo } from "../controllers/siteController.js";
+import { adminCreateSlots, adminDeleteSlot, adminList as adminConsultations, adminUpdate as adminUpdateConsultation } from "../controllers/consultationController.js";
 import {
   imageUploadHandler,
   uploadDocument,
@@ -144,6 +145,11 @@ router.put("/site-info", updateSiteInfo);
 router.get("/messages", listContactMessages);
 router.patch("/messages/:id", updateContactMessage);
 router.delete("/messages/:id", deleteContactMessage);
+// Free video consultations (Phase 5)
+router.get("/consultations", adminConsultations);
+router.post("/consultations", adminCreateSlots);
+router.patch("/consultations/:id", adminUpdateConsultation);
+router.delete("/consultations/:id", adminDeleteSlot);
 
 router.get("/guidance", listAdminGuidance);
 router.post("/guidance", createGuidance);

@@ -22,6 +22,7 @@ import assistantRoutes from "./routes/assistantRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import accountRoutes from "./routes/accountRoutes.js";
 import savedSearchRoutes from "./routes/savedSearchRoutes.js";
+import consultationRoutes from "./routes/consultationRoutes.js";
 import { getSitemap } from "./controllers/sitemapController.js";
 import paymentGatewayRoutes from "./routes/paymentGatewayRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
@@ -75,6 +76,7 @@ app.use("/api/assistant", assistantRoutes);        // AI guide (mock/demo mode b
 app.use("/api/notifications", notificationRoutes); // the signed-in user's own notifications
 app.use("/api/account", accountRoutes);            // download my data / delete my account
 app.use("/api/saved-searches", savedSearchRoutes); // saved Explorer searches + new-match alerts
+app.use("/api/consultations", consultationRoutes); // free video consultations: free times, book, cancel (Phase 5)
 app.get("/api/sitemap.xml", getSitemap);           // public pages for search engines (Module 27)
 app.use("/api/jobs", jobRoutes);                  // the free scheduler starts the scheduled jobs (JOBS_SECRET)
 app.use("/api/payments", paymentGatewayRoutes);    // SSLCommerz calls these (Module 28)
