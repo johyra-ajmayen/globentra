@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
-  ArrowRight, Bookmark, CalendarClock, Calculator, Compass, Download, FileText, Hourglass, ListChecks, Plus, Settings, UserRoundPen, Video,
+  ArrowRight, Bookmark, CalendarClock, Calculator, Compass, Download, FileText, Hourglass, ListChecks, Mic, Plus, Settings, UserRoundPen, Video,
 } from "lucide-react";
 import { formatSlot } from "../lib/consultations";
 import { applicationStatusTone } from "../lib/applicationOptions";
@@ -171,6 +171,30 @@ function DashboardConsultation() {
             {t("dash.consultNone")}
           </EmptyNote>
         )}
+      </Panel>
+    </div>
+  );
+}
+
+// Visa interview practice (Phase 5): the latest practice's score, or an invitation to practise.
+function DashboardInterview() {
+  const { t, n, country } = useLanguage();
+  const [last, setLast] = useState(undefined); // undefined while loading
+  useEffect(() => {
+    let ignore = false;
+    api("/interview/practices")
+      .then((d) => { if (!ignore) setLast(d.practices?.[0] || null); })
+      .catch(() => { if (!ignore) setLast(null); });
+    return () => { ignore = true; };
+  }, []);
+  if (last === undefined) return null;
+  return (
+    <div className="mt-6">
+      <Panel title={t("dash.interviewTitle")} linkTo="/interview-practice" linkLabel={t("dash.interviewOpen")}>
+        <p className="flex items-start gap-2 text-sm text-ink">
+          <Mic size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-brand-text" />
+          {last ? t("dash.interviewLast", { country: country(last.country), score: n(last.score) }) : t("dash.interviewEmpty")}
+        </p>
       </Panel>
     </div>
   );
@@ -443,6 +467,7 @@ export default function DashboardPage() {
           </div>
 
           <DashboardConsultation />
+          <DashboardInterview />
           <DashboardCostPlans />
 
           {/* Applications the student is still preparing, nearest deadline first */}

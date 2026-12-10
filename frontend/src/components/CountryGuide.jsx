@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { BadgeCheck, Calculator, CalendarRange, ExternalLink, FileCheck2, Languages, ListOrdered, Wallet } from "lucide-react";
+import { BadgeCheck, Calculator, CalendarRange, ExternalLink, FileCheck2, Languages, ListOrdered, Mic, Wallet } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 
 // A published country guide (Phase 1, task 8), written by GLOBENTRA's team in English and
@@ -87,6 +87,9 @@ export default function CountryGuide({ guide }) {
         {visa && (
           <Section id="guide-visa" icon={ListOrdered} title={t("guide.visa")} fallback={visa.fallback}>
             <ol className="list-decimal space-y-1.5 pl-5">{visa.value.map((step, i) => <li key={i}>{step}</li>)}</ol>
+            <Link to={`/interview-practice?country=${encodeURIComponent(guide.country)}`} className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand-text hover:underline">
+              <Mic size={15} aria-hidden="true" /> {t("guide.practiseInterview")}
+            </Link>
           </Section>
         )}
         {timeline && (

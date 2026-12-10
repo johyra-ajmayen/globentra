@@ -313,7 +313,9 @@ export const BUILT_IN_QUESTIONS = [
 ];
 
 // A question as shown for one country: "{country}" filled in.
-export const fillCountry = (text, country) => String(text || "").replaceAll("{country}", country || "the country");
+const WITH_THE = new Set(["United States", "United Kingdom", "Netherlands", "Philippines", "United Arab Emirates", "Czech Republic"]);
+export const fillCountry = (text, country) =>
+  String(text || "").replaceAll("{country}", !country ? "the country" : WITH_THE.has(country) ? `the ${country}` : country);
 
 // Numbers (not counting a lone year) or at least two names (capitalised words that don't start a
 // sentence), e.g. "CGPA 3.6", "University of Leeds".

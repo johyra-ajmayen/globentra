@@ -18,7 +18,7 @@ const PAGES = [
   ["/document-templates", null], ["/guidance", null], ["/cost-planner", null], ["/cost-planner?country=Germany", student], ["/pricing", null], ["/about", null], ["/contact", null], ["/privacy", null], ["/terms", null], ["/refund-policy", null], ["/photo-credits", null], ["/community", null], ["/community/cp1", null], ["/forgot-password", null],
   [`/reset-password?token=${"a".repeat(64)}`, null], ["/verify-email?token=bad", null],
   ["/dashboard", student], ["/recommendations", student], ["/applications", student], ["/applications/ap1/after-offer", student], ["/document-studio", student],
-  ["/document-studio?tab=requests", student], ["/saved", student], ["/alerts", student], ["/consultations", student],
+  ["/document-studio?tab=requests", student], ["/saved", student], ["/alerts", student], ["/consultations", student], ["/interview-practice", student], ["/interview-practice?country=Germany", student],
   ["/opportunities?country=Germany&degree=master", student], ["/orders", student], ["/checkout/o1", student], ["/orders/o2/receipt", student],
   ["/assistant", student], ["/notifications", student], ["/settings", student], ["/community?tab=mine", student], ["/community/new?kind=story", student], ["/community/cp1", student],
   ["/admin", admin], ["/admin/users", admin], ["/admin/orders", admin], ["/admin/pricing", admin],

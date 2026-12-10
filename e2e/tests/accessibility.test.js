@@ -92,6 +92,7 @@ const PAGES = [
   ["/settings", "student"], ["/welcome", "student"], ["/recommendations", "student"], [dynamic("/applications/:id/after-offer", () => `/applications/${offerId}/after-offer`), "student"], ["/settings", "admin"], ["/assistant", "student"], ["/admin", "admin"], ["/admin/country-guides", "admin"],
   ["/community?tab=mine", "student"], ["/community/new?kind=story", "student"], ["/admin/community", "admin"],
   ["/consultations", "student"], ["/admin/consultations", "admin"],
+  ["/interview-practice?country=Germany", "student"], ["/admin/interview-questions", "admin"],
   ["/cost-planner?country=Germany", null], [dynamic("/cost-planner?opportunity=:id", () => `/cost-planner?opportunity=${opportunityId}`), "student"],
 ];
 
