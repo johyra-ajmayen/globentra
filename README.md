@@ -100,7 +100,7 @@ To show the full application journey (finding, tracking, interview, offer, after
 GLOBENTRA has demo students and fictional universities and scholarships. Every demo listing says it
 is fictional, its links go to example.com, and the demo people have example.com emails.
 
-**On the live site** (the fictional listings stay hidden until you publish them):
+On the live site, with the fictional listings hidden until you publish them:
 
 ```bash
 cd backend
@@ -114,29 +114,14 @@ npm run demo:live                  # shows what is there now
 Students keep their tracked applications while the listings are hidden. Sign in to the admin side
 with your own admin account. No community posts are added on the live site (they would be public).
 
-**Or on your laptop only**, in a separate demo database:
-
-```bash
-cd backend
-npm run demo:seed            # fills "globentra-demo" next to your live database (-- --reset to start over)
-npm run demo:server          # the backend on that database: simulated payments, no emails sent
-cd ../frontend && npm run dev   # the website, as usual (second terminal)
-```
-
-Sign in with the password the seed prints (default `Demo-Globentra-2026`):
+Sign in with the password `Demo-Globentra-2026` (or your `DEMO_PASSWORD`):
 
 | Account | Shows |
 |---|---|
 | `nusrat.jahan@example.com` | An **offer** (with the after-offer checklists), an **interview** and a **submitted** application |
 | `tanvir.ahmed@example.com` | Applications being **prepared** and **planned**, half-done checklists, saved listings |
 | `rakib.hasan@example.com` | A new student (in **Bangla**): try "Track my application", **Apply**, then "Did you apply?" |
-| `farhana.islam@example.com` | An **alumna** with the alumni badge, answering in the Community |
-| `admin@example.com` | The admin side (sets up two-step sign-in on first login), with a Community post to review |
-
-To sign in to the demo with **your own admin account** (same email, password and two-step sign-in), run
-`npm run demo:copy-admins` after `demo:seed` (and again after every `--reset`).
-
-The demo database name must contain "demo", and the scripts refuse the live database.
+| `farhana.islam@example.com` | An **alumna** with the alumni badge and an earlier offer |
 
 ---
 
@@ -182,9 +167,6 @@ npm run import:country-guides # 7 starter country guides, added as drafts to che
 | backend | `npm run fill:after-offer` | Add the starter visa checklist, housing tips and before-you-fly lists to guides already in the database; fills only empty lists (dry run first; `-- --apply`, `-- --rollback <log>`) |
 | backend | `npm run backup` | Encrypted backup of the whole database, uploads included, into `backups/` (needs `BACKUP_PASSPHRASE`). Runs weekly in GitHub Actions too: docs/DEPLOYMENT.md, "Backups" |
 | backend | `npm run backup:restore -- <file>` | `--check` opens a backup and checks it is complete; without it, restores into the empty database in `RESTORE_MONGODB_URI` |
-| backend | `npm run demo:seed` | Fill the separate demo database with fictional universities, scholarships and students (`-- --reset` to start over). Never touches the live database |
-| backend | `npm run demo:server` | Run the backend on the demo database (simulated payments, no emails) |
-| backend | `npm run demo:copy-admins` | Copy your live admin account(s) into the demo database, to sign in there with the same details |
 | backend | `npm run demo:live -- <--add, --publish, --unpublish or --remove>` | The presentation demo on the live site: demo students and fictional listings (hidden until published) |
 | backend | `npm run cleanup:example-accounts` | List leftover test accounts (example.com emails, never admins); `-- --apply` removes them with their data, like "Delete my account" |
 | backend | `npm run migrate:private-drafts` | One-off: move applicants' old drafts into private storage (dry run first) |

@@ -1,53 +1,17 @@
-// Demo data for showing GLOBENTRA to a supervisor or examiner (Phase 4).
-//
-// It goes ONLY into a separate demo database (by default "globentra-demo" on the same Atlas
-// cluster), never the live one: the universities and scholarships are fictional, and real
-// students must never see them. The command line is src/seed/demoSeed.js; the site is run
-// against that database with src/seed/demoServer.js.
+// Demo data for presentations, on the LIVE site (Phase 4; the owner's choice). The command line
+// is src/seed/demoLive.js (npm run demo:live). Tested in tests/demoSeed.test.js.
 //
 // Everything is made up: universities, scholarships, people. The emails use example.com, a
-// domain reserved for examples, so no email can ever reach a real person.
-import { readFile } from "node:fs/promises";
-import mongoose from "mongoose";
+// domain reserved for examples, so no email can ever reach a real person. The fictional listings
+// are added as DRAFTS (hidden), published only when the owner asks, and say they are fictional.
 import User from "../models/user.js";
-import Category from "../models/category.js";
 import Opportunity from "../models/opportunity.js";
 import Application from "../models/application.js";
 import SavedOpportunity from "../models/savedOpportunity.js";
-import CountryGuide from "../models/countryGuide.js";
-import CommunityPost from "../models/communityPost.js";
-import CommunityAnswer from "../models/communityAnswer.js";
 import Notification from "../models/notification.js";
-import DocumentTemplate from "../models/documentTemplate.js";
-import { DOCX_MIME, TEMPLATES, starterTemplateFile } from "../seed/templateLibrary.js";
-import { CATEGORY_ITEMS } from "../seed/seedCategories.js";
 import { zonedToUtc } from "./timeZones.js";
 
-export const DEMO_DATABASE = "globentra-demo";
 const DAY = 24 * 60 * 60 * 1000;
-
-// The connection string of the demo database: DEMO_MONGODB_URI if set, otherwise the live
-// MONGODB_URI with its database name changed to "globentra-demo" (same cluster, separate data).
-// Refuses anything whose database name does not contain "demo", or that is the live database.
-export function demoUri(env = process.env) {
-  let uri = env.DEMO_MONGODB_URI;
-  if (!uri) {
-    if (!env.MONGODB_URI) throw new Error("Set DEMO_MONGODB_URI (or MONGODB_URI, to use a \"globentra-demo\" database next to it)");
-    const url = new URL(env.MONGODB_URI);
-    url.pathname = `/${DEMO_DATABASE}`;
-    uri = url.toString();
-  }
-  const name = databaseName(uri);
-  if (!/demo/i.test(name)) throw new Error(`The demo database name must contain "demo" (it is "${name || "(none)"}")`);
-  if (env.MONGODB_URI && databaseName(env.MONGODB_URI) === name && sameCluster(env.MONGODB_URI, uri)) {
-    throw new Error("The demo database is the live database. Use a separate one.");
-  }
-  return uri;
-}
-export function databaseName(uri) {
-  return decodeURIComponent(new URL(uri).pathname.replace(/^\//, ""));
-}
-const sameCluster = (a, b) => new URL(a).host === new URL(b).host;
 
 // "in N days at 23:59 in that time zone"
 const closesIn = (days, timeZone) => {
@@ -122,7 +86,6 @@ export const DEMO_OPPORTUNITIES = [
 ];
 
 export const DEMO_PEOPLE = {
-  admin: { fullName: "Demo Admin", email: "admin@example.com", role: "admin" },
   nusrat: {
     fullName: "Nusrat Jahan", email: "nusrat.jahan@example.com",
     studyProfile: { currentLevel: "bachelor-done", backgroundSubject: "Computer Science and Engineering", degree: "master", fields: ["Computer Science", "Data Science"], countries: ["Germany", "United Kingdom"], englishTest: "ielts", englishScore: 7, ieltsScore: 7, cgpa: 3.62, cgpaScale: 4, funding: "fully-funded", budgetBdt: 800000 },
@@ -141,69 +104,7 @@ export const DEMO_PEOPLE = {
   },
 };
 
-// Fills an EMPTY demo database (the caller makes sure it is the demo one).
-// Returns a summary of what was created.
-export async function seedDemo({ password }) {
-  if (!password || password.length < 8) throw new Error("The demo password must be at least 8 characters");
-  if (await User.estimatedDocumentCount() > 0 || await Opportunity.estimatedDocumentCount() > 0) {
-    throw new Error("The demo database is not empty. Run again with --reset to start it over.");
-  }
-
-  const people = await createDemoPeople(password, Object.keys(DEMO_PEOPLE));
-
-  for (const { slug, ...rest } of CATEGORY_ITEMS) await Category.create({ slug, ...rest });
-
-  // The free starter templates (records only: the demo server writes their files when it starts).
-  for (const item of TEMPLATES) {
-    const { fileName, buffer } = starterTemplateFile(item);
-    await DocumentTemplate.create({
-      slug: item.slug, title: item.title, description: item.description, category: item.category,
-      documentType: item.documentType, purpose: item.purpose, versionLabel: item.versionLabel, guidelines: item.guidelines,
-      fileUrl: `/uploads/${fileName}`, fileName, fileSize: buffer.length, fileType: DOCX_MIME,
-      order: item.order, isActive: true, isFeatured: Boolean(item.isFeatured),
-    });
-  }
-
-  const opps = await createDemoOpportunities(people.admin._id, "published");
-  const applications = await createDemoActivity(people, opps);
-
-  // Country guides: the starter guides, published in the demo database so "After your offer"
-  // and the country pages show their full content.
-  const guides = JSON.parse(await readFile(new URL("../seed/guides/country-guides.json", import.meta.url), "utf8"));
-  for (const guide of guides) await CountryGuide.create({ ...guide, isPublished: true, checkedAt: ago(7), updatedBy: people.admin._id });
-
-  // Community: a published question with an alumni answer, a published story, one waiting for review.
-  const question = await CommunityPost.create({
-    kind: "question", author: people.rakib._id, status: "published", publishedAt: ago(10), reviewedBy: people.admin._id, reviewedAt: ago(10),
-    title: "How long did the German student visa take in Dhaka?", country: "Germany",
-    body: "I am finishing my EEE degree and plan to apply for master's programmes in Germany next year. For those who went recently: how many weeks did the visa take after the embassy appointment?",
-  });
-  await CommunityAnswer.create({
-    post: question._id, author: people.farhana._id, status: "published", publishedAt: ago(9), reviewedBy: people.admin._id, reviewedAt: ago(9),
-    body: "It took me about six weeks after the appointment. Book the appointment as early as you can, and have the blocked account confirmation ready before you go.",
-  });
-  await CommunityPost.create({
-    kind: "story", author: people.farhana._id, status: "published", publishedAt: ago(20), reviewedBy: people.admin._id, reviewedAt: ago(20),
-    title: "From Khulna to a fully funded master's in Germany", country: "Germany", programme: "Rheinwald Excellence Scholarship",
-    body: "I applied to six programmes and got two offers. What made the difference was rewriting my statement of purpose around one clear research interest, and asking my thesis supervisor for a detailed reference letter.\n\nStart your IELTS early and keep every document scanned in one folder.",
-  });
-  await CommunityPost.create({
-    kind: "question", author: people.tanvir._id, status: "pending", anonymous: true,
-    title: "Is a research proposal needed for a Canadian PhD?", country: "Canada",
-    body: "Some Canadian universities ask for a research statement and others do not. Should I contact supervisors before applying, and how long should the statement be?",
-  });
-
-  await Notification.create({ user: people.admin._id, type: "community", title: "New community question to review", message: "A member wrote \"Is a research proposal needed for a Canadian PhD?\".", link: "/admin/community" });
-
-  return {
-    people: Object.values(people).map((p) => ({ name: p.fullName, email: p.email, role: p.role })),
-    opportunities: Object.keys(opps).length,
-    applications: applications.length,
-    guides: guides.length,
-  };
-}
-
-// ---------- the parts, shared by the demo database and the live-site demo ----------
+// ---------- the parts ----------
 
 // The demo people (keys of DEMO_PEOPLE). Passwords are hashed by the user model; their emails
 // count as verified.
@@ -317,11 +218,4 @@ export async function removeLiveDemo() {
   await SavedOpportunity.deleteMany({ opportunity: { $in: ids } });
   const { deletedCount } = await Opportunity.deleteMany({ _id: { $in: ids } });
   return { students: users.length, opportunities: deletedCount };
-}
-
-// Empties the demo database (only ever called after demoUri() approved its name).
-export async function resetDemo() {
-  const name = mongoose.connection.db.databaseName;
-  if (!/demo/i.test(name)) throw new Error(`Refusing to empty "${name}": not a demo database`);
-  await mongoose.connection.db.dropDatabase();
 }

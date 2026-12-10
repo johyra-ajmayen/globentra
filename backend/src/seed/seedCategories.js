@@ -1,10 +1,9 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import { pathToFileURL } from "url";
 import Category from "../models/category.js";
 
 // The starting set. After seeding, admins can edit all of it from the dashboard.
-export const CATEGORY_ITEMS = [
+const items = [
   // --- Kinds of opportunity (stored on each record) ---
   { slug: "scholarships", name: "Scholarships", kind: "category", icon: "graduation-cap", order: 1,
     description: "Funding awards for study, research or training abroad." },
@@ -33,7 +32,6 @@ export const CATEGORY_ITEMS = [
 ];
 
 // Run with: npm run seed:categories
-const items = CATEGORY_ITEMS;
 const run = async () => {
   try {
     await mongoose.connect(process.env.MONGODB_URI);
@@ -56,5 +54,4 @@ const run = async () => {
   }
 };
 
-// Only when started from the command line (the demo seed imports the list without running this).
-if (import.meta.url === pathToFileURL(process.argv[1]).href) run();
+run();
