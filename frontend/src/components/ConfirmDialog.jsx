@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useLanguage } from "../context/LanguageContext";
 
 // A reusable "Are you sure?" popup.
@@ -8,6 +8,7 @@ export default function ConfirmDialog({
   danger = false, busy = false, onConfirm, onCancel,
 }) {
   const ref = useRef(null); // handle on the <dialog> element
+  const titleId = useId(); // the dialog is announced by its title
   const { t } = useLanguage();
 
   // The browser needs showModal() / close() calls, so we sync them with the "open" prop
@@ -20,6 +21,7 @@ export default function ConfirmDialog({
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
       // Esc key: stop the browser closing it by itself, let our state decide
       onCancel={(e) => { e.preventDefault(); if (!busy) onCancel(); }}
       // Click on the dark backdrop closes it (the click target is the dialog itself)
@@ -27,7 +29,7 @@ export default function ConfirmDialog({
       className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line bg-raised p-0 text-ink shadow-xl backdrop:bg-black/50"
     >
       <div className="p-5">
-        <h2 className="font-sans text-lg font-semibold">{title}</h2>
+        <h2 id={titleId} className="font-sans text-lg font-semibold">{title}</h2>
         <p className="mt-2 text-sm leading-6 text-ink-muted">{message}</p>
 
         <div className="mt-5 flex justify-end gap-2">

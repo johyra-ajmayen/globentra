@@ -133,7 +133,15 @@ const commonRoutes = {
   "GET /community/mine": { body: { posts: [{ _id: "cp2", kind: "story", title: "From Rajshahi to a DAAD scholarship", country: "Germany", status: "rejected", rejectReason: "Please remove your phone number.", anonymous: false, createdAt: now }], answers: [] } },
   "GET /saved-searches": { body: { searches: [savedSearch], max: 10 } },
 };
+// Phase 5: one booked consultation still waiting for its video link.
+export const consultation = {
+  _id: "cs1", startsAt: soon, durationMinutes: 30, status: "booked", topic: "funding",
+  question: "Which scholarships fit a 3.4 CGPA?", meetingLink: "", cancelReason: "",
+  student: { _id: "u1", fullName: "Amina Rahman", email: "amina@test.local" },
+};
+
 const adminRoutes = {
+  "GET /admin/consultations": { body: { consultations: [consultation], view: "upcoming", counts: { upcoming: 1, open: 3, needsLink: 1 } } },
   "GET /admin/stats": {
     body: {
       stats: {
