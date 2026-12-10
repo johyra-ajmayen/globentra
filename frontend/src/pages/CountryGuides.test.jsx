@@ -1,6 +1,6 @@
 // Phase 1, task 8: country guides written by admins, in English and Bangla.
 import { describe, it, expect } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CountryPage from "./CountryPage";
 import AdminCountryGuides from "./admin/AdminCountryGuides";
@@ -97,6 +97,32 @@ describe("Admin: country guides", () => {
       en: { summary: "Good universities.", visaSteps: ["Get a letter of acceptance", "Apply online"] },
       bn: { summary: "ভালো বিশ্ববিদ্যালয়।", visaSteps: [] },
     });
+  });
+
+  it("edits one-time costs for the cost planner: add, tick proof of funds, remove; empty rows are left out", async () => {
+    const user = userEvent.setup();
+    const fake = fakeBackend({
+      "GET /admin/country-guides/g1": { body: { guide: { ...guide, oneTimeCosts: [{ labelEn: "Visa fee", labelBn: "ভিসা ফি", amount: 75, currency: "EUR", proofOfFunds: false }] } } },
+      "PUT /admin/country-guides/g1": ({ body }) => ({ body: { guide: { ...guide, ...body } } }),
+    });
+    renderWithRoutes(<AdminCountryGuideForm />, { route: "/admin/country-guides/g1", path: "/admin/country-guides/:id" });
+    expect(await screen.findByLabelText("Name (English)")).toHaveValue("Visa fee");
+
+    await user.click(screen.getByRole("button", { name: "Add a one-time cost" }));
+    await user.type(screen.getAllByLabelText("Name (English)")[1], "Blocked account");
+    await user.type(screen.getAllByLabelText("Amount")[1], "11904");
+    await user.type(screen.getAllByLabelText("Currency")[1], "eur");
+    await user.click(screen.getAllByLabelText("Proof of funds")[1]);
+    await user.click(screen.getByRole("button", { name: "Add a one-time cost" })); // left empty
+    await user.click(screen.getByRole("button", { name: "Save guide" }));
+
+    await waitFor(() => expect(fake.calls.find((c) => c.method === "PUT")?.body.oneTimeCosts).toEqual([
+      { labelEn: "Visa fee", labelBn: "ভিসা ফি", amount: 75, currency: "EUR", proofOfFunds: false },
+      { labelEn: "Blocked account", labelBn: "", amount: 11904, currency: "EUR", proofOfFunds: true },
+    ]));
+
+    await user.click(screen.getByRole("button", { name: "Remove one-time cost 1: Visa fee" }));
+    expect(screen.getAllByLabelText("Name (English)")[0]).toHaveValue("Blocked account");
   });
 
   it("shows the server's reason when publishing is refused", async () => {

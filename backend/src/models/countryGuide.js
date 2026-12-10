@@ -39,6 +39,21 @@ const countryGuideSchema = new mongoose.Schema(
     tuitionTo: { type: Number, min: 0, default: null },
     livingPerYear: { type: Number, min: 0, default: null },
 
+    // Cost planner (Phase 5): costs paid once, before or on arrival (visa fee, health surcharge,
+    // flight from Dhaka, English test...), each in its own currency. "proofOfFunds" marks money the
+    // student must SHOW for the visa (e.g. Germany's blocked account) rather than spend.
+    oneTimeCosts: {
+      type: [{
+        labelEn: { type: String, trim: true, required: true },
+        labelBn: { type: String, trim: true, default: "" },
+        amount: { type: Number, min: 0, required: true },
+        currency: { type: String, trim: true, uppercase: true, required: true },
+        proofOfFunds: { type: Boolean, default: false },
+        _id: false,
+      }],
+      default: [],
+    },
+
     sources: { type: [{ label: { type: String, trim: true }, url: { type: String, trim: true }, _id: false }], default: [] },
     checkedAt: { type: Date, default: null }, // when an admin last checked it against the sources
     isPublished: { type: Boolean, default: false },

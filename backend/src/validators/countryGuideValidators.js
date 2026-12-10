@@ -29,6 +29,15 @@ const shape = {
   tuitionFrom: amount("Tuition from"),
   tuitionTo: amount("Tuition to"),
   livingPerYear: amount("Living cost"),
+  // Cost planner (Phase 5): costs paid once, each in its own currency (e.g. a visa fee in EUR,
+  // the flight in BDT).
+  oneTimeCosts: z.array(z.object({
+    labelEn: z.string({ error: "Each one-time cost needs an English name" }).trim().min(2, "Each one-time cost needs an English name").max(80, "A one-time cost name is too long"),
+    labelBn: z.string().trim().max(80, "A one-time cost name is too long").optional(),
+    amount: z.number({ error: "Each one-time cost needs an amount" }).min(0, "A one-time cost cannot be negative").max(100000000, "A one-time cost is too large"),
+    currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Each one-time cost needs a 3-letter currency, e.g. EUR or BDT"),
+    proofOfFunds: z.boolean().optional(),
+  }).strict()).max(12, "Use up to 12 one-time costs"),
   sources: z.array(z.object({
     label: z.string().trim().min(2, "Each source needs a name").max(120, "A source name is too long"),
     // Official pages only: plain web links, never javascript: or similar.

@@ -8,6 +8,7 @@ import SavedSearch from "../models/savedSearch.js";
 import CommunityPost from "../models/communityPost.js";
 import CommunityAnswer from "../models/communityAnswer.js";
 import Consultation from "../models/consultation.js";
+import CostPlan from "../models/costPlan.js";
 import { listFiles } from "./storage.js";
 import { deleteUploadIfUnused } from "./fileUsage.js";
 
@@ -24,6 +25,7 @@ export async function removeUserAndData(userId) {
     Notification.deleteMany({ user: userId }),
     DocumentRequest.deleteMany({ user: userId }),
     SavedSearch.deleteMany({ user: userId }),
+    CostPlan.deleteMany({ user: userId }),
     // Community (task 15): their answers, and their posts with the answers others gave on them.
     CommunityAnswer.deleteMany({ author: userId }),
     CommunityPost.find({ author: userId }).select("_id").lean()

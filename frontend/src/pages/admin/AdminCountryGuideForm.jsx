@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ArrowLeft, ExternalLink, Loader2, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Loader2, Plus, Save, Trash2, X } from "lucide-react";
 import { api } from "../../lib/api";
 import ConfirmDialog from "../../components/ConfirmDialog";
 
@@ -32,8 +32,9 @@ const LANGS = [{ code: "en", name: "English" }, { code: "bn", name: "Bangla" }];
 const emptyText = () => ({ summary: "", costs: "", englishTests: "", ...Object.fromEntries(LIST_KEYS.map((k) => [k, ""])) });
 const EMPTY = {
   country: "", costCurrency: "", tuitionFrom: "", tuitionTo: "", livingPerYear: "", checkedAt: "", isPublished: false,
-  sources: "", en: emptyText(), bn: emptyText(),
+  sources: "", en: emptyText(), bn: emptyText(), oneTimeCosts: [],
 };
+const emptyCost = () => ({ labelEn: "", labelBn: "", amount: "", currency: "", proofOfFunds: false });
 
 const lines = (text) => text.split("\n").map((l) => l.trim()).filter(Boolean);
 const numberOrNull = (v) => (v === "" || v == null ? null : Number(v));
@@ -50,6 +51,7 @@ function toForm(g) {
     checkedAt: g.checkedAt ? String(g.checkedAt).slice(0, 10) : "", isPublished: Boolean(g.isPublished),
     sources: (g.sources || []).map((s) => `${s.label} | ${s.url}`).join("\n"),
     en: text(g.en), bn: text(g.bn),
+    oneTimeCosts: (g.oneTimeCosts || []).map((c) => ({ labelEn: c.labelEn || "", labelBn: c.labelBn || "", amount: c.amount ?? "", currency: c.currency || "", proofOfFunds: Boolean(c.proofOfFunds) })),
   };
 }
 
@@ -69,7 +71,62 @@ function toBody(f) {
       return { label, url };
     }),
     en: text(f.en), bn: text(f.bn),
+    // Empty rows are left out; a half-filled row is sent, so the server can say what is missing.
+    oneTimeCosts: f.oneTimeCosts
+      .filter((c) => c.labelEn.trim() || c.labelBn.trim() || c.amount !== "")
+      .map((c) => ({ labelEn: c.labelEn, labelBn: c.labelBn, amount: c.amount === "" ? null : Number(c.amount), currency: c.currency, proofOfFunds: c.proofOfFunds })),
   };
+}
+
+// Cost planner (Phase 5): costs paid once (visa fee, health surcharge, flight, English test...),
+// each in its own currency. "Proof of funds" = money to SHOW for the visa, not to spend.
+function OneTimeCosts({ costs, onChange }) {
+  const change = (i, key, value) => onChange(costs.map((c, j) => (j === i ? { ...c, [key]: value } : c)));
+  return (
+    <fieldset className="md:col-span-3">
+      <legend className={labelClass}>One-time costs (for the cost planner)</legend>
+      <p className="mb-2 text-xs text-ink-muted">
+        Paid once, before or on arrival: visa fee, health surcharge, flight from Dhaka, English test, deposits. Tick "proof of funds" for
+        money students must show for the visa (e.g. a blocked account). Use the sources and checked date above.
+      </p>
+      <ul className="space-y-2">
+        {costs.map((c, i) => (
+          <li key={i} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-[1fr_1fr_8rem_5rem_auto_auto] sm:items-end">
+            <div>
+              <label htmlFor={`otc-en-${i}`} className="mb-1 block text-xs font-medium text-ink">Name (English)</label>
+              <input id={`otc-en-${i}`} value={c.labelEn} onChange={(e) => change(i, "labelEn", e.target.value)} maxLength={80} placeholder="Visa fee" className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor={`otc-bn-${i}`} className="mb-1 block text-xs font-medium text-ink">Name (Bangla)</label>
+              <input id={`otc-bn-${i}`} lang="bn" value={c.labelBn} onChange={(e) => change(i, "labelBn", e.target.value)} maxLength={80} placeholder="ভিসা ফি" className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor={`otc-amount-${i}`} className="mb-1 block text-xs font-medium text-ink">Amount</label>
+              <input id={`otc-amount-${i}`} type="number" min="0" value={c.amount} onChange={(e) => change(i, "amount", e.target.value)} className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor={`otc-cur-${i}`} className="mb-1 block text-xs font-medium text-ink">Currency</label>
+              <input id={`otc-cur-${i}`} value={c.currency} onChange={(e) => change(i, "currency", e.target.value.toUpperCase())} maxLength={3} placeholder="EUR" className={inputClass} />
+            </div>
+            <label className="flex items-center gap-2 pb-2 text-xs font-medium text-ink">
+              <input type="checkbox" checked={c.proofOfFunds} onChange={(e) => change(i, "proofOfFunds", e.target.checked)} className="h-4 w-4 accent-brand" />
+              Proof of funds
+            </label>
+            <button type="button" onClick={() => onChange(costs.filter((_, j) => j !== i))} aria-label={`Remove one-time cost ${i + 1}${c.labelEn ? `: ${c.labelEn}` : ""}`}
+              className="justify-self-start rounded-lg p-2 text-ink-muted hover:bg-danger-bg hover:text-danger-text">
+              <X size={16} aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {costs.length < 12 && (
+        <button type="button" onClick={() => onChange([...costs, emptyCost()])}
+          className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:bg-brand-soft">
+          <Plus size={14} aria-hidden="true" /> Add a one-time cost
+        </button>
+      )}
+    </fieldset>
+  );
 }
 
 export default function AdminCountryGuideForm() {
@@ -184,6 +241,7 @@ export default function AdminCountryGuideForm() {
               placeholder="GOV.UK: Student visa | https://www.gov.uk/student-visa" aria-describedby="cg-sources-hint" />
             <p id="cg-sources-hint" className="mt-1 text-xs text-ink-muted">One per line: name | link. At least one is needed to publish.</p>
           </div>
+          <OneTimeCosts costs={form.oneTimeCosts} onChange={(value) => set("oneTimeCosts", value)} />
         </section>
 
         <div className="grid gap-6 lg:grid-cols-2">
