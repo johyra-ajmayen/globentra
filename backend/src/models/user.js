@@ -103,6 +103,12 @@ const userSchema = new mongoose.Schema(
     emailVerificationExpires: { type: Date, select: false },
     passwordResetTokenHash: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
+
+    // Changing the email: the new address waits here until its owner opens the link we send to it.
+    // Until then, signing in and all emails still use the current address.
+    pendingEmail: { type: String, lowercase: true, trim: true, default: undefined },
+    emailChangeTokenHash: { type: String, select: false },
+    emailChangeExpires: { type: Date, select: false },
   },
   { timestamps: true } // Mongoose adds createdAt and updatedAt automatically
 );

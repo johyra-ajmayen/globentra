@@ -18,6 +18,10 @@ const en = {
   "verify.body": "Please confirm that this is your email address by opening this link:\n{link}\n\nThe link works for 24 hours. If you did not create a GLOBENTRA account, you can ignore this email.",
   "reset.subject": "Reset your GLOBENTRA password",
   "reset.body": "Someone (hopefully you) asked to reset your GLOBENTRA password. Open this link to choose a new one:\n{link}\n\nThe link works for 1 hour and only once. If you did not ask for this, ignore this email: your password stays the same.",
+  "emailChange.subject": "Confirm your new GLOBENTRA email",
+  "emailChange.body": "You asked to use this address for your GLOBENTRA account. Open this link to confirm it:\n{link}\n\nThe link works for 24 hours and only once. Until you open it, your account keeps its current email. If you did not ask for this, ignore this email.",
+  "emailChanged.subject": "Your GLOBENTRA email was changed",
+  "emailChanged.body": "The email of your GLOBENTRA account was changed to {email}. From now on, sign in with that address.\n\nIf you did not do this, reply to this email or contact us at once, and change your password.",
 
   // document reviews (to the applicant)
   "review.needsInfo.title": "We need more information: {title}",
@@ -142,6 +146,10 @@ const bn = {
   "verify.body": "এই ইমেইল ঠিকানাটি যে আপনার, তা নিশ্চিত করতে এই লিংকটি খুলুন:\n{link}\n\nলিংকটি ২৪ ঘণ্টা কাজ করবে। আপনি GLOBENTRA-তে অ্যাকাউন্ট না খুলে থাকলে এই ইমেইলটি উপেক্ষা করুন।",
   "reset.subject": "আপনার GLOBENTRA পাসওয়ার্ড রিসেট করুন",
   "reset.body": "কেউ (সম্ভবত আপনি) আপনার GLOBENTRA পাসওয়ার্ড রিসেট করতে চেয়েছেন। নতুন পাসওয়ার্ড দিতে এই লিংকটি খুলুন:\n{link}\n\nলিংকটি ১ ঘণ্টা আর মাত্র একবার কাজ করবে। আপনি এটি না চেয়ে থাকলে ইমেইলটি উপেক্ষা করুন: আপনার পাসওয়ার্ড আগের মতোই থাকবে।",
+  "emailChange.subject": "আপনার নতুন GLOBENTRA ইমেইল নিশ্চিত করুন",
+  "emailChange.body": "আপনি আপনার GLOBENTRA অ্যাকাউন্টে এই ঠিকানাটি ব্যবহার করতে চেয়েছেন। নিশ্চিত করতে এই লিংকটি খুলুন:\n{link}\n\nলিংকটি ২৪ ঘণ্টা আর মাত্র একবার কাজ করবে। লিংকটি না খোলা পর্যন্ত আপনার অ্যাকাউন্টে আগের ইমেইলই থাকবে। আপনি এটি না চেয়ে থাকলে ইমেইলটি উপেক্ষা করুন।",
+  "emailChanged.subject": "আপনার GLOBENTRA ইমেইল বদলানো হয়েছে",
+  "emailChanged.body": "আপনার GLOBENTRA অ্যাকাউন্টের ইমেইল বদলে {email} করা হয়েছে। এখন থেকে ওই ঠিকানা দিয়ে সাইন ইন করুন।\n\nআপনি এটি না করে থাকলে এখনই এই ইমেইলের উত্তর দিন বা আমাদের সাথে যোগাযোগ করুন, এবং পাসওয়ার্ড বদলান।",
 
   "review.needsInfo.title": "আরও তথ্য প্রয়োজন: {title}",
   "review.needsInfo.message": "\"{title}\" নিয়ে আমাদের টিমের একটি প্রশ্ন আছে। মতামত পড়ে ডকুমেন্ট স্টুডিওতে উত্তর দিন।",

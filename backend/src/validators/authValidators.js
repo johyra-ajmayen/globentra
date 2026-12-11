@@ -38,6 +38,13 @@ export const forgotPasswordSchema = z.object({
 export const resetPasswordSchema = z.object({ token: emailToken, password: newPassword });
 export const verifyEmailSchema = z.object({ token: emailToken });
 
+// Changing the email: the new address, and the current password to prove it is really the owner.
+export const changeEmailSchema = z.object({
+  newEmail: z.string().trim().toLowerCase().max(254, "Email is too long").email("Please enter a valid email"),
+  currentPassword: z.string().min(1, "Current password is required").max(200),
+});
+export const confirmEmailChangeSchema = z.object({ token: emailToken });
+
 // Rules for editing the profile
 // Either field may be sent alone (the language switch sends only "language").
 export const updateProfileSchema = z

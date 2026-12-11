@@ -9,9 +9,13 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   verifyEmailSchema,
+  changeEmailSchema,
+  confirmEmailChangeSchema,
 } from "../validators/authValidators.js";
 import { appLink, createEmailToken, devInboxEnabled, emailProvider, hashEmailToken, sendEmail } from "../utils/email.js";
 import { translator } from "../utils/messages.js";
+import { audit } from "../utils/audit.js";
+import ServiceInterest from "../models/serviceInterest.js";
 
 // The user details the browser is allowed to see (never the password or token hashes).
 export const publicUser = (user) => ({
@@ -22,6 +26,7 @@ export const publicUser = (user) => ({
   emailVerified: Boolean(user.emailVerified),
   language: user.language || "en",
   twoFactorEnabled: Boolean(user.twoFactor?.enabled),
+  pendingEmail: user.pendingEmail || null, // a new address waiting for its confirmation link
 });
 
 const HOUR = 60 * 60 * 1000;
@@ -284,6 +289,136 @@ export const verifyEmail = async (req, res) => {
   } catch (error) {
     console.error("Verify email error:", error.message);
     res.status(500).json({ message: "Could not verify your email. Please try again." });
+  }
+};
+
+// ---------- CHANGING THE EMAIL ----------
+// 1. POST /api/auth/email-change { newEmail, currentPassword } (signed in): checks the password and
+//    emails a confirmation link to the NEW address. Nothing changes yet.
+// 2. POST /api/auth/email-change/confirm { token }: opening that link proves the person owns the
+//    new address. Only then does the account switch, and the OLD address is told about it.
+// DELETE /api/auth/email-change cancels a waiting change.
+
+const emailTaken = async (email, ownId) => Boolean(await User.exists({ email, _id: { $ne: ownId } }));
+
+export const requestEmailChange = async (req, res) => {
+  try {
+    const result = changeEmailSchema.safeParse(req.body ?? {});
+    if (!result.success) return res.status(400).json({ message: result.error.issues[0].message });
+    const { newEmail, currentPassword } = result.data;
+
+    const user = await User.findById(req.user._id).select("+password");
+    if (!(await user.comparePassword(currentPassword))) {
+      return res.status(400).json({ message: "Current password is incorrect" });
+    }
+    if (newEmail === user.email) {
+      return res.status(400).json({ message: "This is already your email" });
+    }
+    if (await emailTaken(newEmail, user._id)) {
+      return res.status(409).json({ message: "This email is already registered" });
+    }
+
+    const { raw, hash } = createEmailToken();
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { pendingEmail: newEmail, emailChangeTokenHash: hash, emailChangeExpires: new Date(Date.now() + 24 * HOUR) } }
+    );
+    const t = translator(user.language);
+    try {
+      await sendEmail({
+        to: newEmail,
+        toName: user.fullName,
+        lang: user.language,
+        tag: "email-change",
+        subject: t("emailChange.subject"),
+        text: `${t("email.hi", { name: user.fullName })}\n\n${t("emailChange.body", { link: appLink("/confirm-email-change", raw) })}`,
+      });
+    } catch (error) {
+      // No link reached them, so do not leave a change waiting that can never be confirmed.
+      console.error("Email change email error:", error.message);
+      await User.updateOne({ _id: user._id }, { $unset: { pendingEmail: "", emailChangeTokenHash: "", emailChangeExpires: "" } });
+      return res.status(503).json({ message: "We couldn't send the email right now. Please try again later." });
+    }
+
+    const updated = await User.findById(user._id);
+    res.json({
+      message: `We've sent a link to ${newEmail}. Open it within 24 hours to finish the change. Until then, keep using ${user.email}.`,
+      user: publicUser(updated),
+    });
+  } catch (error) {
+    console.error("Request email change error:", error.message);
+    res.status(500).json({ message: "Could not start the email change. Please try again." });
+  }
+};
+
+export const cancelEmailChange = async (req, res) => {
+  try {
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { $unset: { pendingEmail: "", emailChangeTokenHash: "", emailChangeExpires: "" } },
+      { returnDocument: "after" }
+    );
+    res.json({ message: "The email change was cancelled.", user: publicUser(user) });
+  } catch (error) {
+    console.error("Cancel email change error:", error.message);
+    res.status(500).json({ message: "Could not cancel the email change." });
+  }
+};
+
+export const confirmEmailChange = async (req, res) => {
+  const invalid = "This link is invalid or has expired. You can ask for a new one in Settings.";
+  try {
+    const result = confirmEmailChangeSchema.safeParse(req.body ?? {});
+    if (!result.success) return res.status(400).json({ message: result.error.issues[0].message });
+
+    const user = await User.findOne({
+      emailChangeTokenHash: hashEmailToken(result.data.token),
+      emailChangeExpires: { $gt: new Date() },
+    });
+    if (!user || !user.pendingEmail || !user.isActive) return res.status(400).json({ message: invalid });
+
+    const oldEmail = user.email;
+    const newEmail = user.pendingEmail;
+    // Someone may have signed up with that address since the request.
+    if (await emailTaken(newEmail, user._id)) {
+      await User.updateOne({ _id: user._id }, { $unset: { pendingEmail: "", emailChangeTokenHash: "", emailChangeExpires: "" } });
+      return res.status(409).json({ message: "This email is already registered" });
+    }
+
+    user.email = newEmail;
+    user.emailVerified = true; // opening the link proves they own the new address
+    user.pendingEmail = undefined;
+    user.emailChangeTokenHash = undefined; // the link works only once
+    user.emailChangeExpires = undefined;
+    await user.save();
+
+    // Waitlist sign-ups are kept by email: move them to the new address (a clash is skipped).
+    await ServiceInterest.updateMany({ email: oldEmail }, { $set: { email: newEmail } }).catch(() => {});
+
+    if (user.role === "admin") {
+      await audit({ user }, { action: "user.email-change", targetType: "user", targetId: user._id, summary: `Changed the admin email from ${oldEmail} to ${newEmail}` });
+    }
+
+    // Tell the OLD address, so a change the owner did not make is noticed.
+    const t = translator(user.language);
+    try {
+      await sendEmail({
+        to: oldEmail,
+        toName: user.fullName,
+        lang: user.language,
+        tag: "email-changed",
+        subject: t("emailChanged.subject"),
+        text: `${t("email.hi", { name: user.fullName })}\n\n${t("emailChanged.body", { email: newEmail })}`,
+      });
+    } catch (error) {
+      console.error("Email changed notice error:", error.message);
+    }
+
+    res.json({ message: `Your email is now ${newEmail}. Use it the next time you sign in.`, user: publicUser(user) });
+  } catch (error) {
+    if (error?.code === 11000) return res.status(409).json({ message: "This email is already registered" });
+    console.error("Confirm email change error:", error.message);
+    res.status(500).json({ message: "Could not change your email. Please try again." });
   }
 };
 

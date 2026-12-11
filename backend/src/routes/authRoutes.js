@@ -11,11 +11,24 @@ import {
   verifyEmail,
   resendVerification,
   getEmailStatus,
+  requestEmailChange,
+  confirmEmailChange,
+  cancelEmailChange,
 } from "../controllers/authController.js";
 import { protect, adminOnly, adminRole } from "../middleware/authMiddleware.js";
 import { disableTwoFactor, enableTwoFactor, renewRecoveryCodes, startSetup, verifySignIn } from "../controllers/twoFactorController.js";
 
 const router = express.Router();
+
+// Asking to change the email sends an email and checks the password: limited per signed-in user.
+const emailChangeLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (req) => `user-${req.user._id}`,
+  message: { message: "Too many attempts to change the email. Please try again in an hour." },
+});
 
 // Brute-force protection. Only FAILED logins count, so a normal sign-in is never punished.
 // The counters live in memory: with several server instances, use a shared store (e.g. Redis).
@@ -74,6 +87,11 @@ router.post("/login", loginLimiter, loginUser);
 router.get("/me", protect, getMe);
 router.patch("/profile", protect, updateProfile);
 router.patch("/password", protect, changePassword);
+// Changing the email: the request sends a link to the new address (limited, it sends emails);
+// the link itself is confirmed without signing in, because it may be opened on another device.
+router.post("/email-change", protect, emailChangeLimiter, requestEmailChange);
+router.delete("/email-change", protect, cancelEmailChange);
+router.post("/email-change/confirm", tokenLimiter, confirmEmailChange);
 
 // Two-step sign-in (feature 2). The code step is limited like the password step (failed tries
 // only), so the 6-digit codes cannot be guessed. Setting it up is for signed-in admins.

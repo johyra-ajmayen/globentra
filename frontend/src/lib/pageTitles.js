@@ -13,6 +13,7 @@ const TITLES = [
   ["/forgot-password", "Forgot password"],
   ["/reset-password", "Choose a new password"],
   ["/verify-email", "Verify your email"],
+  ["/confirm-email-change", "Confirm your new email"],
   ["/opportunities", "Explore opportunities"],
   ["/opportunities/:id", "Opportunity"],
   ["/document-templates", "Free templates"],

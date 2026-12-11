@@ -34,6 +34,7 @@ const AssistantPage = lazy(() => import("./pages/AssistantPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
+const ConfirmEmailChangePage = lazy(() => import("./pages/ConfirmEmailChangePage"));
 const AdminDevInbox = lazy(() => import("./pages/admin/AdminDevInbox"));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const AdminActivity = lazy(() => import("./pages/admin/AdminActivity"));
@@ -113,6 +114,7 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/confirm-email-change" element={<ConfirmEmailChangePage />} />
         </Route>
 
         {/* Pages for any logged-in user (students and admins) */}

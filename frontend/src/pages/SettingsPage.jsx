@@ -8,6 +8,7 @@ import ProfileForm from "../components/settings/ProfileForm";
 import StudyProfileForm from "../components/settings/StudyProfileForm";
 import TwoFactorSettings from "../components/settings/TwoFactorSettings";
 import PasswordForm from "../components/settings/PasswordForm";
+import EmailForm from "../components/settings/EmailForm";
 import VerifyEmailBanner from "../components/VerifyEmailBanner";
 import NotificationSettings from "../components/settings/NotificationSettings";
 import AccountData from "../components/settings/AccountData";
@@ -63,6 +64,11 @@ export default function SettingsPage() {
         {/* Feature 1: what the student is looking for ("/settings#study-profile" opens it) */}
         <Section id="study-profile" title={t("settings.studyProfile")} description={t("settings.studyProfileText")}>
           <StudyProfileForm />
+        </Section>
+
+        {/* "/settings#change-email" opens it */}
+        <Section id="change-email" title={t("settings.email")} description={t("settings.emailText")}>
+          <EmailForm />
         </Section>
 
         <Section title={t("settings.password")} description={t("settings.passwordText")}>
