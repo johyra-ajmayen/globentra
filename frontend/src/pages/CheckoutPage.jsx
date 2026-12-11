@@ -6,7 +6,6 @@ import Badge from "../components/Badge";
 import SslcommerzCheckout from "../components/SslcommerzCheckout";
 import { formatMoney, orderStatusTone, PAYABLE_ORDER_STATUSES } from "../lib/money";
 import { useLanguage } from "../context/LanguageContext";
-import DemoPaymentsBanner from "../components/DemoPaymentsBanner";
 
 const fmtDateTime = (iso, lang) =>
   new Date(iso).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -94,7 +93,6 @@ export default function CheckoutPage() {
         <ArrowLeft size={15} aria-hidden="true" /> {t("orders.eyebrow")}
       </Link>
       <h1 className="mt-3 text-3xl font-semibold text-ink">{t("checkout.title")}</h1>
-      {!loading && <DemoPaymentsBanner checkout={result.checkout} className="mt-4" />}
 
       {loading && <div className="mt-6 h-72 animate-pulse rounded-2xl bg-line" aria-busy="true" />}
 

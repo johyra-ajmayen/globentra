@@ -5,7 +5,6 @@ import { api } from "../lib/api";
 import Badge from "../components/Badge";
 import { formatMoney, orderStatusTone, PAYABLE_ORDER_STATUSES } from "../lib/money";
 import { useLanguage } from "../context/LanguageContext";
-import DemoPaymentsBanner from "../components/DemoPaymentsBanner";
 
 // "Orders & Payments": the logged-in user's own orders.
 export default function OrdersPage() {
@@ -29,7 +28,6 @@ export default function OrdersPage() {
       <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("orders.eyebrow")}</p>
       <h1 className="mt-1 text-3xl font-semibold text-ink md:text-4xl">{t("orders.heading")}</h1>
       <p className="mt-2 text-sm text-ink-muted">{t("orders.intro")}</p>
-      {!loading && <DemoPaymentsBanner checkout={result.checkout} className="mt-4" />}
 
 
       {loading && (

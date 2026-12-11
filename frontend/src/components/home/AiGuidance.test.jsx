@@ -1,4 +1,4 @@
-// The homepage's AI section: honestly labelled "Demo" or "Live AI", following the server.
+// The homepage's AI section: "Live AI" when a live AI answers; no label for the built-in guide.
 import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
 import { AuthProvider } from "../../context/AuthContext";
@@ -8,10 +8,11 @@ import { fakeBackend, renderWithRouter } from "../../test/utils";
 const render = () => renderWithRouter(<AuthProvider><AiGuidance /></AuthProvider>);
 
 describe("Homepage AI section", () => {
-  it("says Demo when no live AI is connected", async () => {
+  it("shows no Demo label when no live AI is connected", async () => {
     fakeBackend({ "GET /assistant/status": { body: { mode: "mock", demo: true, live: false, provider: null, model: null, busy: false, available: true } } });
     render();
-    expect(await screen.findByText("Demo")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2 })).toBeInTheDocument();
+    expect(screen.queryByText("Demo")).not.toBeInTheDocument();
     expect(screen.queryByText("Live AI")).not.toBeInTheDocument();
   });
 

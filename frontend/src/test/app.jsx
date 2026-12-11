@@ -188,7 +188,7 @@ export const aiSettings = {
   provider: "openai", chosen: "openai", serverDefault: "mock", choiceIgnored: false, backup: "gemini",
   keys: { gemini: true, claude: false, openai: true },
   choices: [
-    { id: "mock", label: "Demo guide", ready: true, model: null },
+    { id: "mock", label: "Built-in guide", ready: true, model: null },
     { id: "gemini", label: "Gemini", ready: true, model: "gemini-3.5-flash-lite" },
     { id: "claude", label: "Claude", ready: false, model: "claude-opus-5-5" },
     { id: "openai", label: "ChatGPT", ready: true, model: "gpt-5.4-mini" },

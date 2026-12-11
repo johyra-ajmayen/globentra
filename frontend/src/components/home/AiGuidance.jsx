@@ -11,7 +11,7 @@ import { useLanguage } from "../../context/LanguageContext";
 // (translation keys: i18n/en.js, bn.js)
 const questions = ["ai.q1", "ai.q2", "ai.q3", "ai.q4"];
 
-// What the guide does (true both for the demo guide and for Claude).
+// What the guide does (true for the built-in guide and for every live AI).
 const features = [
   { icon: ListChecks, text: "ai.f1" },
   { icon: FileText, text: "ai.f2" },
@@ -37,12 +37,11 @@ function GuideBubble({ children }) {
 const AiGuidance = () => {
   const { user } = useAuth();
   const { t } = useLanguage();
-  // "Demo" until the server says a live AI answers; then "Live AI".
-  const [demo, setDemo] = useState(true);
+  // "Live AI" once the server says a live AI answers (no label for the built-in guide).
   const [live, setLive] = useState(false);
   useEffect(() => {
     let ignore = false;
-    api("/assistant/status").then((s) => { if (!ignore) { setDemo(Boolean(s.demo)); setLive(Boolean(s.live)); } }).catch(() => {});
+    api("/assistant/status").then((s) => { if (!ignore) { setLive(Boolean(s.live)); } }).catch(() => {});
     return () => { ignore = true; };
   }, []);
   return (
@@ -54,7 +53,6 @@ const AiGuidance = () => {
         <Reveal>
           <div className="flex items-center gap-3">
             <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("ai.eyebrow")}</p>
-            {demo && <Badge tone="warm">{t("ai.demo")}</Badge>}
             {live && <Badge tone="brand">{t("ai.live")}</Badge>}
           </div>
 

@@ -9,7 +9,7 @@ import { MAX_LENGTH } from "../../lib/assistantChat";
 // keys the server has (yes/no only: the keys stay in Render's settings and never reach the browser),
 // and a test chat that shows an answer exactly as a student would see it.
 
-const NAMES = { mock: "Demo guide", gemini: "Gemini", claude: "Claude", openai: "ChatGPT" };
+const NAMES = { mock: "Built-in guide", gemini: "Gemini", claude: "Claude", openai: "ChatGPT" };
 const ABOUT = {
   mock: "Free. Rule-based: answers only from GLOBENTRA's own listings and FAQs.",
   gemini: "Google's AI. Free tier with daily limits; Google may use free-tier questions to improve its products.",
@@ -85,7 +85,7 @@ function ChooseAi({ settings, onSaved }) {
           {option("default", "Follow the server setting", `Use AI_PROVIDER from Render (now: ${NAMES[settings.serverDefault] || settings.serverDefault}).`)}
         </div>
       </fieldset>
-      <p className="mt-3 text-xs text-ink-muted">When ChatGPT or Claude can't answer and a Gemini key is set, Gemini (free) answers instead. If no AI can answer, the demo guide does.</p>
+      <p className="mt-3 text-xs text-ink-muted">When ChatGPT or Claude can't answer and a Gemini key is set, Gemini (free) answers instead. If no AI can answer, the built-in guide does.</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {/* Never greyed out: a faded button with no reason confused people. Pressing it with no
             new choice explains what to do instead. */}
@@ -138,7 +138,7 @@ function TestChat({ settings }) {
 
   const answeredBy = (m) => {
     if (m.backupFor) return `Answered by ${NAMES[m.mode]}, because ${NAMES[m.backupFor]} could not answer.`;
-    if (m.fallback) return `Answered by the demo guide, because the AI could not answer${m.fallbackReason === "quota" ? " (limit or credit reached)" : ""}.`;
+    if (m.fallback) return `Answered by the built-in guide, because the AI could not answer${m.fallbackReason === "quota" ? " (limit or credit reached)" : ""}.`;
     return `Answered by ${NAMES[m.mode] || m.mode}.`;
   };
   const paid = provider === "openai" || provider === "claude" || (provider === "current" && ["openai", "claude"].includes(settings.provider));

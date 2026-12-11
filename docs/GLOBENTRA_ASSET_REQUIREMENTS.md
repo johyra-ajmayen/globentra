@@ -10,7 +10,7 @@ image or an empty box.
 
 | Visual | Where it appears | Current source | Fallback |
 |---|---|---|---|
-| Hero | Homepage top | CMS `heroImage` if set, otherwise `HeroIllustration` | Original inline SVG |
+| Hero | Homepage top | `HeroPhotos`: a collage of real destination photos (credits on /photo-credits) | Soft brand-coloured frame |
 | Opportunity cover | Cards, homepage spotlight, detail page, admin thumbnails | Record `image` if set, otherwise `OpportunityScene` + `CategoryMotif` | Original inline SVG |
 | Destination tile | Homepage destinations | Flag emoji + `Landmark` silhouette | Neutral skyline |
 | Final CTA background | Homepage bottom | `/images/graduation.svg` | Solid brand panel |
@@ -35,7 +35,7 @@ image, no university logos or identifiable students without consent.
 - **Filename:** `hero-global-students.webp`
 - **Location:** uploaded through Admin → Homepage → Hero image (stored under `/uploads/`)
 - **Dimensions:** 1600×1000 (8:5), safe crop to 4:3 on mobile
-- **Usage:** replaces the `HeroIllustration` on the homepage hero only
+- **Usage:** the homepage hero only
 - **Composition:** a wide, calm scene of diverse students walking on a campus
   path, soft late-afternoon light, space on the left for the headline, no text
 - **Generation prompt:** "Wide editorial photograph of diverse international
@@ -115,6 +115,6 @@ no logos, palette close to lavender/warm neutrals.
 
 - A failed or missing cover image hides itself and the original illustrated scene
   remains visible.
-- A failed hero image falls back to the `HeroIllustration`.
+- A hero photo that fails to load leaves its soft brand-coloured frame.
 - Admin thumbnails use the same per-type icon and tint when no photo exists.
 - Empty and error states use `EmptyStateArt` instead of a blank panel.

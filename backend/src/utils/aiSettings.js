@@ -11,7 +11,7 @@ import AiSetting, { AI_CHOICES } from "../models/aiSetting.js";
 // ============================================================================
 
 export { AI_CHOICES };
-export const AI_LABELS = { mock: "Demo guide", gemini: "Gemini", claude: "Claude", openai: "ChatGPT" };
+export const AI_LABELS = { mock: "Built-in guide", gemini: "Gemini", claude: "Claude", openai: "ChatGPT" };
 
 // The environment variable holding each AI's key. Only WHETHER it is set is ever reported.
 const KEY_NAMES = { gemini: "GEMINI_API_KEY", claude: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY" };

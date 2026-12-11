@@ -133,7 +133,6 @@ const en = {
 
   // Homepage: AI guide
   "ai.eyebrow": "AI guidance",
-  "ai.demo": "Demo",
   "ai.heading": "Study-abroad questions, answered clearly.",
   "ai.intro": "Ask about scholarships, applications and documents in plain language. Your guide explains the process and always points you to the official source for requirements and deadlines.",
   "ai.f1": "Explains the application process step by step",
@@ -906,8 +905,6 @@ const en = {
   "chat.send": "Send",
   "chat.keys": "Enter to send · Shift+Enter for a new line",
   // Orders and checkout (Module 24)
-  "demoPayments.title": "Demo payments.",
-  "demoPayments.text": "Checkout is simulated on this site: no real money is taken and no card details are asked for.",
   "orderStatus.pending": "Awaiting payment",
   "orderStatus.paid": "Paid",
   "orderStatus.failed": "Payment failed",

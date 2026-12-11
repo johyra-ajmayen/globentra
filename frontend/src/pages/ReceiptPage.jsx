@@ -6,7 +6,6 @@ import { formatMoney } from "../lib/money";
 import { useSiteInfo } from "../lib/siteInfo";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
-import DemoPaymentsBanner from "../components/DemoPaymentsBanner";
 import Logo from "../components/Logo";
 
 // A payment receipt for one PAID (or refunded) order: the student's own orders only (the server
@@ -49,7 +48,6 @@ export default function ReceiptPage() {
         )}
       </div>
 
-      {!loading && <DemoPaymentsBanner checkout={result.checkout} className="mb-4" />}
       {loading && <div className="h-96 animate-pulse rounded-2xl bg-line" aria-busy="true" />}
       {!loading && result.error && <p role="alert" className="rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">{result.error}</p>}
       {!loading && order && !hasReceipt && (

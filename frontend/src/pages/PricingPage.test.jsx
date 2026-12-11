@@ -33,10 +33,11 @@ describe("PricingPage", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
-  it("shows the Demo payments banner while the server runs the simulated (sandbox) checkout", async () => {
+  it("no \"Demo payments\" banner, even with the simulated (sandbox) checkout", async () => {
     fakeBackend({ "GET /pricing": { body: { prices: [{ serviceType: "check", amount: 500, urgentSurcharge: 0, currency: "BDT" }], testMode: true, checkout: "simulated" } } });
     renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
-    expect(await screen.findByRole("note")).toHaveTextContent(/Demo payments..*no real money/);
+    expect(await screen.findAllByText(/500/)).not.toHaveLength(0); // the price has loaded
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Ways to pay" })).not.toBeInTheDocument(); // simulated: no real methods
   });
 
@@ -47,9 +48,10 @@ describe("PricingPage", () => {
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
-  it("the Orders page shows the banner too in sandbox mode", async () => {
+  it("the Orders page has no demo banner either", async () => {
     fakeBackend({ "GET /orders": { body: { orders: [], testMode: true, checkout: "simulated" } } });
     renderWithRoutes(<OrdersPage />, { route: "/orders", path: "/orders" });
-    expect(await screen.findByRole("note")).toHaveTextContent("Demo payments.");
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 });
