@@ -50,13 +50,16 @@ export default function AssistantPage() {
         </button>
       </div>
 
-      <p role="note" className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-xs leading-5 text-ink-muted">
-        <Sparkles size={15} className="mt-0.5 shrink-0 text-lavender" aria-hidden="true" />
-        <span>
-          {status.demo ? t("chat.demoNote") : ""}
-          {status.provider === "gemini" ? t("chat.geminiNote") : status.provider === "claude" ? t("chat.aiNote") : status.provider === "openai" ? t("chat.openaiNote") : t("chat.note")}
-        </span>
-      </p>
+      {/* Only a live AI gets a note: it says which company receives the questions (privacy).
+          The demo guide shows no note (on request). */}
+      {status.live && (
+        <p role="note" className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-xs leading-5 text-ink-muted">
+          <Sparkles size={15} className="mt-0.5 shrink-0 text-lavender" aria-hidden="true" />
+          <span>
+            {status.provider === "gemini" ? t("chat.geminiNote") : status.provider === "claude" ? t("chat.aiNote") : status.provider === "openai" ? t("chat.openaiNote") : t("chat.note")}
+          </span>
+        </p>
+      )}
 
       {status.busy && (
         <p role="status" className="mt-3 rounded-xl border border-warm bg-warm/30 px-4 py-2.5 text-xs leading-5 text-ink">{t("chat.busy")}</p>

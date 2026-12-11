@@ -896,7 +896,6 @@ const en = {
   "chat.welcome": "Hello! 👋 Welcome to GLOBENTRA.\nI'm your AI study-abroad assistant. I can help you explore universities, scholarships, admission requirements, and your international education journey.",
   "chat.heading": "Ask about studying abroad",
   "chat.new": "New conversation",
-  "chat.demoNote": "Demo mode: answers come only from GLOBENTRA's published opportunities, our FAQs and fixed guidance. It is not a live AI. ",
   "chat.note": "The guide never invents requirements, deadlines or visa rules; always confirm on the official page. Don't share passwords or ID numbers here. Your conversation stays in this browser tab only.",
   "chat.log": "Conversation",
   "chat.source": "Source: {sources}",
