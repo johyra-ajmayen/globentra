@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, GraduationCap, FileText, HelpCircle, Globe2, CreditCard, Tag, LayoutTemplate, Inbox, History, Mail, Building2, MessagesSquare, Video, Mic } from "lucide-react";
+import { LayoutDashboard, Users, GraduationCap, FileText, HelpCircle, Globe2, CreditCard, Tag, LayoutTemplate, Inbox, History, Mail, Building2, MessagesSquare, Video, Mic, LifeBuoy } from "lucide-react";
 
 export const adminNav = [
   {
@@ -35,6 +35,7 @@ export const adminNav = [
   {
     title: "Contact",
     items: [
+      { label: "Support tickets", to: "/admin/support", icon: LifeBuoy },
       { label: "Messages", to: "/admin/messages", icon: Mail },
       { label: "Consultations", to: "/admin/consultations", icon: Video },
       { label: "Site & contact info", to: "/admin/site-info", icon: Building2 },

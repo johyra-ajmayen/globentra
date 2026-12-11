@@ -42,6 +42,7 @@ const DocumentStudioPage = lazy(() => import("./pages/DocumentStudioPage"));
 const GuidancePage = lazy(() => import("./pages/GuidancePage"));
 const CostPlannerPage = lazy(() => import("./pages/CostPlannerPage"));
 const InterviewPracticePage = lazy(() => import("./pages/InterviewPracticePage"));
+const SupportPage = lazy(() => import("./pages/SupportPage"));
 const CommunityPage = lazy(() => import("./pages/CommunityPage"));
 const CommunityPostPage = lazy(() => import("./pages/CommunityPostPage"));
 const CommunityNewPage = lazy(() => import("./pages/CommunityNewPage"));
@@ -64,6 +65,7 @@ const AdminPricing = lazy(() => import("./pages/admin/AdminPricing"));
 const AdminMessages = lazy(() => import("./pages/admin/AdminMessages"));
 const AdminConsultations = lazy(() => import("./pages/admin/AdminConsultations"));
 const AdminInterviewQuestions = lazy(() => import("./pages/admin/AdminInterviewQuestions"));
+const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
 const AdminCommunity = lazy(() => import("./pages/admin/AdminCommunity"));
 const AdminSiteInfo = lazy(() => import("./pages/admin/AdminSiteInfo"));
 const OpportunityForm = lazy(() => import("./pages/admin/OpportunityForm"));
@@ -125,6 +127,8 @@ function App() {
             <Route path="/alerts" element={<SearchAlertsPage />} />
             <Route path="/consultations" element={<ConsultationsPage />} />
             <Route path="/interview-practice" element={<InterviewPracticePage />} />
+            <Route path="/support" element={<SupportPage />} />
+            <Route path="/support/:id" element={<SupportPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/community/new" element={<CommunityNewPage />} />
             {/* Admins without two-step sign-in are sent here from every admin page (Phase 0) */}
@@ -154,6 +158,7 @@ function App() {
             <Route path="messages" element={<AdminMessages />} />
             <Route path="consultations" element={<AdminConsultations />} />
             <Route path="interview-questions" element={<AdminInterviewQuestions />} />
+            <Route path="support" element={<AdminSupport />} />
             <Route path="community" element={<AdminCommunity />} />
             <Route path="site-info" element={<AdminSiteInfo />} />
             <Route path="dev-inbox" element={<AdminDevInbox />} />

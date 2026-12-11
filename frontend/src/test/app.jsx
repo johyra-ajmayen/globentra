@@ -107,6 +107,17 @@ export const interviewQuestions = [
   { key: "de-blocked-account", country: "Germany", topic: "funding", textEn: "How will you cover your living costs in Germany?", textBn: "জার্মানিতে থাকার খরচ কীভাবে চালাবেন?", points: [{ en: "Your blocked account or other proof", bn: "আপনার ব্লকড অ্যাকাউন্ট বা অন্য প্রমাণ" }] },
   { key: "general-after", country: "", topic: "plans", textEn: "What will you do after you finish your studies?", textBn: "পড়াশোনা শেষে আপনি কী করবেন?", points: [{ en: "Your plan to come back to Bangladesh", bn: "বাংলাদেশে ফিরে আসার পরিকল্পনা" }] },
 ];
+// Phase 5: a support ticket the team answered (as the student sees it: the team is "GLOBENTRA team").
+export const supportTicket = {
+  _id: "st1", number: 1001, subject: "Payment went through but order still pending", category: "payment", status: "answered",
+  link: { kind: "order", id: "o1", label: "Document Check: My SOP" }, createdAt: now, lastMessageAt: now, closedAt: null,
+  messages: [
+    { _id: "m1", from: "student", authorName: "Amina Rahman", body: "I paid with bKash an hour ago.", createdAt: now, attachment: { fileName: "receipt.png", fileSize: 120000, fileType: "image/png" } },
+    { _id: "m2", from: "team", authorName: "GLOBENTRA team", body: "We found your payment and marked the order as paid.", createdAt: now, attachment: null },
+  ],
+};
+const ticketSummary = (t) => ({ _id: t._id, number: t.number, subject: t.subject, category: t.category, status: t.status, link: t.link, lastMessageAt: t.lastMessageAt, createdAt: t.createdAt, messageCount: t.messages.length, lastFrom: t.messages.at(-1).from });
+
 const interviewCountries = ["United Kingdom", "United States", "Canada", "Australia", "Germany", "Japan", "Malaysia"];
 
 const commonRoutes = {
@@ -159,6 +170,9 @@ const commonRoutes = {
     return { body: country ? { countries: interviewCountries, country, questions: interviewQuestions } : { countries: interviewCountries } };
   },
   "GET /interview/practices": { body: { practices: [] } },
+  "GET /support/tickets": { body: { tickets: [ticketSummary(supportTicket)], maxOpen: 5 } },
+  "GET /support/tickets/st1": { body: { ticket: supportTicket, reopenDays: 30 } },
+  "GET /support/link-options": { body: { orders: [{ id: "o1", label: "Document Check: My SOP", status: "pending" }], requests: [] } },
   "GET /cost-planner": { body: { countries: [costGuide], rates: { BDT: 1, EUR: 140, GBP: 163 }, ratesChecked: "2026-12" } },
   "GET /consultations/slots": { body: { slots: [{ _id: "sl1", startsAt: soon, durationMinutes: 30 }, { _id: "sl2", startsAt: new Date(new Date(soon).getTime() + 30 * 60000).toISOString(), durationMinutes: 30 }] } },
 };
@@ -171,6 +185,8 @@ export const consultation = {
 
 const adminRoutes = {
   "GET /admin/consultations": { body: { consultations: [consultation], view: "upcoming", counts: { upcoming: 1, open: 3, needsLink: 1 } } },
+  "GET /admin/support": { body: { view: "open", page: 1, pages: 1, total: 1, counts: { open: 1, answered: 0, closed: 2 }, tickets: [{ ...ticketSummary(supportTicket), status: "open", user: { _id: "u1", fullName: "Amina Rahman", email: "amina@test.local" } }] } },
+  "GET /admin/support/st1": { body: { ticket: { ...supportTicket, status: "open", user: { _id: "u1", fullName: "Amina Rahman", email: "amina@test.local" }, messages: [supportTicket.messages[0]] } } },
   "GET /admin/interview-questions": { body: { questions: [{ ...interviewQuestions[2], builtIn: true, edited: false, hidden: false, points: [{ en: "Your blocked account or other proof", bn: "", keywords: ["blocked account"], details: false }] }, { key: "custom-1", builtIn: false, edited: false, hidden: true, country: "", topic: "other", textEn: "Which city will you live in?", textBn: "", points: [] }], countries: interviewCountries, builtInCountries: interviewCountries, topics: ["purpose", "other"] } },
   "GET /admin/stats": {
     body: {

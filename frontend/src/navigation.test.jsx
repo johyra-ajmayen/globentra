@@ -95,7 +95,7 @@ describe("menus (Phase 1, task 9)", () => {
     const names = (g) => within(g).getAllByRole("menuitem").map((i) => i.textContent.trim());
     expect(names(groups[0])).toEqual(["My Dashboard", "Recommended for you", "My Applications", "Saved Opportunities", "Search Alerts", "Book a consultation", "Cost planner", "Interview practice"]);
     expect(names(groups[1])).toEqual(["Document Studio", "Orders & Payments"]);
-    expect(names(groups[2])).toEqual(["Profile & Settings"]);
+    expect(names(groups[2])).toEqual(["Profile & Settings", "Help & support"]);
   }, 20000);
 
   it("Document Studio opens on the person's requests; templates are a tab there and a free page for everyone", async () => {

@@ -1,4 +1,4 @@
-import { AlertCircle, CalendarClock, CheckCircle2, CreditCard, FileText, Mail, MessageSquare, RotateCcw, Bell, Users, BellRing, Wrench, Video } from "lucide-react";
+import { AlertCircle, CalendarClock, CheckCircle2, CreditCard, FileText, Mail, MessageSquare, RotateCcw, Bell, Users, BellRing, Wrench, Video, LifeBuoy } from "lucide-react";
 
 // An icon for each notification type (matches backend/src/models/notification.js).
 export const notificationIcons = {
@@ -14,6 +14,7 @@ export const notificationIcons = {
   "maintenance": Wrench,
   "community": Users,
   "consultation": Video,
+  "support": LifeBuoy,
 };
 export const iconFor = (type) => notificationIcons[type] || Bell;
 

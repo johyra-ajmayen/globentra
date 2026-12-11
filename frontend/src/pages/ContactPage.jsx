@@ -61,6 +61,12 @@ export default function ContactPage() {
         <p className="mt-3 leading-7 text-ink-muted">
           {t("contact.intro")} <Link to="/guidance" className="font-semibold text-brand-text hover:underline">{t("contact.faqLink")}</Link>
         </p>
+        {/* Signed-in students can follow a question on the site instead (support tickets, Phase 5) */}
+        {user && (
+          <p className="mt-3 text-sm">
+            <Link to="/support/new" className="font-semibold text-brand-text hover:underline">{t("contact.haveAccount")}</Link>
+          </p>
+        )}
       </div>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_1.4fr]">
