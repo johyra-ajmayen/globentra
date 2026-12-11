@@ -227,3 +227,36 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-chat-in, .animate-chat-pulse { animation: none; }
 }
+/* The chat head's robot (AssistantAvatar animated): waves hello every few seconds (faster while
+   pointed at), blinks, and its antenna glows. Only on the chat head, never in the messages. */
+.bot-animated .bot-wave {
+  transform-box: fill-box;
+  transform-origin: 0% 100%; /* the shoulder */
+  animation: bot-wave 5s ease-in-out infinite;
+}
+.group:hover .bot-animated .bot-wave { animation-duration: 1.6s; }
+.bot-animated .bot-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bot-blink 4.2s ease-in-out infinite;
+}
+.bot-animated .bot-glow { animation: bot-glow 2.4s ease-in-out infinite; }
+@keyframes bot-wave {
+  0%, 52%, 100% { transform: rotate(0deg); }
+  60% { transform: rotate(-22deg); }
+  68% { transform: rotate(10deg); }
+  76% { transform: rotate(-22deg); }
+  84% { transform: rotate(10deg); }
+  92% { transform: rotate(0deg); }
+}
+@keyframes bot-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  94% { transform: scaleY(0.1); }
+}
+@keyframes bot-glow {
+  0%, 100% { fill: #F6D9A8; }
+  50% { fill: #FFF3D6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bot-animated .bot-wave, .bot-animated .bot-blink, .bot-animated .bot-glow { animation: none; }
+}

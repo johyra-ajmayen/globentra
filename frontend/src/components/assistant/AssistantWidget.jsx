@@ -264,7 +264,7 @@ export default function AssistantWidget() {
         className={`group fixed right-4 z-50 h-14 w-14 rounded-full shadow-lg shadow-brand/30 transition hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lavender/60 sm:right-6 ${position} ${open ? "hidden sm:block" : ""} ${tucked && !open ? "pointer-events-none translate-y-28 opacity-0" : ""}`}
       >
         {!seen && !open && <span aria-hidden="true" className="absolute inset-0 rounded-full bg-brand animate-chat-pulse" />}
-        <AssistantAvatar className="relative h-14 w-14" />
+        <AssistantAvatar className="relative h-14 w-14" animated={!open} />
         {unread && !open && (
           <span aria-hidden="true" className="absolute right-0 top-0 h-3.5 w-3.5 rounded-full border-2 border-brand bg-warm" />
         )}
