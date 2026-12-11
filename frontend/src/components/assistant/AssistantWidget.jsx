@@ -4,7 +4,7 @@ import { ExternalLink, Loader2, LogIn, Minus, RotateCcw, Send, X } from "lucide-
 import AssistantAvatar from "./AssistantAvatar";
 import { AssistantMessage, ChatError, TypingIndicator, UserBubble } from "./ChatMessages";
 import Badge from "../Badge";
-import { MAX_LENGTH, useAssistantChat } from "../../lib/assistantChat";
+import { AI_NAMES, MAX_LENGTH, useAssistantChat } from "../../lib/assistantChat";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -138,7 +138,7 @@ export default function AssistantWidget() {
   const position = raised ? "bottom-24 lg:bottom-6" : "bottom-4 sm:bottom-6";
   // Only a live AI is labelled at the top (no "Demo" label, on request).
   const statusBadge = status.live
-    ? <Badge tone="brand">{t("chat.liveBadge", { ai: status.provider === "gemini" ? "Gemini" : "Claude" })}</Badge>
+    ? <Badge tone="brand">{t("chat.liveBadge", { ai: AI_NAMES[status.provider] || "AI" })}</Badge>
     : null;
 
   return (

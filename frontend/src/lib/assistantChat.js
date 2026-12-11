@@ -109,3 +109,7 @@ export function useAssistantChat({ active = true } = {}) {
 
   return { messages, sending, error, failed, status, send, retry, newConversation };
 }
+
+// The live AIs' names, for the "Live AI · ChatGPT" badge and the notes (status.provider).
+export const AI_NAMES = { gemini: "Gemini", claude: "Claude", openai: "ChatGPT" };
+export const AI_MAKERS = { gemini: "Google (Gemini)", claude: "Anthropic (Claude)", openai: "OpenAI (ChatGPT)" };

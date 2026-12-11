@@ -1048,6 +1048,7 @@ const en = {
   "contact.another": "Send another message",
   // Claude AI guide (Module 33)
   "chat.aiNote": "Answers are written by Claude, an AI from Anthropic, using GLOBENTRA's published listings and FAQs. AI can make mistakes: always confirm requirements and deadlines on the official page. Each question is sent to Anthropic to be answered; don't share passwords or ID numbers here. Your conversation stays in this browser tab.",
+  "chat.openaiNote": "Answers are written by ChatGPT, an AI from OpenAI, using GLOBENTRA's published listings and FAQs. AI can make mistakes: always confirm requirements and deadlines on the official page. Each question is sent to OpenAI to be answered (or to Google's Gemini when ChatGPT is unavailable), so don't share passwords, ID numbers or other private details here. Your conversation stays in this browser tab.",
   "chat.fallbackNote": "The AI could not answer just now, so this answer comes from GLOBENTRA's built-in guide.",
   // About page and receipts (Phase 4)
   "footer.about": "About GLOBENTRA",

@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ArrowRight, FileCheck2, Loader2 } from "lucide-react";
+import { AI_MAKERS } from "../../lib/assistantChat";
 import { api } from "../../lib/api";
 import { uploadWithProgress } from "../../lib/xhrUpload";
 import { useLanguage } from "../../context/LanguageContext";
@@ -69,7 +70,7 @@ export default function DocumentFeedback({ status }) {
   }
 
   const live = status?.live && !status?.demo;
-  const ai = status?.provider === "gemini" ? "Google (Gemini)" : "Anthropic (Claude)";
+  const ai = AI_MAKERS[status?.provider] || AI_MAKERS.claude;
 
   return (
     <section id="feedback" aria-labelledby={`${id}-title`} className="mt-10 scroll-mt-24 rounded-2xl border border-line bg-surface p-5 sm:p-6">

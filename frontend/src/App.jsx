@@ -66,6 +66,7 @@ const AdminMessages = lazy(() => import("./pages/admin/AdminMessages"));
 const AdminConsultations = lazy(() => import("./pages/admin/AdminConsultations"));
 const AdminInterviewQuestions = lazy(() => import("./pages/admin/AdminInterviewQuestions"));
 const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
+const AdminAiAssistant = lazy(() => import("./pages/admin/AdminAiAssistant"));
 const AdminCommunity = lazy(() => import("./pages/admin/AdminCommunity"));
 const AdminSiteInfo = lazy(() => import("./pages/admin/AdminSiteInfo"));
 const OpportunityForm = lazy(() => import("./pages/admin/OpportunityForm"));
@@ -159,6 +160,7 @@ function App() {
             <Route path="consultations" element={<AdminConsultations />} />
             <Route path="interview-questions" element={<AdminInterviewQuestions />} />
             <Route path="support" element={<AdminSupport />} />
+            <Route path="ai" element={<AdminAiAssistant />} />
             <Route path="community" element={<AdminCommunity />} />
             <Route path="site-info" element={<AdminSiteInfo />} />
             <Route path="dev-inbox" element={<AdminDevInbox />} />

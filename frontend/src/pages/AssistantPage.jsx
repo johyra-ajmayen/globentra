@@ -3,7 +3,7 @@ import { Loader2, RotateCcw, Send, Sparkles } from "lucide-react";
 import Badge from "../components/Badge";
 import { AssistantMessage, ChatError, TypingIndicator, UserBubble } from "../components/assistant/ChatMessages";
 import DocumentFeedback from "../components/assistant/DocumentFeedback";
-import { MAX_LENGTH, useAssistantChat } from "../lib/assistantChat";
+import { AI_NAMES, MAX_LENGTH, useAssistantChat } from "../lib/assistantChat";
 import { useLanguage } from "../context/LanguageContext";
 
 // The full-page assistant. The conversation (and its engine) is shared with the floating chat
@@ -40,7 +40,7 @@ export default function AssistantPage() {
           <div className="flex items-center gap-2">
             <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("user.aiGuide")}</p>
             {/* A live AI is labelled with its name; demo mode is explained in the note below */}
-            {status.live && <Badge tone="brand">{t("chat.liveBadge", { ai: status.provider === "gemini" ? "Gemini" : "Claude" })}</Badge>}
+            {status.live && <Badge tone="brand">{t("chat.liveBadge", { ai: AI_NAMES[status.provider] || "AI" })}</Badge>}
           </div>
           <h1 className="mt-1 text-3xl font-semibold text-ink">{t("chat.heading")}</h1>
         </div>
@@ -54,7 +54,7 @@ export default function AssistantPage() {
         <Sparkles size={15} className="mt-0.5 shrink-0 text-lavender" aria-hidden="true" />
         <span>
           {status.demo ? t("chat.demoNote") : ""}
-          {status.provider === "gemini" ? t("chat.geminiNote") : status.provider === "claude" ? t("chat.aiNote") : t("chat.note")}
+          {status.provider === "gemini" ? t("chat.geminiNote") : status.provider === "claude" ? t("chat.aiNote") : status.provider === "openai" ? t("chat.openaiNote") : t("chat.note")}
         </span>
       </p>
 

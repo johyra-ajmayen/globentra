@@ -22,7 +22,7 @@ const PAGES = [
   ["/opportunities?country=Germany&degree=master", student], ["/orders", student], ["/checkout/o1", student], ["/orders/o2/receipt", student],
   ["/assistant", student], ["/notifications", student], ["/settings", student], ["/community?tab=mine", student], ["/community/new?kind=story", student], ["/community/cp1", student],
   ["/admin", admin], ["/admin/users", admin], ["/admin/orders", admin], ["/admin/pricing", admin],
-  ["/admin/activity", admin], ["/admin/messages", admin], ["/admin/site-info", admin], ["/admin/community", admin], ["/admin/consultations", admin], ["/admin/interview-questions", admin], ["/admin/support", admin], ["/admin/support?ticket=st1", admin],
+  ["/admin/activity", admin], ["/admin/messages", admin], ["/admin/site-info", admin], ["/admin/community", admin], ["/admin/consultations", admin], ["/admin/interview-questions", admin], ["/admin/support", admin], ["/admin/support?ticket=st1", admin], ["/admin/ai", admin],
   ["/admin/opportunities", admin], ["/admin/opportunities/o1", admin], ["/admin/dev-inbox", admin],
 ];
 

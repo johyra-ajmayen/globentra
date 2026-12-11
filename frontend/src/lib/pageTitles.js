@@ -55,6 +55,7 @@ const TITLES = [
   ["/admin/consultations", "Admin · Consultations"],
   ["/admin/interview-questions", "Admin · Interview questions"],
   ["/admin/support", "Admin · Support tickets"],
+  ["/admin/ai", "Admin · AI assistant"],
   ["/admin/community", "Admin · Community"],
   ["/admin/site-info", "Admin · Site & contact info"],
   ["/admin/opportunities", "Admin · Opportunities"],

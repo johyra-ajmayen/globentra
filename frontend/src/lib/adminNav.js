@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, GraduationCap, FileText, HelpCircle, Globe2, CreditCard, Tag, LayoutTemplate, Inbox, History, Mail, Building2, MessagesSquare, Video, Mic, LifeBuoy } from "lucide-react";
+import { LayoutDashboard, Users, GraduationCap, FileText, HelpCircle, Globe2, CreditCard, Tag, LayoutTemplate, Inbox, History, Mail, Building2, MessagesSquare, Video, Mic, LifeBuoy, Bot } from "lucide-react";
 
 export const adminNav = [
   {
@@ -40,6 +40,11 @@ export const adminNav = [
       { label: "Consultations", to: "/admin/consultations", icon: Video },
       { label: "Site & contact info", to: "/admin/site-info", icon: Building2 },
     ],
+  },
+  {
+    title: "AI",
+    // Which AI answers students (Demo, Gemini, Claude, ChatGPT), its keys (yes/no) and a test chat.
+    items: [{ label: "AI assistant", to: "/admin/ai", icon: Bot }],
   },
   {
     title: "Email",

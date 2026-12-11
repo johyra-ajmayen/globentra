@@ -4,7 +4,7 @@
 // {operator}, {email}, {phone} and {address} are filled in from Admin -> Site & contact info.
 // Each section: { heading, paragraphs: [...], list: [...] } (both optional).
 
-export const POLICY_UPDATED = "2026-12-05";
+export const POLICY_UPDATED = "2026-12-11";
 
 export const LEGAL = {
   privacy: {
@@ -48,7 +48,7 @@ export const LEGAL = {
             "SSLCommerz, to process payments and refunds.",
             "Our hosting and database providers, which store the website and its data for us.",
             "An email delivery service, to send you account and service emails.",
-            "When the AI guide is live (Google Gemini or Anthropic Claude), the text of your questions, and your study profile if you filled it in (never your name or email), is sent to that service to produce an answer. On Gemini's free service, Google may use this content to improve its products. The guide's page shows which service answers.",
+            "When the AI guide is live (OpenAI ChatGPT, Google Gemini or Anthropic Claude), the text of your questions, and your study profile if you filled it in (never your name or email), is sent to that service to produce an answer. On Gemini's free service, Google may use this content to improve its products. The guide's page shows which service answers.",
             "Google Fonts provides the website's lettering, so your browser connects to Google to load it.",
           ],
         },
@@ -128,7 +128,7 @@ export const LEGAL = {
             "SSLCommerz, পেমেন্ট ও টাকা ফেরতের জন্য।",
             "আমাদের হোস্টিং ও ডেটাবেস সেবাদাতা, যারা আমাদের হয়ে ওয়েবসাইট ও এর তথ্য সংরক্ষণ করে।",
             "একটি ইমেইল পাঠানোর সেবা, আপনাকে অ্যাকাউন্ট ও সেবা-সংক্রান্ত ইমেইল পাঠাতে।",
-            "AI গাইড লাইভ থাকলে (Google Gemini বা Anthropic Claude), উত্তর তৈরির জন্য আপনার প্রশ্নের লেখা, এবং পূরণ করে থাকলে আপনার পড়াশোনার প্রোফাইল (কখনো আপনার নাম বা ইমেইল নয়), সেই সেবায় পাঠানো হয়। Gemini-র বিনামূল্যের সেবায় Google এই কনটেন্ট নিজেদের পণ্য উন্নত করতে ব্যবহার করতে পারে। কোন সেবা উত্তর দিচ্ছে তা গাইডের পাতায় দেখানো হয়।",
+            "AI গাইড লাইভ থাকলে (OpenAI ChatGPT, Google Gemini বা Anthropic Claude), উত্তর তৈরির জন্য আপনার প্রশ্নের লেখা, এবং পূরণ করে থাকলে আপনার পড়াশোনার প্রোফাইল (কখনো আপনার নাম বা ইমেইল নয়), সেই সেবায় পাঠানো হয়। Gemini-র বিনামূল্যের সেবায় Google এই কনটেন্ট নিজেদের পণ্য উন্নত করতে ব্যবহার করতে পারে। কোন সেবা উত্তর দিচ্ছে তা গাইডের পাতায় দেখানো হয়।",
             "ওয়েবসাইটের অক্ষরগুলো Google Fonts থেকে আসে, তাই সেগুলো লোড করতে আপনার ব্রাউজার Google-এর সাথে সংযোগ করে।",
           ],
         },

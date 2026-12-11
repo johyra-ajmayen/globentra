@@ -183,7 +183,21 @@ export const consultation = {
   student: { _id: "u1", fullName: "Amina Rahman", email: "amina@test.local" },
 };
 
+// Admin -> AI assistant: ChatGPT in use, Gemini as its backup; keys shown as yes/no only.
+export const aiSettings = {
+  provider: "openai", chosen: "openai", serverDefault: "mock", choiceIgnored: false, backup: "gemini",
+  keys: { gemini: true, claude: false, openai: true },
+  choices: [
+    { id: "mock", label: "Demo guide", ready: true, model: null },
+    { id: "gemini", label: "Gemini", ready: true, model: "gemini-3.5-flash-lite" },
+    { id: "claude", label: "Claude", ready: false, model: "claude-opus-5-5" },
+    { id: "openai", label: "ChatGPT", ready: true, model: "gpt-5.4-mini" },
+  ],
+  status: { mode: "openai", demo: false, live: true, provider: "openai", model: "gpt-5.4-mini", busy: false, available: true },
+};
+
 const adminRoutes = {
+  "GET /admin/ai": { body: aiSettings },
   "GET /admin/consultations": { body: { consultations: [consultation], view: "upcoming", counts: { upcoming: 1, open: 3, needsLink: 1 } } },
   "GET /admin/support": { body: { view: "open", page: 1, pages: 1, total: 1, counts: { open: 1, answered: 0, closed: 2 }, tickets: [{ ...ticketSummary(supportTicket), status: "open", user: { _id: "u1", fullName: "Amina Rahman", email: "amina@test.local" } }] } },
   "GET /admin/support/st1": { body: { ticket: { ...supportTicket, status: "open", user: { _id: "u1", fullName: "Amina Rahman", email: "amina@test.local" }, messages: [supportTicket.messages[0]] } } },
