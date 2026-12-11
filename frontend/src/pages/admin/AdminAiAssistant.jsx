@@ -39,6 +39,9 @@ function ChooseAi({ settings, onSaved }) {
 
   async function save(event) {
     event.preventDefault();
+    if (choice === current) {
+      return setState({ busy: false, error: `${choice === "default" ? "Following the server setting" : NAMES[choice]} is already chosen. Click the AI you want above (for example Gemini), then press Save.`, done: "" });
+    }
     setState({ busy: true, error: "", done: "" });
     try {
       const data = await api("/admin/ai", { method: "PUT", body: { provider: choice } });
@@ -54,7 +57,10 @@ function ChooseAi({ settings, onSaved }) {
       <input type="radio" name="ai-provider" value={id} checked={choice === id} disabled={!ready || state.busy}
         onChange={() => setChoice(id)} className="mt-1 h-4 w-4 accent-brand" />
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-ink">{title}</span>
+        <span className="block text-sm font-semibold text-ink">
+          {title}
+          {id === current && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold text-white">Saved choice</span>}
+        </span>
         <span className="block text-xs leading-5 text-ink-muted">{detail}</span>
       </span>
     </label>
@@ -64,7 +70,7 @@ function ChooseAi({ settings, onSaved }) {
     <form onSubmit={save} className="rounded-xl border border-line bg-surface p-5">
       <fieldset>
         <legend className="text-lg font-semibold text-ink">Choose the AI</legend>
-        <p className="mt-1 text-sm text-ink-muted">An AI without a key on the server can't be chosen. Add its key in Render first.</p>
+        <p className="mt-1 text-sm text-ink-muted">Click a box to select it, then press Save. An AI without a key on the server can't be chosen.</p>
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
           {settings.choices.map((c) => option(
             c.id,
@@ -81,7 +87,9 @@ function ChooseAi({ settings, onSaved }) {
       </fieldset>
       <p className="mt-3 text-xs text-ink-muted">When ChatGPT or Claude can't answer and a Gemini key is set, Gemini (free) answers instead. If no AI can answer, the demo guide does.</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={state.busy || choice === current}
+        {/* Never greyed out: a faded button with no reason confused people. Pressing it with no
+            new choice explains what to do instead. */}
+        <button type="submit" disabled={state.busy}
           className="inline-flex min-h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
           {state.busy ? "Saving…" : "Save"}
         </button>

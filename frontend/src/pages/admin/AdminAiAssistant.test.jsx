@@ -20,7 +20,11 @@ describe("Admin AI assistant", () => {
 
     expect(screen.getByRole("radio", { name: /ChatGPT/ })).toBeChecked();
     expect(screen.getByRole("radio", { name: /Claude/ })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled(); // nothing changed yet
+    // Save is never greyed out: pressed with nothing new chosen, it says what to do.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("ChatGPT is already chosen. Click the AI you want above (for example Gemini), then press Save.");
+    expect(screen.getByText("Saved choice")).toBeInTheDocument();
   }, 20000);
 
   it("switches the AI to Gemini", async () => {
