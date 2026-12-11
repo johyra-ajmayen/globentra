@@ -42,5 +42,5 @@ test("lists the public pages and every published opportunity, on the website's a
   assert.match(xml, /<loc>http:\/\/localhost:5173\/about<\/loc>/);
   // Country guides: one per country with published opportunities (here only Germany).
   assert.deepEqual(xml.match(/\/destinations\/[^<]+/g), ["/destinations/Germany"]);
-  assert.equal((xml.match(/<url>/g) || []).length, 11 + 1 + 1); // 11 pages + 1 country + 1 opportunity
+  assert.equal((xml.match(/<url>/g) || []).length, 17 + 1 + 1); // 17 pages (incl. /services and 5 service pages) + 1 country + 1 opportunity
 });
