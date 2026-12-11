@@ -1,6 +1,5 @@
-import { isLiveAssistant, usesGemini } from "./aiAssistant.js";
-import { claudeSingleReply } from "./claudeAssistant.js";
-import { geminiSingleReply } from "./geminiAssistant.js";
+import { askLiveAi, isLiveAssistant } from "./aiAssistant.js";
+import { loadAiChoice } from "./aiSettings.js";
 import { fillCountry, pointCovered } from "./interviewQuestions.js";
 
 // ============================================================================
@@ -112,16 +111,14 @@ export function readScore(text) {
 // The one function the controller calls.
 // Returns { mode, score, reply } (live) or { mode: "mock", score, good, improve, note, fallback? }.
 export async function interviewFeedback(question, answer, country, language = "en") {
+  await loadAiChoice();
   if (!isLiveAssistant()) return demoInterviewFeedback(question, answer, language);
-  const provider = usesGemini() ? "gemini" : "claude";
   try {
-    const ask = provider === "gemini" ? geminiSingleReply : claudeSingleReply;
-    const text = await ask({ system: INSTRUCTIONS, prompt: interviewPrompt(question, answer, country, language) });
+    const { provider, text } = await askLiveAi({ system: INSTRUCTIONS, prompt: interviewPrompt(question, answer, country, language) });
     if (!text) return { mode: provider, score: null, reply: textFor(language).declined };
     return { mode: provider, ...readScore(text) };
   } catch (error) {
     const reason = error.reason === "quota" ? "quota" : "error";
-    console.error(`${provider} interview feedback unavailable:`, error.status || "", error.message);
     return { ...demoInterviewFeedback(question, answer, language), fallback: true, fallbackReason: reason };
   }
 }

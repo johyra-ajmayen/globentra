@@ -2,6 +2,7 @@ import path from "path";
 import { z } from "zod";
 import multer from "multer";
 import { assistantStatus, generateAssistantReply } from "../utils/aiAssistant.js";
+import { loadAiChoice } from "../utils/aiSettings.js";
 import { FEEDBACK_KINDS, MAX_CHARS, MIN_CHARS, documentFeedback } from "../utils/documentFeedback.js";
 import { docxText } from "../utils/docxText.js";
 import { contentMatchesExtension } from "../utils/fileSignature.js";
@@ -10,7 +11,7 @@ import { uploadDraftForFeedback } from "../middleware/uploadMiddleware.js";
 
 // The conversation is sent by the browser each time (newest message last) and is NOT stored on
 // the server. Only the latest few messages are accepted, and each one is length-limited.
-const chatSchema = z.object({
+export const chatSchema = z.object({
   messages: z
     .array(
       z.object({
@@ -27,7 +28,8 @@ const chatSchema = z.object({
 });
 
 // GET /api/assistant/status (public): lets the frontend label the guide honestly.
-export const getAssistantStatus = (req, res) => {
+export const getAssistantStatus = async (req, res) => {
+  await loadAiChoice();
   res.json(assistantStatus());
 };
 

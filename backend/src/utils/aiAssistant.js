@@ -1,8 +1,10 @@
 import Opportunity from "../models/opportunity.js";
 import Guidance from "../models/guidance.js";
 import { escapeRegex } from "./escapeRegex.js";
-import { claudeReply } from "./claudeAssistant.js";
-import { geminiBusy, geminiModel, geminiReply } from "./geminiAssistant.js";
+import { claudeModel, claudeReply, claudeSingleReply } from "./claudeAssistant.js";
+import { geminiBusy, geminiModel, geminiReply, geminiSingleReply } from "./geminiAssistant.js";
+import { openaiBusy, openaiModel, openaiReply, openaiSingleReply } from "./openaiAssistant.js";
+import { aiProvider, liveChain, loadAiChoice } from "./aiSettings.js";
 import { describeProfile, isProfileSet, recommendFor } from "./recommendations.js";
 import { demoText } from "./assistantDemoText.js";
 import { myApplications, mySaved } from "./studentData.js";
@@ -28,27 +30,51 @@ import { formatDeadline } from "./timeZones.js";
 //   sources:     [{ label, to }]  where the facts came from
 // ============================================================================
 
-export const AI_PROVIDERS = ["mock", "claude", "gemini"];
-export const aiProvider = () => process.env.AI_PROVIDER || "mock";
+export const AI_PROVIDERS = ["mock", "claude", "gemini", "openai"];
+// The AI in use: the admin's choice (Admin -> AI assistant) or AI_PROVIDER (utils/aiSettings.js).
+export { aiProvider };
 export const isMockAssistant = () => aiProvider() === "mock";
 export const usesClaude = () => aiProvider() === "claude";
 export const usesGemini = () => aiProvider() === "gemini";
-export const isLiveAssistant = () => usesClaude() || usesGemini();
+export const usesOpenai = () => aiProvider() === "openai";
+export const isLiveAssistant = () => usesClaude() || usesGemini() || usesOpenai();
+
+const REPLY = { gemini: geminiReply, claude: claudeReply, openai: openaiReply };
+const SINGLE_REPLY = { gemini: geminiSingleReply, claude: claudeSingleReply, openai: openaiSingleReply };
+const MODEL = { gemini: geminiModel, openai: openaiModel, claude: claudeModel };
+const BUSY = { gemini: geminiBusy, openai: openaiBusy, claude: () => false };
+export const providerModel = (provider) => MODEL[provider]?.() || null;
 
 // What the page shows (GET /api/assistant/status): Demo or Live, which AI, and whether the live AI
-// is pausing after reaching its free limit (the demo guide answers meanwhile).
+// is pausing after reaching its limit (its backup or the demo guide answers meanwhile).
 export function assistantStatus() {
   const mode = aiProvider();
   const live = isLiveAssistant();
+  const chain = liveChain();
   return {
     mode,
     demo: isMockAssistant(),
     live,
-    provider: usesGemini() ? "gemini" : usesClaude() ? "claude" : null,
-    model: usesGemini() ? geminiModel() : null,
-    busy: usesGemini() && geminiBusy(),
+    provider: live ? mode : null,
+    model: live ? providerModel(mode) : null,
+    busy: chain.length > 0 && chain.every((p) => BUSY[p]()),
     available: isMockAssistant() || live,
   };
+}
+
+// One answer with no tools from the live AI (document and interview feedback): the chosen AI, then
+// its backup. Returns { provider, text } (text null = the AI declined), or throws the first error.
+export async function askLiveAi({ system, prompt }) {
+  let firstError = null;
+  for (const provider of liveChain()) {
+    try {
+      return { provider, text: await SINGLE_REPLY[provider]({ system, prompt }) };
+    } catch (error) {
+      console.error(`${provider} unavailable:`, error.status || "", error.message);
+      firstError ??= error;
+    }
+  }
+  throw firstError || new Error("No live AI is set up.");
 }
 
 
@@ -459,24 +485,32 @@ async function demoReply(question, user, language) {
 // user: the signed-in student (their study profile tailors the answers; their own applications
 // and saved listings can be read, and nobody else's).
 // language: "en" or "bn", the language the student reads GLOBENTRA in.
-export async function generateAssistantReply(messages, user = null, { language = "en" } = {}) {
+// provider (admin test chat only): try exactly this AI, with no backup, whatever is in use.
+export async function generateAssistantReply(messages, user = null, { language = "en", provider: only = null } = {}) {
+  await loadAiChoice();
   const question = [...messages].reverse().find((m) => m.role === "user")?.content || "";
-  if (isLiveAssistant()) {
-    const provider = usesGemini() ? "gemini" : "claude";
+  const provider = only || aiProvider();
+  const chain = only ? (only === "mock" ? [] : [only]) : liveChain(provider);
+  if (chain.length) {
     const options = { profile: describeProfile(user?.studyProfile), userId: user?._id || null, language };
-    try {
-      const answer = provider === "gemini" ? await geminiReply(messages, options) : await claudeReply(messages, options);
-      return { ...answer, mode: provider };
-    } catch (error) {
-      // Unreachable, free limit reached, wrong key...: answer anyway, and say how.
-      const reason = error.reason === "quota" ? "quota" : "error";
-      if (reason === "quota") console.warn(`${provider} guide: free-tier limit reached, the demo guide answers for now`);
-      else console.error(`${provider} guide unavailable:`, error.status || "", error.message);
-      const fallback = await demoReply(question, user, language);
-      return { ...fallback, mode: "mock", fallback: true, fallbackReason: reason };
+    let firstError = null;
+    for (const ai of chain) {
+      try {
+        const answer = await REPLY[ai](messages, options);
+        // backupFor: the chosen AI failed and Gemini (the free backup) answered instead.
+        return { ...answer, mode: ai, ...(ai !== provider ? { backupFor: provider } : {}) };
+      } catch (error) {
+        // Unreachable, limit reached, wrong key...: try the backup, else answer anyway and say how.
+        if (error.reason === "quota") console.warn(`${ai} guide: limit reached, trying the next answer source`);
+        else console.error(`${ai} guide unavailable:`, error.status || "", error.message);
+        firstError ??= error;
+      }
     }
+    const reason = firstError?.reason === "quota" ? "quota" : "error";
+    const fallback = await demoReply(question, user, language);
+    return { ...fallback, mode: "mock", fallback: true, fallbackReason: reason };
   }
-  if (!isMockAssistant()) {
+  if (provider !== "mock") {
     const error = new Error("The AI assistant is not configured yet.");
     error.status = 501;
     throw error;

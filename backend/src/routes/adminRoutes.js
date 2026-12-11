@@ -17,6 +17,7 @@ import { protect, adminOnly } from "../middleware/authMiddleware.js";
 import { deleteContactMessage, getAdminSiteInfo, listContactMessages, updateContactMessage, updateSiteInfo } from "../controllers/siteController.js";
 import { adminCreateSlots, adminDeleteSlot, adminList as adminConsultations, adminUpdate as adminUpdateConsultation } from "../controllers/consultationController.js";
 import { adminAddQuestion, adminDeleteQuestion, adminListQuestions, adminUpdateQuestion } from "../controllers/interviewController.js";
+import { getAiSettings, testAiChat, updateAiSettings } from "../controllers/aiSettingsController.js";
 import { adminGetTicket, adminListTickets, adminReply as adminReplyTicket, adminSetStatus as adminSetTicketStatus } from "../controllers/supportController.js";
 import {
   imageUploadHandler,
@@ -138,6 +139,18 @@ const testEmailLimiter = rateLimit({
   message: { message: "Too many test emails. Please try again in an hour." },
 });
 router.get("/email/status", getEmailStatus);
+// AI assistant: which AI answers, which keys exist (yes/no), and a test chat. Limited: a live AI
+// test costs money (ChatGPT, Claude) or uses the free quota (Gemini).
+const aiTestLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many test messages. Please try again in an hour." },
+});
+router.get("/ai", getAiSettings);
+router.put("/ai", updateAiSettings);
+router.post("/ai/test", aiTestLimiter, testAiChat);
 router.post("/email/test", testEmailLimiter, sendTestEmail);
 
 // FAQs and guidance articles

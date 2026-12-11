@@ -47,10 +47,17 @@ export function validateEnv() {
     }
   }
 
-  // AI guide: Claude needs the Anthropic key; Gemini needs the Google AI Studio key.
+  // AI guide: Claude needs the Anthropic key; Gemini the Google AI Studio key; ChatGPT the OpenAI key.
+  // (An admin can switch the AI later in Admin -> AI assistant; AI_PROVIDER is the starting choice.)
   const ai = process.env.AI_PROVIDER || "mock";
-  if (!["mock", "claude", "gemini"].includes(ai)) {
-    throw new Error(`AI_PROVIDER must be "mock", "gemini" or "claude" (it is "${ai}").`);
+  if (!["mock", "claude", "gemini", "openai"].includes(ai)) {
+    throw new Error(`AI_PROVIDER must be "mock", "gemini", "claude" or "openai" (it is "${ai}").`);
+  }
+  if (ai === "openai" && !String(process.env.OPENAI_API_KEY || "").trim()) {
+    throw new Error("AI_PROVIDER=openai needs: OPENAI_API_KEY.");
+  }
+  if (process.env.OPENAI_MODEL && !/^[a-z0-9][a-z0-9.:_-]*$/i.test(process.env.OPENAI_MODEL)) {
+    throw new Error('OPENAI_MODEL must be an OpenAI model id, e.g. "gpt-5.4-mini".');
   }
   if (ai === "claude" && !String(process.env.ANTHROPIC_API_KEY || "").trim()) {
     throw new Error("AI_PROVIDER=claude needs: ANTHROPIC_API_KEY.");
@@ -134,7 +141,7 @@ export function describeModes() {
   ].filter(Boolean);
 
   const paymentLabel = payments === "sslcommerz" ? `sslcommerz (${testStore ? "test store" : "LIVE store"})` : payments;
-  const aiLabel = ai === "gemini" ? `gemini (${process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"})` : ai;
+  const aiLabel = ai === "gemini" ? `gemini (${process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"})` : ai === "openai" ? `openai (${process.env.OPENAI_MODEL || "gpt-5.4-mini"})` : ai;
   const storage = (process.env.STORAGE_DRIVER || "local").toLowerCase();
   const lines = [`Environment: ${env} | Payments: ${paymentLabel} | AI guide: ${aiLabel} | Email: ${email} | Files: ${{ s3: "object storage (s3)", mongodb: "database (mongodb)" }[storage] || "local disk"}`];
   if (env === "production" && simulated.length) {

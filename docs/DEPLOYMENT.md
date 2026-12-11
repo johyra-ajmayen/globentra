@@ -244,7 +244,7 @@ not SMTP, because Render's free plan blocks the SMTP ports.
 7. Fill in **Admin → Site & contact info**: its email becomes the "reply-to" address, so when someone answers an
    email from GLOBENTRA, the reply reaches you.
 
-## Step 10: The live AI guide (Gemini, or Claude)
+## Step 10: The live AI guide (Gemini, Claude or ChatGPT)
 
 Until now, the AI guide is the free demo guide (labelled "Demo"). With a live AI, students get real answers in English
 or Bangla; for facts about opportunities the AI looks things up in GLOBENTRA's published listings and FAQs.
@@ -277,6 +277,27 @@ or Bangla; for facts about opportunities the AI looks things up in GLOBENTRA's p
    Ask it a question such as "fully funded master's in Germany".
 5. If Anthropic is unreachable or the key is wrong, students still get an answer from the demo guide, marked as such,
    and the Render logs show "Claude guide unavailable" with the reason.
+
+### 10c. OpenAI ChatGPT (paid)
+
+1. Create an account at **platform.openai.com**, add credit under **Billing**, and create an **API key**. Keep it
+   secret. Each question costs a small amount; set a monthly **usage limit** in the OpenAI dashboard.
+2. In Render → **Environment**, add `OPENAI_API_KEY` and paste the key. (Keep `GEMINI_API_KEY` too: when ChatGPT
+   can't answer, for example when the credit runs out, Gemini answers for free instead.)
+3. Optional: `OPENAI_MODEL` (default `gpt-5.4-mini`, low-cost). Check OpenAI's models page before changing it.
+4. After the redeploy, choose ChatGPT in **Admin → AI assistant** (step 10d). The guide page then shows
+   **Live AI · ChatGPT**.
+5. When the credit runs out or OpenAI is busy (HTTP 429), ChatGPT is paused for a few minutes and Gemini (or the
+   demo guide) answers. The Render logs show "openai guide unavailable" with the reason for other errors.
+
+### 10d. Switching the AI from the admin panel
+
+**Admin → AI assistant** shows which AI answers students now, which keys the server has (only "key found" or
+"no key": the keys themselves are never shown), and lets you switch between Demo, Gemini, Claude and ChatGPT with no
+Render change. An AI without a key can't be chosen. The choice is saved in the database and applies within 30
+seconds; "Follow the server setting" goes back to `AI_PROVIDER`. The **test chat** on that page tries any AI that
+has a key (before switching to it) and shows the answer exactly as a student would see it. Test messages to
+ChatGPT or Claude cost money like any other.
 
 ---
 

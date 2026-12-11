@@ -1,6 +1,5 @@
-import { isLiveAssistant, usesGemini } from "./aiAssistant.js";
-import { claudeSingleReply } from "./claudeAssistant.js";
-import { geminiSingleReply } from "./geminiAssistant.js";
+import { askLiveAi, isLiveAssistant } from "./aiAssistant.js";
+import { loadAiChoice } from "./aiSettings.js";
 
 // ============================================================================
 // Free first-pass feedback on a statement of purpose or CV (Phase 2, task 10).
@@ -213,18 +212,17 @@ export function feedbackPrompt(text, kind, language = "en") {
 
 // The one function the controller calls. Returns { mode, reply, links, fallback? }.
 export async function documentFeedback(text, kind, language = "en") {
+  await loadAiChoice();
   if (!isLiveAssistant()) return demoFeedback(text, kind, language);
   const L = textFor(language);
-  const provider = usesGemini() ? "gemini" : "claude";
   try {
-    const ask = provider === "gemini" ? geminiSingleReply : claudeSingleReply;
-    const answer = await ask({ system: FEEDBACK_INSTRUCTIONS, prompt: feedbackPrompt(text, kind, language) });
+    // The chosen AI, or Gemini as its backup (utils/aiAssistant.js).
+    const { provider, text: answer } = await askLiveAi({ system: FEEDBACK_INSTRUCTIONS, prompt: feedbackPrompt(text, kind, language) });
     if (!answer) return { mode: provider, reply: L.declined, links: links(L) };
     return { mode: provider, reply: `${answer}\n\n${L.close}`, links: links(L) };
   } catch (error) {
-    // The live AI is unavailable: the rule-based check answers instead, and says so.
+    // No live AI could answer: the rule-based check answers instead, and says so.
     const reason = error.reason === "quota" ? "quota" : "error";
-    console.error(`${provider} feedback unavailable:`, error.status || "", error.message);
     return { ...demoFeedback(text, kind, language), fallback: true, fallbackReason: reason };
   }
 }
