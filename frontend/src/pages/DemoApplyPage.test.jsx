@@ -61,7 +61,6 @@ describe("DemoApplyPage", () => {
         "PATCH /applications/ap1": ({ body }) => ({ body: { application: { _id: "ap1", status: "submitted", ...body } } }),
       },
     });
-    expect(screen.getByRole("note")).toHaveTextContent(/not sent or saved/);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Rheinwald Excellence Scholarship");
 
     // The browser refuses to continue while required fields are empty.

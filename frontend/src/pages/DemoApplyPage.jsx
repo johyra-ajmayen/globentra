@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { CheckCircle2, FileText, Info, Loader2, Upload } from "lucide-react";
+import { CheckCircle2, FileText, Loader2, Upload } from "lucide-react";
 import { COUNTRIES, DEMO_PORTALS, SUBJECTS, demoReference } from "../lib/demoPortals";
 import { markApplied, tickChecklist } from "../lib/markApplied";
 import { useAuth } from "../context/AuthContext";
@@ -12,8 +12,8 @@ import { useLanguage } from "../context/LanguageContext";
 //
 // The form's details and files are NEVER sent: the form never posts them and chosen files stay in
 // the browser. The only thing saved is, for a signed-in student, the status "Submitted" of their
-// GLOBENTRA application for this listing (exactly what "Did you apply?" -> Yes does). The banner
-// says so. The portal itself is in English, like a real foreign university's.
+// GLOBENTRA application for this listing (exactly what "Did you apply?" -> Yes does).
+// The portal itself is in English, like a real foreign university's.
 const STEPS = ["Personal details", "Academic background", "Documents and declaration"];
 
 const field = "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-300";
@@ -54,18 +54,9 @@ export default function DemoApplyPage() {
   const [params] = useSearchParams();
   const opportunityId = /^[a-f\d]{24}$/i.test(params.get("opportunity") || "") ? params.get("opportunity") : null;
 
-  // The GLOBENTRA banner: always visible, in the student's language.
-  const banner = (
-    <div className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-950" role="note">
-      <Info size={14} className="mr-1 inline align-[-2px]" aria-hidden="true" />
-      {t("demoPortal.banner")}
-    </div>
-  );
-
   if (!portal) {
     return (
       <div className="min-h-screen bg-slate-50">
-        {banner}
         <main id="main" className="mx-auto max-w-xl px-6 py-16 text-center">
           <h1 className="text-2xl font-semibold text-slate-900">{t("demoPortal.notFound")}</h1>
           <Link to="/opportunities" className="mt-6 inline-block font-medium text-slate-900 underline">{t("demoPortal.back")}</Link>
@@ -119,7 +110,6 @@ export default function DemoApplyPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900" style={{ "--portal": portal.colour }}>
-      {banner}
       <header className="bg-[var(--portal)] text-white">
         <div className="mx-auto flex max-w-4xl items-center gap-3 px-6 py-5">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-white/15 text-sm font-bold tracking-wider" aria-hidden="true">{portal.code}</span>

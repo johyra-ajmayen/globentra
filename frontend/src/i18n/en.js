@@ -367,7 +367,6 @@ const en = {
   "applied.done": "Marked as submitted in My Applications.",
   "applied.already": "It is already in My Applications as {status}.",
   "applied.open": "Open My Applications",
-  "demoPortal.banner": "Demonstration portal for GLOBENTRA. This university is fictional: what you type or upload here is not sent or saved. When you submit, GLOBENTRA only marks the application as Applied in My Applications.",
   "demoPortal.saving": "Adding it to My Applications…",
   "demoPortal.saved": "Applied! It is now in My Applications as Submitted, with the uploaded documents ticked off. Follow it there to a result.",
   "demoPortal.signedOut": "You are not signed in to GLOBENTRA, so it could not be added to My Applications. Go back to the GLOBENTRA tab, sign in and answer “Did you apply?” with Yes.",
