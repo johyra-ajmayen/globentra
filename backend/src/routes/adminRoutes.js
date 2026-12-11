@@ -18,6 +18,7 @@ import { deleteContactMessage, getAdminSiteInfo, listContactMessages, updateCont
 import { adminCreateSlots, adminDeleteSlot, adminList as adminConsultations, adminUpdate as adminUpdateConsultation } from "../controllers/consultationController.js";
 import { adminAddQuestion, adminDeleteQuestion, adminListQuestions, adminUpdateQuestion } from "../controllers/interviewController.js";
 import { getAiSettings, testAiChat, updateAiSettings } from "../controllers/aiSettingsController.js";
+import { adminDeleteInterest, adminListWaitlist, adminUpdateInterest } from "../controllers/serviceController.js";
 import { adminGetTicket, adminListTickets, adminReply as adminReplyTicket, adminSetStatus as adminSetTicketStatus } from "../controllers/supportController.js";
 import {
   imageUploadHandler,
@@ -175,6 +176,10 @@ router.get("/support", adminListTickets);
 router.get("/support/:id", adminGetTicket);
 router.post("/support/:id/messages", adminReplyTicket);
 router.patch("/support/:id", adminSetTicketStatus);
+// Waitlists of upcoming services (Phase 6)
+router.get("/service-waitlist", adminListWaitlist);
+router.patch("/service-waitlist/:id", adminUpdateInterest);
+router.delete("/service-waitlist/:id", adminDeleteInterest);
 
 router.get("/guidance", listAdminGuidance);
 router.post("/guidance", createGuidance);

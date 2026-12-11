@@ -11,6 +11,7 @@ import Consultation from "../models/consultation.js";
 import CostPlan from "../models/costPlan.js";
 import InterviewPractice from "../models/interviewPractice.js";
 import SupportTicket from "../models/supportTicket.js";
+import ServiceInterest from "../models/serviceInterest.js";
 import { listFiles } from "./storage.js";
 import { deleteUploadIfUnused } from "./fileUsage.js";
 
@@ -18,6 +19,8 @@ import { deleteUploadIfUnused } from "./fileUsage.js";
 // "Delete my account" (accountController) and by `npm run cleanup:example-accounts`.
 // The caller checks who may do this (password, last admin, ...).
 export async function removeUserAndData(userId) {
+  // Waitlists of upcoming services (Phase 6) are kept by email, not by account.
+  const owner = await User.findById(userId).select("email").lean();
   const requests = await DocumentRequest.find({ user: userId }).select("userFile correctedFile").lean();
   // Support tickets (Phase 5): their attachments, including files the team attached in replies.
   const tickets = await SupportTicket.find({ user: userId }).select("messages.attachment").lean();
@@ -26,6 +29,7 @@ export async function removeUserAndData(userId) {
   // 1. The person's own records.
   await Promise.all([
     SupportTicket.deleteMany({ user: userId }),
+    ...(owner?.email ? [ServiceInterest.deleteMany({ email: owner.email })] : []),
     SavedOpportunity.deleteMany({ user: userId }),
     Application.deleteMany({ user: userId }),
     Notification.deleteMany({ user: userId }),

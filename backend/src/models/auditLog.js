@@ -10,6 +10,7 @@ export const AUDIT_TARGETS = [
   "interview-question", // Phase 5: visa interview practice questions
   "ai-settings", // Admin -> AI assistant: which AI answers
   "support", // Phase 5: support tickets
+  "service-interest", // Phase 6: waitlists of upcoming services
 ];
 
 const ONE_YEAR = 365 * 24 * 60 * 60;

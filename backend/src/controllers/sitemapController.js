@@ -13,6 +13,8 @@ const STATIC_PAGES = [
   { path: "/document-templates", priority: "0.6" },
   { path: "/guidance", priority: "0.6" },
   { path: "/pricing", priority: "0.6" },
+  { path: "/services", priority: "0.5" },
+  ...["medical", "travel", "jobs", "academic", "relocation"].map((kind) => ({ path: `/services/${kind}`, priority: "0.4" })),
   { path: "/about", priority: "0.5" },
   { path: "/contact", priority: "0.5" },
   { path: "/privacy", priority: "0.3" },
