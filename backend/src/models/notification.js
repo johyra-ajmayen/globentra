@@ -16,6 +16,7 @@ export const NOTIFICATION_TYPES = [
                         // (admins) a new post or answer waits for review
   "consultation",       // a consultation was booked, got its video link, was cancelled, or is soon;
                         // (admins) a student booked or cancelled one (Phase 5)
+  "support",            // the team replied to or closed a support ticket; (admins) a new ticket or a student reply (Phase 5)
 ];
 
 const NINETY_DAYS = 90 * 24 * 60 * 60;

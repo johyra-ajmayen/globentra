@@ -10,6 +10,7 @@ import CommunityAnswer from "../models/communityAnswer.js";
 import Consultation from "../models/consultation.js";
 import CostPlan from "../models/costPlan.js";
 import InterviewPractice from "../models/interviewPractice.js";
+import SupportTicket from "../models/supportTicket.js";
 import { listFiles } from "./storage.js";
 import { deleteUploadIfUnused } from "./fileUsage.js";
 
@@ -18,9 +19,13 @@ import { deleteUploadIfUnused } from "./fileUsage.js";
 // The caller checks who may do this (password, last admin, ...).
 export async function removeUserAndData(userId) {
   const requests = await DocumentRequest.find({ user: userId }).select("userFile correctedFile").lean();
+  // Support tickets (Phase 5): their attachments, including files the team attached in replies.
+  const tickets = await SupportTicket.find({ user: userId }).select("messages.attachment").lean();
+  const ticketFiles = tickets.flatMap((t) => t.messages.map((m) => m.attachment?.fileUrl)).filter(Boolean);
 
   // 1. The person's own records.
   await Promise.all([
+    SupportTicket.deleteMany({ user: userId }),
     SavedOpportunity.deleteMany({ user: userId }),
     Application.deleteMany({ user: userId }),
     Notification.deleteMany({ user: userId }),
@@ -53,7 +58,7 @@ export async function removeUserAndData(userId) {
 
   // 3. Files: drafts and returned files of their requests, plus any private upload carrying their
   //    id that was never attached. Each is removed only if nothing else still uses it.
-  const files = new Set(requests.flatMap((r) => [r.userFile?.fileUrl, r.correctedFile?.fileUrl]).filter(Boolean));
+  const files = new Set([...requests.flatMap((r) => [r.userFile?.fileUrl, r.correctedFile?.fileUrl]).filter(Boolean), ...ticketFiles]);
   for (const file of await listFiles(`private/${userId}-`).catch(() => [])) files.add(`/${file.key}`);
   for (const fileUrl of files) await deleteUploadIfUnused(fileUrl);
 

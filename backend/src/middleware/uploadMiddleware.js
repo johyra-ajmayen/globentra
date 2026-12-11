@@ -153,6 +153,45 @@ export async function imageUploadHandler(req, res) {
   }
 }
 
+// ---------- SUPPORT TICKET ATTACHMENTS (Phase 5) ----------
+// One optional image or PDF per message (e.g. a payment screenshot), at most 5 MB, sent with the
+// message's text fields. Saved in the PRIVATE area under the uploader's id; only the ticket's
+// student and admins can open it (supportController.js).
+const ATTACHMENT_EXT = new Set([".pdf", ".jpg", ".jpeg", ".png", ".webp"]);
+const ATTACHMENT_MIME = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+export const ATTACHMENT_MAX_MB = 5;
+export const uploadSupportAttachment = multer({
+  storage: multer.memoryStorage(),
+  fileFilter(req, file, cb) {
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (ATTACHMENT_MIME.has(file.mimetype) && ATTACHMENT_EXT.has(ext)) return cb(null, true);
+    cb(new Error("Only pictures (JPG, PNG, WebP) and PDF files can be attached"));
+  },
+  limits: { fileSize: ATTACHMENT_MAX_MB * MB, files: 1, fields: 10 },
+}).single("file");
+
+// Reads a multipart form whose file is optional. Returns the saved attachment, or null without one.
+// Throws an error with status 400 for a refused file.
+export async function receiveOptionalAttachment(req, res) {
+  try {
+    await new Promise((resolve, reject) => uploadSupportAttachment(req, res, (err) => (err ? reject(err) : resolve())));
+  } catch (err) {
+    const error = new Error(err.code === "LIMIT_FILE_SIZE" ? `The file is too large (max ${ATTACHMENT_MAX_MB} MB)` : err.message || "Upload failed");
+    error.status = 400;
+    throw error;
+  }
+  if (!req.file) return null;
+  const ext = path.extname(req.file.originalname).toLowerCase();
+  if (!contentMatchesExtension(req.file.buffer, ext)) {
+    const error = new Error("This file's content doesn't match its type. Please attach a real picture or PDF.");
+    error.status = 400;
+    throw error;
+  }
+  const storedPath = `${PRIVATE_PREFIX}${newName(ext, req.user._id)}`;
+  await putFile(keyForStoredPath(storedPath), req.file.buffer, MIME_BY_EXT[ext]);
+  return { fileUrl: storedPath, fileName: req.file.originalname.slice(0, 120), fileSize: req.file.size, fileType: MIME_BY_EXT[ext] };
+}
+
 // Turns a stored path into the real file location on THIS computer, or null if the path is not
 // one of ours. Only meaningful with the local driver (used by the one-off local migration).
 export function resolveStoredFile(storedPath) {

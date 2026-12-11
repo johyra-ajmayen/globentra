@@ -104,6 +104,19 @@ const en = {
   "admin.community.title": "New community {kind} to review",
   "admin.community.message": "{name} wrote \"{title}\".",
 
+  // support tickets (Phase 5)
+  "support.reply.title": "Reply to your support ticket #{number}",
+  "support.reply.message": "Our team replied about \"{subject}\". Open the ticket to read it and answer.",
+  "support.closed.title": "Support ticket #{number} closed",
+  "support.closed.message": "\"{subject}\" is closed. If you still need help, reply within {days} days to reopen it.",
+  "admin.support.new.title": "New support ticket #{number}: {subject}",
+  "admin.support.new.message": "{name} · {category}",
+  "admin.support.reply.title": "Student replied on ticket #{number}",
+  "admin.support.reply.message": "{name}: \"{subject}\"",
+  "support.category.account": "Account and sign-in", "support.category.payment": "Payments and orders",
+  "support.category.documents": "Document Studio", "support.category.consultation": "Consultations",
+  "support.category.technical": "Something isn't working", "support.category.other": "Something else",
+
   // service names (used in admin notifications)
   "service.check": "Document Check",
   "service.correction": "Correction & Editing",
@@ -210,6 +223,18 @@ const bn = {
   "admin.consult.cancelled.message": "{name} বাতিল করেছেন। সময়টি আবার বুক করা যাবে।",
   "admin.community.title": "কমিউনিটির নতুন {kind} যাচাই করুন",
   "admin.community.message": "{name} লিখেছেন \"{title}\"।",
+
+  "support.reply.title": "আপনার সাপোর্ট টিকিট #{number}-এ উত্তর এসেছে",
+  "support.reply.message": "\"{subject}\" বিষয়ে আমাদের দল উত্তর দিয়েছে। পড়তে ও উত্তর দিতে টিকিটটি খুলুন।",
+  "support.closed.title": "সাপোর্ট টিকিট #{number} বন্ধ করা হয়েছে",
+  "support.closed.message": "\"{subject}\" বন্ধ করা হয়েছে। এখনো সাহায্য লাগলে {days} দিনের মধ্যে উত্তর দিয়ে আবার খুলুন।",
+  "admin.support.new.title": "নতুন সাপোর্ট টিকিট #{number}: {subject}",
+  "admin.support.new.message": "{name} · {category}",
+  "admin.support.reply.title": "টিকিট #{number}-এ শিক্ষার্থী উত্তর দিয়েছেন",
+  "admin.support.reply.message": "{name}: \"{subject}\"",
+  "support.category.account": "অ্যাকাউন্ট ও সাইন-ইন", "support.category.payment": "পেমেন্ট ও অর্ডার",
+  "support.category.documents": "ডকুমেন্ট স্টুডিও", "support.category.consultation": "পরামর্শ",
+  "support.category.technical": "কিছু কাজ করছে না", "support.category.other": "অন্য কিছু",
 
   "search.all": "সব সুযোগ",
   "search.ielts": "আইইএলটিএস {score} বা কম",

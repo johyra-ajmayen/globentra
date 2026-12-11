@@ -17,6 +17,7 @@ import { protect, adminOnly } from "../middleware/authMiddleware.js";
 import { deleteContactMessage, getAdminSiteInfo, listContactMessages, updateContactMessage, updateSiteInfo } from "../controllers/siteController.js";
 import { adminCreateSlots, adminDeleteSlot, adminList as adminConsultations, adminUpdate as adminUpdateConsultation } from "../controllers/consultationController.js";
 import { adminAddQuestion, adminDeleteQuestion, adminListQuestions, adminUpdateQuestion } from "../controllers/interviewController.js";
+import { adminGetTicket, adminListTickets, adminReply as adminReplyTicket, adminSetStatus as adminSetTicketStatus } from "../controllers/supportController.js";
 import {
   imageUploadHandler,
   uploadDocument,
@@ -156,6 +157,11 @@ router.get("/interview-questions", adminListQuestions);
 router.post("/interview-questions", adminAddQuestion);
 router.put("/interview-questions/:key", adminUpdateQuestion);
 router.delete("/interview-questions/:key", adminDeleteQuestion);
+// Support tickets (Phase 5)
+router.get("/support", adminListTickets);
+router.get("/support/:id", adminGetTicket);
+router.post("/support/:id/messages", adminReplyTicket);
+router.patch("/support/:id", adminSetTicketStatus);
 
 router.get("/guidance", listAdminGuidance);
 router.post("/guidance", createGuidance);

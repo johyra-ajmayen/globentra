@@ -8,6 +8,7 @@ export const AUDIT_TARGETS = [
   "community", // Phase 3: community posts and answers
   "consultation", // Phase 5: consultation times and bookings
   "interview-question", // Phase 5: visa interview practice questions
+  "support", // Phase 5: support tickets
 ];
 
 const ONE_YEAR = 365 * 24 * 60 * 60;

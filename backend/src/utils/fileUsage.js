@@ -2,6 +2,7 @@ import Opportunity from "../models/opportunity.js";
 import Homepage from "../models/homepage.js";
 import DocumentTemplate from "../models/documentTemplate.js";
 import DocumentRequest from "../models/documentRequest.js";
+import SupportTicket from "../models/supportTicket.js";
 import { deleteStoredFile, mimeForPath } from "../middleware/uploadMiddleware.js";
 import { keyForStoredPath, listFiles, statFile } from "./storage.js";
 
@@ -17,6 +18,7 @@ export async function countFileUsage(storedPath) {
     DocumentRequest.countDocuments({
       $or: [{ "userFile.fileUrl": storedPath }, { "correctedFile.fileUrl": storedPath }],
     }),
+    SupportTicket.countDocuments({ "messages.attachment.fileUrl": storedPath }), // Phase 5: ticket attachments
   ]);
   return counts.reduce((sum, count) => sum + count, 0);
 }

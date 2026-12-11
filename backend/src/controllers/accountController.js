@@ -9,6 +9,7 @@ import SavedSearch from "../models/savedSearch.js";
 import Consultation from "../models/consultation.js";
 import CostPlan from "../models/costPlan.js";
 import InterviewPractice from "../models/interviewPractice.js";
+import SupportTicket from "../models/supportTicket.js";
 import CommunityPost from "../models/communityPost.js";
 import CommunityAnswer from "../models/communityAnswer.js";
 import { removeUserAndData } from "../utils/accountDeletion.js";
@@ -25,7 +26,7 @@ const fileFacts = (file) => (file?.fileUrl ? { fileName: file.fileName, fileSize
 export const exportMyData = async (req, res) => {
   try {
     const userId = req.user._id;
-    const [user, saved, applications, requests, orders, notifications, searches, posts, answers, consultations, costPlans, interviewPractices] = await Promise.all([
+    const [user, saved, applications, requests, orders, notifications, searches, posts, answers, consultations, costPlans, interviewPractices, supportTickets] = await Promise.all([
       // The default query never includes the password or token hashes (select: false fields).
       User.findById(userId).select("fullName email role emailVerified emailNotifications language studyProfile isActive createdAt updatedAt").lean(),
       SavedOpportunity.find({ user: userId }).populate("opportunity", "title country").sort({ createdAt: -1 }).lean(),
@@ -39,6 +40,7 @@ export const exportMyData = async (req, res) => {
       Consultation.find({ student: userId }).select("startsAt durationMinutes status topic question meetingLink cancelReason bookedAt -_id").sort({ startsAt: -1 }).lean(),
       CostPlan.find({ user: userId }).select("-user -__v").sort({ updatedAt: -1 }).lean(),
       InterviewPractice.find({ user: userId }).select("country questions answered score createdAt -_id").sort({ createdAt: -1 }).lean(),
+      SupportTicket.find({ user: userId }).select("number subject category status link.kind link.label messages lastMessageAt closedAt createdAt -_id").sort({ createdAt: -1 }).lean(),
     ]);
 
     const data = {
@@ -60,6 +62,14 @@ export const exportMyData = async (req, res) => {
       consultations,
       costPlans,
       interviewPractices, // scores only: answers are never stored
+      // The conversation, without staff ids or file locations (attachments open from the ticket page).
+      supportTickets: supportTickets.map((t) => ({
+        ...t,
+        messages: t.messages.map((m) => ({
+          from: m.from, author: m.from === "team" ? "GLOBENTRA team" : m.authorName, body: m.body, sentAt: m.createdAt,
+          attachment: m.attachment?.fileName || null,
+        })),
+      })),
     };
 
     const day = new Date().toISOString().slice(0, 10);
