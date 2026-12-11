@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import AdminDevInbox from "./AdminDevInbox";
 import { fakeBackend, renderWithRoutes } from "../../test/utils";
 
-const brevoStatus = { provider: "brevo", real: true, from: { name: "GLOBENTRA", email: "support@globentra.example" }, devInbox: false, adminEmail: "admin@globentra.example" };
+const brevoStatus = { provider: "brevo", providerName: "Brevo", real: true, from: { name: "GLOBENTRA", email: "support@globentra.example" }, devInbox: false, adminEmail: "admin@globentra.example" };
 
 describe("Admin -> Email", () => {
   it("with Brevo: shows the sender, sends a test email, and has no test inbox", async () => {
@@ -33,6 +33,13 @@ describe("Admin -> Email", () => {
     renderWithRoutes(<AdminDevInbox />);
     await user.click(await screen.findByRole("button", { name: "Send me a test email" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Key not found");
+  });
+
+  it("with Mailjet: names Mailjet as the email service", async () => {
+    fakeBackend({ "GET /admin/email/status": { body: { ...brevoStatus, provider: "mailjet", providerName: "Mailjet" } } });
+    renderWithRoutes(<AdminDevInbox />);
+    expect(await screen.findByRole("heading", { name: "Real emails are sent through Mailjet" })).toBeInTheDocument();
+    expect(screen.getByText(/in your Mailjet account/)).toBeInTheDocument();
   });
 
   it("without an email service: says nothing is sent and lists the inbox", async () => {

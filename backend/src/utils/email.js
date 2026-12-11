@@ -12,11 +12,16 @@ import SiteInfo from "../models/siteInfo.js";
 //   - "brevo" (Module 32): real emails through Brevo's HTTPS API (https://api.brevo.com).
 //     Not SMTP on purpose: Render's free plan blocks the SMTP ports (25, 465, 587).
 //     Needs BREVO_API_KEY and EMAIL_FROM (a sender address verified in Brevo).
+//   - "mailjet": real emails through Mailjet's HTTPS Send API v3.1 (https://api.mailjet.com),
+//     a free alternative to Brevo. Needs MAILJET_API_KEY, MAILJET_SECRET_KEY and EMAIL_FROM
+//     (a sender address verified in Mailjet).
 //
 // The dev inbox shows working links, so it is NEVER available when NODE_ENV=production.
 // ============================================================================
 
-export const EMAIL_PROVIDERS = ["mock", "brevo"];
+export const EMAIL_PROVIDERS = ["mock", "brevo", "mailjet"];
+// The services that really deliver email, and the name shown to admins.
+export const REAL_EMAIL_PROVIDERS = { brevo: "Brevo", mailjet: "Mailjet" };
 export const emailProvider = () => process.env.EMAIL_PROVIDER || "mock";
 export const isMockEmail = () => emailProvider() === "mock";
 // Off in production, unless ALLOW_DEV_INBOX=1 is set on purpose: useful for an online DEMO
@@ -59,6 +64,36 @@ export const brevo = {
   },
 };
 
+// ---------- Mailjet ----------
+// One call to Mailjet's Send API v3.1. Same idea as Brevo above: replaceable in tests, and the
+// keys are only read here (as HTTP Basic auth) and never logged or returned.
+export const mailjet = {
+  async send(payload) {
+    const keys = `${process.env.MAILJET_API_KEY || ""}:${process.env.MAILJET_SECRET_KEY || ""}`;
+    let response;
+    try {
+      response = await fetch("https://api.mailjet.com/v3.1/send", {
+        method: "POST",
+        headers: { authorization: `Basic ${Buffer.from(keys).toString("base64")}`, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch (error) {
+      throw new Error(`Could not reach Mailjet (${error.name === "TimeoutError" ? "timed out" : error.message})`);
+    }
+    let body = {};
+    try { body = await response.json(); } catch { /* not JSON */ }
+    const result = body.Messages?.[0];
+    if (!response.ok || result?.Status === "error") {
+      // Mailjet explains refusals either per message ({ Messages: [{ Errors: [...] }] }, e.g. an
+      // unverified sender) or for the whole request ({ ErrorMessage }, e.g. wrong keys).
+      const reason = result?.Errors?.map((e) => e.ErrorMessage).filter(Boolean).join("; ") || body.ErrorMessage || "no reason given";
+      throw new Error(`Mailjet refused the email (${response.status}): ${reason}`);
+    }
+    return { messageId: String(result?.To?.[0]?.MessageUUID || "") };
+  },
+};
+
 // ---------- the HTML version ----------
 const escapeHtml = (value) => String(value)
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
@@ -95,8 +130,22 @@ async function replyToAddress() {
 }
 
 // to: address   subject: short line   text: plain-text body
-// Optional: toName, lang ("en"/"bn", for the HTML), tag (a short label shown in Brevo's logs).
+// Optional: toName, lang ("en"/"bn", for the HTML), tag (a short label shown in the email
+// service's logs).
 export async function sendEmail({ to, toName = "", subject, text, lang = "en", tag = "" }) {
+  if (emailProvider() === "mailjet") {
+    const replyTo = await replyToAddress();
+    const message = {
+      From: { Email: senderEmail(), Name: senderName() },
+      To: [toName ? { Email: to, Name: String(toName).slice(0, 70) } : { Email: to }],
+      Subject: subject,
+      TextPart: text,
+      HTMLPart: renderEmailHtml(text, { lang }),
+      ...(replyTo ? { ReplyTo: { Email: replyTo, Name: senderName() } } : {}),
+      ...(tag ? { CustomID: String(tag).slice(0, 64) } : {}),
+    };
+    return mailjet.send({ Messages: [message] });
+  }
   if (emailProvider() === "brevo") {
     const replyTo = await replyToAddress();
     const payload = {

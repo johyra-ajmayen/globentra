@@ -8,7 +8,7 @@ import Order from "../models/order.js";
 import Application, { APPLICATION_STATUSES } from "../models/application.js";
 import { slugify, stripUndefined, text } from "../utils/requestHelpers.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
-import { devInboxEnabled, emailProvider, getMockOutbox, isMockEmail, sendEmail, senderEmail, senderName } from "../utils/email.js";
+import { devInboxEnabled, emailProvider, getMockOutbox, isMockEmail, REAL_EMAIL_PROVIDERS, sendEmail, senderEmail, senderName } from "../utils/email.js";
 import { categoryCreateSchema, categoryUpdateSchema } from "../validators/categoryValidators.js";
 import { audit, changedFields } from "../utils/audit.js";
 import AuditLog, { AUDIT_TARGETS } from "../models/auditLog.js";
@@ -320,17 +320,19 @@ export const listDevEmails = (req, res) => {
 // GET /api/admin/email/status: how emails leave the server (never the API key).
 export const getEmailStatus = (req, res) => {
   const provider = emailProvider();
+  const real = Boolean(REAL_EMAIL_PROVIDERS[provider]);
   res.json({
     provider,
-    real: provider === "brevo",
-    from: provider === "brevo" ? { name: senderName(), email: senderEmail() } : null,
+    providerName: REAL_EMAIL_PROVIDERS[provider] || null, // "Brevo" or "Mailjet"
+    real,
+    from: real ? { name: senderName(), email: senderEmail() } : null,
     devInbox: devInboxEnabled(),
     adminEmail: req.user.email,
   });
 };
 
-// POST /api/admin/email/test: sends a short test email to the signed-in admin, so the Brevo
-// setup can be checked from the dashboard. Brevo's reason is shown if it refuses (admins only).
+// POST /api/admin/email/test: sends a short test email to the signed-in admin, so the email
+// service setup can be checked from the dashboard. The service's reason is shown if it refuses.
 export const sendTestEmail = async (req, res) => {
   try {
     await sendEmail({

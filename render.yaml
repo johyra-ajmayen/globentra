@@ -64,16 +64,21 @@ services:
       #   sync: false
       # Email: "mock" = test mode (nothing sent). For real emails (docs/DEPLOYMENT.md, step 9) change it
       # to "brevo" HERE and remove the "#" from the three lines below; Render then asks for the values.
+      # For Mailjet instead: "mailjet", with MAILJET_API_KEY and MAILJET_SECRET_KEY instead of BREVO_API_KEY.
       - key: EMAIL_PROVIDER
         value: mock
       # - key: BREVO_API_KEY
+      #   sync: false
+      # - key: MAILJET_API_KEY
+      #   sync: false
+      # - key: MAILJET_SECRET_KEY
       #   sync: false
       # - key: EMAIL_FROM              # a sender address verified in Brevo, e.g. support@yourdomain.com
       #   sync: false
       # - key: EMAIL_FROM_NAME         # optional, e.g. GLOBENTRA
       #   sync: false
       # Optional, for an online DEMO only: lets admins read test emails (including password-reset
-      # links) in Admin -> Email even in production. Remove it once Brevo is connected.
+      # links) in Admin -> Email even in production. Remove it once Brevo or Mailjet is connected.
       # - key: ALLOW_DEV_INBOX
       #   value: "1"
 

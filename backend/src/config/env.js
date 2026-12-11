@@ -72,16 +72,21 @@ export function validateEnv() {
     throw new Error('AI_EFFORT must be "low", "medium" or "high".');
   }
 
-  // Email (Module 32): Brevo needs its API key and a sender address verified in Brevo.
+  // Email (Module 32): Brevo or Mailjet need their API key(s) and a sender address verified there.
   const email = process.env.EMAIL_PROVIDER || "mock";
-  if (!["mock", "brevo"].includes(email)) {
-    throw new Error(`EMAIL_PROVIDER must be "mock" or "brevo" (it is "${email}").`);
+  const EMAIL_NEEDS = {
+    brevo: { label: "Brevo", keys: ["BREVO_API_KEY"] },
+    mailjet: { label: "Mailjet", keys: ["MAILJET_API_KEY", "MAILJET_SECRET_KEY"] },
+  };
+  if (email !== "mock" && !EMAIL_NEEDS[email]) {
+    throw new Error(`EMAIL_PROVIDER must be "mock", "brevo" or "mailjet" (it is "${email}").`);
   }
-  if (email === "brevo") {
-    const missingEmail = ["BREVO_API_KEY", "EMAIL_FROM"].filter((name) => !String(process.env[name] || "").trim());
-    if (missingEmail.length) throw new Error(`EMAIL_PROVIDER=brevo needs: ${missingEmail.join(", ")}.`);
+  if (EMAIL_NEEDS[email]) {
+    const { label, keys } = EMAIL_NEEDS[email];
+    const missingEmail = [...keys, "EMAIL_FROM"].filter((name) => !String(process.env[name] || "").trim());
+    if (missingEmail.length) throw new Error(`EMAIL_PROVIDER=${email} needs: ${missingEmail.join(", ")}.`);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.EMAIL_FROM.trim())) {
-      throw new Error("EMAIL_FROM must be the sender email address you verified in Brevo, e.g. support@yourdomain.com");
+      throw new Error(`EMAIL_FROM must be the sender email address you verified in ${label}, e.g. support@yourdomain.com`);
     }
   }
 

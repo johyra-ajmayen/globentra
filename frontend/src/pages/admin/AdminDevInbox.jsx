@@ -62,12 +62,12 @@ export default function AdminDevInbox() {
         <section aria-labelledby="email-status" className="mb-6 rounded-xl border border-line bg-surface p-5">
           <h2 id="email-status" className="flex items-center gap-2 font-sans text-base font-semibold text-ink">
             {status.real ? <CheckCircle2 size={18} className="text-brand-text" aria-hidden="true" /> : <FlaskConical size={18} className="text-ink-muted" aria-hidden="true" />}
-            {status.real ? "Real emails are sent through Brevo" : "Emails are not being sent yet"}
+            {status.real ? `Real emails are sent through ${status.providerName || "your email service"}` : "Emails are not being sent yet"}
           </h2>
           <p className="mt-1.5 text-sm leading-6 text-ink-muted">
             {status.real
-              ? <>From <strong className="text-ink">{status.from.name} &lt;{status.from.email}&gt;</strong>. Replies go to the email in Site &amp; contact info. Delivery details (sent, opened, bounced) are in your Brevo account.</>
-              : <>Emails are kept in the list below instead. To send real emails, follow step 9 of docs/DEPLOYMENT.md (Brevo).</>}
+              ? <>From <strong className="text-ink">{status.from.name} &lt;{status.from.email}&gt;</strong>. Replies go to the email in Site &amp; contact info. Delivery details (sent, opened, bounced) are in your {status.providerName || "email service"} account.</>
+              : <>Emails are kept in the list below instead. To send real emails, follow step 9 of docs/DEPLOYMENT.md (Brevo or Mailjet).</>}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button type="button" onClick={sendTest} disabled={testing}
@@ -87,7 +87,7 @@ export default function AdminDevInbox() {
 
       {status && !status.real && !showInbox && (
         <p className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink-muted">
-          The test inbox is off on this server (production). Connect Brevo to send real emails.
+          The test inbox is off on this server (production). Connect Brevo or Mailjet to send real emails.
         </p>
       )}
 

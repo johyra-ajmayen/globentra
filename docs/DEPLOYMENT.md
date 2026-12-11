@@ -214,7 +214,7 @@ A refund has two parts:
 Orders that SSLCommerz flags as risky show a red note in **Admin → Orders & payments**: check them in the
 merchant panel before starting work.
 
-## Step 9: Real emails with Brevo
+## Step 9: Real emails with Brevo (or Mailjet)
 
 Until now, GLOBENTRA's emails (verification, password reset, review updates, payment receipts, deadline
 reminders) only appear in **Admin → Email**. Brevo sends them for real. GLOBENTRA uses Brevo's **HTTPS API**,
@@ -242,7 +242,34 @@ not SMTP, because Render's free plan blocks the SMTP ports.
 6. After the redeploy, the logs show `Email: brevo`. Open **Admin → Email** and press **Send me a test email**.
    If Brevo refuses, the page shows Brevo's reason (see Troubleshooting).
 7. Fill in **Admin → Site & contact info**: its email becomes the "reply-to" address, so when someone answers an
-   email from GLOBENTRA, the reply reaches you.
+   email from GLOBENTRA, the reply reaches you. 
+
+### Or: Mailjet instead of Brevo (also free)
+
+Mailjet's free plan sends up to 6,000 emails a month (200 a day) and adds a small Mailjet logo to each email.
+It also uses an **HTTPS API**, so it works on Render's free plan. Use **either** Brevo **or** Mailjet, not both.
+
+1. **Create a Mailjet account** at mailjet.com (the free plan needs no card).
+2. **Add and verify your sender address**: Account settings → **Add a sender domain or address**. Mailjet emails
+   you a link. As with Brevo, an address on your own domain is delivered best; for that, also add the SPF and
+   DKIM records Mailjet shows under **Domains**.
+3. **Copy your API keys**: Account settings → **API key management**. You need both the **API key** and the
+   **Secret key**. Keep the secret key private; Mailjet shows it only once.
+4. In `render.yaml`, change `EMAIL_PROVIDER` to `mailjet` and remove the `#` from the `MAILJET_API_KEY`,
+   `MAILJET_SECRET_KEY`, `EMAIL_FROM` and `EMAIL_FROM_NAME` lines, then commit and push. In Render →
+   **Environment**, fill in:
+
+   | Setting | Value |
+   |---|---|
+   | `MAILJET_API_KEY` | the API key from item 3 |
+   | `MAILJET_SECRET_KEY` | the secret key from item 3 |
+   | `EMAIL_FROM` | the verified sender address from item 2 |
+   | `EMAIL_FROM_NAME` | `GLOBENTRA` (or another name people should see) |
+
+   Remove `ALLOW_DEV_INBOX` if you added it.
+5. After the redeploy, the logs show `Email: mailjet`. Open **Admin → Email** and press **Send me a test email**.
+   If Mailjet refuses, the page shows Mailjet's reason (for example "The sender is not validated").
+6. Fill in **Admin → Site & contact info** for the reply-to address, as in item 7 above.
 
 ## Step 10: The live AI guide (Gemini, Claude or ChatGPT)
 
@@ -391,6 +418,8 @@ If the tests fail on GitHub, fix that before relying on the new version. Render 
 | Render logs: `EMAIL_PROVIDER=brevo needs: ...` | An email setting is missing | Add the named settings (step 9) |
 | Admin → Email → test email: "Brevo refused the email (401 …)" | Wrong API key, or Brevo is blocking Render's address | Paste the key again; turn off "Block unknown IP addresses" in Brevo (step 9) |
 | Test email refused, mentioning the sender, DNS or DMARC | The sender address or its domain is not verified in Brevo | Verify the sender / authenticate the domain in Brevo (step 9) |
+| Test email: "Mailjet refused the email (401): API key authentication…" | Wrong Mailjet API key or secret key | Paste both keys again in Render (step 9, Mailjet) |
+| Test email: "Mailjet refused the email (400): … sender …" | The sender address is not verified in Mailjet | Verify the sender in Mailjet (step 9, Mailjet) |
 | Test email "sent" but never arrives | Spam folder, or the domain is not authenticated | Check spam; authenticate your domain in Brevo |
 | Render logs: `PAYMENT_PROVIDER=sandbox (simulated payments) is not allowed in production` | Sandbox payments need an explicit OK in production | For the demo, add `ALLOW_SANDBOX_PAYMENTS` = `true` in Render → Environment; for real payments, see step 8 |
 | Render logs: `PAYMENT_PROVIDER=sslcommerz needs: ...` | A payment setting is missing | Add the named settings (step 8) |

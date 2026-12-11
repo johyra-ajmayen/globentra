@@ -1,5 +1,5 @@
-// Module 32: real email through Brevo's HTTPS API. Brevo is FAKED here (no network): the tests
-// check exactly what would be sent, and that a Brevo failure never breaks sign-up or password reset.
+// Module 32: real email through Brevo's (or Mailjet's) HTTPS API. Both are FAKED here (no network):
+// the tests check exactly what would be sent, and that a failure never breaks sign-up or password reset.
 import { test, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
@@ -144,6 +144,97 @@ test("the server refuses to start with Brevo but without its settings", () => {
   };
   assert.throws(() => withEnv({ BREVO_API_KEY: "" }, validateEnv), /EMAIL_PROVIDER=brevo needs: BREVO_API_KEY/);
   assert.throws(() => withEnv({ EMAIL_FROM: "not an email" }, validateEnv), /EMAIL_FROM must be the sender email address/);
-  assert.throws(() => withEnv({ EMAIL_PROVIDER: "smtp" }, validateEnv), /EMAIL_PROVIDER must be "mock" or "brevo"/);
+  assert.throws(() => withEnv({ EMAIL_PROVIDER: "smtp" }, validateEnv), /EMAIL_PROVIDER must be "mock", "brevo" or "mailjet"/);
   assert.doesNotThrow(() => withEnv({}, validateEnv)); // brevo with its key and a valid sender
+
+  // Mailjet needs both of its keys and a valid sender.
+  const mj = { EMAIL_PROVIDER: "mailjet", MAILJET_API_KEY: "mj-public", MAILJET_SECRET_KEY: "mj-secret" };
+  assert.throws(() => withEnv({ ...mj, MAILJET_SECRET_KEY: "" }, validateEnv), /EMAIL_PROVIDER=mailjet needs: MAILJET_SECRET_KEY/);
+  assert.throws(() => withEnv({ ...mj, MAILJET_API_KEY: "", MAILJET_SECRET_KEY: "" }, validateEnv), /needs: MAILJET_API_KEY, MAILJET_SECRET_KEY/);
+  assert.throws(() => withEnv({ ...mj, EMAIL_FROM: "nope" }, validateEnv), /verified in Mailjet/);
+  assert.doesNotThrow(() => withEnv(mj, validateEnv));
+});
+
+// ---------- Mailjet ----------
+// Mailjet is FAKED the same way: the tests check exactly what would be sent.
+const MAILJET_ENV = { EMAIL_PROVIDER: "mailjet", MAILJET_API_KEY: "mj-test-public-key", MAILJET_SECRET_KEY: "mj-test-secret-key" };
+
+async function withMailjet(fn) {
+  const keep = {};
+  for (const [k, v] of Object.entries(MAILJET_ENV)) { keep[k] = process.env[k]; process.env[k] = v; }
+  const realMailjetSend = email.mailjet.send;
+  const mailjetSent = [];
+  email.mailjet.send = async (payload) => {
+    if (failWith) throw new Error(failWith);
+    mailjetSent.push(payload);
+    return { messageId: "mj-uuid" };
+  };
+  try {
+    await fn(mailjetSent, realMailjetSend);
+  } finally {
+    email.mailjet.send = realMailjetSend;
+    for (const k of Object.keys(MAILJET_ENV)) { if (keep[k] === undefined) delete process.env[k]; else process.env[k] = keep[k]; }
+  }
+}
+
+test("with Mailjet: sign-up sends the email in Mailjet's format (sender, recipient, both versions, tag)", async () => {
+  await withMailjet(async (mailjetSent) => {
+    await SiteInfo.create({ key: "main", email: "hello@globentra.example" });
+    const res = await register();
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(sent.length, 0); // Brevo is not used
+    assert.equal(mailjetSent.length, 1);
+    const [message] = mailjetSent[0].Messages;
+    assert.deepEqual(message.From, { Email: "support@globentra.example", Name: "GLOBENTRA Team" });
+    assert.deepEqual(message.To, [{ Email: "amina@example.org", Name: "Amina Rahman" }]);
+    assert.deepEqual(message.ReplyTo, { Email: "hello@globentra.example", Name: "GLOBENTRA Team" });
+    assert.equal(message.CustomID, "verify-email");
+    const link = message.TextPart.match(/http:\/\/localhost:5173\/verify-email\?token=[a-f0-9]{64}/)[0];
+    assert.ok(message.HTMLPart.includes(`<a href="${link}"`));
+    assert.equal(JSON.stringify(mailjetSent).includes("mj-test-secret"), false); // keys never in the email data
+  });
+});
+
+test("with Mailjet: admins see Mailjet in the status, and Mailjet's reason when it refuses", async () => {
+  await withMailjet(async (mailjetSent) => {
+    const admin = await createUser({ role: "admin" });
+    const status = await request(app).get("/api/admin/email/status").set("Authorization", admin.auth);
+    assert.equal(status.body.provider, "mailjet");
+    assert.equal(status.body.providerName, "Mailjet");
+    assert.equal(status.body.real, true);
+    assert.equal(JSON.stringify(status.body).includes("mj-test"), false);
+
+    const ok = await request(app).post("/api/admin/email/test").set("Authorization", admin.auth);
+    assert.equal(ok.status, 200);
+    assert.equal(mailjetSent.at(-1).Messages[0].To[0].Email, admin.user.email);
+
+    failWith = "Mailjet refused the email (401): API key authentication/authorization failure";
+    const bad = await request(app).post("/api/admin/email/test").set("Authorization", admin.auth);
+    assert.equal(bad.status, 502);
+    assert.match(bad.body.message, /authorization failure/);
+  });
+});
+
+test("the real Mailjet call: right address, keys as Basic auth, and Mailjet's reasons on refusal", async () => {
+  await withMailjet(async (_sent, realMailjetSend) => {
+    const realFetch = globalThis.fetch;
+    const seen = [];
+    const replies = [
+      new Response(JSON.stringify({ Messages: [{ Status: "success", To: [{ Email: "a@example.org", MessageUUID: "uuid-1" }] }] }), { status: 200 }),
+      new Response(JSON.stringify({ Messages: [{ Status: "error", Errors: [{ ErrorMessage: "The sender is not validated" }] }] }), { status: 400 }),
+      new Response(JSON.stringify({ ErrorMessage: "API key authentication/authorization failure", StatusCode: 401 }), { status: 401 }),
+    ];
+    try {
+      globalThis.fetch = async (url, options) => { seen.push({ url, options }); return replies.shift(); };
+      assert.deepEqual(await realMailjetSend({ Messages: [] }), { messageId: "uuid-1" });
+      assert.equal(seen[0].url, "https://api.mailjet.com/v3.1/send");
+      assert.equal(seen[0].options.method, "POST");
+      const expected = `Basic ${Buffer.from("mj-test-public-key:mj-test-secret-key").toString("base64")}`;
+      assert.equal(seen[0].options.headers.authorization, expected);
+      await assert.rejects(realMailjetSend({ Messages: [] }), /Mailjet refused the email \(400\): The sender is not validated/);
+      await assert.rejects(realMailjetSend({ Messages: [] }), /Mailjet refused the email \(401\): API key authentication\/authorization failure/);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
 });
