@@ -49,7 +49,7 @@ const NavBar = () => {
           </Link>
 
           {/* Page links: large screens only */}
-          <div className="hidden items-center gap-8 text-sm text-ink-muted lg:flex">
+          <div className="hidden items-center gap-5 whitespace-nowrap text-sm text-ink-muted min-[1120px]:flex xl:gap-8">
             {publicLinks.map((link) => (
               <NavItem key={link.key} link={link} className="transition hover:text-brand-text" />
             ))}
@@ -64,7 +64,7 @@ const NavBar = () => {
             {!loading && user && <NotificationBell />}
 
             {/* Login area: large screens only */}
-            <div className="hidden items-center gap-4 lg:flex">
+            <div className="hidden items-center gap-4 whitespace-nowrap min-[1120px]:flex">
               {loading ? (
                 <div className="h-9 w-32 animate-pulse rounded-full bg-line" />
               ) : user ? (
@@ -90,7 +90,7 @@ const NavBar = () => {
               aria-label={menuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-ink hover:bg-brand-soft lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-ink hover:bg-brand-soft min-[1120px]:hidden"
             >
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -101,7 +101,7 @@ const NavBar = () => {
         {menuOpen && (
           // Inside the pinned top bar: it scrolls by itself when taller than the screen, so the last
           // links (Profile & Settings, Log out) can always be reached.
-          <div id="mobile-menu" className="mt-3 max-h-[calc(100dvh-5rem)] space-y-1 overflow-y-auto overscroll-contain border-t border-line pb-2 pt-3 text-sm lg:hidden">
+          <div id="mobile-menu" className="mt-3 max-h-[calc(100dvh-5rem)] space-y-1 overflow-y-auto overscroll-contain border-t border-line pb-2 pt-3 text-sm min-[1120px]:hidden">
             {publicLinks.map((link) => (
               <NavItem key={link.key} link={link} onClick={closeMenu} className="flex min-h-11 items-center rounded-lg px-3 py-2 text-ink hover:bg-brand-soft" />
             ))}

@@ -184,6 +184,12 @@ export const consultation = {
 };
 
 // Admin -> AI assistant: ChatGPT in use, Gemini as its backup; keys shown as yes/no only.
+// Phase 6: someone on the medical-treatment waitlist (made-up details).
+export const waitlistEntry = {
+  _id: "wl1", service: "medical", name: "Rahim Uddin", email: "rahim@test.local", phone: "+880 1700-000000", country: "India",
+  message: "Knee surgery for my father", language: "bn", status: "new", contactedAt: null, createdAt: "2026-12-10T08:00:00Z",
+};
+
 export const aiSettings = {
   provider: "openai", chosen: "openai", serverDefault: "mock", choiceIgnored: false, backup: "gemini",
   keys: { gemini: true, claude: false, openai: true },
@@ -197,6 +203,7 @@ export const aiSettings = {
 };
 
 const adminRoutes = {
+  "GET /admin/service-waitlist": { body: { entries: [waitlistEntry], total: 1, page: 1, pages: 1, counts: { medical: { total: 1, new: 1 }, travel: { total: 0, new: 0 }, jobs: { total: 2, new: 0 }, academic: { total: 0, new: 0 }, relocation: { total: 0, new: 0 } } } },
   "GET /admin/ai": { body: aiSettings },
   "GET /admin/consultations": { body: { consultations: [consultation], view: "upcoming", counts: { upcoming: 1, open: 3, needsLink: 1 } } },
   "GET /admin/support": { body: { view: "open", page: 1, pages: 1, total: 1, counts: { open: 1, answered: 0, closed: 2 }, tickets: [{ ...ticketSummary(supportTicket), status: "open", user: { _id: "u1", fullName: "Amina Rahman", email: "amina@test.local" } }] } },

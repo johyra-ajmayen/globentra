@@ -14,6 +14,7 @@ const AuthPage = lazy(() => import("./pages/AuthPage"));
 const OpportunitiesPage = lazy(() => import("./pages/OpportunitiesPage"));
 const PricingPage = lazy(() => import("./pages/PricingPage"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
+const ServicesPage = lazy(() => import("./pages/ServicesPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const CountryPage = lazy(() => import("./pages/CountryPage"));
 const ReceiptPage = lazy(() => import("./pages/ReceiptPage"));
@@ -67,6 +68,7 @@ const AdminConsultations = lazy(() => import("./pages/admin/AdminConsultations")
 const AdminInterviewQuestions = lazy(() => import("./pages/admin/AdminInterviewQuestions"));
 const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
 const AdminAiAssistant = lazy(() => import("./pages/admin/AdminAiAssistant"));
+const AdminServiceWaitlist = lazy(() => import("./pages/admin/AdminServiceWaitlist"));
 const AdminCommunity = lazy(() => import("./pages/admin/AdminCommunity"));
 const AdminSiteInfo = lazy(() => import("./pages/admin/AdminSiteInfo"));
 const OpportunityForm = lazy(() => import("./pages/admin/OpportunityForm"));
@@ -101,6 +103,8 @@ function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/destinations/:country" element={<CountryPage />} />
           <Route path="/contact" element={<ContactPage />} />
+          <Route path="/services" element={<ServicesPage />} />
+          <Route path="/services/:kind" element={<ServicesPage />} />
           <Route path="/privacy" element={<LegalPage page="privacy" />} />
           <Route path="/terms" element={<LegalPage page="terms" />} />
           <Route path="/refund-policy" element={<LegalPage page="refund" />} />
@@ -161,6 +165,7 @@ function App() {
             <Route path="interview-questions" element={<AdminInterviewQuestions />} />
             <Route path="support" element={<AdminSupport />} />
             <Route path="ai" element={<AdminAiAssistant />} />
+            <Route path="service-waitlist" element={<AdminServiceWaitlist />} />
             <Route path="community" element={<AdminCommunity />} />
             <Route path="site-info" element={<AdminSiteInfo />} />
             <Route path="dev-inbox" element={<AdminDevInbox />} />

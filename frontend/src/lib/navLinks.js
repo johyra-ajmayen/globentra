@@ -12,6 +12,8 @@ export const publicLinks = [
   { label: "Pricing", key: "nav.pricing", to: "/pricing" },
   // Success stories and alumni Q&A, checked by admins (Phase 3, task 15).
   { label: "Community", key: "nav.community", to: "/community" },
+  // Services beyond study abroad: medical, travel, jobs, academic, relocation (Phase 6, upcoming).
+  { label: "Services", key: "nav.services", to: "/services" },
 ];
 
 // Links for a logged-in user (user menu and the phone menu), in labelled groups.

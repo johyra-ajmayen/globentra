@@ -87,13 +87,13 @@ const dynamic = (label, make) => Object.assign(make, { label });
 
 const PAGES = [
   ["/", null], ["/opportunities", null], [dynamic("/opportunities/:id", () => `/opportunities/${opportunityId}`), null], ["/login", null], ["/register", null],
-  ["/document-templates", null], ["/guidance", null], ["/photo-credits", null], ["/pricing", null], ["/about", null], ["/destinations/Germany", null], ["/contact", null], ["/refund-policy", null], ["/community", null],
+  ["/document-templates", null], ["/guidance", null], ["/photo-credits", null], ["/pricing", null], ["/about", null], ["/destinations/Germany", null], ["/contact", null], ["/services", null], ["/services/jobs", null], ["/refund-policy", null], ["/community", null],
   ["/dashboard", "student"], ["/applications", "student"], ["/document-studio", "student"], ["/alerts", "student"],
   ["/settings", "student"], ["/welcome", "student"], ["/recommendations", "student"], [dynamic("/applications/:id/after-offer", () => `/applications/${offerId}/after-offer`), "student"], ["/settings", "admin"], ["/assistant", "student"], ["/admin", "admin"], ["/admin/country-guides", "admin"],
   ["/community?tab=mine", "student"], ["/community/new?kind=story", "student"], ["/admin/community", "admin"],
   ["/consultations", "student"], ["/admin/consultations", "admin"],
   ["/interview-practice?country=Germany", "student"], ["/admin/interview-questions", "admin"],
-  ["/support", "student"], ["/support/new", "student"], ["/admin/support", "admin"], ["/admin/ai", "admin"],
+  ["/support", "student"], ["/support/new", "student"], ["/admin/support", "admin"], ["/admin/ai", "admin"], ["/admin/service-waitlist", "admin"],
   ["/cost-planner?country=Germany", null], [dynamic("/cost-planner?opportunity=:id", () => `/cost-planner?opportunity=${opportunityId}`), "student"],
 ];
 
