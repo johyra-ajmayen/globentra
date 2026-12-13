@@ -119,7 +119,16 @@ npm run demo:live                  # shows what is there now
 ```
 
 Students keep their tracked applications while the listings are hidden. Sign in to the admin side
-with your own admin account. No community posts are added on the live site (they would be public).
+with your own admin account. The demo adds no community posts; the Community has its own command:
+
+```bash
+npm run community:sample -- --add      # 6 success stories, 9 questions and 13 answers, published
+npm run community:sample -- --remove   # removes those members and everything they wrote
+npm run community:sample               # shows what is there now
+```
+
+The 10 community members are fictional (`community.<name>@example.com`) and have random
+passwords, so nobody can sign in as them.
 
 Set `DEMO_PASSWORD` in `backend/.env` first (at least 12 characters). Sign in with that password:
 
