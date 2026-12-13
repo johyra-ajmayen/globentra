@@ -82,6 +82,21 @@ describe("SearchAlertsPage", () => {
     expect(screen.getByRole("link", { name: "Explore opportunities" })).toHaveAttribute("href", "/opportunities");
   });
 
+  it("shows how many searches are saved, a New search link and three steps when empty", async () => {
+    fakeBackend({ "GET /saved-searches": { body: { searches: [], max: 10 } } });
+    renderWithRouter(<SearchAlertsPage />);
+    expect(await screen.findByRole("heading", { name: "No saved searches yet" })).toBeInTheDocument();
+    expect(screen.getByText("Press “Save this search & get alerts”.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /New search/ })).toHaveAttribute("href", "/opportunities");
+  });
+
+  it("shows the usage count when searches exist", async () => {
+    fakeBackend({ "GET /saved-searches": { body: { searches, max: 10 } } });
+    renderWithRouter(<SearchAlertsPage />);
+    await screen.findByRole("heading", { name: "Japan" });
+    expect(screen.getAllByText(/2 of 10/).length).toBeGreaterThan(0);
+  });
+
   it("a loading problem can be retried", async () => {
     const user = userEvent.setup();
     let attempts = 0;

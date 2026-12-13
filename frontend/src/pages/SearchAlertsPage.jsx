@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { BellRing, BellOff, Pencil, Search, Trash2 } from "lucide-react";
+import { BellRing, BellOff, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { api } from "../lib/api";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useLanguage } from "../context/LanguageContext";
@@ -62,7 +62,7 @@ function SearchCard({ search, onChanged, onDelete }) {
   };
 
   return (
-    <li className="rounded-2xl border border-line bg-surface p-5">
+    <li className={`animate-fade-in rounded-2xl border border-l-4 border-line bg-surface p-5 transition ${search.alertsEnabled ? "border-l-brand" : "border-l-ink-muted/40"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           {renaming ? (
@@ -99,7 +99,7 @@ function SearchCard({ search, onChanged, onDelete }) {
         </div>
 
         {/* Alerts on/off: a real checkbox, so keyboards and screen readers know its state */}
-        <label className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm text-ink">
+        <label className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition ${search.alertsEnabled ? "border-brand-text/40 bg-brand-soft text-brand-text" : "border-line text-ink-muted"}`}>
           <input
             type="checkbox"
             checked={search.alertsEnabled}
@@ -172,11 +172,30 @@ export default function SearchAlertsPage() {
   const { searches, max } = result;
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-8">
-      <h1 className="text-3xl font-semibold text-ink">{t("alerts.title")}</h1>
-      <p className="mt-1 text-sm text-ink-muted">
-        {loading ? t("common.loading") : t("alerts.count", { count: n(searches.length), max: n(max) })}. {t("alerts.intro")}
-      </p>
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+      <section className="relative overflow-hidden rounded-3xl bg-linear-to-r from-brand to-[#5B3E96] p-6 text-white shadow-lg shadow-brand/20 sm:p-8">
+        <div aria-hidden="true" className="absolute -right-14 -top-14 h-48 w-48 rounded-full bg-white/10" />
+        <div className="relative">
+          <p className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-widest text-white/80">
+            <BellRing size={15} aria-hidden="true" /> {t("alerts.eyebrow")}
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold md:text-4xl">{t("alerts.title")}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/85">{t("alerts.intro")}</p>
+          <div className="mt-5 flex flex-wrap items-center gap-4">
+            <div className="min-w-48 flex-1 sm:max-w-xs">
+              <p className="text-xs font-semibold text-white/90">
+                {loading ? t("common.loading") : t("alerts.count", { count: n(searches.length), max: n(max) })}
+              </p>
+              <span aria-hidden="true" className="mt-1.5 block h-2 overflow-hidden rounded-full bg-white/20">
+                <span className="block h-full rounded-full bg-white transition-all" style={{ width: `${loading ? 0 : Math.min(100, Math.round((searches.length / max) * 100))}%` }} />
+              </span>
+            </div>
+            <Link to="/opportunities" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#5B3E96] transition hover:bg-white/90">
+              <Plus size={16} aria-hidden="true" /> {t("alerts.newSearch")}
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {(result.error && !loading) && (
         <div role="alert" className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
@@ -194,14 +213,22 @@ export default function SearchAlertsPage() {
 
       {/* Empty state: explains how to create an alert */}
       {!loading && !result.error && searches.length === 0 && (
-        <div className="mt-6 rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
-          <BellRing size={28} className="mx-auto text-brand-text" aria-hidden="true" />
-          <p className="mt-3 font-medium text-ink">{t("alerts.emptyTitle")}</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-ink-muted">
-            {t("alerts.emptyText")}
-          </p>
-          <Link to="/opportunities" className="mt-4 inline-block rounded-full bg-brand px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-hover">
-            {t("hero.primary")}
+        <div className="animate-fade-in mt-6 rounded-2xl border border-line bg-surface p-6 text-center sm:p-10">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-text">
+            <BellRing size={26} aria-hidden="true" />
+          </span>
+          <h2 className="mt-4 text-xl font-semibold text-ink">{t("alerts.emptyTitle")}</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink-muted">{t("alerts.emptyText")}</p>
+          <ol className="mx-auto mt-6 grid max-w-2xl gap-3 text-left sm:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <li key={i} className="flex items-start gap-3 rounded-xl bg-page p-3 text-sm text-ink">
+                <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{n(i)}</span>
+                {t(`alerts.step${i}`)}
+              </li>
+            ))}
+          </ol>
+          <Link to="/opportunities" className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">
+            <Search size={16} aria-hidden="true" /> {t("hero.primary")}
           </Link>
         </div>
       )}

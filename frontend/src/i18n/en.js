@@ -606,6 +606,11 @@ const en = {
   "alerts.emptyTitle": "No saved searches yet",
   "alerts.emptyText": "On the Explorer, choose filters such as country, degree level or funding, then press “Save this search & get alerts”.",
   "alerts.listHeading": "Your saved searches",
+  "alerts.eyebrow": "Never miss a match",
+  "alerts.newSearch": "New search",
+  "alerts.step1": "Open the Explorer and choose filters: country, degree, funding.",
+  "alerts.step2": "Press “Save this search & get alerts”.",
+  "alerts.step3": "When a new match is published, we tell you here and by email.",
   "alerts.deleteTitle": "Delete this saved search?",
   "alerts.deleteText": "\"{name}\" will be removed and you will get no more alerts for it.",
   // Notifications (Module 23)
