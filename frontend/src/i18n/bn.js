@@ -695,6 +695,7 @@ const bn = {
   "settings.admin": "অ্যাডমিনিস্ট্রেটর",
   "settings.applicant": "আবেদনকারী",
   "settings.intro": "আপনার অ্যাকাউন্টের তথ্য, পাসওয়ার্ড আর দেখার ধরন ঠিক করুন।",
+  "settings.jumpTo": "একটি অংশে যান",
   "settings.profile": "প্রোফাইল",
   "settings.profileText": "আপনার নাম মেনুতে আর আপনার ডকুমেন্টে দেখা যায়।",
   "settings.emailLine": "ইমেইল {email} · {state}",

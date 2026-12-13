@@ -638,6 +638,7 @@ const en = {
   "settings.admin": "Administrator",
   "settings.applicant": "Applicant",
   "settings.intro": "Manage your account details, password and appearance.",
+  "settings.jumpTo": "Go to a section",
   "settings.profile": "Profile",
   "settings.profileText": "Your name appears in the menu and on your documents.",
   "settings.emailLine": "Email {email} · {state}",
