@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { CheckCircle2, CircleAlert, Loader2, Mic, MicOff, RotateCcw, Video } from "lucide-react";
+import { CheckCircle2, CircleAlert, History, Loader2, MapPin, MessageSquareText, Mic, MicOff, Plane, RotateCcw, ShieldCheck, Trophy, Video } from "lucide-react";
 import { api } from "../lib/api";
 import { useLanguage } from "../context/LanguageContext";
 import { PRACTICE_LENGTH, averageScore, englishCountry, fillCountry, pickQuestions, speechRecognition } from "../lib/interview";
@@ -41,12 +41,55 @@ function useSpeech(onText) {
   return { supported: Boolean(Recognition), state, start, stop };
 }
 
+// A score from 1 to 5 as five dots (decorative: the score is always written next to it).
+function ScoreDots({ score, size = "h-2.5 w-2.5" }) {
+  const filled = Math.round(Number(score) || 0);
+  return (
+    <span aria-hidden="true" className="inline-flex items-center gap-1">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <span key={i} className={`${size} rounded-full ${i <= filled ? "bg-brand" : "bg-line"}`} />
+      ))}
+    </span>
+  );
+}
+
+function Banner({ showIntro }) {
+  const { t, n } = useLanguage();
+  const perks = [[MessageSquareText, t("iv.perkQuestions", { n: n(PRACTICE_LENGTH) })], [Mic, t("iv.perkSpeak")], [ShieldCheck, t("iv.perkPrivate")]];
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-linear-to-r from-brand to-[#5B3E96] p-6 text-white shadow-lg shadow-brand/20 sm:p-8">
+      <div aria-hidden="true" className="absolute -right-14 -top-14 h-48 w-48 rounded-full bg-white/10" />
+      <div aria-hidden="true" className="absolute -bottom-20 right-24 h-40 w-40 rounded-full bg-white/5" />
+      <div className="relative">
+        <p className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-widest text-white/80">
+          <Plane size={15} aria-hidden="true" /> {t("iv.eyebrow")}
+        </p>
+        <h1 className="mt-2 text-3xl font-semibold md:text-4xl">{t("iv.title")}</h1>
+        {showIntro && (
+          <>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/85">{t("iv.intro")}</p>
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {perks.map(([Icon, text]) => (
+                <li key={text} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
+                  <Icon size={14} aria-hidden="true" /> {text}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function Feedback({ fb }) {
   const { t, n } = useLanguage();
   return (
     <div className="mt-4 rounded-xl border border-line bg-page p-4" role="status" aria-live="polite">
       {fb.score != null && (
-        <p className="text-lg font-semibold text-ink">{t("iv.score", { score: n(fb.score) })}</p>
+        <p className="flex flex-wrap items-center gap-3 text-lg font-semibold text-ink">
+          {t("iv.score", { score: n(fb.score) })} <ScoreDots score={fb.score} size="h-3 w-3" />
+        </p>
       )}
       {fb.fallback && <p className="mt-1 text-xs text-ink-muted">{t("iv.fallback")}</p>}
       {fb.reply ? (
@@ -106,7 +149,7 @@ function QuestionStep({ question, index, total, countryName, onDone, onEnd }) {
   const questionBn = lang === "bn" && question.textBn ? fillCountry(question.textBn, countryName) : "";
 
   return (
-    <section aria-labelledby="iv-question" className="rounded-2xl border border-line bg-surface p-5">
+    <section aria-labelledby="iv-question" className="animate-fade-in rounded-2xl border border-line border-l-4 border-l-brand bg-surface p-5 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-ink-muted">{t("iv.progress", { i: n(index + 1), n: n(total) })}</p>
         <button type="button" onClick={() => onEnd(fb ? { key: question.key, text: questionEn, score: fb.score ?? null } : null)} className="min-h-10 rounded-lg px-2 text-sm font-medium text-ink-muted underline-offset-2 hover:underline">{t("iv.end")}</button>
@@ -189,13 +232,22 @@ function Result({ country, results, total, onAgain, onOther }) {
   }, [average, answered, country, total]);
 
   return (
-    <section aria-labelledby="iv-result" className="rounded-2xl border border-line bg-surface p-5">
-      <h2 id="iv-result" className="text-xl font-semibold text-ink">{t("iv.resultTitle", { country: countryName(country) })}</h2>
+    <section aria-labelledby="iv-result" className="animate-fade-in rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
+      <h2 id="iv-result" className="flex items-center gap-2 text-xl font-semibold text-ink">
+        <Trophy size={20} aria-hidden="true" className="text-brand-text" /> {t("iv.resultTitle", { country: countryName(country) })}
+      </h2>
       {average != null ? (
-        <>
-          <p className="mt-2 text-3xl font-semibold text-brand-text">{t("iv.resultScore", { score: n(average) })}</p>
-          <p className="mt-1 text-sm text-ink-muted">{t("iv.resultAnswered", { a: n(answered), n: n(total) })}</p>
-        </>
+        <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl bg-brand-soft p-4">
+          <span aria-hidden="true" className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full bg-brand text-white shadow-md shadow-brand/20">
+            <span className="text-2xl font-bold leading-none">{n(average)}</span>
+            <span className="mt-0.5 text-xs font-semibold text-white/85">/ {n(5)}</span>
+          </span>
+          <div className="min-w-0">
+            <p className="text-2xl font-semibold text-ink">{t("iv.resultScore", { score: n(average) })}</p>
+            <ScoreDots score={average} size="h-3 w-3" />
+            <p className="mt-1 text-sm text-ink-muted">{t("iv.resultAnswered", { a: n(answered), n: n(total) })}</p>
+          </div>
+        </div>
       ) : (
         <p className="mt-2 text-sm text-ink-muted">{t("iv.resultNone")}</p>
       )}
@@ -206,7 +258,9 @@ function Result({ country, results, total, onAgain, onOther }) {
         {results.map((r, i) => (
           <li key={r.key} className="flex items-start justify-between gap-3 py-2.5 text-sm">
             <span lang="en" className="text-ink"><span className="text-ink-muted">{n(i + 1)}.</span> {r.text}</span>
-            <span className="shrink-0 font-semibold text-ink">{r.score != null ? t("iv.scoreShort", { score: n(r.score) }) : <span className="font-normal text-ink-muted">{t("iv.skipped")}</span>}</span>
+            <span className="flex shrink-0 items-center gap-2 font-semibold text-ink">
+              {r.score != null ? <><ScoreDots score={r.score} size="h-2 w-2" /> {t("iv.scoreShort", { score: n(r.score) })}</> : <span className="font-normal text-ink-muted">{t("iv.skipped")}</span>}
+            </span>
           </li>
         ))}
       </ol>
@@ -278,10 +332,8 @@ export default function InterviewPracticePage() {
   const dateLabel = (d) => new Date(d).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("iv.eyebrow")}</p>
-      <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">{t("iv.title")}</h1>
-      {!practice && <p className="mt-3 text-ink-muted">{t("iv.intro")}</p>}
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+      <Banner showIntro={!practice} />
 
       {loadError && (
         <div role="alert" className="mt-5 flex items-center justify-between gap-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">
@@ -300,22 +352,26 @@ export default function InterviewPracticePage() {
         ) : !countries && !loadError ? (
           <div className="h-48 animate-pulse rounded-2xl bg-line" aria-busy="true" />
         ) : countries ? (
-          <section aria-labelledby="iv-choose" className="rounded-2xl border border-line bg-surface p-5">
-            <h2 id="iv-choose" className="font-sans text-base font-semibold text-ink">{t("iv.chooseCountry")}</h2>
+          <section aria-labelledby="iv-choose" className="animate-fade-in rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
+            <h2 id="iv-choose" className="font-sans text-lg font-semibold text-ink">{t("iv.chooseCountry")}</h2>
             <div role="radiogroup" aria-labelledby="iv-choose" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {countries.map((c) => (
                 <button key={c} type="button" role="radio" aria-checked={country === c} onClick={() => setCountry(c)}
-                  className={`min-h-11 rounded-lg border px-3 text-left text-sm font-medium transition ${country === c ? "border-brand bg-brand-soft text-brand-text" : "border-line text-ink hover:border-brand-text"}`}>
+                  className={`flex min-h-12 items-center gap-2.5 rounded-xl border px-3 text-left text-sm font-medium transition ${country === c ? "border-brand bg-brand-soft text-brand-text ring-2 ring-brand/30" : "border-line text-ink hover:border-brand-text"}`}>
+                  <MapPin size={16} aria-hidden="true" className="shrink-0 text-brand-text" />
                   {countryName(c)}
                 </button>
               ))}
             </div>
-            <ul className="mt-4 space-y-1 text-sm text-ink-muted">
-              <li>• {t("iv.how1", { n: n(PRACTICE_LENGTH) })}</li>
-              <li>• {t("iv.how2")}</li>
-              <li>• {t("iv.how3")}</li>
-            </ul>
-            <p className="mt-3 rounded-lg bg-page px-3 py-2 text-xs text-ink-muted">{t("iv.notice")}</p>
+            <ol className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {[t("iv.how1", { n: n(PRACTICE_LENGTH) }), t("iv.how2"), t("iv.how3")].map((text, i) => (
+                <li key={i} className="flex items-start gap-2.5 rounded-xl bg-page p-3 text-sm text-ink">
+                  <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{n(i + 1)}</span>
+                  {text}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 rounded-lg border border-line px-3 py-2 text-xs text-ink-muted">{t("iv.notice")}</p>
             <button type="button" disabled={!country || starting} onClick={() => start()}
               className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
               {starting && <Loader2 size={16} aria-hidden="true" className="animate-spin" />}
@@ -327,12 +383,17 @@ export default function InterviewPracticePage() {
 
       {!practice && history.length > 0 && (
         <section aria-labelledby="iv-history" className="mt-8">
-          <h2 id="iv-history" className="font-sans text-base font-semibold text-ink">{t("iv.history")}</h2>
-          <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-surface">
+          <h2 id="iv-history" className="flex items-center gap-2 font-sans text-lg font-semibold text-ink">
+            <History size={18} aria-hidden="true" className="text-brand-text" /> {t("iv.history")}
+          </h2>
+          <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-surface shadow-sm">
             {history.slice(0, 10).map((p) => (
-              <li key={p._id || p.createdAt} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                <span className="text-ink">{countryName(p.country)} <span className="text-ink-muted">· {dateLabel(p.createdAt)}</span></span>
-                <span className="font-semibold text-ink">{t("iv.scoreShort", { score: n(p.score) })}</span>
+              <li key={p._id || p.createdAt} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                <span className="flex items-center gap-2 text-ink">
+                  <MapPin size={15} aria-hidden="true" className="shrink-0 text-brand-text" />
+                  {countryName(p.country)} <span className="text-ink-muted">· {dateLabel(p.createdAt)}</span>
+                </span>
+                <span className="flex items-center gap-2 font-semibold text-ink"><ScoreDots score={p.score} size="h-2 w-2" /> {t("iv.scoreShort", { score: n(p.score) })}</span>
               </li>
             ))}
           </ul>

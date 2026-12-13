@@ -11,6 +11,18 @@ const demoFeedback = { mode: "mock", score: 4, good: ["You covered: Who pays, an
 afterEach(() => { delete window.webkitSpeechRecognition; });
 
 describe("Visa interview practice", () => {
+  it("the banner explains the practice before it starts, then steps aside for the questions", async () => {
+    const user = userEvent.setup();
+    await renderApp("/interview-practice", student);
+    expect(await screen.findByText("Only your score is saved")).toBeInTheDocument();
+    expect(screen.getByText("Type or speak your answers")).toBeInTheDocument();
+    await user.click(await screen.findByRole("radio", { name: "United States" }));
+    await user.click(screen.getByRole("button", { name: "Start practice for United States" }));
+    await screen.findByText("Question 1 of 3");
+    expect(screen.queryByText("Only your score is saved")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Visa interview practice" })).toBeInTheDocument();
+  });
+
   it("practises a country: feedback with a score after an answer, skipping, then the result is saved", async () => {
     const user = userEvent.setup();
     const fake = await renderApp("/interview-practice", student, {
