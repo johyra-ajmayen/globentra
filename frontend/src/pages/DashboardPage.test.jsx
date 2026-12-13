@@ -41,6 +41,20 @@ describe("DashboardPage", () => {
     expect(screen.getByText("DAAD Scholarship")).toBeInTheDocument();
   });
 
+  it("the welcome banner sums up where the student stands, with quick actions and tools", async () => {
+    renderDashboard({ "GET /dashboard": { body: { ...dashboard, applications: { ...dashboard.applications, offers: 1 } } } });
+    expect(await screen.findByText(/Congratulations on your offer!/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Book a consultation" })).toHaveAttribute("href", "/consultations");
+    const tools = screen.getByRole("heading", { name: "Your planning tools" }).closest("section");
+    expect(within(tools).getByRole("link", { name: "Cost planner" })).toHaveAttribute("href", "/cost-planner");
+    expect(within(tools).getByRole("link", { name: "Community" })).toHaveAttribute("href", "/community");
+  });
+
+  it("counts a single deadline in the singular", async () => {
+    renderDashboard({ "GET /dashboard": { body: { ...dashboard, applications: { ...dashboard.applications, upcomingDeadlines: [{ _id: "a9", title: "Erasmus application", status: "preparing", deadline: "2099-01-01T00:00:00Z", checklistDone: 1, checklistTotal: 4 }] } } } });
+    expect(await screen.findByText(/You have 1 application deadline in the next 60 days/)).toBeInTheDocument();
+  });
+
   it("starts with the most urgent next steps, in order, each with a way to act", async () => {
     renderDashboard({ "GET /dashboard": { body: dashboard } });
     const panel = (await screen.findByRole("heading", { name: "Your next steps" })).closest("section");

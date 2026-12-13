@@ -122,6 +122,40 @@ describe("Recommendations", () => {
     fakeBackend({ "GET /account/recommendations": { body: { profileSet: false, recommendations: [] } } });
     renderWithRoutes(<RecommendationsPage />, { route: "/recommendations", path: "/recommendations" });
     expect(await screen.findByRole("link", { name: "Set up your study profile" })).toHaveAttribute("href", "/settings#study-profile");
+    expect(screen.getByRole("heading", { name: "Get suggestions made for you" })).toBeInTheDocument();
+  });
+
+  it("shows what the student is looking for, how strong each match is, and filters by country", async () => {
+    const user = userEvent.setup();
+    const match = (id, title, country, reasons) => ({ _id: id, title, organization: "Org", country, type: "scholarship", fundingType: "fully-funded", deadline: null, reasons: reasons.map((key) => ({ key, value: key === "country" ? country : "master" })) });
+    await renderApp("/recommendations", student, { routes: {
+      "GET /account/recommendations": { body: { profileSet: true, recommendations: [
+        match("o1", "Strong one", "Germany", ["degree", "country", "funding", "bangladesh", "field"]),
+        match("o2", "Good one", "Japan", ["degree", "funding", "bangladesh"]),
+        match("o3", "Maybe one", "Japan", ["degree"]),
+      ] } },
+      "GET /account/study-profile": { body: { complete: true, profile: { ...EMPTY, degree: "master", fields: ["Data Science"], countries: ["Germany"], cgpa: 3.5, englishTest: "ielts", englishScore: 7 } } },
+    } });
+    const looking = await screen.findByRole("list", { name: "You're looking for" });
+    for (const chip of ["Master's", "Data Science", "Germany", "CGPA 3.5", "IELTS 7"]) expect(within(looking).getByText(chip)).toBeInTheDocument();
+
+    expect(within(screen.getByRole("link", { name: "Strong one" }).closest("li")).getByText("Strong match")).toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: "Good one" }).closest("li")).getByText("Good match")).toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: "Maybe one" }).closest("li")).getByText("Possible match")).toBeInTheDocument();
+    expect(screen.getByText("3 matches for you")).toBeInTheDocument();
+
+    await user.click(within(screen.getByRole("group", { name: "Show matches in" })).getByRole("button", { name: "Japan" }));
+    expect(screen.getByText("2 matches for you")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Strong one" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Japan" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("when nothing fits, it suggests what to try", async () => {
+    fakeBackend({ "GET /account/recommendations": { body: { profileSet: true, recommendations: [] } }, "GET /account/study-profile": { body: { complete: true, profile: EMPTY } } });
+    renderWithRoutes(<RecommendationsPage />, { route: "/recommendations", path: "/recommendations" });
+    expect(await screen.findByRole("heading", { name: "No open matches right now" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Widen your study profile" })).toHaveAttribute("href", "/settings#study-profile");
+    expect(screen.getByRole("link", { name: "Set a search alert" })).toHaveAttribute("href", "/alerts");
   });
 
   it("the dashboard shows the top recommendations", async () => {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
-  ArrowRight, Bookmark, CalendarClock, Calculator, Compass, Download, FileText, Hourglass, ListChecks, Mic, Plus, Settings, UserRoundPen, Video,
+  ArrowRight, BellRing, BookOpen, Bookmark, CalendarClock, Calculator, Compass, Download, FileText, Hourglass, ListChecks, MessagesSquare, Mic, Plus, Settings, Target, UserRoundPen, Video,
 } from "lucide-react";
 import { formatSlot } from "../lib/consultations";
 import { applicationStatusTone } from "../lib/applicationOptions";
@@ -26,21 +26,93 @@ const fmtDay = (iso, lang) => new Date(iso).toLocaleDateString(lang === "bn" ? "
 // ─── small building blocks ──────────────────────────────────────────────────
 
 // One headline number. The whole tile is a link to the page where the number comes from.
-function StatTile({ label, value, hint, icon: Icon, to }) {
+const TILE_TONES = {
+  brand: { icon: "bg-brand-soft text-brand-text", edge: "from-brand/70" },
+  warm: { icon: "bg-warm text-[#282333]", edge: "from-warm" },
+  lavender: { icon: "bg-lavender/30 text-brand-text", edge: "from-lavender" },
+  deep: { icon: "bg-[#5B3E96] text-white", edge: "from-[#5B3E96]/70" },
+};
+
+function StatTile({ label, value, hint, icon: Icon, to, tone = "brand" }) {
+  const look = TILE_TONES[tone];
   return (
     <Link
       to={to}
-      className="group flex flex-col rounded-2xl border border-line bg-surface p-5 transition hover:border-brand-text"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface p-5 transition duration-300 hover:-translate-y-0.5 hover:border-brand-text hover:shadow-lg hover:shadow-brand/10 motion-reduce:transform-none"
     >
+      <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 bg-linear-to-r ${look.edge} to-transparent`} />
       <span className="flex items-center justify-between gap-2">
         <span className="text-sm text-ink-muted">{label}</span>
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-brand-text">
-          <Icon size={16} aria-hidden="true" />
+        <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${look.icon}`}>
+          <Icon size={17} aria-hidden="true" />
         </span>
       </span>
       <span className="mt-2 font-sans text-3xl font-semibold tabular-nums text-ink">{value}</span>
       <span className="mt-1 text-xs text-ink-muted">{hint}</span>
     </Link>
+  );
+}
+
+// The welcome banner: greeting, one line about where the student stands, quick actions.
+function Hero({ firstName, data }) {
+  const { t, n, lang } = useLanguage();
+  const [today] = useState(() => new Date());
+  let line = t("dash.intro");
+  if (data?.applications.offers) line = t("dash.heroOffer");
+  else if (data?.applications.upcomingDeadlines.length === 1) line = t("dash.heroDeadlineOne");
+  else if (data?.applications.upcomingDeadlines.length) line = t("dash.heroDeadlines", { count: n(data.applications.upcomingDeadlines.length) });
+  else if (data && !data.applications.total) line = t("dash.heroStart");
+  const action = "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition";
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-linear-to-r from-brand to-[#5B3E96] p-6 text-white shadow-lg shadow-brand/20 sm:p-8">
+      <div aria-hidden="true" className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
+      <div aria-hidden="true" className="absolute -bottom-20 right-40 h-40 w-40 rounded-full bg-white/5" />
+      <div className="relative">
+        <p className="text-sm font-semibold uppercase tracking-widest text-white/80">
+          {t("dash.eyebrow")} · {today.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { weekday: "long", day: "numeric", month: "long" })}
+        </p>
+        <h1 className="mt-2 text-3xl font-semibold md:text-4xl">{t("dash.welcome", { name: firstName })}</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-white/85">{line}</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link to="/opportunities" className={`${action} bg-white text-[#5B3E96] hover:bg-white/90`}>
+            <Compass size={16} aria-hidden="true" /> {t("hero.primary")}
+          </Link>
+          <Link to="/document-studio" className={`${action} bg-white/15 text-white hover:bg-white/25`}>
+            <Plus size={16} aria-hidden="true" /> {t("dash.docHelp")}
+          </Link>
+          <Link to="/consultations" className={`${action} bg-white/15 text-white hover:bg-white/25`}>
+            <Video size={16} aria-hidden="true" /> {t("user.consultations")}
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// Shortcuts to the planning tools.
+const TOOLS = [
+  { to: "/cost-planner", key: "user.costPlanner", icon: Calculator },
+  { to: "/interview-practice", key: "user.interview", icon: Mic },
+  { to: "/alerts", key: "user.alerts", icon: BellRing },
+  { to: "/document-templates", key: "nav.templates", icon: FileText },
+  { to: "/community", key: "nav.community", icon: MessagesSquare },
+  { to: "/guidance", key: "footer.faqs", icon: BookOpen },
+];
+
+function QuickTools() {
+  const { t } = useLanguage();
+  return (
+    <Panel title={t("dash.tools")}>
+      <ul className="grid grid-cols-2 gap-2">
+        {TOOLS.map(({ to, key, icon: Icon }) => (
+          <li key={to}>
+            <Link to={to} className="flex h-full items-center gap-2 rounded-xl border border-line bg-page px-3 py-2.5 text-sm font-medium text-ink transition hover:border-brand-text hover:text-brand-text">
+              <Icon size={16} aria-hidden="true" className="shrink-0 text-brand-text" /> {t(key)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 
@@ -87,7 +159,7 @@ function NextSteps({ steps }) {
                 <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${step.key === "reply" ? "bg-danger-bg text-danger-text" : "bg-brand-soft text-brand-text"}`}>
                   {lang.n(i + 1)}
                 </span>
-                <p className="min-w-0 flex-1 text-sm text-ink">{stepText(step, lang)}</p>
+                <p className="min-w-0 flex-1 basis-48 text-sm text-ink">{stepText(step, lang)}</p>
                 {deadline && <Badge tone={deadline.tone} title={deadline.title}>{deadline.label}</Badge>}
                 <Link to={step.to} className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">
                   {t(STEP_ACTIONS[step.key])} <ArrowRight size={14} aria-hidden="true" />
@@ -149,8 +221,7 @@ function DashboardConsultation() {
   if (!mine) return null;
   const next = mine.upcoming;
   return (
-    <div className="mt-6">
-      <Panel title={t("dash.consultTitle")} linkTo="/consultations" linkLabel={next ? t("dash.consultOpen") : t("dash.consultBook")}>
+      <Panel title={t("dash.consultTitle")} icon={Video} linkTo="/consultations" linkLabel={next ? t("dash.consultOpen") : t("dash.consultBook")}>
         {next ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
@@ -172,7 +243,6 @@ function DashboardConsultation() {
           </EmptyNote>
         )}
       </Panel>
-    </div>
   );
 }
 
@@ -189,14 +259,12 @@ function DashboardInterview() {
   }, []);
   if (last === undefined) return null;
   return (
-    <div className="mt-6">
-      <Panel title={t("dash.interviewTitle")} linkTo="/interview-practice" linkLabel={t("dash.interviewOpen")}>
+      <Panel title={t("dash.interviewTitle")} icon={Mic} linkTo="/interview-practice" linkLabel={t("dash.interviewOpen")}>
         <p className="flex items-start gap-2 text-sm text-ink">
           <Mic size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-brand-text" />
           {last ? t("dash.interviewLast", { country: country(last.country), score: n(last.score) }) : t("dash.interviewEmpty")}
         </p>
       </Panel>
-    </div>
   );
 }
 
@@ -213,8 +281,7 @@ function DashboardCostPlans() {
   }, []);
   if (!plans.length) return null;
   return (
-    <div className="mt-6">
-      <Panel title={t("dash.plansTitle")} linkTo="/cost-planner" linkLabel={t("dash.plansOpen")}>
+      <Panel title={t("dash.plansTitle")} icon={Calculator} linkTo="/cost-planner" linkLabel={t("dash.plansOpen")}>
         <ul className="divide-y divide-line">
           {plans.slice(0, 3).map((p) => (
             <li key={p._id} className="py-2.5">
@@ -225,18 +292,20 @@ function DashboardCostPlans() {
           ))}
         </ul>
       </Panel>
-    </div>
   );
 }
 
 // A titled card with an optional "see all" link.
-function Panel({ title, linkTo, linkLabel, children }) {
+function Panel({ title, linkTo, linkLabel, icon: Icon, children }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-sans text-base font-semibold text-ink">{title}</h2>
+    <section className="animate-fade-in rounded-2xl border border-line bg-surface p-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 className="flex items-center gap-2 font-sans text-base font-semibold text-ink">
+          {Icon && <Icon size={17} aria-hidden="true" className="text-brand-text" />}
+          {title}
+        </h2>
         {linkTo && (
-          <Link to={linkTo} className="inline-flex items-center gap-1 text-sm font-medium text-brand-text hover:underline">
+          <Link to={linkTo} className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium text-brand-text hover:underline">
             {linkLabel} <ArrowRight size={14} aria-hidden="true" />
           </Link>
         )}
@@ -293,6 +362,11 @@ function ApplicationRow({ app }) {
           {app.checklistTotal > 0 && ` · ${t("dash.docsReady", { done: n(app.checklistDone), total: n(app.checklistTotal) })}`}
           {app.country && ` · ${country(app.country)}`}
         </p>
+        {app.checklistTotal > 0 && (
+          <span aria-hidden="true" className="mt-1.5 block h-1.5 w-full max-w-56 overflow-hidden rounded-full bg-line">
+            <span className="block h-full rounded-full bg-brand" style={{ width: `${Math.round((app.checklistDone / app.checklistTotal) * 100)}%` }} />
+          </span>
+        )}
       </div>
       <Badge tone={deadline.tone || applicationStatusTone[app.status]} title={deadline.title}>{deadline.label}</Badge>
     </li>
@@ -345,44 +419,29 @@ export default function DashboardPage() {
   const data = result.data;
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-8">
-      {/* Welcome + quick actions */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("dash.eyebrow")}</p>
-          <h1 className="mt-1 text-3xl font-semibold text-ink md:text-4xl">{t("dash.welcome", { name: firstName })}</h1>
-          <p className="mt-2 text-sm text-ink-muted">{t("dash.intro")}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/opportunities" className="inline-flex items-center gap-2 rounded-full border border-brand-text px-4 py-2 text-sm font-medium text-brand-text transition hover:bg-brand-soft">
-            <Compass size={16} aria-hidden="true" /> {t("hero.primary")}
-          </Link>
-          <Link to="/document-studio" className="inline-flex items-center gap-2 rounded-full bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover">
-            <Plus size={16} aria-hidden="true" /> {t("dash.docHelp")}
-          </Link>
-        </div>
-      </div>
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      <Hero firstName={firstName} data={data} />
 
       {/* The 2-3 most urgent things to do now (Phase 1) */}
-      {!loading && result.data && <NextSteps steps={result.data.nextSteps || []} />}
+      {!loading && data && <NextSteps steps={data.nextSteps || []} />}
 
       <VerifyEmailBanner className="mt-6" />
       <ProfilePrompt />
 
       {loading && (
-        <div className="mt-8 space-y-6" aria-busy="true">
+        <div className="mt-6 space-y-6" aria-busy="true">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-32 animate-pulse rounded-2xl bg-line" />)}
           </div>
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="h-64 animate-pulse rounded-2xl bg-line" />
-            <div className="h-64 animate-pulse rounded-2xl bg-line" />
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="h-72 animate-pulse rounded-2xl bg-line lg:col-span-2" />
+            <div className="h-72 animate-pulse rounded-2xl bg-line" />
           </div>
         </div>
       )}
 
       {!loading && result.error && (
-        <div role="alert" className="mt-8 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
+        <div role="alert" className="mt-6 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
           <span>{result.error}</span>
           <button onClick={() => setReloadKey((k) => k + 1)} className="font-semibold underline">{t("common.tryAgain")}</button>
         </div>
@@ -391,8 +450,9 @@ export default function DashboardPage() {
       {!loading && data && (
         <>
           {/* Headline numbers */}
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile
+              tone="brand"
               label={t("dash.saved")}
               value={n(data.saved.count)}
               hint={data.saved.upcomingDeadlines.length ? t("dash.savedClosing", { count: n(data.saved.upcomingDeadlines.length) }) : t("dash.shortlist")}
@@ -400,6 +460,7 @@ export default function DashboardPage() {
               to="/saved"
             />
             <StatTile
+              tone="deep"
               label={t("dash.apps")}
               value={n(data.applications.active + data.applications.waiting)}
               hint={t("dash.appsHint", { active: n(data.applications.active), waiting: n(data.applications.waiting) }) +
@@ -408,6 +469,7 @@ export default function DashboardPage() {
               to="/applications"
             />
             <StatTile
+              tone="warm"
               label={t("dash.requests")}
               value={n(data.requests.pending + data.requests.inReview + data.requests.needsInfo)}
               hint={
@@ -419,6 +481,7 @@ export default function DashboardPage() {
               to={STUDIO_REQUESTS}
             />
             <StatTile
+              tone="lavender"
               label={t("dash.files")}
               value={n(data.requests.readyFiles)}
               hint={data.requests.completed === 1 ? t("dash.completedOne") : t("dash.completedMany", { count: n(data.requests.completed) })}
@@ -427,76 +490,75 @@ export default function DashboardPage() {
             />
           </div>
 
-          {/* Deadlines + requests */}
-          <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <Panel title={t("dash.upcoming")} linkTo="/saved" linkLabel={t("dash.allSaved")}>
-              {data.saved.upcomingDeadlines.length ? (
-                <ul className="divide-y divide-line">
-                  {data.saved.upcomingDeadlines.map((item) => <OpportunityRow key={item._id} item={item} />)}
-                </ul>
-              ) : (
-                <EmptyNote>
-                  <CalendarClock size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
-                  {t("dash.noSavedDeadlines")}{" "}
-                  <Link to="/opportunities" className="font-semibold text-brand-text hover:underline">{t("dash.findOpps")}</Link>{" "}
-                  {t("dash.bookmarkHint")}
-                </EmptyNote>
-              )}
-            </Panel>
-
-            <Panel title={t("dash.yourRequests")} linkTo={STUDIO_REQUESTS} linkLabel={t("dash.openStudio")}>
-              {data.requests.recent.length ? (
-                <ul className="divide-y divide-line">
-                  {data.requests.recent.map((req) => <RequestRow key={req._id} req={req} />)}
-                </ul>
-              ) : (
-                <EmptyNote>
-                  <FileText size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
-                  {t("dash.noRequests")}{" "}
-                  <Link to="/document-studio" className="font-semibold text-brand-text hover:underline">{t("dash.startRequest")}</Link>
-                </EmptyNote>
-              )}
-            </Panel>
-          </div>
-
-          {/* Feature 1: opportunities that fit the student's study profile */}
-          <div className="mt-6">
-            <Panel title={t("rec.heading")} linkTo="/recommendations" linkLabel={t("rec.seeAll")}>
-              <DashboardRecommendations />
-            </Panel>
-          </div>
-
-          <DashboardConsultation />
-          <DashboardInterview />
-          <DashboardCostPlans />
-
-          {/* Applications the student is still preparing, nearest deadline first */}
-          <div className="mt-6">
-            <Panel title={t("dash.appDeadlines")} linkTo="/applications" linkLabel={t("dash.myApps")}>
-              {data.applications.upcomingDeadlines.length ? (
-                <ul className="divide-y divide-line">
-                  {data.applications.upcomingDeadlines.map((app) => <ApplicationRow key={app._id} app={app} />)}
-                </ul>
-              ) : (
-                <EmptyNote>
-                  <ListChecks size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
-                  {data.applications.total ? t("dash.noAppDeadlines") : t("dash.trackHint")}{" "}
-                  <Link to="/applications" className="font-semibold text-brand-text hover:underline">{t("dash.openApps")}</Link>
-                </EmptyNote>
-              )}
-            </Panel>
-          </div>
-
-          {/* Suggestions: real published opportunities closing soon that are not saved yet */}
-          {data.closingSoon.length > 0 && (
-            <div className="mt-6">
-              <Panel title={t("dash.closingSoon")} linkTo="/opportunities" linkLabel={t("dash.exploreAll")}>
-                <ul className="divide-y divide-line">
-                  {data.closingSoon.map((item) => <OpportunityRow key={item._id} item={item} showSave />)}
-                </ul>
+          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+            {/* Main column: applications, recommendations, what is closing soon */}
+            <div className="min-w-0 space-y-6 lg:col-span-2">
+              <Panel title={t("dash.appDeadlines")} icon={ListChecks} linkTo="/applications" linkLabel={t("dash.myApps")}>
+                {data.applications.upcomingDeadlines.length ? (
+                  <ul className="divide-y divide-line">
+                    {data.applications.upcomingDeadlines.map((app) => <ApplicationRow key={app._id} app={app} />)}
+                  </ul>
+                ) : (
+                  <EmptyNote>
+                    <ListChecks size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
+                    {data.applications.total ? t("dash.noAppDeadlines") : t("dash.trackHint")}{" "}
+                    <Link to="/applications" className="font-semibold text-brand-text hover:underline">{t("dash.openApps")}</Link>
+                  </EmptyNote>
+                )}
               </Panel>
+
+              {/* Feature 1: opportunities that fit the student's study profile */}
+              <Panel title={t("rec.heading")} icon={Target} linkTo="/recommendations" linkLabel={t("rec.seeAll")}>
+                <DashboardRecommendations />
+              </Panel>
+
+              {/* Suggestions: real published opportunities closing soon that are not saved yet */}
+              {data.closingSoon.length > 0 && (
+                <Panel title={t("dash.closingSoon")} icon={CalendarClock} linkTo="/opportunities" linkLabel={t("dash.exploreAll")}>
+                  <ul className="divide-y divide-line">
+                    {data.closingSoon.map((item) => <OpportunityRow key={item._id} item={item} showSave />)}
+                  </ul>
+                </Panel>
+              )}
             </div>
-          )}
+
+            {/* Side column: saved deadlines, documents, advisor and tools */}
+            <div className="min-w-0 space-y-6">
+              <Panel title={t("dash.upcoming")} icon={Bookmark} linkTo="/saved" linkLabel={t("dash.allSaved")}>
+                {data.saved.upcomingDeadlines.length ? (
+                  <ul className="divide-y divide-line">
+                    {data.saved.upcomingDeadlines.map((item) => <OpportunityRow key={item._id} item={item} />)}
+                  </ul>
+                ) : (
+                  <EmptyNote>
+                    <CalendarClock size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
+                    {t("dash.noSavedDeadlines")}{" "}
+                    <Link to="/opportunities" className="font-semibold text-brand-text hover:underline">{t("dash.findOpps")}</Link>{" "}
+                    {t("dash.bookmarkHint")}
+                  </EmptyNote>
+                )}
+              </Panel>
+
+              <Panel title={t("dash.yourRequests")} icon={FileText} linkTo={STUDIO_REQUESTS} linkLabel={t("dash.openStudio")}>
+                {data.requests.recent.length ? (
+                  <ul className="divide-y divide-line">
+                    {data.requests.recent.map((req) => <RequestRow key={req._id} req={req} />)}
+                  </ul>
+                ) : (
+                  <EmptyNote>
+                    <FileText size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
+                    {t("dash.noRequests")}{" "}
+                    <Link to="/document-studio" className="font-semibold text-brand-text hover:underline">{t("dash.startRequest")}</Link>
+                  </EmptyNote>
+                )}
+              </Panel>
+
+              <DashboardConsultation />
+              <DashboardInterview />
+              <DashboardCostPlans />
+              <QuickTools />
+            </div>
+          </div>
 
           <p className="mt-8 text-center text-xs text-ink-muted">
             {t("dash.confirm")}{" "}
