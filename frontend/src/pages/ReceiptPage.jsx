@@ -103,6 +103,12 @@ export default function ReceiptPage() {
                   <td className="py-3 text-right tabular-nums">{formatMoney(order.surchargeAmount, order.currency)}</td>
                 </tr>
               )}
+              {order.discountAmount > 0 && (
+                <tr className="border-b border-line">
+                  <td className="py-3">{t("offers.applied", { title: order.offerTitle, percent: order.offerPercent })}</td>
+                  <td className="py-3 text-right tabular-nums">− {formatMoney(order.discountAmount, order.currency)}</td>
+                </tr>
+              )}
             </tbody>
             <tfoot>
               <tr>

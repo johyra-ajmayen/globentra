@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import ServicePrice from "../models/servicePrice.js";
 import Order from "../models/order.js";
+import { runningOffers } from "../models/offer.js";
 import { isLiveStore } from "./sslcommerz.js";
 
 // Which payment provider the server uses (PAYMENT_PROVIDER):
@@ -20,17 +21,25 @@ const SERVICE_TITLES = { check: "Document Check", correction: "Correction & Edit
 
 // The price for a service, calculated on the SERVER from the admin's price list.
 // Returns null when the service is free (no active price, or a price of 0).
-export async function priceFor(serviceType, priority = "normal") {
+// A running offer (Admin -> Pricing -> Offers) takes its percentage off the total; when several
+// cover the service, the biggest discount wins. Whole units: the discount is rounded up (in the customer's favour).
+export async function priceFor(serviceType, priority = "normal", now = new Date()) {
   const price = await ServicePrice.findOne({ serviceType, isActive: true }).lean();
   if (!price) return null;
   const baseAmount = price.amount;
   const surchargeAmount = priority === "urgent" ? price.urgentSurcharge || 0 : 0;
-  const amount = baseAmount + surchargeAmount;
-  if (amount <= 0) return null;
+  const fullAmount = baseAmount + surchargeAmount;
+  if (fullAmount <= 0) return null;
+
+  const offers = await runningOffers(now).where({ services: serviceType }).lean();
+  const offer = offers.reduce((best, o) => (!best || o.percentOff > best.percentOff ? o : best), null);
+  const discountAmount = offer ? Math.min(fullAmount - 1, Math.ceil((fullAmount * offer.percentOff) / 100)) : 0;
   return {
     baseAmount,
     surchargeAmount,
-    amount,
+    discountAmount,
+    offer: offer && discountAmount > 0 ? { id: offer._id, title: offer.title, percentOff: offer.percentOff } : null,
+    amount: fullAmount - discountAmount,
     currency: price.currency,
     title: price.title || SERVICE_TITLES[serviceType] || serviceType,
   };
@@ -48,6 +57,10 @@ export async function createOrderForRequest(request) {
     priority: request.priority,
     baseAmount: price.baseAmount,
     surchargeAmount: price.surchargeAmount,
+    discountAmount: price.discountAmount,
+    offer: price.offer?.id ?? null,
+    offerTitle: price.offer?.title ?? "",
+    offerPercent: price.offer?.percentOff ?? 0,
     amount: price.amount,
     currency: price.currency,
     provider: paymentProvider(),

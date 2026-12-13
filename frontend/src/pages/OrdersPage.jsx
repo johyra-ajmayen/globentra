@@ -81,7 +81,12 @@ export default function OrdersPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-sm font-semibold tabular-nums text-ink">{formatMoney(order.amount, order.currency)}</span>
+                    <span className="text-right">
+                      <span className="block text-sm font-semibold tabular-nums text-ink">{formatMoney(order.amount, order.currency)}</span>
+                      {order.discountAmount > 0 && (
+                        <span className="block text-xs font-medium text-brand-text">{t("orders.saved", { amount: formatMoney(order.discountAmount, order.currency) })}</span>
+                      )}
+                    </span>
                     <Badge tone={orderStatusTone[order.status]}>{t(`orderStatus.${order.status}`)}</Badge>
                     {payable ? (
                       <Link to={`/checkout/${order._id}`} className="rounded-lg bg-brand px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">

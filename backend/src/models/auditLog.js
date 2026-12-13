@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 // What kind of thing an admin action changed (used for filtering the log).
 export const AUDIT_TARGETS = [
-  "user", "opportunity", "category", "homepage", "template", "guidance", "document-request", "price", "order",
+  "user", "opportunity", "category", "homepage", "template", "guidance", "document-request", "price", "offer", "order",
   "site", "contact", // Module 31: contact details, Contact page messages
   "country-guide", // Phase 1: country guides
   "community", // Phase 3: community posts and answers

@@ -43,6 +43,10 @@ import {
 import {
   listAdminPricing,
   saveServicePrice,
+  listAdminOffers,
+  createOffer,
+  updateOffer,
+  deleteOffer,
   listAdminOrders,
   refundOrder,
 } from "../controllers/paymentController.js";
@@ -123,6 +127,10 @@ router.delete("/document-requests/:id", deleteAdminDocumentRequest);
 // Pricing and orders (sandbox payments)
 router.get("/pricing", listAdminPricing);
 router.put("/pricing/:serviceType", saveServicePrice);
+router.get("/offers", listAdminOffers);
+router.post("/offers", createOffer);
+router.put("/offers/:id", updateOffer);
+router.delete("/offers/:id", deleteOffer);
 router.get("/orders", listAdminOrders);
 router.post("/orders/:id/refund", refundOrder);
 

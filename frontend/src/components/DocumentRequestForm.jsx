@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, BadgePercent, Loader2 } from "lucide-react";
 import { api } from "../lib/api";
 import { formatMoney } from "../lib/money";
+import { bestOffer, discountFor } from "../lib/offers";
 import DraftUploadField from "./DraftUploadField";
 import {
   documentTypeOptions,
@@ -41,17 +42,25 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
   // Prices set by admins (a service without a price is free). Shown for information only:
   // the server calculates the real amount when the request is submitted.
   const [prices, setPrices] = useState({});
+  const [offers, setOffers] = useState([]);
   const [priority, setPriority] = useState("normal");
   useEffect(() => {
     let ignore = false;
     api("/pricing")
-      .then((data) => { if (!ignore) setPrices(Object.fromEntries(data.prices.map((p) => [p.serviceType, p]))); })
+      .then((data) => {
+        if (ignore) return;
+        setPrices(Object.fromEntries(data.prices.map((p) => [p.serviceType, p])));
+        setOffers(data.offers || []);
+      })
       .catch(() => {}); // if prices cannot load, the server still calculates the correct amount
     return () => { ignore = true; };
   }, []);
   const price = prices[serviceType] || null;
   const surcharge = price?.urgentSurcharge || 0;
-  const total = price ? price.amount + (priority === "urgent" ? surcharge : 0) : 0;
+  const fullTotal = price ? price.amount + (priority === "urgent" ? surcharge : 0) : 0;
+  const offer = price ? bestOffer(offers, serviceType) : null;
+  const discount = discountFor(fullTotal, offer);
+  const total = fullTotal - discount;
 
   // "check" and "correction" need a user file; "make" does not.
   const fileRequired = serviceType === "check" || serviceType === "correction";
@@ -134,7 +143,16 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
                 {t(`form.desc.${opt.value}`)}
               </span>
               <span className="mt-1 text-xs font-semibold text-brand-text">
-                {prices[opt.value] ? formatMoney(prices[opt.value].amount, prices[opt.value].currency) : t("form.free")}
+                {prices[opt.value] ? (() => {
+                  const p = prices[opt.value];
+                  const off = discountFor(p.amount, bestOffer(offers, opt.value));
+                  return off > 0 ? (
+                    <>
+                      <span className="mr-1.5 font-normal text-ink-muted line-through"><span className="sr-only">{t("offers.was")} </span>{formatMoney(p.amount, p.currency)}</span>
+                      {formatMoney(p.amount - off, p.currency)}
+                    </>
+                  ) : formatMoney(p.amount, p.currency);
+                })() : t("form.free")}
               </span>
             </label>
           ))}
@@ -280,8 +298,22 @@ export default function DocumentRequestForm({ onSuccess, onCancel, prefilledTemp
       {/* Cost summary for paid services */}
       {price && (
         <div className="flex items-center justify-between rounded-xl border border-line bg-page px-4 py-3 text-sm">
-          <span className="text-ink-muted">{t("form.total")}</span>
-          <span className="text-base font-semibold tabular-nums text-ink">{formatMoney(total, price.currency)}</span>
+          <span className="text-ink-muted">
+            {t("form.total")}
+            {discount > 0 && (
+              <span className="mt-0.5 flex items-center gap-1 text-xs font-medium text-brand-text">
+                <BadgePercent size={13} aria-hidden="true" /> {t("offers.formNote", { title: offer.title, percent: n(offer.percentOff) })}
+              </span>
+            )}
+          </span>
+          <span className="text-right">
+            {discount > 0 && (
+              <span className="block text-xs tabular-nums text-ink-muted line-through">
+                <span className="sr-only">{t("offers.was")} </span>{formatMoney(fullTotal, price.currency)}
+              </span>
+            )}
+            <span className="text-base font-semibold tabular-nums text-ink">{formatMoney(total, price.currency)}</span>
+          </span>
         </div>
       )}
 

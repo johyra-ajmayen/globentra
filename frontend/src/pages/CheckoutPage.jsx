@@ -26,7 +26,7 @@ function Row({ label, value, strong = false }) {
 // There are never card fields here: GLOBENTRA must never collect card details itself.
 export default function CheckoutPage() {
   const { orderId } = useParams();
-  const { t, lang } = useLanguage();
+  const { t, lang, n } = useLanguage();
   const [result, setResult] = useState({ forId: null, order: null, testMode: true, checkout: "simulated", error: "" });
   // After coming back from SSLCommerz: ?payment=success | pending | failed | cancelled
   const [searchParams] = useSearchParams();
@@ -120,6 +120,12 @@ export default function CheckoutPage() {
             <dl className="mt-5 divide-y divide-line border-t border-line text-sm">
               <Row label={t("checkout.service")} value={formatMoney(order.baseAmount, order.currency)} />
               {order.surchargeAmount > 0 && <Row label={t("checkout.urgent")} value={formatMoney(order.surchargeAmount, order.currency)} />}
+              {order.discountAmount > 0 && (
+                <Row
+                  label={t("offers.applied", { title: order.offerTitle, percent: n(order.offerPercent) })}
+                  value={<span className="font-semibold text-brand-text">− {formatMoney(order.discountAmount, order.currency)}</span>}
+                />
+              )}
               <Row label={t("checkout.total")} value={formatMoney(order.amount, order.currency)} strong />
             </dl>
 

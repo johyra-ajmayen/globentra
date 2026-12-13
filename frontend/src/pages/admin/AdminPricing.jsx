@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { api } from "../../lib/api";
 import Badge from "../../components/Badge";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import { formatMoney } from "../../lib/money";
 import { serviceTypeLabels } from "../../lib/documentOptions";
 
@@ -116,6 +117,224 @@ function PriceCard({ serviceType, price, onSaved }) {
   );
 }
 
+// Offers (% off chosen services between two dates). The server applies the best running offer
+// to new orders; existing orders keep their amount.
+const SERVICE_IDS = ["check", "correction", "make"];
+const toDateInput = (iso) => (iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }) : "");
+// Start of the start day / end of the end day, in Bangladesh time (UTC+6).
+const startOfDay = (d) => new Date(`${d}T00:00:00+06:00`).toISOString();
+const endOfDay = (d) => new Date(`${d}T23:59:59+06:00`).toISOString();
+const fmtDay = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
+const EMPTY_OFFER = { title: "", description: "", percentOff: "15", services: ["check", "correction", "make"], startsAt: "", endsAt: "", isActive: true };
+
+function offerState(o, now) {
+  if (!o.isActive) return { label: "Paused", tone: "muted" };
+  if (new Date(o.startsAt).getTime() > now) return { label: "Scheduled", tone: "warm" };
+  if (new Date(o.endsAt).getTime() <= now) return { label: "Ended", tone: "muted" };
+  return { label: "Running", tone: "brand" };
+}
+
+function OfferForm({ initial, onSaved, onCancel }) {
+  const [form, setForm] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+  const toggleService = (id) => setForm((f) => ({ ...f, services: f.services.includes(id) ? f.services.filter((s) => s !== id) : [...f.services, id] }));
+  const idp = initial._id || "new";
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    const percentOff = Number(form.percentOff);
+    if (form.title.trim().length < 3) return setError("Give the offer a title.");
+    if (!Number.isInteger(percentOff) || percentOff < 5 || percentOff > 70) return setError("Discount must be a whole number from 5 to 70.");
+    if (form.services.length === 0) return setError("Choose at least one service.");
+    if (!form.startsAt || !form.endsAt) return setError("Choose a start and an end date.");
+    if (form.endsAt < form.startsAt) return setError("The end date must be on or after the start date.");
+    setSaving(true);
+    try {
+      const body = { ...form, percentOff, startsAt: startOfDay(form.startsAt), endsAt: endOfDay(form.endsAt) };
+      delete body._id;
+      const data = await api(initial._id ? `/admin/offers/${initial._id}` : "/admin/offers", { method: initial._id ? "PUT" : "POST", body });
+      onSaved(data.offer);
+    } catch (err) {
+      setError(err.message);
+    }
+    setSaving(false);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="animate-pop-in space-y-3 rounded-xl border border-brand-text/40 bg-surface p-5">
+      <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
+        <div>
+          <label htmlFor={`${idp}-otitle`} className="mb-1 block text-sm font-medium text-ink">Offer title *</label>
+          <input id={`${idp}-otitle`} value={form.title} onChange={set("title")} maxLength={80} className={inputClass} placeholder="e.g. Winter intake offer" />
+        </div>
+        <div>
+          <label htmlFor={`${idp}-opct`} className="mb-1 block text-sm font-medium text-ink">% off *</label>
+          <input id={`${idp}-opct`} type="number" min="5" max="70" step="1" inputMode="numeric" value={form.percentOff} onChange={set("percentOff")} className={inputClass} />
+        </div>
+      </div>
+      <div>
+        <label htmlFor={`${idp}-odesc`} className="mb-1 block text-sm font-medium text-ink">Short description</label>
+        <textarea id={`${idp}-odesc`} rows={2} value={form.description} onChange={set("description")} maxLength={300} className={inputClass} placeholder="Shown on the Pricing page" />
+      </div>
+      <fieldset>
+        <legend className="mb-1 text-sm font-medium text-ink">Services *</legend>
+        <div className="flex flex-wrap gap-2">
+          {SERVICE_IDS.map((id) => (
+            <label key={id} className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm text-ink">
+              <input type="checkbox" checked={form.services.includes(id)} onChange={() => toggleService(id)} className="h-4 w-4 accent-brand" />
+              {serviceTypeLabels[id] || id}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor={`${idp}-ostart`} className="mb-1 block text-sm font-medium text-ink">First day *</label>
+          <input id={`${idp}-ostart`} type="date" value={form.startsAt} onChange={set("startsAt")} className={inputClass} />
+        </div>
+        <div>
+          <label htmlFor={`${idp}-oend`} className="mb-1 block text-sm font-medium text-ink">Last day *</label>
+          <input id={`${idp}-oend`} type="date" value={form.endsAt} onChange={set("endsAt")} className={inputClass} />
+        </div>
+      </div>
+      <p className="text-xs text-ink-muted">Days are in Bangladesh time: the offer runs from the start of the first day to the end of the last day.</p>
+      <label className="flex items-center gap-2 text-sm text-ink">
+        <input type="checkbox" checked={form.isActive} onChange={set("isActive")} className="h-4 w-4 accent-brand" />
+        Active (untick to pause)
+      </label>
+      {error && <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onCancel} className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-raised">Cancel</button>
+        <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
+          {saving && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
+          {initial._id ? "Save offer" : "Create offer"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function OffersSection() {
+  const [now] = useState(() => Date.now());
+  const [reloadKey, setReloadKey] = useState(0);
+  const [result, setResult] = useState({ key: -1, offers: [], error: "" });
+  const [editing, setEditing] = useState(null); // null | "new" | offer id
+  const [toDelete, setToDelete] = useState(null);
+  const [notice, setNotice] = useState("");
+  const loading = result.key !== reloadKey;
+
+  useEffect(() => {
+    let ignore = false;
+    api("/admin/offers")
+      .then((data) => { if (!ignore) setResult({ key: reloadKey, offers: data.offers, error: "" }); })
+      .catch((err) => { if (!ignore) setResult({ key: reloadKey, offers: [], error: err.message }); });
+    return () => { ignore = true; };
+  }, [reloadKey]);
+
+  const handleSaved = (offer) => {
+    setEditing(null);
+    setNotice(`Saved "${offer.title}". New requests get it while it runs; existing orders keep their amount.`);
+    setReloadKey((k) => k + 1);
+  };
+
+  async function handleDelete() {
+    const offer = toDelete;
+    setToDelete(null);
+    try {
+      await api(`/admin/offers/${offer._id}`, { method: "DELETE" });
+      setNotice(`Deleted "${offer.title}". Orders that used it keep their discount.`);
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setNotice(err.message);
+    }
+  }
+
+  const today = toDateInput(new Date(now).toISOString());
+  const inTwoWeeks = toDateInput(new Date(now + 14 * 86400000).toISOString());
+
+  return (
+    <section aria-labelledby="offers-title" className="mt-10">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="offers-title" className="text-xl font-semibold text-ink">Offers</h2>
+          <p className="text-sm text-ink-muted">Time-limited discounts. They show on the Pricing page with their end date and are applied automatically at checkout (the biggest one wins).</p>
+        </div>
+        {editing !== "new" && (
+          <button onClick={() => { setNotice(""); setEditing("new"); }} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
+            <Plus size={16} aria-hidden="true" /> New offer
+          </button>
+        )}
+      </div>
+
+      <div aria-live="polite">{notice && <p role="status" className="mb-3 rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-text">{notice}</p>}</div>
+
+      {editing === "new" && (
+        <div className="mb-4">
+          <OfferForm initial={{ ...EMPTY_OFFER, startsAt: today, endsAt: inTwoWeeks }} onSaved={handleSaved} onCancel={() => setEditing(null)} />
+        </div>
+      )}
+
+      {loading && <div className="h-24 animate-pulse rounded-xl bg-line" />}
+      {!loading && result.error && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">
+          <span>{result.error}</span>
+          <button onClick={() => setReloadKey((k) => k + 1)} className="font-semibold underline">Try again</button>
+        </div>
+      )}
+      {!loading && !result.error && result.offers.length === 0 && editing !== "new" && (
+        <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">No offers yet. Create one to show a discount on the Pricing page.</p>
+      )}
+      {!loading && !result.error && result.offers.length > 0 && (
+        <ul className="space-y-3">
+          {result.offers.map((o) => {
+            const state = offerState(o, now);
+            return editing === o._id ? (
+              <li key={o._id}>
+                <OfferForm
+                  initial={{ _id: o._id, title: o.title, description: o.description || "", percentOff: String(o.percentOff), services: o.services, startsAt: toDateInput(o.startsAt), endsAt: toDateInput(o.endsAt), isActive: o.isActive }}
+                  onSaved={handleSaved}
+                  onCancel={() => setEditing(null)}
+                />
+              </li>
+            ) : (
+              <li key={o._id} className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface p-4">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-warm text-sm font-bold text-[#282333]">{o.percentOff}%</span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 font-semibold text-ink"><span>{o.title}</span> <Badge tone={state.tone}>{state.label}</Badge></p>
+                  <p className="text-xs text-ink-muted">
+                    {o.services.map((s) => serviceTypeLabels[s] || s).join(", ")} · {fmtDay(o.startsAt)} – {fmtDay(o.endsAt)}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => { setNotice(""); setEditing(o._id); }} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-ink hover:bg-raised">
+                    <Pencil size={14} aria-hidden="true" /> Edit <span className="sr-only">{o.title}</span>
+                  </button>
+                  <button onClick={() => setToDelete(o)} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-danger-text hover:bg-danger-bg">
+                    <Trash2 size={14} aria-hidden="true" /> Delete <span className="sr-only">{o.title}</span>
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(toDelete)}
+        title="Delete this offer?"
+        message={toDelete ? `"${toDelete.title}" will stop at once and disappear from the Pricing page. Orders that already used it keep their discount.` : ""}
+        confirmLabel="Delete offer"
+        danger
+        onConfirm={handleDelete}
+        onCancel={() => setToDelete(null)}
+      />
+    </section>
+  );
+}
+
 export default function AdminPricing() {
   const [reloadKey, setReloadKey] = useState(0);
   const [result, setResult] = useState({ key: -1, services: [], testMode: true, error: "" });
@@ -158,6 +377,8 @@ export default function AdminPricing() {
           ))}
         </div>
       )}
+
+      <OffersSection />
     </div>
   );
 }

@@ -55,3 +55,44 @@ describe("PricingPage", () => {
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 });
+
+describe("PricingPage offers", () => {
+  const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString();
+  it("shows a running offer with its end date, and the offer price on the services it covers", async () => {
+    fakeBackend({ "GET /pricing": { body: {
+      prices: [
+        { serviceType: "check", amount: 1000, urgentSurcharge: 0, currency: "BDT" },
+        { serviceType: "make", amount: 4000, urgentSurcharge: 0, currency: "BDT" },
+      ],
+      offers: [{ _id: "o1", title: "Winter intake offer", description: "For the January intake", percentOff: 25, services: ["make"], startsAt: inDays(-1), endsAt: inDays(5.5) }],
+      testMode: true, checkout: "simulated",
+    } } });
+    renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
+
+    const banner = (await screen.findByRole("heading", { name: "Winter intake offer" })).closest("li");
+    expect(within(banner).getByText("For the January intake")).toBeInTheDocument();
+    expect(within(banner).getByText(/^Ends /)).toBeInTheDocument();
+    expect(within(banner).getByText("5 days left")).toBeInTheDocument();
+    expect(within(banner).getByText("Make One (Drafting)")).toBeInTheDocument();
+
+    const make = screen.getByRole("heading", { name: "Make One (Drafting)" }).closest("li");
+    expect(within(make).getByText("Save 25%")).toBeInTheDocument();
+    expect(within(make).getByText(/Usual price/).parentElement).toHaveTextContent("BDT 4,000");
+    expect(within(make).getByText(/Offer price/).parentElement).toHaveTextContent("BDT 3,000");
+    // Document Check is not in the offer: full price, no badge.
+    const check = screen.getByRole("heading", { name: "Document Check" }).closest("li");
+    expect(within(check).queryByText(/Save/)).not.toBeInTheDocument();
+    expect(within(check).getByText("BDT 1,000")).toBeInTheDocument();
+  });
+
+  it("hides offers for services that are free", async () => {
+    fakeBackend({ "GET /pricing": { body: {
+      prices: [],
+      offers: [{ _id: "o1", title: "Spring offer", percentOff: 10, services: ["check"], startsAt: inDays(-1), endsAt: inDays(3) }],
+      testMode: true, checkout: "simulated",
+    } } });
+    renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
+    expect(await screen.findAllByText("Free")).toHaveLength(3);
+    expect(screen.queryByText("Spring offer")).not.toBeInTheDocument();
+  });
+});

@@ -31,7 +31,13 @@ const orderSchema = new mongoose.Schema(
 
     baseAmount: { type: Number, min: 0, required: true },
     surchargeAmount: { type: Number, min: 0, default: 0 },
-    amount: { type: Number, min: 0, required: true }, // total = base + surcharge
+    // A running offer at the time of ordering (Admin -> Pricing -> Offers): copied, so the record
+    // still makes sense if the offer is later edited or deleted.
+    discountAmount: { type: Number, min: 0, default: 0 },
+    offer: { type: mongoose.Schema.Types.ObjectId, ref: "Offer", default: null },
+    offerTitle: { type: String, trim: true, default: "" },
+    offerPercent: { type: Number, min: 0, default: 0 },
+    amount: { type: Number, min: 0, required: true }, // total = base + surcharge - discount
     currency: { type: String, enum: CURRENCIES, default: "BDT" },
 
     status: { type: String, enum: ORDER_STATUSES, default: "pending" },

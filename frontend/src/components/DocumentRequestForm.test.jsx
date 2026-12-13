@@ -41,6 +41,18 @@ describe("DocumentRequestForm", () => {
     expect(screen.getByRole("button", { name: "Submit & continue to payment" })).toBeInTheDocument();
   });
 
+  it("shows a running offer: the offer price on the service and a discounted total", async () => {
+    const user = userEvent.setup();
+    fakeBackend({ "GET /pricing": { body: { ...prices, offers: [{ _id: "o1", title: "Winter offer", percentOff: 20, services: ["make"], startsAt: "2026-01-01", endsAt: "2099-01-01" }] } } });
+    renderWithRouter(<DocumentRequestForm onSuccess={() => {}} />);
+    expect(await screen.findByText("BDT 2,400")).toBeInTheDocument(); // 3,000 - 20%
+    await user.click(screen.getByRole("radio", { name: /Make One/ }));
+    expect(screen.getByText(/Winter offer: 20% off, applied automatically/)).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /Urgent/ }));
+    expect(screen.getByText(/Total to pay after submitting/).nextSibling).toHaveTextContent("BDT 4,000"); // the usual price, crossed out
+    expect(screen.getByText(/Total to pay after submitting/).nextSibling).toHaveTextContent("BDT 3,200"); // 4,000 - 20%
+  });
+
   it("asks for a draft before sending a check request", async () => {
     const user = userEvent.setup();
     const fake = fakeBackend({ "GET /pricing": { body: { prices: [] } } });

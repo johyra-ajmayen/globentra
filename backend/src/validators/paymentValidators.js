@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { CURRENCIES } from "../models/servicePrice.js";
+import { SERVICE_TYPES } from "../models/documentRequest.js";
+import { OFFER_MAX_PERCENT, OFFER_MIN_PERCENT } from "../models/offer.js";
 
 // Whole currency units only (e.g. 1500 taka), with a sensible ceiling to catch typos.
 const money = (label) =>
@@ -14,6 +16,22 @@ export const servicePriceSchema = z.object({
   currency: z.enum(CURRENCIES, { error: "Choose a valid currency" }).optional().default("BDT"),
   isActive: z.boolean().optional().default(true),
 });
+
+// Admin: create or edit an offer (Admin -> Pricing -> Offers). Dates are ISO strings.
+const offerDate = (label) => z.coerce.date({ error: label + " is not a valid date" });
+export const offerSchema = z
+  .object({
+    title: z.string().trim().min(3, "Give the offer a title").max(80, "Title is too long"),
+    description: z.string().trim().max(300, "Description is too long").optional().default(""),
+    percentOff: z.number({ error: "Discount must be a number" }).int("Discount must be a whole number")
+      .min(OFFER_MIN_PERCENT, `Discount must be at least ${OFFER_MIN_PERCENT}%`).max(OFFER_MAX_PERCENT, `Discount can be at most ${OFFER_MAX_PERCENT}%`),
+    services: z.array(z.enum(SERVICE_TYPES, { error: "Unknown service" })).min(1, "Choose at least one service")
+      .transform((list) => [...new Set(list)]),
+    startsAt: offerDate("Start date"),
+    endsAt: offerDate("End date"),
+    isActive: z.boolean().optional().default(true),
+  })
+  .refine((o) => o.endsAt > o.startsAt, { message: "The end date must be after the start date", path: ["endsAt"] });
 
 // User: the result chosen on the sandbox checkout page. Nothing else (no card data) is accepted.
 export const sandboxPaySchema = z.object({

@@ -1,9 +1,10 @@
 import mongoose from "mongoose";
 import ServicePrice from "../models/servicePrice.js";
+import Offer, { runningOffers } from "../models/offer.js";
 import Order, { ORDER_STATUSES, PAYABLE_STATUSES } from "../models/order.js";
 import DocumentRequest, { SERVICE_TYPES } from "../models/documentRequest.js";
 import User from "../models/user.js";
-import { refundSchema, sandboxPaySchema, servicePriceSchema } from "../validators/paymentValidators.js";
+import { offerSchema, refundSchema, sandboxPaySchema, servicePriceSchema } from "../validators/paymentValidators.js";
 import { checkoutKind, isSandbox, isTestMoney, sandboxCharge } from "../utils/payments.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { text } from "../utils/requestHelpers.js";
@@ -21,8 +22,11 @@ const invalidId = (res, what = "order") => res.status(400).json({ message: `Inva
 // GET /api/pricing -> active prices, so the request form can show the cost before submitting.
 export const getPublicPricing = async (req, res) => {
   try {
-    const prices = await ServicePrice.find({ isActive: true }).select("serviceType title description amount urgentSurcharge currency");
-    res.json({ prices, testMode: isTestMoney(), checkout: checkoutKind() });
+    const [prices, offers] = await Promise.all([
+      ServicePrice.find({ isActive: true }).select("serviceType title description amount urgentSurcharge currency"),
+      runningOffers().select("title description percentOff services startsAt endsAt"),
+    ]);
+    res.json({ prices, offers, testMode: isTestMoney(), checkout: checkoutKind() });
   } catch (error) {
     console.error("Public pricing error:", error.message);
     res.status(500).json({ message: "Could not load prices" });
@@ -172,6 +176,66 @@ export const saveServicePrice = async (req, res) => {
   } catch (error) {
     console.error("Save price error:", error.message);
     res.status(500).json({ message: "Could not save the price" });
+  }
+};
+
+// ---------- OFFERS (Admin -> Pricing -> Offers) ----------
+
+const describeOffer = (o) =>
+  `"${o.title}" (${o.percentOff}% off ${o.services.join(", ")}, ${o.startsAt.toISOString().slice(0, 10)} to ${o.endsAt.toISOString().slice(0, 10)}${o.isActive ? "" : ", paused"})`;
+
+// GET /api/admin/offers -> every offer, newest-ending first
+export const listAdminOffers = async (req, res) => {
+  try {
+    const offers = await Offer.find().sort({ endsAt: -1 }).limit(200);
+    res.json({ offers });
+  } catch (error) {
+    console.error("List offers error:", error.message);
+    res.status(500).json({ message: "Could not load offers" });
+  }
+};
+
+// POST /api/admin/offers
+export const createOffer = async (req, res) => {
+  try {
+    const parsed = offerSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const offer = await Offer.create({ ...parsed.data, createdBy: req.user._id });
+    await audit(req, { action: "offer.create", targetType: "offer", targetId: offer._id, summary: `Created the offer ${describeOffer(offer)}`, details: { percentOff: offer.percentOff, services: offer.services } });
+    res.status(201).json({ offer });
+  } catch (error) {
+    console.error("Create offer error:", error.message);
+    res.status(500).json({ message: "Could not save the offer" });
+  }
+};
+
+// PUT /api/admin/offers/:id -> replace the offer's details. Existing orders keep their amount.
+export const updateOffer = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return invalidId(res, "offer");
+    const parsed = offerSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const offer = await Offer.findByIdAndUpdate(req.params.id, { $set: parsed.data }, { returnDocument: "after", runValidators: true });
+    if (!offer) return res.status(404).json({ message: "Offer not found" });
+    await audit(req, { action: "offer.update", targetType: "offer", targetId: offer._id, summary: `Updated the offer ${describeOffer(offer)}`, details: { percentOff: offer.percentOff, services: offer.services, isActive: offer.isActive } });
+    res.json({ offer });
+  } catch (error) {
+    console.error("Update offer error:", error.message);
+    res.status(500).json({ message: "Could not save the offer" });
+  }
+};
+
+// DELETE /api/admin/offers/:id -> orders that used it keep their discount (it is copied onto them).
+export const deleteOffer = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return invalidId(res, "offer");
+    const offer = await Offer.findByIdAndDelete(req.params.id);
+    if (!offer) return res.status(404).json({ message: "Offer not found" });
+    await audit(req, { action: "offer.delete", targetType: "offer", targetId: offer._id, summary: `Deleted the offer ${describeOffer(offer)}` });
+    res.json({ message: "Offer deleted" });
+  } catch (error) {
+    console.error("Delete offer error:", error.message);
+    res.status(500).json({ message: "Could not delete the offer" });
   }
 };
 

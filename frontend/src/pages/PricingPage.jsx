@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Check, FileSearch, FileText, PenLine, ShieldCheck, Zap } from "lucide-react";
+import { BadgePercent, CalendarClock, Check, FileSearch, FileText, PenLine, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { api } from "../lib/api";
 import { formatMoney } from "../lib/money";
+import { bestOffer, daysLeft, discountFor } from "../lib/offers";
 import { useLanguage } from "../context/LanguageContext";
 import PaymentMethods from "../components/PaymentMethods";
 
 // Public "Pricing" page (in the top bar): what each Document Studio service costs and includes.
 // Prices come from the admin's price list (Admin -> Pricing); a service without a price is free.
-// The server always calculates the real amount when a request is submitted.
+// Running offers (Admin -> Pricing -> Offers) are shown with their real end date. The server
+// always calculates the real amount (offer included) when a request is submitted.
 
 const SERVICES = [
   { id: "check", icon: FileSearch },
@@ -16,10 +18,52 @@ const SERVICES = [
   { id: "make", icon: FileText },
 ];
 
+const fmtDate = (iso, lang) =>
+  new Date(iso).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" });
+
+// One running offer, as a bright banner.
+function OfferBanner({ offer, now }) {
+  const { t, lang, n } = useLanguage();
+  const left = daysLeft(offer.endsAt, now);
+  return (
+    <li className="animate-fade-in relative overflow-hidden rounded-2xl bg-linear-to-r from-brand to-[#5B3E96] p-5 text-white shadow-lg shadow-brand/20 sm:p-6">
+      <div aria-hidden="true" className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
+      <div aria-hidden="true" className="absolute -bottom-12 right-24 h-28 w-28 rounded-full bg-white/5" />
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-4">
+          <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-warm text-[#282333]">
+            <span className="text-lg font-bold leading-none">{n(offer.percentOff)}%</span>
+            <span className="text-[10px] font-semibold uppercase">{t("offers.off")}</span>
+          </span>
+          <div>
+            <h2 className="flex items-center gap-1.5 text-lg font-semibold">
+              <Sparkles size={17} aria-hidden="true" /> {offer.title}
+            </h2>
+            {offer.description && <p className="mt-1 text-sm leading-6 text-white/85">{offer.description}</p>}
+            <p className="mt-2 flex flex-wrap gap-1.5">
+              {offer.services.map((s) => (
+                <span key={s} className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium">{t(`service.${s}`)}</span>
+              ))}
+            </p>
+          </div>
+        </div>
+        <p className="flex shrink-0 items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm">
+          <CalendarClock size={16} aria-hidden="true" />
+          <span>
+            <span className="block font-semibold">{t("offers.ends", { date: fmtDate(offer.endsAt, lang) })}</span>
+            <span className="block text-xs text-white/80">{left === 0 ? t("offers.lastDay") : left === 1 ? t("offers.oneDayLeft") : t("offers.daysLeft", { n: n(left) })}</span>
+          </span>
+        </p>
+      </div>
+    </li>
+  );
+}
+
 export default function PricingPage() {
-  const { t } = useLanguage();
+  const { t, lang, n } = useLanguage();
+  const [now] = useState(() => Date.now());
   const [reloadKey, setReloadKey] = useState(0);
-  const [result, setResult] = useState({ key: -1, prices: {}, testMode: false, checkout: "simulated", error: "" });
+  const [result, setResult] = useState({ key: -1, prices: {}, offers: [], testMode: false, checkout: "simulated", error: "" });
   const loading = result.key !== reloadKey;
 
   useEffect(() => {
@@ -30,6 +74,7 @@ export default function PricingPage() {
         setResult({
           key: reloadKey,
           prices: Object.fromEntries((data.prices || []).map((p) => [p.serviceType, p])),
+          offers: data.offers || [],
           testMode: data.testMode,
           checkout: data.checkout || "simulated",
           error: "",
@@ -39,6 +84,9 @@ export default function PricingPage() {
     return () => { ignore = true; };
   }, [reloadKey]);
 
+  // Offers only matter for services that have a price.
+  const offers = result.offers.filter((o) => o.services.some((s) => result.prices[s]));
+
   return (
     <div className="mx-auto max-w-6xl px-6 py-12">
       <div className="mx-auto max-w-2xl text-center">
@@ -47,12 +95,20 @@ export default function PricingPage() {
         <p className="mt-3 leading-7 text-ink-muted">{t("pricing.intro")}</p>
       </div>
 
-
       {result.error && !loading && (
         <div role="alert" className="mx-auto mt-8 flex max-w-xl items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
           <span>{result.error}</span>
           <button onClick={() => setReloadKey((k) => k + 1)} className="font-semibold underline">{t("common.tryAgain")}</button>
         </div>
+      )}
+
+      {!loading && offers.length > 0 && (
+        <section aria-labelledby="offers-heading" className="mx-auto mt-10 max-w-4xl">
+          <h2 id="offers-heading" className="sr-only">{t("offers.heading")}</h2>
+          <ul className="space-y-3">
+            {offers.map((o) => <OfferBanner key={o._id} offer={o} now={now} />)}
+          </ul>
+        </section>
       )}
 
       {loading ? (
@@ -63,9 +119,16 @@ export default function PricingPage() {
         <ul className="mt-10 grid gap-5 md:grid-cols-3">
           {SERVICES.map(({ id, icon: Icon }) => {
             const price = result.prices[id];
+            const offer = price ? bestOffer(offers, id) : null;
+            const discount = price ? discountFor(price.amount, offer) : 0;
             const featured = id === "correction";
             return (
-              <li key={id} className={`flex flex-col rounded-2xl border bg-surface p-6 ${featured ? "border-brand shadow-lg shadow-brand/10" : "border-line"}`}>
+              <li key={id} className={`relative flex flex-col rounded-2xl border bg-surface p-6 transition duration-300 hover:-translate-y-1 hover:shadow-lg motion-reduce:transform-none ${featured ? "border-brand shadow-lg shadow-brand/10" : "border-line"}`}>
+                {discount > 0 && (
+                  <span className="absolute -top-3 right-5 inline-flex items-center gap-1 rounded-full bg-warm px-3 py-1 text-xs font-bold text-[#282333] shadow">
+                    <BadgePercent size={14} aria-hidden="true" /> {t("offers.save", { percent: n(offer.percentOff) })}
+                  </span>
+                )}
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
                     <Icon size={20} aria-hidden="true" />
@@ -74,10 +137,21 @@ export default function PricingPage() {
                 </div>
                 {featured && <p className="mt-3 w-fit rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand-text">{t("pricing.popular")}</p>}
 
-                <p className="mt-4">
-                  <span className="text-3xl font-semibold tabular-nums text-ink">{price ? formatMoney(price.amount, price.currency) : t("pricing.free")}</span>
-                  {price && <span className="ml-1 text-sm text-ink-muted">{t("pricing.perRequest")}</span>}
+                <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
+                  {discount > 0 && (
+                    <span className="text-base text-ink-muted line-through">
+                      <span className="sr-only">{t("offers.was")} </span>{formatMoney(price.amount, price.currency)}
+                    </span>
+                  )}
+                  <span className="text-3xl font-semibold tabular-nums text-ink">
+                    {discount > 0 && <span className="sr-only">{t("offers.now")} </span>}
+                    {price ? formatMoney(price.amount - discount, price.currency) : t("pricing.free")}
+                  </span>
+                  {price && <span className="text-sm text-ink-muted">{t("pricing.perRequest")}</span>}
                 </p>
+                {discount > 0 && (
+                  <p className="mt-1 text-xs font-medium text-brand-text">{t("offers.until", { title: offer.title, date: fmtDate(offer.endsAt, lang) })}</p>
+                )}
                 {price?.urgentSurcharge > 0 && (
                   <p className="mt-1 flex items-center gap-1 text-xs text-ink-muted">
                     <Zap size={13} aria-hidden="true" /> {t("pricing.urgent", { amount: formatMoney(price.urgentSurcharge, price.currency) })}
