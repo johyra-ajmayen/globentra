@@ -11,6 +11,16 @@ const figure = (label) => screen.getByText(label, { selector: "dt" }).parentElem
 beforeEach(() => sessionStorage.clear());
 
 describe("Cost planner", () => {
+  it("shows the banner promises and the form in three numbered parts", async () => {
+    await renderApp("/cost-planner", null);
+    await screen.findByLabelText("Country");
+    expect(screen.getByText("Free, no account needed")).toBeInTheDocument();
+    expect(screen.getByText("Country, fees and length")).toBeInTheDocument();
+    // The scholarship and one-time parts keep their names as fieldset legends.
+    expect(screen.getByRole("group", { name: "Scholarship" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "One-time costs" })).toBeInTheDocument();
+  });
+
   it("works without an account; choosing a country fills in its figures, in taka", async () => {
     const user = userEvent.setup();
     await renderApp("/cost-planner", null);

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import { Calculator, ExternalLink, Plus, Printer, Save, Scale, Trash2, Video, X } from "lucide-react";
+import { BadgeCheck, Calculator, ExternalLink, FolderOpen, Landmark, Plus, Printer, Save, Scale, Trash2, Video, X } from "lucide-react";
 import { api } from "../lib/api";
 import { useLanguage } from "../context/LanguageContext";
 import { useAuth } from "../context/AuthContext";
@@ -53,7 +53,7 @@ function OneTimeCostsEditor({ costs, currencies, onChange }) {
   const change = (i, key, value) => onChange(costs.map((c, j) => (j === i ? { ...c, [key]: value } : c)));
   return (
     <fieldset>
-      <legend className={labelClass}>{t("plan.onceTitle")}</legend>
+      <legend className="sr-only">{t("plan.onceTitle")}</legend>
       <p className="mb-2 text-xs text-ink-muted">{t("plan.onceHint")}</p>
       {costs.length === 0 && <p className="rounded-lg border border-dashed border-line p-3 text-sm text-ink-muted">{t("plan.onceNone")}</p>}
       <ul className="space-y-2">
@@ -96,12 +96,63 @@ function OneTimeCostsEditor({ costs, currencies, onChange }) {
 }
 
 function Figure({ label, value, hint, strong = false }) {
+  if (strong) {
+    return (
+      <div className="relative overflow-hidden rounded-2xl bg-linear-to-br from-brand to-[#5B3E96] p-5 text-white shadow-md shadow-brand/20 print:bg-none print:p-0 print:text-ink print:shadow-none">
+        <div aria-hidden="true" className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-white/10 print:hidden" />
+        <dt className="relative text-sm font-medium text-white/85 print:text-ink-muted">{label}</dt>
+        <dd className="relative mt-1 text-3xl font-bold tabular-nums">{value}</dd>
+        {hint && <dd className="relative mt-1 text-xs text-white/85 print:text-ink-muted">{hint}</dd>}
+      </div>
+    );
+  }
   return (
-    <div className={`rounded-xl border p-4 ${strong ? "border-brand/40 bg-brand-soft" : "border-line bg-surface"}`}>
+    <div className="rounded-xl border border-line bg-surface p-4">
       <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className={`mt-1 font-semibold tabular-nums text-ink ${strong ? "text-2xl" : "text-xl"}`}>{value}</dd>
+      <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">{value}</dd>
       {hint && <dd className="mt-1 text-xs text-ink-muted">{hint}</dd>}
     </div>
+  );
+}
+
+// A numbered card around one part of the form.
+// (decorative: the title repeats the fieldset legend inside, which screen readers already hear.)
+function Step({ number, title, decorative = false, children }) {
+  const { n } = useLanguage();
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+      <p aria-hidden={decorative || undefined} className="mb-4 flex items-center gap-2.5 font-sans text-base font-semibold text-ink">
+        <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{n(number)}</span>
+        {title}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+// The page banner (also shown above a loading problem).
+function Banner() {
+  const { t } = useLanguage();
+  const perks = [[BadgeCheck, "plan.perkFree"], [Landmark, "plan.perkSources"], [Scale, "plan.perkCompare"]];
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-linear-to-r from-brand to-[#5B3E96] p-6 text-white shadow-lg shadow-brand/20 sm:p-8 print:bg-none print:p-0 print:text-ink print:shadow-none">
+      <div aria-hidden="true" className="absolute -right-14 -top-14 h-48 w-48 rounded-full bg-white/10 print:hidden" />
+      <div aria-hidden="true" className="absolute -bottom-20 right-24 h-40 w-40 rounded-full bg-white/5 print:hidden" />
+      <div className="relative">
+        <p className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-widest text-white/80 print:hidden">
+          <Calculator size={15} aria-hidden="true" /> {t("plan.eyebrow")}
+        </p>
+        <h1 className="mt-2 text-3xl font-semibold md:text-4xl">{t("plan.title")}</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-white/85 print:text-ink-muted">{t("plan.intro")}</p>
+        <ul className="mt-5 flex flex-wrap gap-2 print:hidden">
+          {perks.map(([Icon, key]) => (
+            <li key={key} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
+              <Icon size={14} aria-hidden="true" /> {t(key)}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
 
@@ -250,9 +301,11 @@ function SavedPlans({ plans, openId, onOpen, onDelete }) {
   }
   return (
     <section aria-labelledby="saved-plans" className="mt-10 print:hidden">
-      <h2 id="saved-plans" className="font-sans text-lg font-semibold text-ink">{t("plan.savedTitle")}</h2>
+      <h2 id="saved-plans" className="flex items-center gap-2 font-sans text-lg font-semibold text-ink">
+        <FolderOpen size={18} aria-hidden="true" className="text-brand-text" /> {t("plan.savedTitle")}
+      </h2>
       {state.error && <p role="alert" className="mt-2 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{state.error}</p>}
-      <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-surface">
+      <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-surface shadow-sm">
         {plans.map((p) => (
           <li key={p._id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
             <span className="min-w-0">
@@ -430,8 +483,8 @@ export default function CostPlannerPage() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-5xl px-6 py-10">
-        <h1 className="text-3xl font-semibold text-ink">{t("plan.title")}</h1>
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+        <Banner />
         <div role="alert" className="mt-6 flex items-center justify-between gap-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">
           <span>{error}</span>
           <button onClick={() => { setError(""); setReloadKey((k) => k + 1); }} className="font-semibold underline">{t("common.tryAgain")}</button>
@@ -441,16 +494,14 @@ export default function CostPlannerPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10">
-      <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("plan.eyebrow")}</p>
-      <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">{t("plan.title")}</h1>
-      <p className="mt-3 max-w-2xl text-ink-muted">{t("plan.intro")}</p>
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+      <Banner />
 
       {!data ? (
         <div className="mt-8 h-96 animate-pulse rounded-2xl bg-line" aria-busy="true" />
       ) : (
         <>
-          <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_22rem]">
+          <div className="animate-fade-in mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
             {/* The figures (all can be changed) */}
             <form onSubmit={(e) => e.preventDefault()} className="space-y-6 print:hidden" aria-labelledby="plan-figures">
               <h2 id="plan-figures" className="sr-only">{t("plan.figuresTitle")}</h2>
@@ -465,6 +516,7 @@ export default function CostPlannerPage() {
                   <Link to={`/opportunities/${plan.opportunity}`} className="font-semibold text-brand-text hover:underline">{t("plan.openListing")}</Link>
                 </p>
               )}
+              <Step number={1} title={t("plan.stepBasics")}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="plan-country" className={labelClass}>{t("plan.country")}</label>
@@ -489,9 +541,11 @@ export default function CostPlannerPage() {
                 <NumberField id="plan-living" label={t("plan.living")} value={plan.livingPerYear} onChange={(v) => set("livingPerYear", v)} suffix={plan.currency} hint={t("plan.livingHint")} />
                 <NumberField id="plan-years" label={t("plan.years")} value={plan.years} onChange={(v) => set("years", v)} step="0.5" min="0.5" hint={t("plan.yearsHint")} />
               </div>
+              </Step>
 
+              <Step number={2} title={t("plan.scholarship")} decorative>
               <fieldset>
-                <legend className={labelClass}>{t("plan.scholarship")}</legend>
+                <legend className="sr-only">{t("plan.scholarship")}</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {SCHOLARSHIP_TYPES.map((type) => (
                     <label key={type} className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${plan.scholarship.type === type ? "border-brand bg-brand-soft" : "border-line"}`}>
@@ -508,8 +562,11 @@ export default function CostPlannerPage() {
                   </div>
                 )}
               </fieldset>
+              </Step>
 
-              <OneTimeCostsEditor costs={plan.oneTimeCosts} currencies={currencies} onChange={(v) => set("oneTimeCosts", v)} />
+              <Step number={3} title={t("plan.onceTitle")} decorative>
+                <OneTimeCostsEditor costs={plan.oneTimeCosts} currencies={currencies} onChange={(v) => set("oneTimeCosts", v)} />
+              </Step>
             </form>
 
             {/* The results */}
