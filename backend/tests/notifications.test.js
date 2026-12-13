@@ -152,30 +152,39 @@ test("turning off notification emails keeps the in-app notifications", async () 
   assert.equal((await User.findById(a.user._id)).emailNotifications, false);
 });
 
-test("deadline reminders: 7 days and 1 day before, each only once, only for applications still in progress", async () => {
+test("deadline reminders: 2 weeks, a week, 3 days, tomorrow and today; each once, emailed, only while in progress", async () => {
   const a = await createUser();
   const now = new Date();
   const make = (title, days, status = "preparing") =>
     Application.create({ user: a.user._id, title, status, deadline: new Date(now.getTime() + days * DAY), checklist: [{ label: "CV", done: true }, { label: "SOP" }] });
+  await make("In twelve days", 12);
   await make("In five days", 5);
-  await make("Tomorrow", 0.5);
+  await make("In three days", 3);
+  await make("Tomorrow", 1.2);
+  await make("In a few hours", 0.3);
   await make("In a month", 30);
   await make("Already submitted", 3, "submitted");
   await make("Closed last week", -7);
 
-  assert.equal(await sendDeadlineReminders(now), 2);
+  assert.equal(await sendDeadlineReminders(now), 5);
   assert.equal(await sendDeadlineReminders(now), 0); // running again creates nothing new
 
   const notes = (await list(a)).body.notifications;
   const titles = notes.map((n) => n.title).sort();
-  assert.deepEqual(titles, ["Deadline in about a week: In five days", "Deadline tomorrow or today: Tomorrow"]);
+  assert.deepEqual(titles, [
+    "Deadline in about 3 days: In three days",
+    "Deadline in about a week: In five days",
+    "Deadline in about two weeks: In twelve days",
+    "Deadline today, in a few hours: In a few hours",
+    "Deadline tomorrow: Tomorrow",
+  ]);
   assert.match(notes[0].message, /1 item on your checklist is not ready yet/);
-  assert.equal(getMockOutbox().filter((e) => /Deadline/.test(e.subject)).length, 2);
+  assert.equal(getMockOutbox().filter((e) => /Deadline/.test(e.subject)).length, 5); // every step is emailed
 
-  // Two days later, "In five days" is 3 days away: still in the 7-day window, so no repeat.
-  assert.equal(await sendDeadlineReminders(new Date(now.getTime() + 2 * DAY)), 0);
-  // Four and a half days later it is under a day away: the 1-day reminder arrives once.
-  assert.equal(await sendDeadlineReminders(new Date(now.getTime() + 4.5 * DAY)), 1);
+  // Half a day later every deadline is still in the window it was reminded for: no repeats.
+  assert.equal(await sendDeadlineReminders(new Date(now.getTime() + 0.5 * DAY)), 0);
+  // Two days later "In five days" is 3 days away and "In three days" is a day away: one new step each.
+  assert.equal(await sendDeadlineReminders(new Date(now.getTime() + 2 * DAY)), 2);
 });
 
 test("a failing notification never breaks the action that caused it", async () => {

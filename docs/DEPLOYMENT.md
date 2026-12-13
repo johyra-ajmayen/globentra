@@ -342,7 +342,7 @@ On Render's free plan the server sleeps when nobody visits, so a free GitHub Act
 3. In GitHub → **Actions → Scheduled jobs → Run workflow**, start it once by hand. It should finish green,
    and Render's logs show `Scheduled jobs: ... (started by the scheduler)`.
 
-Running the reminders at least every 48 hours is enough to never skip a "tomorrow or today" reminder;
+Running the reminders at least every 48 hours is enough to never skip a last-48-hours deadline reminder ("in 2 days", "tomorrow" or "today");
 each reminder is sent only once, and the daily check runs at most once every 23 hours, however often
 the jobs are started. (GitHub pauses scheduled workflows in repositories with no activity for 60 days;
 a push or a manual run turns it back on.) On a paid plan you can use a Render cron job instead

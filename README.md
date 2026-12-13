@@ -77,7 +77,7 @@ Built with **React 19 + Vite + Tailwind CSS 4** (frontend) and **Node.js + Expre
 - **Two-step sign-in** (authenticator app codes and recovery codes) is **required** for admins: a new admin is sent to set it up before entering the admin area.
 
 ### Running by itself
-- **Scheduled jobs:** deadline reminders (a week before and in the last two days, each sent once), removal of unused private uploads older than a day, and a **daily check** that tests official links and archives long-expired listings.
+- **Scheduled jobs:** deadline reminders (about two weeks, a week and three days before, then tomorrow and a few hours before; each sent once, in the app and by email), removal of unused private uploads older than a day, and a **daily check** that tests official links and archives long-expired listings.
 - They run on the server's hourly timer while it is awake. A free GitHub Actions schedule (`.github/workflows/scheduled-jobs.yml`) wakes it every 6 hours, and `npm run jobs` runs them once.
 - **Search engines:** page titles and descriptions, and a sitemap of published opportunities (`/api/sitemap.xml`).
 

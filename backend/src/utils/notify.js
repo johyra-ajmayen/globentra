@@ -72,19 +72,27 @@ export async function notifyAdmins(note) {
 // ---------- deadline reminders for tracked applications ----------
 const DAY = 24 * 60 * 60 * 1000;
 
-// Reminds students about applications they are still preparing whose deadline is 7 days or
-// 1 day away. Safe to run as often as you like: each reminder is created only once (dedupeKey).
+const HOUR = 60 * 60 * 1000;
+
+// Reminds students about applications they are still preparing (planning/preparing), in the app
+// and by email, as the deadline gets closer: about two weeks, a week and three days before, then
+// "tomorrow" (or "in 2 days"), and a last call in the final 12 hours.
+// Safe to run as often as you like: each reminder is created only once (dedupeKey). Missed runs
+// catch up: whichever window the deadline is in when the jobs next run, that reminder is sent, so
+// a deadline 25 hours away gets "tomorrow", never a misleading "in about a week".
+// The last two windows together cover the final 48 hours, so jobs running at least every 48 hours
+// always send one of them.
+export const DEADLINE_WINDOWS = [
+  { label: "14", min: 8 * DAY, max: 14 * DAY, text: () => "deadline.twoWeeks" },
+  { label: "7", min: 4 * DAY, max: 8 * DAY, text: () => "deadline.week" },
+  { label: "3", min: 2 * DAY, max: 4 * DAY, text: () => "deadline.threeDays" },
+  { label: "1", min: 12 * HOUR, max: 2 * DAY, text: (left) => (left <= 36 * HOUR ? "deadline.tomorrow" : "deadline.twoDays") },
+  { label: "today", min: 0, max: 12 * HOUR, text: () => "deadline.today" },
+];
+
 export async function sendDeadlineReminders(now = new Date()) {
   let created = 0;
-  const windows = [
-    // "In about a week": from 7 days down to 2 days before (a deadline 25 hours away gets only
-    // the next reminder, not a misleading "in about a week"). Missed runs catch up: whichever
-    // window the deadline is in when the jobs next run, that reminder is sent (once).
-    { label: "7", min: 2 * DAY, max: 7 * DAY, text: "deadline.week" },
-    // "Tomorrow or today": the last 48 hours before the exact deadline moment (task 11), so jobs
-    // running at least every 48 hours never skip it.
-    { label: "1", min: 0, max: 2 * DAY, text: "deadline.day" },
-  ];
+  const windows = DEADLINE_WINDOWS;
   for (const w of windows) {
     const apps = await Application.find({
       status: { $in: ACTIVE_STATUSES },
@@ -94,9 +102,10 @@ export async function sendDeadlineReminders(now = new Date()) {
       .lean();
     for (const app of apps) {
       const missing = (app.checklist || []).filter((item) => !item.done).length;
+      const when = w.text(app.deadline.getTime() - now.getTime());
       const ok = await notify(app.user, {
         type: "application-deadline",
-        title: (t) => t("deadline.title", { when: t(w.text), title: app.title }),
+        title: (t) => t("deadline.title", { when: t(when), title: app.title }),
         message: (t, lang) =>
           t("deadline.message", { title: app.title, date: formatDeadline(app.deadline, lang) }) +
           (missing === 1 ? t("deadline.missingOne") : missing > 1 ? t("deadline.missingMany", { count: formatNumber(missing, lang) }) : "") +

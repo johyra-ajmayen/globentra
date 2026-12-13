@@ -163,3 +163,30 @@ test("the dashboard summarises my applications", async () => {
   assert.equal(body.applications.upcomingDeadlines[0].checklistDone, 1);
   assert.equal(body.applications.upcomingDeadlines[0].checklistTotal, 2);
 });
+
+test("automatic progress: the first ticked checklist item moves Planning to Preparing (only then)", async () => {
+  const a = await createUser();
+  const { body } = await create(a, { title: "Erasmus Mundus", checklist: [{ label: "CV" }, { label: "SOP" }] });
+  const id = body.application._id;
+  assert.equal(body.application.status, "planning");
+
+  // Editing notes alone does not move it.
+  assert.equal((await patch(a, id, { notes: "Read the FAQ" })).body.autoStatus, null);
+
+  const ticked = await patch(a, id, { checklist: [{ label: "CV", done: true }, { label: "SOP" }] });
+  assert.equal(ticked.status, 200);
+  assert.equal(ticked.body.application.status, "preparing");
+  assert.equal(ticked.body.autoStatus, "preparing"); // the page shows "Moved to Preparing"
+
+  // The student can put it back by hand; later ticks then do not move it again.
+  assert.equal((await patch(a, id, { status: "planning" })).body.application.status, "planning");
+  const more = await patch(a, id, { checklist: [{ label: "CV", done: true }, { label: "SOP", done: true }] });
+  assert.equal(more.body.application.status, "planning");
+  assert.equal(more.body.autoStatus, null);
+
+  // A status chosen in the same change always wins.
+  const other = await create(a, { title: "Chevening", checklist: [{ label: "CV" }] });
+  const chosen = await patch(a, other.body.application._id, { status: "submitted", checklist: [{ label: "CV", done: true }] });
+  assert.equal(chosen.body.application.status, "submitted");
+  assert.equal(chosen.body.autoStatus, null);
+});

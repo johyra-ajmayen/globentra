@@ -57,11 +57,11 @@ test("reminders catch up after missed runs, and each is sent once", async () => 
   const at = (ms) => sendDeadlineReminders(new Date(deadline.getTime() - ms));
 
   await at(6 * DAY);   // a week before: "in about a week"
-  await at(3 * DAY);   // nothing new
-  // ... the server slept for 2.9 days (no runs) ...
-  await at(2 * HOUR);  // the first run afterwards still sends "tomorrow or today"
+  await at(5 * DAY);   // nothing new
+  // ... the server slept for almost 5 days (no runs): the 3-day and 1-day steps were missed ...
+  await at(2 * HOUR);  // the first run afterwards still sends the last call
   await at(1 * HOUR);  // nothing new
-  assert.deepEqual(await reminders(user), ["Deadline in about a week: DAAD", "Deadline tomorrow or today: DAAD"]);
+  assert.deepEqual(await reminders(user), ["Deadline in about a week: DAAD", "Deadline today, in a few hours: DAAD"]);
 });
 
 test("a deadline 25 hours away is not called 'in about a week'; a passed one gets no reminder", async () => {
@@ -69,9 +69,9 @@ test("a deadline 25 hours away is not called 'in about a week'; a passed one get
   const deadline = new Date(Date.UTC(2027, 2, 15, 12));
   await track(user, deadline);
   await sendDeadlineReminders(new Date(deadline.getTime() - 25 * HOUR));
-  assert.deepEqual(await reminders(user), ["Deadline tomorrow or today: DAAD"]);
+  assert.deepEqual(await reminders(user), ["Deadline tomorrow: DAAD"]);
   await sendDeadlineReminders(new Date(deadline.getTime() - 23 * HOUR)); // sent once only
-  assert.deepEqual(await reminders(user), ["Deadline tomorrow or today: DAAD"]);
+  assert.deepEqual(await reminders(user), ["Deadline tomorrow: DAAD"]);
 
   const late = await createUser();
   await track(late.user, deadline, "LATE");
@@ -79,7 +79,7 @@ test("a deadline 25 hours away is not called 'in about a week'; a passed one get
   assert.deepEqual(await reminders(late.user), []);
 });
 
-test("runs at least every 48 hours never skip the 'tomorrow or today' reminder, whatever the timing", async () => {
+test("runs at least every 48 hours never skip a last-48-hours reminder, whatever the timing", async () => {
   const { user } = await createUser();
   const deadline = new Date(Date.UTC(2027, 2, 15, 12));
   for (let phase = 0; phase < 48; phase += 5) {
@@ -89,7 +89,9 @@ test("runs at least every 48 hours never skip the 'tomorrow or today' reminder, 
     for (let t = -72 * HOUR + phase * HOUR; t < 72 * HOUR; t += 48 * HOUR) {
       await sendDeadlineReminders(new Date(deadline.getTime() + t));
     }
-    assert.ok((await reminders(user)).includes(`Deadline tomorrow or today: P${phase}`), `phase ${phase}h`);
+    // One of the last-48-hours reminders ("in 2 days", "tomorrow" or "today") always arrives.
+    const last = [`Deadline in 2 days: P${phase}`, `Deadline tomorrow: P${phase}`, `Deadline today, in a few hours: P${phase}`];
+    assert.ok((await reminders(user)).some((title) => last.includes(title)), `phase ${phase}h`);
   }
 });
 
@@ -135,5 +137,5 @@ test("`npm run jobs` runs everything once against the database and exits", async
       error ? reject(new Error(`${error.message}\n${stdout}\n${stderr}`)) : resolve(stdout));
   });
   assert.match(out, /Scheduled jobs: 1 reminder\(s\) sent/);
-  assert.deepEqual(await reminders(user), ["Deadline tomorrow or today: DAAD"]);
+  assert.deepEqual(await reminders(user), ["Deadline today, in a few hours: DAAD"]);
 });

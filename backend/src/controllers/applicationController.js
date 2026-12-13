@@ -138,10 +138,21 @@ export const updateMyApplication = async (req, res) => {
     const existing = await Application.findOne({ _id: req.params.id, user: req.user._id });
     if (!existing) return res.status(404).json({ message: "Application not found" });
 
+    // Automatic progress: ticking the first checklist item of an application still in "Planning"
+    // moves it to "Preparing" (work has started). Only when the student did not choose a status in
+    // this same change; they can always set it back by hand. `autoStatus` tells the page it moved.
+    let autoStatus = null;
+    const ticksNow = (data.checklist || []).some((item) => item.done);
+    const tickedBefore = (existing.checklist || []).some((item) => item.done);
+    if (existing.status === "planning" && data.status === undefined && ticksNow && !tickedBefore) {
+      data.status = "preparing";
+      autoStatus = "preparing";
+    }
+
     const zone = studentFallbackZone(data.country ?? existing.country);
     existing.set(stampSubmitted(applyDeadlineInput(data, existing, zone), existing));
     await existing.save();
-    res.json({ application: existing });
+    res.json({ application: existing, autoStatus });
   } catch (error) {
     console.error("Update application error:", error.message);
     res.status(500).json({ message: "Could not update the application" });

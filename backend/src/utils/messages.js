@@ -60,7 +60,11 @@ const en = {
 
   // deadline reminders
   "deadline.week": "in about a week",
-  "deadline.day": "tomorrow or today",
+  "deadline.twoWeeks": "in about two weeks",
+  "deadline.threeDays": "in about 3 days",
+  "deadline.twoDays": "in 2 days",
+  "deadline.tomorrow": "tomorrow",
+  "deadline.today": "today, in a few hours",
   "deadline.title": "Deadline {when}: {title}",
   "deadline.message": "The deadline for \"{title}\" is {date}.",
   "deadline.missingOne": " 1 item on your checklist is not ready yet.",
@@ -184,7 +188,11 @@ const bn = {
   "payment.refund.reason": " কারণ: {reason}।",
 
   "deadline.week": "প্রায় এক সপ্তাহ পর",
-  "deadline.day": "আজ বা কাল",
+  "deadline.twoWeeks": "প্রায় দুই সপ্তাহ পর",
+  "deadline.threeDays": "প্রায় ৩ দিন পর",
+  "deadline.twoDays": "২ দিন পর",
+  "deadline.tomorrow": "আগামীকাল",
+  "deadline.today": "আজ, আর কয়েক ঘণ্টা পর",
   "deadline.title": "ডেডলাইন {when}: {title}",
   "deadline.message": "\"{title}\"-এর ডেডলাইন {date}।",
   "deadline.missingOne": " আপনার চেকলিস্টের ১টি কাজ এখনও বাকি।",

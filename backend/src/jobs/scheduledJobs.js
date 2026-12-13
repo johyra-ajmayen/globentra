@@ -13,7 +13,7 @@ import { runDailyCheck } from "../utils/dailyCheck.js";
 // All of them are safe to run often and at the same time:
 //  - unused private uploads are removed only when older than a day;
 //  - each deadline reminder is sent only once (dedupe keys), and the reminder windows overlap
-//    enough that a run at least every 48 hours never skips the "tomorrow or today" reminder;
+//    enough that a run at least every 48 hours never skips a last-48-hours deadline reminder;
 //  - the daily check runs at most once every 23 hours (JobRun claim), however often this is called.
 // ============================================================================
 
