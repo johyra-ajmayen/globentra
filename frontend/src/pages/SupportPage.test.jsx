@@ -15,6 +15,9 @@ describe("Help & support", () => {
     expect(row).toHaveAttribute("href", "/support/st1");
     expect(within(row).getByText("Answered")).toBeInTheDocument();
     expect(within(row).getByText(/Ticket #1001 · Payments and orders/)).toBeInTheDocument();
+    // Other ways to get help: the guidance, a free consultation and the AI assistant.
+    const ways = screen.getByRole("heading", { name: "Other ways to get help" }).closest("section");
+    expect(within(ways).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/guidance", "/consultations", "/assistant"]);
   }, 20000);
 
   it("opens a ticket about an order, prefilled from a link; the form goes as multipart", async () => {

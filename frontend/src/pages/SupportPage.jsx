@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, CheckCircle2, LifeBuoy, Paperclip, Plus, Send } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle2, LifeBuoy, MessageSquare, Paperclip, Plus, Send, Sparkles, UserRound, Video } from "lucide-react";
 import { api } from "../lib/api";
 import { useLanguage } from "../context/LanguageContext";
 import Badge from "../components/Badge";
@@ -14,6 +14,7 @@ import { timeAgo } from "../lib/notificationIcons";
 // The team answers in Admin -> Support tickets; the student gets a notification and an email.
 
 const STATUS_TONE = { open: "warm", answered: "brand", closed: "muted" };
+const EDGE = { open: "border-l-warm", answered: "border-l-brand", closed: "border-l-line" };
 
 function useWhen() {
   const { lang } = useLanguage();
@@ -63,32 +64,63 @@ function TicketList() {
       )}
       {!data && !error && <div className="mt-4 space-y-2">{[0, 1].map((i) => <div key={i} className="h-20 animate-pulse rounded-xl bg-line" />)}</div>}
       {data && tickets.length === 0 && (
-        <div className="mt-4 rounded-2xl border border-dashed border-line bg-surface p-8 text-center">
-          <LifeBuoy size={28} aria-hidden="true" className="mx-auto text-brand-text" />
-          <p className="mt-2 text-sm text-ink-muted">{t("support.empty")}</p>
+        <div className="animate-fade-in mt-4 rounded-2xl border border-line bg-surface p-6 text-center sm:p-10">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-text">
+            <LifeBuoy size={26} aria-hidden="true" />
+          </span>
+          <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-ink-muted">{t("support.empty")}</p>
         </div>
       )}
       {tickets.length > 0 && (
-        <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+        <ul className="animate-fade-in mt-4 space-y-3">
           {tickets.map((tk) => (
             <li key={tk._id}>
-              <Link to={`/support/${tk._id}`} className="block px-4 py-3 hover:bg-brand-soft">
-                <span className="flex flex-wrap items-start justify-between gap-2">
-                  <span className="min-w-0 font-medium text-ink">{tk.subject}</span>
-                  <Badge tone={STATUS_TONE[tk.status]}>{t(`support.status.${tk.status}`)}</Badge>
+              <Link to={`/support/${tk._id}`} className={`flex items-start gap-3 rounded-2xl border border-line border-l-4 bg-surface p-4 shadow-sm transition hover:border-brand-text ${EDGE[tk.status] || "border-l-line"}`}>
+                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
+                  <MessageSquare size={18} />
                 </span>
-                <span className="mt-1 block text-xs text-ink-muted">
-                  {t("support.ticketNo", { number: n(tk.number, { useGrouping: false }) })} · {t(`support.category.${tk.category}`)} · {t("support.updated", { when: timeAgo(tk.lastMessageAt, { t, n, lang }) })}
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-start justify-between gap-2">
+                    <span className="min-w-0 font-medium text-ink">{tk.subject}</span>
+                    <Badge tone={STATUS_TONE[tk.status]}>{t(`support.status.${tk.status}`)}</Badge>
+                  </span>
+                  <span className="mt-1 block text-xs text-ink-muted">
+                    {t("support.ticketNo", { number: n(tk.number, { useGrouping: false }) })} · {t(`support.category.${tk.category}`)} · {t("support.updated", { when: timeAgo(tk.lastMessageAt, { t, n, lang }) })}
+                  </span>
                 </span>
               </Link>
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-6 text-sm text-ink-muted">
-        {t("support.faqBefore")} <Link to="/guidance" className="font-medium text-brand-text hover:underline">{t("support.faqLink")}</Link>
-      </p>
+      <OtherHelp />
     </>
+  );
+}
+
+// Other ways to get help, under the tickets.
+function OtherHelp() {
+  const { t } = useLanguage();
+  const ways = [
+    { to: "/guidance", icon: BookOpen, title: t("support.wayFaqTitle"), text: t("support.wayFaq") },
+    { to: "/consultations", icon: Video, title: t("consult.title"), text: t("support.wayConsult") },
+    { to: "/assistant", icon: Sparkles, title: t("nav.ai"), text: t("support.wayAssistant") },
+  ];
+  return (
+    <section aria-labelledby="other-help" className="mt-8">
+      <h2 id="other-help" className="font-sans text-lg font-semibold text-ink">{t("support.waysTitle")}</h2>
+      <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {ways.map(({ to, icon: Icon, title, text }) => (
+          <li key={to}>
+            <Link to={to} className="flex h-full flex-col gap-2 rounded-2xl border border-line bg-surface p-4 transition hover:border-brand-text hover:bg-brand-soft">
+              <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand-text"><Icon size={17} /></span>
+              <span className="text-sm font-semibold text-ink">{title}</span>
+              <span className="text-xs leading-5 text-ink-muted">{text}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -131,7 +163,7 @@ function NewTicket() {
   const field = "mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink";
   const hasLinks = options.orders.length > 0 || options.requests.length > 0;
   return (
-    <form onSubmit={submit} className="mt-6 rounded-2xl border border-line bg-surface p-5" aria-labelledby="new-ticket">
+    <form onSubmit={submit} className="animate-fade-in mt-6 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6" aria-labelledby="new-ticket">
       <h2 id="new-ticket" className="font-sans text-lg font-semibold text-ink">{t("support.newTitle")}</h2>
       <label className="mt-4 block text-sm font-medium text-ink">{t("support.category")}
         <select required value={form.category} onChange={set("category")} className={field}>
@@ -233,7 +265,7 @@ function TicketView({ id, initialNotice }) {
   const tooOld = tk.status === "closed" && tk.closedAt && data.loadedAt - new Date(tk.closedAt).getTime() > reopenDays * 86400000;
 
   return (
-    <section aria-labelledby="ticket-subject" className="mt-6 rounded-2xl border border-line bg-surface p-5">
+    <section aria-labelledby="ticket-subject" className="animate-fade-in mt-6 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
       <p className="text-xs text-ink-muted">{t("support.ticketNo", { number: n(tk.number, { useGrouping: false }) })} · {t(`support.category.${tk.category}`)}</p>
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
         <h2 id="ticket-subject" className="font-sans text-xl font-semibold text-ink">{tk.subject}</h2>
@@ -243,13 +275,18 @@ function TicketView({ id, initialNotice }) {
 
       <ol className="mt-5 space-y-3" aria-label={t("support.conversation")}>
         {tk.messages.map((m) => (
-          <li key={m._id} className={`rounded-xl px-4 py-3 ${m.from === "team" ? "mr-6 bg-brand-soft" : "ml-6 border border-line bg-page"}`}>
-            <p className="text-xs font-semibold text-ink">
-              {m.from === "team" ? t("support.team") : t("support.you")}
-              <span className="ml-2 font-normal text-ink-muted">{when(m.createdAt)}</span>
-            </p>
-            <p className="mt-1 whitespace-pre-line break-words text-sm text-ink">{m.body}</p>
-            <Attachment ticketId={tk._id} message={m} />
+          <li key={m._id} className={`flex items-start gap-2.5 ${m.from === "team" ? "mr-6" : "ml-6 flex-row-reverse"}`}>
+            <span aria-hidden="true" className={`mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${m.from === "team" ? "bg-brand text-white" : "bg-line text-ink"}`}>
+              {m.from === "team" ? <LifeBuoy size={15} /> : <UserRound size={15} />}
+            </span>
+            <div className={`min-w-0 flex-1 rounded-2xl px-4 py-3 ${m.from === "team" ? "rounded-tl-sm bg-brand-soft" : "rounded-tr-sm border border-line bg-page"}`}>
+              <p className="text-xs font-semibold text-ink">
+                {m.from === "team" ? t("support.team") : t("support.you")}
+                <span className="ml-2 font-normal text-ink-muted">{when(m.createdAt)}</span>
+              </p>
+              <p className="mt-1 whitespace-pre-line break-words text-sm text-ink">{m.body}</p>
+              <Attachment ticketId={tk._id} message={m} />
+            </div>
           </li>
         ))}
       </ol>
@@ -293,15 +330,23 @@ export default function SupportPage() {
   const notice = useLocation().state?.notice || ""; // "Ticket #1001 sent", after opening one
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       {id && (
         <Link to="/support" className="mb-3 inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-brand-text hover:underline">
           <ArrowLeft size={15} aria-hidden="true" /> {t("support.back")}
         </Link>
       )}
-      <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("support.eyebrow")}</p>
-      <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">{t("support.title")}</h1>
-      {!id && <p className="mt-3 text-ink-muted">{t("support.intro")}</p>}
+      <section className="relative overflow-hidden rounded-3xl bg-linear-to-r from-brand to-[#5B3E96] p-6 text-white shadow-lg shadow-brand/20 sm:p-8">
+        <div aria-hidden="true" className="absolute -right-14 -top-14 h-48 w-48 rounded-full bg-white/10" />
+        <div aria-hidden="true" className="absolute -bottom-20 right-24 h-40 w-40 rounded-full bg-white/5" />
+        <div className="relative">
+          <p className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-widest text-white/80">
+            <LifeBuoy size={15} aria-hidden="true" /> {t("support.eyebrow")}
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold md:text-4xl">{t("support.title")}</h1>
+          {!id && <p className="mt-2 max-w-2xl text-sm leading-6 text-white/85">{t("support.intro")}</p>}
+        </div>
+      </section>
       {!id && <TicketList />}
       {isNew && <NewTicket key={params.toString()} />}
       {id && !isNew && <TicketView key={id} id={id} initialNotice={notice} />}
