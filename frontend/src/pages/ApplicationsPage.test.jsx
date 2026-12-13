@@ -18,7 +18,7 @@ describe("ApplicationsPage", () => {
   it("lists work in progress first (nearest deadline first), then waiting, then finished", async () => {
     fakeBackend({ "GET /applications": { body: { applications, counts: {}, total: 4 } } });
     renderWithRouter(<ApplicationsPage />);
-    await screen.findByText("Due soon");
+    await screen.findByRole("heading", { name: "Due soon" });
     const titles = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(titles).toEqual(["Due soon", "Due later", "Waiting for answer", "Offer received"]);
     expect(screen.getByText("1/2 ready")).toBeInTheDocument();
@@ -69,7 +69,7 @@ describe("ApplicationsPage", () => {
       "PATCH /applications/a4": ({ body }) => ({ body: { application: { ...app, ...body } } }),
     });
     renderWithRouter(<ApplicationsPage />);
-    await screen.findByText("Due soon");
+    await screen.findByRole("heading", { name: "Due soon" });
     const time = document.querySelector(`time[datetime="2027-03-31T21:59:00.000Z"]`);
     expect(time).toHaveTextContent("1 Apr 2027, 3:59 am (Bangladesh time)");
     expect(time).toHaveAttribute("title", expect.stringContaining("31 Mar 2027, 23:59 (Berlin)"));
@@ -93,5 +93,57 @@ describe("ApplicationsPage", () => {
     fakeBackend({ "GET /applications": { body: { applications: [], counts: {}, total: 0 } } });
     renderWithRouter(<ApplicationsPage />);
     expect(await screen.findByText("No applications yet")).toBeInTheDocument();
+  });
+
+  it("shows a summary and each application's progress steps", async () => {
+    fakeBackend({ "GET /applications": { body: { applications, counts: {}, total: 4 } } });
+    renderWithRouter(<ApplicationsPage />);
+    const summary = await screen.findByRole("list", { name: "Summary of your applications" });
+    // 2 in progress (Due soon, Due later), 1 waiting, 1 offer; the next deadline is "Due soon".
+    const tile = (label) => within(summary).getByText(label).closest("li");
+    expect(tile("In progress")).toHaveTextContent("2");
+    expect(tile("Waiting for an answer")).toHaveTextContent("1");
+    expect(tile("Offers")).toHaveTextContent("1");
+    expect(tile("Next deadline")).toHaveTextContent("Due soon");
+    // Each card shows the road; the current step is marked for screen readers.
+    const steps = screen.getAllByRole("list", { name: "Progress" });
+    expect(steps).toHaveLength(4);
+    expect(within(steps[0]).getByText(/current step/).closest("li")).toHaveAttribute("aria-current", "step");
+  });
+
+  it("ticking the first item says the application moved to Preparing", async () => {
+    const user = userEvent.setup();
+    const planning = { ...base, _id: "p1", title: "Erasmus", status: "planning", deadline: "2030-01-01T00:00:00Z", updatedAt: "2026-12-01T10:00:00Z", checklist: [{ label: "CV", done: false }] };
+    fakeBackend({
+      "GET /applications": { body: { applications: [planning], counts: {}, total: 1 } },
+      "PATCH /applications/p1": ({ body }) => ({ body: { application: { ...planning, ...body, status: "preparing" }, autoStatus: "preparing" } }),
+    });
+    renderWithRouter(<ApplicationsPage />);
+    await user.click(await screen.findByRole("button", { name: "Show details" }));
+    await user.click(screen.getByRole("button", { name: "Mark as ready: CV" }));
+    expect(await screen.findByText(/Moved to Preparing/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Status of Erasmus")).toHaveValue("preparing");
+  });
+
+  it("asks 'Did you apply?' after the deadline, and one tap saves the answer", async () => {
+    const user = userEvent.setup();
+    const late = { ...base, _id: "l1", title: "Late one", status: "preparing", deadline: "2020-01-01T00:00:00Z", updatedAt: "2026-12-01T10:00:00Z" };
+    const fake = fakeBackend({
+      "GET /applications": { body: { applications: [late], counts: {}, total: 1 } },
+      "PATCH /applications/l1": ({ body }) => ({ body: { application: { ...late, ...body } } }),
+    });
+    renderWithRouter(<ApplicationsPage />);
+    expect(await screen.findByText(/The deadline has passed/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Yes, I applied" }));
+    await waitFor(() => expect(fake.calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "submitted" }));
+    await waitFor(() => expect(screen.queryByText(/The deadline has passed/)).not.toBeInTheDocument());
+  });
+
+  it("suggests 'Mark as submitted' when the whole checklist is ready", async () => {
+    const ready = { ...base, _id: "r1", title: "All set", status: "preparing", deadline: "2030-01-01T00:00:00Z", updatedAt: "2026-12-01T10:00:00Z", checklist: [{ label: "CV", done: true }] };
+    fakeBackend({ "GET /applications": { body: { applications: [ready], counts: {}, total: 1 } } });
+    renderWithRouter(<ApplicationsPage />);
+    expect(await screen.findByText(/Everything on your checklist is ready/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mark as submitted" })).toBeInTheDocument();
   });
 });

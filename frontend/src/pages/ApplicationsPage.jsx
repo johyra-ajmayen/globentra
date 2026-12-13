@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
-  CheckCircle2, ChevronDown, ChevronUp, Circle, ExternalLink, ListChecks, Loader2, Plane, Plus, Trash2, X,
+  CheckCircle2, ChevronDown, ChevronUp, Circle, ExternalLink, ListChecks, Loader2, Plane, Plus, Sparkles, Trash2, X,
 } from "lucide-react";
 import { api } from "../lib/api";
 import Badge from "../components/Badge";
@@ -14,6 +14,20 @@ import {
 } from "../lib/applicationOptions";
 import { useLanguage } from "../context/LanguageContext";
 import DeadlineTime from "../components/DeadlineTime";
+import ProgressSteps from "../components/applications/ProgressSteps";
+import ApplicationSummary from "../components/applications/ApplicationSummary";
+import NextStepPrompt from "../components/applications/NextStepPrompt";
+
+// The coloured left edge of each card, by status (the status is always written too).
+const STATUS_EDGE = {
+  planning: "border-l-lavender/60",
+  preparing: "border-l-warm",
+  submitted: "border-l-brand",
+  interview: "border-l-brand",
+  offer: "border-l-brand",
+  rejected: "border-l-danger-text/60",
+  withdrawn: "border-l-line",
+};
 
 const inputClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
@@ -200,6 +214,7 @@ function ApplicationCard({ application, onChanged, onDelete }) {
   const [checklistBusy, setChecklistBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState("");
+  const [autoNote, setAutoNote] = useState(""); // "Moved to Preparing" after the first tick
 
   const checklist = application.checklist || [];
   const done = checklist.filter((c) => c.done).length;
@@ -208,6 +223,8 @@ function ApplicationCard({ application, onChanged, onDelete }) {
 
   async function save(body) {
     const data = await api(`/applications/${application._id}`, { method: "PATCH", body });
+    // The server moves "Planning" to "Preparing" by itself when the first item is ticked: say so.
+    setAutoNote(data.autoStatus ? t("apps.autoMoved", { status: t(`appStatus.${data.autoStatus}`) }) : "");
     onChanged(data.application);
     return data.application;
   }
@@ -264,9 +281,9 @@ function ApplicationCard({ application, onChanged, onDelete }) {
   }
 
   return (
-    <li className={`rounded-2xl border border-line bg-surface ${isFinal && application.status !== "offer" ? "opacity-80" : ""}`}>
-      <div className="flex flex-wrap items-start gap-3 p-5">
-        <div className="min-w-0 flex-1">
+    <li className={`animate-fade-in overflow-hidden rounded-2xl border border-l-4 border-line bg-surface transition-shadow duration-200 hover:shadow-md ${STATUS_EDGE[application.status] || "border-l-line"} ${isFinal && application.status !== "offer" ? "opacity-85" : ""}`}>
+      <div className="flex flex-col-reverse gap-3 p-4 sm:flex-row sm:items-start sm:p-5">
+        <div className="min-w-0 sm:flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={applicationStatusTone[application.status]}>{t(`appStatus.${application.status}`)}</Badge>
             {application.deadline && !isFinal && <Badge tone={deadline.tone} title={deadline.title}>{deadline.label}</Badge>}
@@ -291,17 +308,29 @@ function ApplicationCard({ application, onChanged, onDelete }) {
             </Link>
           )}
 
+          <div className="max-w-md">
+            <ProgressSteps status={application.status} />
+          </div>
+
           {checklist.length > 0 && (
             <div className="mt-3 flex max-w-xs items-center gap-2">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" role="presentation">
-                <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(done / checklist.length) * 100}%` }} />
+                <div className="h-full rounded-full bg-linear-to-r from-lavender to-brand transition-all duration-500" style={{ width: `${(done / checklist.length) * 100}%` }} />
               </div>
               <span className="text-xs tabular-nums text-ink-muted">{t("apps.ready", { done: n(done), total: n(checklist.length) })}</span>
             </div>
           )}
+
+          {autoNote && (
+            <p role="status" className="animate-pop-in mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand-text">
+              <Sparkles size={13} aria-hidden="true" /> {autoNote}
+            </p>
+          )}
+
+          <NextStepPrompt application={application} busy={statusSaving} onAnswer={changeStatus} />
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-2">
           <label htmlFor={`status-${application._id}`} className="sr-only">{t("apps.statusOf", { title: application.title })}</label>
           <select
             id={`status-${application._id}`}
@@ -327,7 +356,7 @@ function ApplicationCard({ application, onChanged, onDelete }) {
       {error && <p role="alert" className="mx-5 mb-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{error}</p>}
 
       {open && (
-        <div id={`application-${application._id}`} className="space-y-5 border-t border-line px-5 pb-5 pt-4">
+        <div id={`application-${application._id}`} className="animate-pop-in space-y-5 border-t border-line bg-page/40 px-5 pb-5 pt-4">
           {/* Checklist: every change is saved immediately */}
           <div>
             <p className={labelClass}>{t("apps.tasks")}</p>
@@ -545,7 +574,9 @@ export default function ApplicationsPage() {
 
       {!loading && !result.error && result.applications.length > 0 && (
         <>
-          <div role="group" aria-label={t("apps.filterStatus")} className="mt-8 flex flex-wrap gap-2">
+          <ApplicationSummary applications={result.applications} />
+
+          <div role="group" aria-label={t("apps.filterStatus")} className="mt-6 flex flex-wrap gap-2">
             {chip("all", t("apps.all"), result.applications.length)}
             {applicationStatusOptions.filter((o) => counts[o.value]).map((o) => chip(o.value, t(`appStatus.${o.value}`), counts[o.value]))}
           </div>
