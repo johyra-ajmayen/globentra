@@ -27,7 +27,8 @@ describe("student tools in Bangla (Module 24)", () => {
     const user = userEvent.setup();
     await renderApp("/document-studio?tab=requests", student, { lang: "bn" });
     expect(screen.getByRole("tab", { name: "আমার অনুরোধ" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("ডকুমেন্ট যাচাই")).toBeInTheDocument();
+    const panel = screen.getByRole("tabpanel");
+    expect(within(panel).getByText("ডকুমেন্ট যাচাই")).toBeInTheDocument(); // the request card, not the banner
     expect(screen.getByText("তথ্য প্রয়োজন")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /উত্তর পাঠান/ })).toBeInTheDocument(); // the reply form is open
 

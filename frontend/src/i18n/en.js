@@ -865,6 +865,11 @@ const en = {
   "offer.notOffer": "These checklists open once the application's status is Offer. Change the status in My Applications when you receive an offer.",
   // Document Studio (Module 24)
   "studio.eyebrow": "Document Studio",
+  "studio.servicesLabel": "Our services",
+  "studio.seePrices": "See prices",
+  "studio.step1": "Choose a service: Document Check, Correction & Editing or Make One.",
+  "studio.step2": "Add your draft or explain what you need, then send the request.",
+  "studio.step3": "Follow it here: answer the team's questions and download the finished document.",
   "studio.heading": "Professional document help",
   "studio.intro": "Our team checks, corrects or writes your CV, statement of purpose and other documents (paid services). Follow your requests here. Only need a template? Free Templates are open to everyone.",
   "studio.newRequest": "New request",

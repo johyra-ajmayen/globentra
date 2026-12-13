@@ -55,6 +55,27 @@ describe("My Requests", () => {
   });
 });
 
+describe("the banner and a first visit", () => {
+  it("lists the services, links to prices, and with no requests explains three steps with a New request button", async () => {
+    const user = userEvent.setup();
+    fakeBackend({
+      "GET /documents": { body: { documents: [], total: 0 } },
+      "GET /document-requests": { body: { requests: [], total: 0, summary: { action: 0, progress: 0, ready: 0, all: 0 } } },
+      "GET /pricing": { body: { prices: [], testMode: true } },
+    });
+    renderWithRoutes(<DocumentStudioPage />, { route: "/document-studio", path: "/document-studio" });
+    const services = screen.getByRole("list", { name: "Our services" });
+    expect(services).toHaveTextContent("Document Check");
+    expect(screen.getByRole("link", { name: "See prices" })).toHaveAttribute("href", "/pricing");
+    expect(await screen.findByRole("heading", { name: "No requests yet" })).toBeInTheDocument();
+    expect(screen.getByText(/Add your draft or explain what you need/)).toBeInTheDocument();
+    const buttons = screen.getAllByRole("button", { name: "New request" });
+    expect(buttons).toHaveLength(2); // the banner's and the empty state's
+    await user.click(buttons[1]);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+});
+
 describe("coming from the Pricing page", () => {
   it("?service=make opens the request form with that service chosen", async () => {
     fakeBackend({

@@ -1,6 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, FileText, Hourglass, Inbox, Loader2, Lock, MessageSquare, Plus, Send, Trash2, X } from "lucide-react";
+import {
+  AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Download, FilePlus2, FileSearch, FileText, Hourglass, Inbox, Loader2, Lock,
+  MessageSquare, PenLine, Plus, Send, Tag, Trash2, X,
+} from "lucide-react";
 import { api } from "../lib/api";
 import { requestFilePath } from "../lib/downloadFile";
 import Badge from "../components/Badge";
@@ -329,7 +332,7 @@ const VIEWS = [
   { id: "ready", label: "studio.viewReady", icon: CheckCircle2 },
 ];
 
-function MyRequestsTab({ reloadKey, onReload }) {
+function MyRequestsTab({ reloadKey, onReload, onNew }) {
   const { t, n } = useLanguage();
   const [page, setPage] = useState(1);
   const [view, setView] = useState("");
@@ -392,13 +395,26 @@ function MyRequestsTab({ reloadKey, onReload }) {
     );
   } else if (requests.length === 0) {
     content = (
-      <div className="mt-8 rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
-        <Clock size={28} className="mx-auto text-ink-muted" aria-hidden="true" />
-        <h2 className="mt-3 text-base font-semibold text-ink">{t("studio.noRequests")}</h2>
-        <p className="mx-auto mt-2 max-w-sm text-sm text-ink-muted">
+      <div className="animate-fade-in mt-8 rounded-2xl border border-line bg-surface p-6 text-center sm:p-10">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-text">
+          <FileText size={26} aria-hidden="true" />
+        </span>
+        <h2 className="mt-4 text-xl font-semibold text-ink">{t("studio.noRequests")}</h2>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink-muted">
           {t("studio.noRequestsBefore")} <strong>"{t("studio.requestReview")}"</strong> {t("studio.noRequestsMiddle")} <strong>{t("studio.newRequest")}</strong>{" "}
           {t("studio.noRequestsAfter")}
         </p>
+        <ol className="mx-auto mt-6 grid max-w-3xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <li key={i} className="flex items-start gap-3 rounded-xl bg-page p-3 text-sm text-ink">
+              <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{n(i)}</span>
+              {t(`studio.step${i}`)}
+            </li>
+          ))}
+        </ol>
+        <button onClick={onNew} className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">
+          <Plus size={16} aria-hidden="true" /> {t("studio.newRequest")}
+        </button>
       </div>
     );
   } else {
@@ -566,23 +582,37 @@ export default function DocumentStudioPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("studio.eyebrow")}</p>
-          <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">{t("studio.heading")}</h1>
-          <p className="mt-3 leading-7 text-ink-muted">
-            {t("studio.intro")}
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      {/* Banner */}
+      <section className="relative overflow-hidden rounded-3xl bg-linear-to-r from-brand to-[#5B3E96] p-6 text-white shadow-lg shadow-brand/20 sm:p-8">
+        <div aria-hidden="true" className="absolute -right-14 -top-14 h-48 w-48 rounded-full bg-white/10" />
+        <div aria-hidden="true" className="absolute -bottom-20 right-24 h-40 w-40 rounded-full bg-white/5" />
+        <div className="relative">
+          <p className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-widest text-white/80">
+            <FileText size={15} aria-hidden="true" /> {t("studio.eyebrow")}
           </p>
+          <h1 className="mt-2 text-3xl font-semibold md:text-4xl">{t("studio.heading")}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/85">{t("studio.intro")}</p>
+          <ul aria-label={t("studio.servicesLabel")} className="mt-5 flex flex-wrap gap-2">
+            {[[FileSearch, "service.check"], [PenLine, "service.correction"], [FilePlus2, "service.make"]].map(([Icon, key]) => (
+              <li key={key} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
+                <Icon size={14} aria-hidden="true" /> {t(key)}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button
+              onClick={() => openForm()}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#5B3E96] shadow-sm hover:bg-white/90"
+            >
+              <Plus size={16} aria-hidden="true" /> {t("studio.newRequest")}
+            </button>
+            <Link to="/pricing" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-white underline-offset-4 hover:underline">
+              <Tag size={15} aria-hidden="true" /> {t("studio.seePrices")}
+            </Link>
+          </div>
         </div>
-        <button
-          onClick={() => openForm()}
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover"
-        >
-          <Plus size={16} aria-hidden="true" /> {t("studio.newRequest")}
-        </button>
-      </div>
+      </section>
 
       {/* Tabs */}
       <div role="tablist" aria-label={t("studio.sections")} className="mt-8 flex w-fit gap-1 rounded-xl bg-line p-1">
@@ -616,7 +646,7 @@ export default function DocumentStudioPage() {
             )}
           />
         ) : (
-          <MyRequestsTab reloadKey={reloadKey} onReload={reload} />
+          <MyRequestsTab reloadKey={reloadKey} onReload={reload} onNew={() => openForm()} />
         )}
       </div>
 
