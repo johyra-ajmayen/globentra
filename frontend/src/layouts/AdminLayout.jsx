@@ -106,7 +106,8 @@ export default function AdminLayout() {
       <SkipLink />
 
       {/* Large screens: fixed sidebar on the left */}
-      <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-line bg-surface lg:block">
+      {/* z-30: above the page content, so the bell's dropdown (which opens over the content) is never hidden under it */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-line bg-surface lg:block">
         <SidebarContent />
       </aside>
 

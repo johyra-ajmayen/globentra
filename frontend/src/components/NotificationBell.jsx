@@ -18,11 +18,18 @@ export default function NotificationBell({ align = "right" }) {
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [list, setList] = useState({ loaded: false, items: [], error: "" });
+  const [ringing, setRinging] = useState(false); // a short ring when the count goes up
   const boxRef = useRef(null);
+  const lastCount = useRef(null);
 
   // The small unread count: on load, every minute, and when the person comes back to the tab.
+  // When it grows (not on the first load), the bell rings once so the person notices.
   const refreshCount = useCallback(() => {
-    api("/notifications/unread-count").then((d) => setUnread(d.unreadCount)).catch(() => {});
+    api("/notifications/unread-count").then((d) => {
+      if (lastCount.current !== null && d.unreadCount > lastCount.current) setRinging(true);
+      lastCount.current = d.unreadCount;
+      setUnread(d.unreadCount);
+    }).catch(() => {});
   }, []);
   useEffect(() => {
     if (!user) return;
@@ -82,7 +89,7 @@ export default function NotificationBell({ align = "right" }) {
         aria-expanded={open}
         className="relative flex h-9 w-9 items-center justify-center rounded-full text-ink transition hover:bg-brand-soft"
       >
-        <Bell size={19} aria-hidden="true" />
+        <Bell size={19} aria-hidden="true" className={ringing ? "animate-bell-ring origin-top" : ""} onAnimationEnd={() => setRinging(false)} />
         {unread > 0 && (
           <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold tabular-nums text-white ring-2 ring-page">
             {unread > 99 ? "99+" : unread}
@@ -91,8 +98,10 @@ export default function NotificationBell({ align = "right" }) {
       </button>
 
       {open && (
+        // Phones: pinned below the top bar across the screen, so it can never run off an edge.
+        // Larger screens: hangs from the bell, towards `align`.
         <div
-          className={`absolute z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-raised shadow-lg ${align === "left" ? "left-0" : "right-0"}`}
+          className={`animate-pop-in z-50 overflow-hidden rounded-xl border border-line bg-raised shadow-xl max-sm:fixed max-sm:inset-x-3 max-sm:top-16 sm:absolute sm:mt-2 sm:w-[22rem] ${align === "left" ? "sm:left-0 sm:origin-top-left" : "sm:right-0 sm:origin-top-right"}`}
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <p className="text-sm font-semibold text-ink">{t("bell.label")}</p>
