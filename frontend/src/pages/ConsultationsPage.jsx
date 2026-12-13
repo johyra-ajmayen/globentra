@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { CalendarCheck, CalendarPlus, Clock, ExternalLink, Loader2, Video } from "lucide-react";
+import {
+  BadgeCheck, CalendarCheck, CalendarClock, CalendarPlus, CalendarX, Clock, ExternalLink, FileText,
+  GraduationCap, HandCoins, Loader2, MessageCircle, Plane, Video,
+} from "lucide-react";
 import { api } from "../lib/api";
 import { useLanguage } from "../context/LanguageContext";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Badge from "../components/Badge";
-import { CONSULTATION_TOPICS, formatSlot, formatSlotDay, formatSlotTime, slotDayKey } from "../lib/consultations";
+import { CONSULTATION_TOPICS, formatSlot, formatSlotDay, formatSlotTime, slotDateParts, slotDayKey } from "../lib/consultations";
 import { buildEventIcs, downloadIcs } from "../lib/calendar";
 
 // "Book a consultation" (Phase 5): a free video call with a GLOBENTRA advisor.
@@ -42,14 +45,24 @@ function YourConsultation({ c, onCancelled }) {
     downloadIcs("globentra-consultation.ics", ics);
   };
 
+  const parts = slotDateParts(c.startsAt, lang);
   return (
-    <section aria-labelledby="your-consultation" className="rounded-2xl border border-brand-text/40 bg-surface p-5 shadow-sm">
-      <h2 id="your-consultation" className="flex items-center gap-2 font-sans text-lg font-semibold text-ink">
-        <CalendarCheck size={20} aria-hidden="true" className="text-brand-text" /> {t("consult.yours")}
-      </h2>
-      <p className="mt-2 text-xl font-semibold text-ink">{formatSlot(c.startsAt, lang)}</p>
-      <p className="text-sm text-ink-muted">{t("consult.length", { minutes: n(c.durationMinutes) })}</p>
-      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+    <section aria-labelledby="your-consultation" className="animate-fade-in overflow-hidden rounded-2xl border border-line border-l-4 border-l-brand bg-surface shadow-sm">
+      <div className="flex items-center gap-4 bg-brand-soft px-5 py-4">
+        <span aria-hidden="true" className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-brand text-white shadow-sm">
+          <span className="text-2xl font-bold leading-none">{parts.day}</span>
+          <span className="mt-1 text-xs font-semibold uppercase">{parts.month}</span>
+        </span>
+        <div className="min-w-0">
+          <h2 id="your-consultation" className="flex items-center gap-2 font-sans text-sm font-semibold uppercase tracking-wide text-brand-text">
+            <CalendarCheck size={16} aria-hidden="true" /> {t("consult.yours")}
+          </h2>
+          <p className="mt-1 text-lg font-semibold text-ink sm:text-xl">{formatSlot(c.startsAt, lang)}</p>
+          <p className="text-sm text-ink-muted">{t("consult.length", { minutes: n(c.durationMinutes) })}</p>
+        </div>
+      </div>
+      <div className="p-5">
+      <dl className="grid gap-3 text-sm sm:grid-cols-2">
         <div><dt className="text-ink-muted">{t("consult.topicLabel")}</dt><dd className="font-medium text-ink">{t(`consult.topic.${c.topic}`)}</dd></div>
         {c.question && <div className="sm:col-span-2"><dt className="text-ink-muted">{t("consult.questionLabel")}</dt><dd className="whitespace-pre-line text-ink">{c.question}</dd></div>}
       </dl>
@@ -74,6 +87,7 @@ function YourConsultation({ c, onCancelled }) {
         <button type="button" onClick={() => setAsking(true)} className="rounded-lg px-3 py-2 text-sm font-semibold text-danger-text hover:bg-danger-bg">
           {t("consult.cancel")}
         </button>
+      </div>
       </div>
 
       <ConfirmDialog
@@ -100,9 +114,12 @@ function BookATime({ slots, onBooked, onTaken }) {
 
   if (!slots.length) {
     return (
-      <div className="rounded-2xl border border-dashed border-line bg-surface p-8 text-center">
-        <p className="font-medium text-ink">{t("consult.noSlots")}</p>
-        <p className="mt-1 text-sm text-ink-muted">
+      <div className="animate-fade-in rounded-2xl border border-line bg-surface p-6 text-center sm:p-10">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-text">
+          <CalendarX size={26} aria-hidden="true" />
+        </span>
+        <h2 className="mt-4 text-xl font-semibold text-ink">{t("consult.noSlots")}</h2>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink-muted">
           {t("consult.noSlotsHint")} <Link to="/contact" className="font-semibold text-brand-text hover:underline">{t("consult.contact")}</Link>
         </p>
       </div>
@@ -127,17 +144,21 @@ function BookATime({ slots, onBooked, onTaken }) {
 
   if (chosen) {
     return (
-      <form onSubmit={book} className="rounded-2xl border border-line bg-surface p-5" aria-labelledby="book-heading">
+      <form onSubmit={book} className="animate-fade-in rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6" aria-labelledby="book-heading">
         <h2 id="book-heading" className="font-sans text-lg font-semibold text-ink">{t("consult.chosen", { date: formatSlot(chosen.startsAt, lang) })}</h2>
         <fieldset className="mt-4">
           <legend className="text-sm font-medium text-ink">{t("consult.topicQuestion")}</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {CONSULTATION_TOPICS.map((id) => (
-              <label key={id} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${topic === id ? "border-brand bg-brand-soft" : "border-line"}`}>
-                <input type="radio" name="topic" value={id} required checked={topic === id} onChange={() => setTopic(id)} className="accent-brand" />
-                {t(`consult.topic.${id}`)}
-              </label>
-            ))}
+            {CONSULTATION_TOPICS.map((id) => {
+                const Icon = TOPIC_ICONS[id];
+                return (
+                  <label key={id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${topic === id ? "border-brand bg-brand-soft font-medium" : "border-line hover:border-brand-text"}`}>
+                    <input type="radio" name="topic" value={id} required checked={topic === id} onChange={() => setTopic(id)} className="accent-brand" />
+                    <Icon size={16} aria-hidden="true" className="shrink-0 text-brand-text" />
+                    {t(`consult.topic.${id}`)}
+                  </label>
+                );
+            })}
           </div>
         </fieldset>
         <label htmlFor="consult-question" className="mt-4 block text-sm font-medium text-ink">{t("consult.question")}</label>
@@ -169,16 +190,18 @@ function BookATime({ slots, onBooked, onTaken }) {
       <h2 id="free-times" className="font-sans text-lg font-semibold text-ink">{t("consult.pick")}</h2>
       <p className="text-sm text-ink-muted">{t("consult.timesNote")}</p>
       {state.error && <p role="alert" className="mt-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{state.error}</p>}
-      <div className="mt-4 space-y-4">
+      <div className="mt-4 space-y-3">
         {days.map((day) => (
-          <div key={day.key}>
-            <h3 className="font-sans text-sm font-semibold text-ink">{formatSlotDay(day.first, lang)}</h3>
-            <ul className="mt-2 flex flex-wrap gap-2">
+          <div key={day.key} className="rounded-2xl border border-line bg-surface p-4">
+            <h3 className="flex items-center gap-2 font-sans text-sm font-semibold text-ink">
+              <CalendarClock size={16} aria-hidden="true" className="text-brand-text" /> {formatSlotDay(day.first, lang)}
+            </h3>
+            <ul className="mt-3 flex flex-wrap gap-2">
               {day.slots.map((slot) => (
                 <li key={slot._id}>
                   <button type="button" onClick={() => { setChosen(slot); setState({ busy: false, error: "" }); }}
                     aria-label={t("consult.pickSlot", { date: formatSlot(slot.startsAt, lang) })}
-                    className="rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink transition hover:border-brand-text hover:bg-brand-soft">
+                    className="rounded-full border border-brand-text/40 bg-surface px-4 py-2 text-sm font-semibold text-brand-text transition hover:bg-brand hover:text-white">
                     {formatSlotTime(slot.startsAt, lang)}
                   </button>
                 </li>
@@ -191,10 +214,13 @@ function BookATime({ slots, onBooked, onTaken }) {
   );
 }
 
-const PAST_TONE = { done: "brand", missed: "warm", cancelled: "muted", booked: "muted" };
+const TOPIC_ICONS = { choosing: GraduationCap, funding: HandCoins, documents: FileText, visa: Plane, other: MessageCircle };
+const PERKS = [[BadgeCheck, "consult.perkFree"], [Video, "consult.perkVideo"], [Clock, "consult.perkCancel"]];
+
+const PAST_TONE ={ done: "brand", missed: "warm", cancelled: "muted", booked: "muted" };
 
 export default function ConsultationsPage() {
-  const { t, lang } = useLanguage();
+  const { t, lang, n } = useLanguage();
   const [reloadKey, setReloadKey] = useState(0);
   const [result, setResult] = useState({ key: -1, mine: null, slots: [], error: "" });
   const [notice, setNotice] = useState("");
@@ -213,10 +239,36 @@ export default function ConsultationsPage() {
   const past = result.mine?.past || [];
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-10">
-      <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("consult.eyebrow")}</p>
-      <h1 className="mt-2 text-3xl font-semibold text-ink md:text-4xl">{t("consult.title")}</h1>
-      <p className="mt-3 text-ink-muted">{t("consult.intro")}</p>
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+      <section className="relative overflow-hidden rounded-3xl bg-linear-to-r from-brand to-[#5B3E96] p-6 text-white shadow-lg shadow-brand/20 sm:p-8">
+        <div aria-hidden="true" className="absolute -right-14 -top-14 h-48 w-48 rounded-full bg-white/10" />
+        <div aria-hidden="true" className="absolute -bottom-20 right-24 h-40 w-40 rounded-full bg-white/5" />
+        <div className="relative">
+          <p className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-widest text-white/80">
+            <Video size={15} aria-hidden="true" /> {t("consult.eyebrow")}
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold md:text-4xl">{t("consult.title")}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/85">{t("consult.intro")}</p>
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {PERKS.map(([Icon, key]) => (
+              <li key={key} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
+                <Icon size={14} aria-hidden="true" /> {t(key)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {result.mine && !upcoming && (
+        <ol aria-label={t("consult.howTitle")} className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <li key={i} className="flex items-start gap-3 rounded-xl border border-line bg-surface p-3 text-sm text-ink">
+              <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{n(i)}</span>
+              {t(`consult.step${i}`)}
+            </li>
+          ))}
+        </ol>
+      )}
 
       {notice && <p role="status" className="mt-5 rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-ink">{notice}</p>}
       {result.error && (

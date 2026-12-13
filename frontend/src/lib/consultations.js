@@ -29,6 +29,12 @@ export const formatSlotTime = (iso, lang = "en") =>
 export const formatSlotDay = (iso, lang = "en") =>
   new Date(iso).toLocaleDateString(locale(lang), { ...zone, weekday: "long", day: "numeric", month: "long" });
 
+// { day: "13", month: "Dec" }: for the calendar-style date tile.
+export const slotDateParts = (iso, lang = "en") => ({
+  day: new Date(iso).toLocaleDateString(locale(lang), { ...zone, day: "numeric" }),
+  month: new Date(iso).toLocaleDateString(locale(lang), { ...zone, month: "short" }),
+});
+
 // "2026-12-13": the day in Bangladesh, for grouping slots by day.
 export const slotDayKey = (iso) => new Date(iso).toLocaleDateString("en-CA", zone);
 

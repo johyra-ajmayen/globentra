@@ -86,6 +86,18 @@ describe("Book a consultation", () => {
     const past = screen.getByRole("heading", { name: "Earlier consultations" }).closest("section");
     expect(within(past).getByText("Cancelled")).toBeInTheDocument();
     expect(within(past).getByText(/Reason: The advisor is ill/)).toBeInTheDocument();
+    // The banner promises and the three steps, shown while nothing is booked.
+    expect(screen.getByText("100% free")).toBeInTheDocument();
+    const steps = screen.getByRole("list", { name: "How it works" });
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("hides the steps once a consultation is booked", async () => {
+    await renderApp("/consultations", student, {
+      routes: { "GET /consultations/mine": { body: { upcoming: booking, past: [] } } },
+    });
+    expect(await screen.findByRole("heading", { name: "Your consultation" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "How it works" })).not.toBeInTheDocument();
   });
 
   it("the dashboard shows the next consultation, or a way to book one", async () => {
