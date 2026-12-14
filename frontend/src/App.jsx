@@ -4,6 +4,7 @@ import RequireAuth from "./components/RequireAuth";
 import BrandLoader from "./components/BrandLoader";
 import RouteAnnouncer from "./components/RouteAnnouncer";
 import AssistantWidget from "./components/assistant/AssistantWidget";
+import ScrollManager from "./components/ScrollManager";
 import LanguageAccountSync from "./components/LanguageAccountSync";
 import PublicLayout from "./layouts/PublicLayout";
 import Homepage from "./pages/Homepage"; // loaded straight away: it is the first page most visitors see
@@ -181,6 +182,7 @@ function App() {
       </Routes>
       {/* The floating AI assistant (hides itself in the admin area, on sign-in pages and on /assistant) */}
       <AssistantWidget />
+      <ScrollManager />
     </Suspense>
   );
 }
