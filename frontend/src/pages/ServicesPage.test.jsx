@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderApp, student } from "../test/app";
+import { renderApp, serviceOptions, student } from "../test/app";
 
 const sent = (fake, method, path) => fake.calls.filter((c) => c.method === method && c.path === path);
 
@@ -56,8 +56,66 @@ describe("Services", () => {
     expect(screen.getByText("Thank you. We'll reply within 2 working days by WhatsApp. We've also sent a confirmation to rahim@test.local.")).toBeInTheDocument();
     expect(sent(fake, "POST", "/services/interest")[0].body).toEqual({
       name: "Rahim Uddin", email: "rahim@test.local", phone: "+880 1700-000000", contactBy: "whatsapp", country: "India",
-      message: "Knee surgery for my father", website: "", service: "medical", language: "en",
+      message: "Knee surgery for my father", website: "", option: "", service: "medical", language: "en",
     });
+  }, 20000);
+
+  it("shows realistic options with estimated costs, filters by country, and asks about one", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/services/medical", null, {
+      routes: {
+        "GET /services/options": { body: { options: serviceOptions } },
+        "POST /services/interest": { status: 201, body: { message: "Thank you!" } },
+      },
+    });
+    const options = await screen.findByRole("region", { name: "Popular options" });
+    expect(sent(fake, "GET", "/services/options")[0].url).toMatch(/service=medical/);
+    expect(within(options).getByText("2 options")).toBeInTheDocument();
+    const knee = within(options).getByRole("heading", { level: 3, name: "Knee replacement in Chennai" }).closest("li");
+    expect(knee).toHaveTextContent("Chennai, India");
+    expect(knee).toHaveTextContent("Popular");
+    expect(knee).toHaveTextContent("৳6,00,000 – ৳9,00,000"); // lakh grouping
+    expect(knee).toHaveTextContent("Estimate; the hospital confirms the final price.");
+    const online = within(options).getByRole("heading", { level: 3, name: "Online second opinion" }).closest("li");
+    expect(online).toHaveTextContent("Online or any country");
+    expect(online).toHaveTextContent("Free");
+
+    // Only one country, so there's no filter; with two it would appear.
+    expect(within(options).queryByRole("group", { name: "Filter by country" })).toBeNull();
+
+    await user.click(within(knee).getByRole("button", { name: "Ask about this: Knee replacement in Chennai" }));
+    const form = screen.getByRole("region", { name: "Ask for free help" });
+    expect(within(form).getByText("About: Knee replacement in Chennai")).toBeInTheDocument();
+    await user.type(within(form).getByLabelText("What do you need?"), "For my father, next month");
+    await user.type(within(form).getByLabelText("Your name"), "Rahim Uddin");
+    await user.type(within(form).getByLabelText("Your email"), "rahim@test.local");
+    await user.click(within(form).getByRole("button", { name: "Send my request" }));
+    await screen.findByText("Request sent!");
+    expect(sent(fake, "POST", "/services/interest")[0].body).toMatchObject({ option: "Knee replacement in Chennai", service: "medical" });
+  }, 20000);
+
+  it("filters options by country and the chosen option can be removed", async () => {
+    const user = userEvent.setup();
+    await renderApp("/services/medical", null, {
+      routes: { "GET /services/options": { body: { options: [...serviceOptions, { ...serviceOptions[0], _id: "so3", title: "Heart check-up in Bangkok", country: "Thailand", city: "Bangkok", tag: "" }] } } },
+    });
+    const filter = await screen.findByRole("group", { name: "Filter by country" });
+    await user.click(within(filter).getByRole("button", { name: "Thailand" }));
+    expect(within(filter).getByRole("button", { name: "Thailand" })).toHaveAttribute("aria-pressed", "true");
+    const options = screen.getByRole("region", { name: "Popular options" });
+    expect(within(options).getByText("1 option")).toBeInTheDocument();
+    expect(within(options).queryByText("Knee replacement in Chennai")).toBeNull();
+
+    await user.click(within(options).getByRole("button", { name: "Ask about this: Heart check-up in Bangkok" }));
+    const form = screen.getByRole("region", { name: "Ask for free help" });
+    await user.click(within(form).getByRole("button", { name: "Remove “Heart check-up in Bangkok” from your request" }));
+    expect(within(form).queryByText(/About:/)).toBeNull();
+  }, 20000);
+
+  it("still offers the request form when the options can't load", async () => {
+    await renderApp("/services/travel", null, { routes: { "GET /services/options": { status: 500, body: { message: "Server error" } } } });
+    expect(await screen.findByText(/We couldn't load the options just now/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send my request" })).toBeInTheDocument();
   }, 20000);
 
   it("signed-in people get their name and email filled in; errors are shown", async () => {

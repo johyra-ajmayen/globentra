@@ -4,7 +4,7 @@
 import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { admin, renderApp, student } from "./test/app";
+import { admin, renderApp, serviceOptions, student } from "./test/app";
 import { findA11yProblems } from "./test/a11y";
 
 async function expectAccessible(route, who) {
@@ -22,7 +22,7 @@ const PAGES = [
   ["/opportunities?country=Germany&degree=master", student], ["/orders", student], ["/checkout/o1", student], ["/orders/o2/receipt", student],
   ["/assistant", student], ["/notifications", student], ["/settings", student], ["/community?tab=mine", student], ["/community/new?kind=story", student], ["/community/cp1", student],
   ["/admin", admin], ["/admin/users", admin], ["/admin/orders", admin], ["/admin/pricing", admin],
-  ["/admin/activity", admin], ["/admin/messages", admin], ["/admin/site-info", admin], ["/admin/community", admin], ["/admin/consultations", admin], ["/admin/interview-questions", admin], ["/admin/support", admin], ["/admin/support?ticket=st1", admin], ["/admin/ai", admin], ["/admin/service-waitlist", admin],
+  ["/admin/activity", admin], ["/admin/messages", admin], ["/admin/site-info", admin], ["/admin/community", admin], ["/admin/consultations", admin], ["/admin/interview-questions", admin], ["/admin/support", admin], ["/admin/support?ticket=st1", admin], ["/admin/ai", admin], ["/admin/service-waitlist", admin], ["/admin/service-options", admin],
   ["/admin/opportunities", admin], ["/admin/opportunities/o1", admin], ["/admin/dev-inbox", admin],
 ];
 
@@ -46,6 +46,14 @@ describe("accessibility of opened dialogs and menus", () => {
     await user.click(await screen.findByRole("button", { name: /Details & preview: Academic CV Template/ }));
     await screen.findByRole("dialog", { name: "Academic CV Template" });
     await check("template details");
+  }, 20000);
+
+  it("a service page with its options, after choosing one to ask about", async () => {
+    const user = userEvent.setup();
+    await renderApp("/services/medical", null, { routes: { "GET /services/options": { body: { options: serviceOptions } } } });
+    await user.click(await screen.findByRole("button", { name: "Ask about this: Online second opinion" }));
+    await screen.findByText("About: Online second opinion");
+    await check("service options");
   }, 20000);
 
   it("Document Studio: the new request dialog", async () => {

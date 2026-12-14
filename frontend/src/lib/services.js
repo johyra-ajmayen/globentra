@@ -17,6 +17,11 @@ export const SERVICES = [
 
 export const serviceByKind = (kind) => SERVICES.find((s) => s.kind === kind) || null;
 
+// Taka the way people in Bangladesh write it, with lakh grouping: "৳6,00,000" (Bangla digits in
+// Bangla: "৳৬,০০,০০০").
+export const formatTaka = (lang, value) =>
+  `৳${new Intl.NumberFormat(lang === "bn" ? "bn-BD" : "en-IN", { maximumFractionDigits: 0 }).format(value)}`;
+
 // The admin's English names (Admin -> Service requests).
 export const SERVICE_ADMIN_NAMES = {
   medical: "Medical treatment", travel: "Travel", jobs: "Overseas jobs", academic: "Academic careers", relocation: "Relocation",

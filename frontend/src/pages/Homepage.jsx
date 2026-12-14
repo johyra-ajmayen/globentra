@@ -10,6 +10,7 @@ import Destinations from "../components/home/Destinations";
 import HowItWorks from "../components/home/HowItWorks";
 import AiGuidance from "../components/home/AiGuidance";
 import DocumentAssistance from "../components/home/DocumentAssistance";
+import Services from "../components/home/Services";
 import FinalCta from "../components/home/FinalCta";
 import { useHomepage } from "../context/HomepageContext";
 
@@ -45,6 +46,7 @@ const Homepage = () => {
         <HowItWorks />
         <AiGuidance />
         <DocumentAssistance />
+        <Services />
         <FinalCta />
       </main>
       <Footer />

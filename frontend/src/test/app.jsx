@@ -175,7 +175,23 @@ const commonRoutes = {
   "GET /support/link-options": { body: { orders: [{ id: "o1", label: "Document Check: My SOP", status: "pending" }], requests: [] } },
   "GET /cost-planner": { body: { countries: [costGuide], rates: { BDT: 1, EUR: 140, GBP: 163 }, ratesChecked: "2026-12" } },
   "GET /consultations/slots": { body: { slots: [{ _id: "sl1", startsAt: soon, durationMinutes: 30 }, { _id: "sl2", startsAt: new Date(new Date(soon).getTime() + 30 * 60000).toISOString(), durationMinutes: 30 }] } },
+  "GET /services/options": { body: { options: [] } },
 };
+
+// Services: two made-up packages in different countries (costs in taka).
+export const serviceOptions = [
+  {
+    _id: "so1", service: "medical", title: "Knee replacement in Chennai", country: "India", city: "Chennai",
+    summary: "Planned knee surgery at a large private hospital, with a short stay after.",
+    includes: ["Hospital shortlist", "Visa letter help"], costFrom: 600000, costTo: 900000,
+    costNote: "Estimate; the hospital confirms the final price.", duration: "2–3 weeks", tag: "Popular",
+  },
+  {
+    _id: "so2", service: "medical", title: "Online second opinion", country: "", city: "",
+    summary: "A specialist reviews your reports by video, without travelling.",
+    includes: ["Report review"], costFrom: 0, costTo: 0, costNote: "", duration: "1 week", tag: "",
+  },
+];
 // Phase 5: one booked consultation still waiting for its video link.
 export const consultation = {
   _id: "cs1", startsAt: soon, durationMinutes: 30, status: "booked", topic: "funding",
@@ -187,7 +203,7 @@ export const consultation = {
 // Phase 6: someone on the medical-treatment waitlist (made-up details).
 export const waitlistEntry = {
   _id: "wl1", service: "medical", name: "Rahim Uddin", email: "rahim@test.local", phone: "+880 1700-000000", country: "India",
-  message: "Knee surgery for my father", contactBy: "whatsapp", language: "bn", status: "new", contactedAt: null, createdAt: "2026-12-10T08:00:00Z",
+  option: "Knee replacement in Chennai", message: "Knee surgery for my father", contactBy: "whatsapp", language: "bn", status: "new", contactedAt: null, createdAt: "2026-12-10T08:00:00Z",
 };
 
 export const aiSettings = {
@@ -204,6 +220,7 @@ export const aiSettings = {
 
 const adminRoutes = {
   "GET /admin/service-waitlist": { body: { entries: [waitlistEntry], total: 1, page: 1, pages: 1, counts: { medical: { total: 1, new: 1 }, travel: { total: 0, new: 0 }, jobs: { total: 2, new: 0 }, academic: { total: 0, new: 0 }, relocation: { total: 0, new: 0 } } } },
+  "GET /admin/service-options": { body: { options: [{ ...serviceOptions[0], status: "published", sortOrder: 0, sample: true }, { ...serviceOptions[1], status: "draft", sortOrder: 1 }], counts: { medical: { total: 2, published: 1 }, travel: { total: 0, published: 0 }, jobs: { total: 5, published: 5 }, academic: { total: 0, published: 0 }, relocation: { total: 0, published: 0 } } } },
   "GET /admin/ai": { body: aiSettings },
   "GET /admin/consultations": { body: { consultations: [consultation], view: "upcoming", counts: { upcoming: 1, open: 3, needsLink: 1 } } },
   "GET /admin/support": { body: { view: "open", page: 1, pages: 1, total: 1, counts: { open: 1, answered: 0, closed: 2 }, tickets: [{ ...ticketSummary(supportTicket), status: "open", user: { _id: "u1", fullName: "Amina Rahman", email: "amina@test.local" } }] } },

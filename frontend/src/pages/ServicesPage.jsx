@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
-  ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Clock, GraduationCap, HandHeart, Languages, Loader2,
-  Mail, MessageCircle, Phone, Send, ShieldAlert, ShieldCheck, Sparkles,
+  ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Clock, Globe2, GraduationCap, HandHeart, Languages, Loader2,
+  Mail, MapPin, MessageCircle, Phone, Send, ShieldAlert, ShieldCheck, Sparkles, Tag, X,
 } from "lucide-react";
 import { api } from "../lib/api";
-import { SERVICES, serviceByKind } from "../lib/services";
+import ServiceArt from "../assets/illustrations/ServiceArt";
+import { SERVICES, formatTaka, serviceByKind } from "../lib/services";
 import { usePageTitle } from "../lib/usePageTitle";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -81,6 +82,12 @@ function ServiceList() {
       <header className="relative overflow-hidden rounded-3xl bg-linear-to-r from-brand to-[#5B3E96] p-6 text-white shadow-lg shadow-brand/20 sm:p-10">
         <div aria-hidden="true" className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
         <div aria-hidden="true" className="absolute -bottom-24 right-32 h-48 w-48 rounded-full bg-white/5" />
+        {/* A small 3D collage of the services (wide screens) */}
+        <div aria-hidden="true" className="absolute right-4 top-1/2 hidden h-56 w-80 -translate-y-1/2 lg:block">
+          <ServiceArt kind="travel" className="absolute left-0 top-0 h-36 w-44 animate-float" />
+          <ServiceArt kind="medical" className="absolute right-0 top-4 h-32 w-40 animate-float [animation-delay:1.2s]" />
+          <ServiceArt kind="study" className="absolute bottom-0 left-20 h-32 w-40 animate-float [animation-delay:0.6s]" />
+        </div>
         <div className="relative max-w-2xl">
           <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-white/80">
             <Sparkles size={15} aria-hidden="true" /> {t("services.eyebrow")}
@@ -97,11 +104,12 @@ function ServiceList() {
         <h2 id="services-all" className="text-xl font-semibold text-ink">{t("services.allTitle")}</h2>
         <ul className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {/* Study abroad: the main service, with its own pages */}
-          <li className="animate-fade-in flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none">
-            <div className="relative flex h-28 items-end bg-linear-to-br from-brand to-[#5B3E96] p-4 text-white">
-              <div aria-hidden="true" className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" />
-              <GraduationCap size={40} aria-hidden="true" className="relative" />
-              <span className="absolute right-4 top-4 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-[#5B3E96]">{t("services.mostPopular")}</span>
+          <li className="group animate-fade-in flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none">
+            <div className="relative flex h-40 items-end overflow-hidden bg-linear-to-br from-brand to-[#5B3E96] p-4 text-white">
+              <div aria-hidden="true" className="absolute -left-8 -top-10 h-32 w-32 rounded-full bg-white/10" />
+              <ServiceArt kind="study" className="absolute -right-2 bottom-0 h-36 w-44 transition duration-500 group-hover:scale-105" />
+              <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur"><GraduationCap size={22} aria-hidden="true" /></span>
+              <span className="absolute left-4 top-4 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-[#5B3E96]">{t("services.mostPopular")}</span>
             </div>
             <div className="flex flex-1 flex-col p-5">
               <h3 className="text-lg font-semibold text-ink">{t("services.studentsTitle")}</h3>
@@ -114,10 +122,11 @@ function ServiceList() {
           </li>
 
           {SERVICES.map(({ kind, icon: Icon, tone }) => (
-            <li key={kind} className="animate-fade-in flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none">
-              <div className={`relative flex h-28 items-end bg-linear-to-br p-4 text-white ${tone.banner}`}>
-                <div aria-hidden="true" className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/10" />
-                <Icon size={40} aria-hidden="true" className="relative" />
+            <li key={kind} className="group animate-fade-in flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none">
+              <div className={`relative flex h-40 items-end overflow-hidden bg-linear-to-br p-4 text-white ${tone.banner}`}>
+                <div aria-hidden="true" className="absolute -left-8 -top-10 h-32 w-32 rounded-full bg-white/10" />
+                <ServiceArt kind={kind} className="absolute -right-2 bottom-0 h-36 w-44 transition duration-500 group-hover:scale-105" />
+                <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur"><Icon size={22} aria-hidden="true" /></span>
               </div>
               <div className="flex flex-1 flex-col p-5">
                 <h3 className="text-lg font-semibold text-ink">{t(`services.${kind}.title`)}</h3>
@@ -158,7 +167,9 @@ const WAYS = [
   { id: "whatsapp", icon: MessageCircle, key: "services.byWhatsapp", way: "services.wayWhatsapp" },
 ];
 
-function RequestForm({ kind }) {
+// option: the title of the option the person chose ("Ask about this"), or "". onClearOption
+// removes it.
+function RequestForm({ kind, option = "", onClearOption }) {
   const { t, lang } = useLanguage();
   const user = useAuth()?.user; // filled in for signed-in people (the page is public)
   const [form, setForm] = useState({ name: user?.fullName || "", email: user?.email || "", phone: "", contactBy: "email", country: "", message: "", website: "" });
@@ -170,7 +181,7 @@ function RequestForm({ kind }) {
     e.preventDefault();
     setState({ sending: true, error: "", done: null });
     try {
-      await api("/services/interest", { method: "POST", body: { ...form, service: kind, language: lang } });
+      await api("/services/interest", { method: "POST", body: { ...form, option, service: kind, language: lang } });
       setState({ sending: false, error: "", done: { email: form.email.trim(), way: form.contactBy } });
     } catch (err) {
       setState({ sending: false, error: err.message, done: null });
@@ -196,6 +207,16 @@ function RequestForm({ kind }) {
 
   return (
     <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
+      {option && (
+        <p className="animate-fade-in flex items-start gap-2 rounded-xl border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-ink">
+          <Tag size={15} className="mt-0.5 shrink-0 text-brand-text" aria-hidden="true" />
+          <span className="min-w-0 flex-1">{t("services.aboutOption", { option })}</span>
+          <button type="button" onClick={onClearOption} aria-label={t("services.removeOption", { option })}
+            className="-m-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-white/60 hover:text-ink">
+            <X size={14} aria-hidden="true" />
+          </button>
+        </p>
+      )}
       <div>
         <label htmlFor="sr-message" className={labelCls}>{t("services.message")}</label>
         <textarea id="sr-message" rows={4} value={form.message} onChange={set("message")} required minLength={10} maxLength={1000}
@@ -312,11 +333,128 @@ function Faq({ kind }) {
   );
 }
 
+// The service's options, like listings (GET /api/services/options): a country filter, then cards
+// with what's included, an estimated cost and how long it takes. "Ask about this" fills in the form.
+// Shown only when there are options; if they can't load, the form below still works.
+function ServiceOptions({ service, onAsk }) {
+  const { t, lang, n, country: countryName } = useLanguage();
+  const { kind, tone } = service;
+  const [result, setResult] = useState({ kind: "", options: [], error: false });
+  const [place, setPlace] = useState("");
+
+  useEffect(() => {
+    let ignore = false;
+    api(`/services/options?service=${kind}`)
+      .then((d) => { if (!ignore) setResult({ kind, options: d.options || [], error: false }); })
+      .catch(() => { if (!ignore) setResult({ kind, options: [], error: true }); });
+    return () => { ignore = true; };
+  }, [kind]);
+
+  const loading = result.kind !== kind;
+  if (loading) {
+    return (
+      <div role="status" aria-label={t("services.optionsLoading")} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {[0, 1].map((i) => <div key={i} className="h-64 animate-pulse rounded-2xl bg-line/50" />)}
+      </div>
+    );
+  }
+  if (result.error) return <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-ink-muted">{t("services.optionsError")}</p>;
+  if (!result.options.length) return null;
+
+  const countries = [...new Set(result.options.map((o) => o.country).filter(Boolean))];
+  const shown = place ? result.options.filter((o) => o.country === place) : result.options;
+  return (
+    <section aria-labelledby="svc-options">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="svc-options" className="text-xl font-semibold text-ink">{t("services.optionsTitle")}</h2>
+          <p className="mt-1 text-sm text-ink-muted">{t("services.optionsIntro")}</p>
+        </div>
+        <p className="text-xs font-semibold text-brand-text">{t(shown.length === 1 ? "services.optionsCountOne" : "services.optionsCount", { count: n(shown.length) })}</p>
+      </div>
+      {countries.length > 1 && (
+        <div role="group" aria-label={t("services.filterCountry")} className="mt-4 flex flex-wrap gap-2">
+          {["", ...countries].map((c) => (
+            <button key={c || "all"} type="button" aria-pressed={place === c} onClick={() => setPlace(c)}
+              className={`min-h-9 rounded-full border px-3.5 text-xs font-semibold transition ${place === c ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-brand-text"}`}>
+              {c ? countryName(c) : t("services.allCountries")}
+            </button>
+          ))}
+        </div>
+      )}
+      <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {shown.map((o) => (
+          <li key={o._id} className="animate-fade-in flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none">
+            <div className={`relative flex items-start justify-between gap-2 bg-linear-to-br px-4 py-3 text-white ${tone.banner}`}>
+              <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold">
+                {o.country ? <MapPin size={13} aria-hidden="true" /> : <Globe2 size={13} aria-hidden="true" />}
+                <span className="truncate">{o.country ? [o.city, countryName(o.country)].filter(Boolean).join(", ") : t("services.anyCountry")}</span>
+              </p>
+              {o.tag && <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-[#282333]">{o.tag}</span>}
+            </div>
+            <div className="flex flex-1 flex-col p-4">
+              <h3 className="font-sans text-base font-semibold leading-snug text-ink">{o.title}</h3>
+              <p className="mt-1.5 text-sm leading-6 text-ink-muted">{o.summary}</p>
+              {o.includes?.length > 0 && (
+                <ul className="mt-3 space-y-1.5" aria-label={t("services.includes")}>
+                  {o.includes.slice(0, 4).map((item) => (
+                    <li key={item} className="flex items-start gap-2 text-sm text-ink">
+                      <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-brand-text" aria-hidden="true" /> {item}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-auto pt-4">
+                <div className="rounded-xl bg-page p-3 text-xs">
+                  <dl className="grid grid-cols-2 gap-2">
+                    <div className="min-w-0">
+                      <dt className="font-semibold uppercase tracking-wide text-ink-muted">{t("services.estimate")}</dt>
+                      <dd className="mt-0.5 text-sm font-bold text-ink">{costText(o, t, lang)}</dd>
+                    </div>
+                    {o.duration && (
+                      <div className="min-w-0">
+                        <dt className="font-semibold uppercase tracking-wide text-ink-muted">{t("services.duration")}</dt>
+                        <dd className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-ink"><Clock size={13} aria-hidden="true" /> {o.duration}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  {o.costNote && <p className="mt-2 leading-5 text-ink-muted">{o.costNote}</p>}
+                </div>
+                <button type="button" onClick={() => onAsk(o.title)}
+                  className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover">
+                  <Send size={14} aria-hidden="true" /> {t("services.askAbout")}<span className="sr-only">: {o.title}</span>
+                </button>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// "About ৳6,00,000 – ৳9,00,000", "From ৳60,000", "Free" or "Ask us".
+function costText(o, t, lang) {
+  if (o.costFrom === 0 && (o.costTo === 0 || o.costTo == null)) return t("services.costFree");
+  if (o.costFrom != null && o.costTo != null && o.costTo !== o.costFrom) return t("services.costRange", { from: formatTaka(lang, o.costFrom), to: formatTaka(lang, o.costTo) });
+  if (o.costFrom != null) return t("services.costFrom", { from: formatTaka(lang, o.costFrom) });
+  if (o.costTo != null) return t("services.costUpTo", { to: formatTaka(lang, o.costTo) });
+  return t("services.costAsk");
+}
+
 function ServiceDetail({ service }) {
   const { t } = useLanguage();
   const { kind, icon: Icon, items, ready, tone } = service;
   const user = useAuth()?.user;
   usePageTitle(t(`services.${kind}.title`));
+  // The option the person asked about: shown on the form and sent with the request.
+  const [option, setOption] = useState({ kind, title: "" });
+  const chosen = option.kind === kind ? option.title : "";
+  function askAbout(title) {
+    setOption({ kind, title });
+    document.getElementById("ask")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => document.getElementById("sr-message")?.focus({ preventScroll: true }), 400);
+  }
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <Link to="/services" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-brand-text hover:underline">
@@ -325,8 +463,9 @@ function ServiceDetail({ service }) {
 
       <header className={`relative mt-2 overflow-hidden rounded-3xl bg-linear-to-br p-6 text-white shadow-lg sm:p-10 ${tone.banner}`}>
         <div aria-hidden="true" className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
-        <Icon aria-hidden="true" className="absolute -bottom-6 right-6 hidden h-40 w-40 text-white/10 sm:block" />
-        <div className="relative max-w-2xl">
+        <div aria-hidden="true" className="absolute -bottom-20 right-24 h-48 w-48 rounded-full bg-white/5" />
+        <ServiceArt kind={kind} className="absolute -bottom-2 right-2 hidden h-56 w-64 animate-float-slow md:block lg:right-10 lg:h-64 lg:w-72" />
+        <div className="relative max-w-2xl md:max-w-[55%]">
           <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-white/85">
             <Icon size={16} aria-hidden="true" /> {t(`services.${kind}.who`)}
           </p>
@@ -366,6 +505,7 @@ function ServiceDetail({ service }) {
             )}
           </section>
 
+          <ServiceOptions service={service} onAsk={askAbout} />
           <HowItWorks id="svc-how" />
           <ReadyChecklist kind={kind} count={ready} />
 
@@ -387,7 +527,7 @@ function ServiceDetail({ service }) {
           </h2>
           <p className="mt-1 text-sm text-ink-muted">{t("services.formIntro")}</p>
           {/* Starts again when the sign-in finishes loading, so the name and email are filled in. */}
-          <RequestForm key={`${kind}|${user?.email || ""}`} kind={kind} />
+          <RequestForm key={`${kind}|${user?.email || ""}`} kind={kind} option={chosen} onClearOption={() => setOption({ kind, title: "" })} />
         </section>
       </div>
     </div>
