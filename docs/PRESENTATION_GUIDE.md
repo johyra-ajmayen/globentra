@@ -1,0 +1,139 @@
+# GLOBENTRA presentation guide
+
+How to demonstrate GLOBENTRA honestly: what to prepare, which accounts to use, the exact
+click-through for the customer and the admin, and how to clean up afterwards.
+
+Everything in the demo is **fictional**: people use `example.com` emails (a domain reserved for
+examples, so no email reaches a real person), universities and scholarships do not exist, and
+prices are sample prices marked **DEMO / FICTIONAL**. No real medical, job or visa facts are used.
+
+## 1. Before the day
+
+**You need**
+- The backend and frontend running, or the live site (Vercel + Render + MongoDB Atlas).
+- Your own admin account with two-step sign-in set up (an authenticator app on your phone).
+- In `backend/.env` (names only; never share the values):
+  - `MONGODB_URI`: the database the demo goes into.
+  - `DEMO_PASSWORD`: the password of every demo account (at least 12 characters).
+  - `DEMO_SITE_URL`: only when your `CLIENT_URL` is `localhost`, so the demo "Apply" links point
+    at the live site (e.g. `https://globentra.vercel.app`).
+
+**Add the demo** (from the `backend` folder):
+
+```bash
+npm run demo:live                      # shows what is there now
+npm run demo:live -- --add             # demo students + fictional listings (hidden) + demo customers with enquiries
+npm run demo:live -- --add-enquiries   # only the demo customers, if the students are there already
+npm run demo:live -- --publish         # just before presenting: show the fictional listings
+```
+
+The demo enquiries get the next free references (for example `MED-1001` to `REL-1005`); the
+command prints them.
+
+## 2. The demo accounts
+
+All use the password in your `DEMO_PASSWORD`.
+
+**Study abroad (students)**
+
+| Account | Shows |
+|---|---|
+| `nusrat.jahan@example.com` | An offer (with after-offer checklists), an interview and a submitted application |
+| `tanvir.ahmed@example.com` | Applications being prepared and planned, saved listings |
+| `rakib.hasan@example.com` | A new student, in Bangla: track, Apply on the demo portal, "Did you apply?" |
+| `farhana.islam@example.com` | An alumna with an earlier offer |
+
+**The other five services (customers)**: one enquiry each, at a different stage.
+
+| Account | From | Service and stage | What to show |
+|---|---|---|---|
+| `shirin.akter@example.com` | Dhaka | **Medical**: knee replacement for her father; **waiting for her reply** (the team asked for an X-ray summary) | The customer replies; the case goes back to "Under review" |
+| `mahmudul.karim@example.com` | Chattogram | **Travel**: family holiday to Malaysia; **waiting for his decision** on a ৳6,000 sample estimate | The customer accepts; the case becomes "In progress" |
+| `jamal.uddin@example.com` | Cumilla | **Jobs**: an agent asks ৳3 lakh for a Dubai job; **new**, in Bangla, no reply yet | The admin sends the first reply (the "reply within 2 days" target) |
+| `sabrina.rahman@example.com` | Rajshahi | **Academic**: postdoc in Germany; quote **accepted**, **in progress** | The full history: messages, a fixed quote, acceptance |
+| `kamrul.hossain@example.com` | Sylhet | **Relocation**: wife and daughter joining him in Canada; **completed** with a document checklist | A finished case, with an honest "guidance, not legal advice" note |
+
+**Admin**: your own admin account. There is no demo admin, on purpose: a demo admin with a known
+password would be a way into the real site.
+
+## 3. Customer story (about 6 minutes)
+
+1. **Homepage** (signed out). Point out the promise under the heading: free to ask, a reply
+   within 2 working days, English or Bangla. Scroll to "What do you need help with?": six equal
+   services.
+2. Switch to **বাংলা** in the top bar, then back to English.
+3. Open **Medical treatment abroad**: what we help with, realistic options with estimated costs
+   (and what they include), the emergency warning ("call 999"), the FAQ.
+4. In **Ask for free help**, fill in the form as a visitor with a made-up name and an
+   `@example.com` email. Show the optional questions (who needs treatment, what kind). Send it:
+   the confirmation shows the **reference number**.
+5. **Sign in** as `mahmudul.karim@example.com`. The dashboard shows **Your enquiries**; open
+   **My enquiries**: the travel enquiry says **"Your reply is needed"**.
+6. Open it: the next step, the **estimate** in taka with what is and isn't included and the
+   "sample price" note, the team's messages, the progress on the right.
+7. Write a short reply and send it. Then **Accept** the estimate and confirm. The status becomes
+   **In progress**. Nothing is charged: accepting tells the team to go ahead.
+8. Sign out, sign in as `shirin.akter@example.com` and show the medical case waiting for her
+   reply, and the **notification** bell.
+
+## 4. Admin story (about 6 minutes)
+
+1. **Sign in** with your admin account and the code from your authenticator app (two-step
+   sign-in is required for admins).
+2. **Dashboard**: the numbers come from the database.
+3. **Service requests**: one tab per service with how many are open and new. Use the filters
+   (Open, Reply overdue, Waiting for customer, Closed) and the search box (try the jobs reference).
+4. Open the **jobs** enquiry from Jamal (in Bangla, new):
+   - The request: preferred contact (phone), language, his answers, his message.
+   - Add an **internal note**, e.g. "Asked for ৳3 lakh up front: likely fraud". Say that only
+     admins ever see notes.
+   - Send a **message**: warn him never to pay an agent before checking the offer, and ask for
+     the agent's name and the employer's details. Tick "This asks the customer for information":
+     the status becomes **Waiting for customer**.
+   - Set **Handled by** to yourself, and a **next step** for the customer. Save.
+5. Show the **History** box: every change, with who and when.
+6. Open the **travel** enquiry: the customer's reply and acceptance from the customer story are
+   there (the same record on both sides).
+7. **Activity log** (Admin → Activity log): the admin actions, without the message texts.
+8. Optional: sign in as `jamal.uddin@example.com` on a phone to show the message arriving in
+   Bangla, as a notification and on My enquiries.
+
+Other admin areas you can show: opportunities and the fictional listings, Service options (the
+options and sample prices per service), Document Templates, Pricing and Orders & Payments (sandbox payments),
+Messages, Consultations, Email.
+
+## 5. What is simulated and what is real
+
+| Part | In the demo |
+|---|---|
+| Payments | **Sandbox** unless SSLCommerz keys are set: success and fail buttons, no real money. Accepting an enquiry estimate charges nothing. |
+| Email | Real only if an email provider (Brevo or Mailjet) is configured; otherwise **mock** (emails appear in Admin → Email). |
+| AI guide | **Demo mode** (`AI_PROVIDER=mock`, answers from GLOBENTRA data only) unless a live provider key is set; the guide says which. |
+| Demo portal | The "Apply" form of the fictional universities sends nothing anywhere. |
+| Enquiries, messages, notes, estimates, statuses | **Real**: stored in the database, with real notifications. |
+| Prices of demo enquiries | Sample prices, marked DEMO / FICTIONAL. |
+| Hospitals, employers, visa rules | Not claimed. The demo cases give general guidance and point to official sources. |
+
+## 6. After the presentation
+
+```bash
+npm run demo:live -- --unpublish   # hide the fictional listings again
+npm run demo:live -- --remove      # remove the demo students, customers, their enquiries and the fictional listings
+npm run demo:live                  # check: everything at 0
+```
+
+`--remove` only removes demo accounts (`example.com` emails listed in `src/utils/demoSeed.js`)
+and enquiries marked as demo. Real users and real enquiries are never touched. The enquiry you
+sent as a visitor in step 4 of the customer story is not a demo record: delete it in
+Admin → Service requests if you don't want to keep it.
+
+## 7. Known limits (honest answers for questions)
+
+- **Paying for an accepted estimate** is not connected to the payment system yet; the team
+  arranges payment after acceptance.
+- The **2-working-day target** is counted as 48 hours. Bangladesh holidays and the weekend are
+  not counted separately yet: that needs the owner's business calendar.
+- There are **no separate staff roles** (medical team, travel team…): every admin sees every
+  enquiry. Roles with least-privilege access are planned work.
+- Attachments on enquiries are not supported yet; customers are asked for summaries, not full
+  medical or identity documents.

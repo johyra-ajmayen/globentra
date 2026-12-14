@@ -6,7 +6,11 @@
 //                                           every stage, and 6 FICTIONAL listings as DRAFTS (hidden)
 //   npm run demo:live -- --publish       -> shows the fictional listings to everyone (for the demo)
 //   npm run demo:live -- --unpublish     -> hides them again (back to drafts)
-//   npm run demo:live -- --remove        -> removes the demo students and the fictional listings
+//   npm run demo:live -- --add-enquiries -> only the 5 demo customers (example.com), one per service,
+//                                           each with a service enquiry at a different stage (also
+//                                           part of --add; use this when the students are there already)
+//   npm run demo:live -- --remove        -> removes the demo students, the demo customers with their
+//                                           enquiries, and the fictional listings
 //
 // Fictional listings are recognised by their links (https://example.com/demo/...), demo students
 // by their example.com emails. Nothing else on the site is changed.
@@ -14,21 +18,35 @@
 // code is public: a default written here would let anyone sign in to the demo accounts.
 import "dotenv/config";
 import mongoose from "mongoose";
-import { addLiveDemo, liveDemoStatus, removeLiveDemo, setLiveDemoPublished } from "../utils/demoSeed.js";
+import {
+  addDemoEnquiries, addLiveDemo, demoEnquiryStatus, liveDemoStatus, removeDemoEnquiries, removeLiveDemo, setLiveDemoPublished,
+} from "../utils/demoSeed.js";
+
+const demoPassword = () => {
+  const password = process.env.DEMO_PASSWORD;
+  if (!password || password.length < 12) throw new Error("Set DEMO_PASSWORD in backend/.env (at least 12 characters) before adding the demo.");
+  return password;
+};
+const printEnquiries = (result) => {
+  if (!result.customers.length) { console.log("The demo customers are already on this site."); return; }
+  console.log(`Added ${result.enquiries.length} demo enquiries: ${result.enquiries.join(", ")}`);
+  console.log("Demo customers (password: your DEMO_PASSWORD):");
+  for (const email of result.customers) console.log(`  ${email}`);
+};
 
 async function main() {
   const args = process.argv.slice(2);
   await mongoose.connect(process.env.MONGODB_URI);
   try {
-    if (args.includes("--add")) {
-      const password = process.env.DEMO_PASSWORD;
-      if (!password || password.length < 12) {
-        throw new Error("Set DEMO_PASSWORD in backend/.env (at least 12 characters) before --add.");
-      }
+    if (args.includes("--add-enquiries")) {
+      printEnquiries(await addDemoEnquiries({ password: demoPassword() }));
+    } else if (args.includes("--add")) {
+      const password = demoPassword();
       const result = await addLiveDemo({ password });
       console.log(`Added ${result.opportunities} fictional listings (as DRAFTS: hidden) and ${result.applications} applications.`);
       console.log("Demo students (password: your DEMO_PASSWORD):");
       for (const email of result.students) console.log(`  ${email}`);
+      printEnquiries(await addDemoEnquiries({ password }));
       console.log("\nBefore the presentation: npm run demo:live -- --publish");
     } else if (args.includes("--publish")) {
       console.log(`Published ${await setLiveDemoPublished(true)} fictional listings: everyone can see them now.`);
@@ -38,9 +56,13 @@ async function main() {
     } else if (args.includes("--remove")) {
       const result = await removeLiveDemo();
       console.log(`Removed ${result.students} demo students and ${result.opportunities} fictional listings.`);
+      const enquiries = await removeDemoEnquiries();
+      console.log(`Removed ${enquiries.customers} demo customers and ${enquiries.enquiries} demo enquiries.`);
     }
     const s = await liveDemoStatus();
-    console.log(`\nNow on this site: ${s.students} demo students, ${s.published} fictional listings PUBLIC, ${s.drafts} hidden.`);
+    const e = await demoEnquiryStatus();
+    console.log(`\nNow on this site: ${s.students} demo students, ${s.published} fictional listings PUBLIC, ${s.drafts} hidden,`);
+    console.log(`  ${e.customers} demo customers and ${e.enquiries} demo enquiries.`);
   } finally {
     await mongoose.disconnect();
   }

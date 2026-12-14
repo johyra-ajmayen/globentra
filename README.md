@@ -139,6 +139,22 @@ Set `DEMO_PASSWORD` in `backend/.env` first (at least 12 characters). Sign in wi
 | `rakib.hasan@example.com` | A new student (in **Bangla**): try "Track my application", **Apply**, then "Did you apply?" |
 | `farhana.islam@example.com` | An **alumna** with the alumni badge and an earlier offer |
 
+`--add` also adds five fictional **customers**, one per service beyond study abroad, each with a
+service enquiry at a different stage (marked DEMO, with sample prices). On a site that already has
+the demo students, add only these with `npm run demo:live -- --add-enquiries`. `--remove` removes
+them with their enquiries.
+
+| Account | Shows |
+|---|---|
+| `shirin.akter@example.com` | **Medical**: the team is waiting for her reply |
+| `mahmudul.karim@example.com` | **Travel**: an estimate waiting for his decision |
+| `jamal.uddin@example.com` | **Jobs** (in Bangla): a new enquiry with no reply yet |
+| `sabrina.rahman@example.com` | **Academic**: an accepted quote, work in progress |
+| `kamrul.hossain@example.com` | **Relocation**: a completed case with a document checklist |
+
+The step-by-step customer and admin click-through is in
+[docs/PRESENTATION_GUIDE.md](docs/PRESENTATION_GUIDE.md).
+
 ---
 
 ## Getting started (local development)
@@ -183,7 +199,8 @@ npm run import:country-guides # 7 starter country guides, added as drafts to che
 | backend | `npm run fill:after-offer` | Add the starter visa checklist, housing tips and before-you-fly lists to guides already in the database; fills only empty lists (dry run first; `-- --apply`, `-- --rollback <log>`) |
 | backend | `npm run backup` | Encrypted backup of the whole database, uploads included, into `backups/` (needs `BACKUP_PASSPHRASE`). Runs weekly in GitHub Actions too: docs/DEPLOYMENT.md, "Backups" |
 | backend | `npm run backup:restore -- <file>` | `--check` opens a backup and checks it is complete; without it, restores into the empty database in `RESTORE_MONGODB_URI` |
-| backend | `npm run demo:live -- <--add, --publish, --unpublish or --remove>` | The presentation demo on the live site: demo students and fictional listings (hidden until published) |
+| backend | `npm run demo:live -- <--add, --add-enquiries, --publish, --unpublish or --remove>` | The presentation demo on the live site: demo students, fictional listings (hidden until published), and demo customers with a service enquiry each |
+| backend | `npm run migrate:enquiries` (dry run), then `-- --apply`; undo with `-- --rollback <log>` | One-time upgrade of older service requests to enquiries with references |
 | backend | `npm run cleanup:example-accounts` | List leftover test accounts (example.com emails, never admins); `-- --apply` removes them with their data, like "Delete my account" |
 | backend | `npm run migrate:private-drafts` | One-off: move applicants' old drafts into private storage (dry run first) |
 | backend | `npm run storage:copy-to-bucket` | Copy local upload folders into the database or the S3/R2 bucket (dry run first) |

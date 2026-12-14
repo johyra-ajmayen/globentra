@@ -224,3 +224,162 @@ export async function removeLiveDemo() {
   const { deletedCount } = await Opportunity.deleteMany({ _id: { $in: ids } });
   return { students: users.length, opportunities: deletedCount };
 }
+
+// ---------- service enquiries (cases): one fictional customer per service ----------
+// Five made-up customers from different districts, each with an enquiry at a different stage, so
+// a presentation can show the customer's "My enquiries" and the admin's case page for the same
+// record. Marked demo: true (shown as "DEMO" on both sides); prices are sample prices. They can
+// sign in with DEMO_PASSWORD like the demo students. No real medical, job or visa facts.
+const TEAM = "GLOBENTRA team (demo)";
+const SAMPLE_PRICE = "DEMO / FICTIONAL: a sample price for the presentation, not a real offer.";
+
+export const DEMO_CUSTOMERS = {
+  shirin: { fullName: "Shirin Akter", email: "shirin.akter@example.com", district: "Dhaka" },
+  mahmud: { fullName: "Mahmudul Karim", email: "mahmudul.karim@example.com", district: "Chattogram" },
+  jamal: { fullName: "Jamal Uddin", email: "jamal.uddin@example.com", district: "Cumilla", language: "bn" },
+  sabrina: { fullName: "Dr Sabrina Rahman", email: "sabrina.rahman@example.com", district: "Rajshahi" },
+  kamrul: { fullName: "Kamrul Hossain", email: "kamrul.hossain@example.com", district: "Sylhet" },
+};
+
+// The story of each enquiry: what the customer asked, then the steps the team took.
+// at: days ago. Each step may add a team or customer message, a status, a next step or an estimate.
+export const DEMO_ENQUIRIES = [
+  {
+    who: "shirin", service: "medical", option: "Knee replacement in Chennai", country: "India", contactBy: "whatsapp", phone: "+880 1711-000101",
+    details: { patient: "My father, 64", area: "Knee replacement" },
+    message: "My father has severe knee pain and our doctor in Dhaka suggested a knee replacement. Which hospitals in Chennai could we consider, and roughly what would it cost? (DEMO)",
+    at: 3,
+    steps: [
+      { at: 2.5, status: "acknowledged", team: "Thank you, Shirin. We have received your request about your father's knee. We will look at hospital options and come back to you." },
+      { at: 1, status: "waiting-customer", team: "To suggest suitable hospitals, could you share a short summary of your father's latest X-ray report and tell us whether he has diabetes or heart problems? Please don't send the full report here; a summary is enough for now.",
+        nextStep: "Please reply with a short summary of the latest X-ray report and any other health conditions." },
+    ],
+  },
+  {
+    who: "mahmud", service: "travel", option: "Malaysia family holiday: Kuala Lumpur and Langkawi", country: "Malaysia", contactBy: "email",
+    details: { dates: "Around 15-22 January", travellers: "2 adults, 2 children (8 and 12)", budget: "About ৳4 lakh in total" },
+    message: "We are a family of four from Chattogram and want a first holiday abroad in January. Could you help us plan Kuala Lumpur and Langkawi? (DEMO)",
+    at: 6,
+    steps: [
+      { at: 5.5, status: "under-review", team: "Thanks, Mahmudul. A January trip for four sounds lovely. We'll prepare a day-by-day plan and a budget." },
+      { at: 4, customer: "Thank you! The children would love a beach day and the aquarium." },
+      { at: 2, status: "awaiting-decision", team: "We've prepared a 7-day plan: 4 nights in Kuala Lumpur (aquarium, Batu Caves, city park) and 3 in Langkawi (beach day, cable car). Planning help is below; flights and hotels are paid separately to the airline and hotels.",
+        nextStep: "Look at the estimate for planning help and accept or decline it.",
+        quote: { title: "Family itinerary and visa document checklist", amount: 6000, kind: "estimate", includes: ["Day-by-day plan for 7 days", "Hotel shortlist in 2 cities", "Visa document checklist for 4 people"], excludes: ["Flights", "Hotel bills", "Visa fees"], validDays: 14 } },
+    ],
+  },
+  {
+    who: "jamal", service: "jobs", option: "Check a job offer before you pay", country: "United Arab Emirates", contactBy: "phone", phone: "+880 1811-000202",
+    details: { field: "Electrician", experience: "6 years in building wiring" },
+    message: "একজন দালাল দুবাইয়ে ইলেকট্রিশিয়ানের চাকরির কথা বলছে এবং আগে ৩ লাখ টাকা চাইছে। অফারটা আসল কি না যাচাই করতে চাই। (DEMO)",
+    at: 0.5, language: "bn",
+    steps: [],
+  },
+  {
+    who: "sabrina", service: "academic", option: "Postdoc in Germany", country: "Germany", contactBy: "email",
+    details: { position: "Postdoc", field: "Environmental chemistry" },
+    message: "I am a lecturer in Rajshahi with a PhD in environmental chemistry. I want to apply for postdoc positions in Germany and need help with my research statement and CV. (DEMO)",
+    at: 12,
+    steps: [
+      { at: 11, status: "under-review", team: "Thank you, Dr Rahman. Could you send your current CV and a list of 3-5 groups you are interested in?" },
+      { at: 9, customer: "I have emailed my CV. I'm interested in groups working on water pollution and microplastics." },
+      { at: 7, status: "awaiting-decision", team: "We can review your CV and research statement and help you write to the groups.",
+        quote: { title: "CV and research statement review, with two cover letters", amount: 4500, kind: "quote", includes: ["CV review with comments", "Research statement edit", "Two cover letters"], excludes: ["Application fees", "Translation of certificates"], validDays: 30 } },
+      { at: 6, decision: "accepted", status: "in-progress", nextStep: "We are reviewing your CV. Expect our comments within 5 working days." },
+      { at: 2, team: "Your CV comments are ready: we emailed them today. Next we will work on the research statement." },
+    ],
+  },
+  {
+    who: "kamrul", service: "relocation", option: "Canada: join your spouse or parent", country: "Canada", contactBy: "email",
+    details: { moving: "My wife and our daughter (5)", purpose: "Joining me; I work in Toronto" },
+    message: "I work in Toronto on a work permit and want my wife and daughter from Sylhet to join me. What documents do they need and what does it cost to live there as a family? (DEMO)",
+    at: 30,
+    steps: [
+      { at: 29, status: "under-review", team: "Thank you, Kamrul. We'll prepare general information from the official Canadian government website and a document checklist. This is guidance, not legal advice." },
+      { at: 25, status: "proposal", team: "Here is a checklist: passports, marriage certificate, your daughter's birth certificate, proof of your job and income, and police certificates where asked. Always check the official IRCC website for the current list and fees.",
+        nextStep: "Gather the documents on the checklist. Ask us if anything is unclear." },
+      { at: 20, customer: "Thank you, this is very clear. We have everything ready now." },
+      { at: 18, status: "completed", reason: "Checklist delivered; customer has what they need", team: "Wonderful. We're closing this enquiry; you can always send a new one. We wish your family a happy move!",
+        nextStep: "" },
+    ],
+  },
+];
+
+const customerEmails = () => Object.values(DEMO_CUSTOMERS).map((c) => c.email);
+
+// Adds the demo customers and their enquiries (if they are not there yet). Returns what was added.
+export async function addDemoEnquiries({ password }) {
+  const { default: ServiceInterest, REFERENCE_PREFIX, FIRST_ENQUIRY_NUMBER } = await import("../models/serviceInterest.js");
+  if (await User.exists({ email: { $in: customerEmails() } })) return { customers: [], enquiries: [] };
+  const people = {};
+  for (const [key, c] of Object.entries(DEMO_CUSTOMERS)) {
+    people[key] = await User.create({ fullName: c.fullName, email: c.email, password, emailVerified: true, language: c.language || "en" });
+  }
+  const last = await ServiceInterest.findOne({ number: { $type: "number" } }).sort({ number: -1 }).select("number").lean();
+  let number = Math.max(last?.number || 0, FIRST_ENQUIRY_NUMBER - 1);
+  const references = [];
+  for (const story of DEMO_ENQUIRIES) {
+    number += 1;
+    const user = people[story.who];
+    const createdAt = ago(story.at);
+    const entry = new ServiceInterest({
+      number, reference: `${REFERENCE_PREFIX[story.service]}-${number}`, user: user._id, service: story.service,
+      name: user.fullName, email: user.email, phone: story.phone || "", contactBy: story.contactBy, country: story.country,
+      option: story.option, message: story.message, details: story.details, language: story.language || "en",
+      status: "new", history: [{ status: "new", byName: "Customer", at: createdAt }], demo: true,
+      createdAt, lastActivityAt: createdAt,
+    });
+    for (const step of story.steps) {
+      const at = ago(step.at);
+      if (step.customer) entry.messages.push({ from: "customer", author: user._id, body: step.customer, createdAt: at });
+      if (step.team) {
+        entry.messages.push({ from: "team", body: step.team, createdAt: at });
+        if (!entry.firstReplyAt) entry.firstReplyAt = at;
+      }
+      if (step.quote) {
+        const { validDays, ...q } = step.quote;
+        entry.quote = { ...q, currency: "BDT", note: SAMPLE_PRICE, validUntil: new Date(Date.now() + validDays * DAY), status: "proposed", sentAt: at };
+      }
+      if (step.decision) Object.assign(entry.quote, { status: step.decision, decidedAt: at });
+      if ("nextStep" in step) entry.nextStep = step.nextStep;
+      if (step.status) {
+        entry.status = step.status;
+        entry.history.push({ status: step.status, reason: step.reason || "", byName: step.decision ? "Customer" : TEAM, at });
+        if (["completed", "closed", "cancelled"].includes(step.status)) entry.closedAt = at;
+      }
+      entry.lastActivityAt = at;
+    }
+    await entry.save();
+    // Keep the story's dates (Mongoose sets createdAt itself on the first save).
+    await ServiceInterest.collection.updateOne({ _id: entry._id }, { $set: { createdAt } });
+    references.push(entry.reference);
+    if (entry.status === "waiting-customer" || entry.quote?.status === "proposed") {
+      await Notification.create({
+        user: user._id, type: "service-enquiry", link: `/enquiries/${entry.reference}`,
+        title: entry.quote?.status === "proposed" ? `An estimate for your enquiry ${entry.reference}` : `New message about your enquiry ${entry.reference}`,
+        message: "DEMO: open it in My enquiries.",
+      });
+    }
+  }
+  return { customers: customerEmails(), enquiries: references };
+}
+
+export async function demoEnquiryStatus() {
+  const { default: ServiceInterest } = await import("../models/serviceInterest.js");
+  const [customers, enquiries] = await Promise.all([
+    User.countDocuments({ email: { $in: customerEmails() } }),
+    ServiceInterest.countDocuments({ demo: true }),
+  ]);
+  return { customers, enquiries };
+}
+
+// Removes the demo customers (like "Delete my account", which also removes their enquiries) and
+// any enquiry still marked demo.
+export async function removeDemoEnquiries() {
+  const { default: ServiceInterest } = await import("../models/serviceInterest.js");
+  const { removeUserAndData } = await import("./accountDeletion.js");
+  const users = await User.find({ email: { $in: customerEmails() } }).select("_id").lean();
+  for (const u of users) await removeUserAndData(u._id);
+  const { deletedCount } = await ServiceInterest.deleteMany({ demo: true });
+  return { customers: users.length, enquiries: deletedCount };
+}
