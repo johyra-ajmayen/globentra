@@ -187,7 +187,7 @@ export const consultation = {
 // Phase 6: someone on the medical-treatment waitlist (made-up details).
 export const waitlistEntry = {
   _id: "wl1", service: "medical", name: "Rahim Uddin", email: "rahim@test.local", phone: "+880 1700-000000", country: "India",
-  message: "Knee surgery for my father", language: "bn", status: "new", contactedAt: null, createdAt: "2026-12-10T08:00:00Z",
+  message: "Knee surgery for my father", contactBy: "whatsapp", language: "bn", status: "new", contactedAt: null, createdAt: "2026-12-10T08:00:00Z",
 };
 
 export const aiSettings = {

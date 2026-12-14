@@ -61,7 +61,7 @@ const coveredBy = (page) => page.evaluate((headSelector) => {
 }, HEAD);
 
 const PAGES = [["/", null], ["/opportunities", null], [() => `/opportunities/${opportunityId}`, null], ["/pricing", null],
-  ["/guidance", null], ["/destinations/Germany", null], ["/community", null],
+  ["/guidance", null], ["/destinations/Germany", null], ["/community", null], ["/services", null], ["/services/medical", null],
   // Every page in the student menu.
   ...["/dashboard", "/recommendations", "/saved", "/alerts", "/applications", "/consultations", "/cost-planner",
     "/interview-practice", "/document-studio", "/orders", "/notifications", "/settings", "/support"].map((path) => [path, "student"])];
@@ -121,6 +121,7 @@ test("phone: the window fills the screen; a student gets a real Demo answer; clo
   // At the end of the page the chat head's corner is free (at the top it steps aside for a Save button).
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForFunction((sel) => getComputedStyle(document.querySelector(sel)).pointerEvents !== "none", {}, HEAD);
+  await new Promise((r) => setTimeout(r, 400)); // let it finish sliding back in
   await page.click(HEAD);
   const dialog = await page.waitForSelector('[role="dialog"]', { visible: true });
   const box = await dialog.boundingBox();

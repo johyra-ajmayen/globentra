@@ -1,25 +1,34 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Check, Mail, Phone, RotateCcw, Trash2 } from "lucide-react";
+import { Check, Mail, MessageCircle, Phone, RotateCcw, Trash2 } from "lucide-react";
 import { api } from "../../lib/api";
 import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import { SERVICE_ADMIN_NAMES, UPCOMING_SERVICES } from "../../lib/services";
+import { SERVICE_ADMIN_NAMES, SERVICES } from "../../lib/services";
 
-// Admin -> Service waitlist (Phase 6): people who asked to hear when an upcoming service opens
-// (medical treatment, travel, overseas jobs, academic careers, relocation). Contact them by email
-// when a service opens, then mark them "contacted".
+// Admin -> Service requests (Phase 6): people who asked for free help with medical treatment,
+// travel, overseas jobs, academic careers or relocation, on /services/:kind. Reply within
+// 2 working days the way they chose (email, phone call or WhatsApp), then mark it replied.
+// (The address and API still say "service-waitlist", from when these services were upcoming.)
 
 const STATUS_VIEWS = [
   { id: "", label: "All" },
-  { id: "new", label: "Not contacted" },
-  { id: "contacted", label: "Contacted" },
+  { id: "new", label: "Needs a reply" },
+  { id: "contacted", label: "Replied" },
 ];
+const WAYS = { email: "Email", phone: "Phone call", whatsapp: "WhatsApp" };
 const when = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
+const digits = (phone) => phone.replace(/[^+\d]/g, "");
+// wa.me needs the full international number without "+": a Bangladeshi "01…" becomes "8801…".
+const whatsappLink = (phone) => {
+  const d = phone.replace(/\D/g, "");
+  return `https://wa.me/${d.startsWith("0") ? `88${d}` : d}`;
+};
+const button = "inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium text-ink hover:border-brand-text hover:text-brand-text";
 
 export default function AdminServiceWaitlist() {
   const [params, setParams] = useSearchParams();
-  const service = UPCOMING_SERVICES.some((s) => s.kind === params.get("service")) ? params.get("service") : "medical";
+  const service = SERVICES.some((s) => s.kind === params.get("service")) ? params.get("service") : "medical";
   const status = ["new", "contacted"].includes(params.get("status")) ? params.get("status") : "";
   const page = Math.max(1, Number(params.get("page")) || 1);
   const [reload, setReload] = useState(0);
@@ -47,11 +56,11 @@ export default function AdminServiceWaitlist() {
     return next;
   });
 
-  async function setContacted(entry, contacted) {
+  async function setReplied(entry, replied) {
     setBusyId(entry._id);
     setActionError("");
     try {
-      await api(`/admin/service-waitlist/${entry._id}`, { method: "PATCH", body: { status: contacted ? "contacted" : "new" } });
+      await api(`/admin/service-waitlist/${entry._id}`, { method: "PATCH", body: { status: replied ? "contacted" : "new" } });
       setReload((n) => n + 1);
     } catch (err) {
       setActionError(err.message);
@@ -76,21 +85,22 @@ export default function AdminServiceWaitlist() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-bold text-ink">Service waitlist</h1>
+        <h1 className="text-2xl font-bold text-ink">Service requests</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          People who asked to hear when an upcoming service opens. These services are not offered yet: email them when one opens, then mark them contacted.
+          People who asked for free help on a service page. Reply within 2 working days, the way they chose, then mark the request replied.
+          Asking again puts a request back in “Needs a reply”.
         </p>
       </header>
 
-      {/* One tab per service, with how many are waiting */}
+      {/* One tab per service, with how many requests and how many still need a reply */}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Service">
-        {UPCOMING_SERVICES.map(({ kind, icon: Icon }) => {
+        {SERVICES.map(({ kind, icon: Icon }) => {
           const counts = data?.counts?.[kind];
           return (
             <button key={kind} type="button" aria-pressed={service === kind} onClick={() => go({ service: kind })}
               className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm font-medium ${service === kind ? "border-brand-text bg-brand-soft text-brand-text" : "border-line bg-surface text-ink hover:border-brand-text"}`}>
               <Icon size={16} aria-hidden="true" /> {SERVICE_ADMIN_NAMES[kind]}
-              {counts && <span className="text-xs text-ink-muted">({counts.total}{counts.new ? `, ${counts.new} new` : ""})</span>}
+              {counts && <span className="text-xs text-ink-muted">({counts.total}{counts.new ? `, ${counts.new} to reply` : ""})</span>}
             </button>
           );
         })}
@@ -111,40 +121,51 @@ export default function AdminServiceWaitlist() {
 
       {!loading && data && data.entries.length === 0 && (
         <p className="rounded-xl border border-dashed border-line bg-surface p-8 text-center text-sm text-ink-muted">
-          Nobody {status === "contacted" ? "has been contacted" : status === "new" ? "is waiting to be contacted" : "has joined"} for {SERVICE_ADMIN_NAMES[service].toLowerCase()} yet.
+          No {status === "contacted" ? "replied " : status === "new" ? "unanswered " : ""}requests for {SERVICE_ADMIN_NAMES[service].toLowerCase()} yet.
         </p>
       )}
 
       {!loading && data && data.entries.length > 0 && (
         <ul className="space-y-3">
           {data.entries.map((entry) => (
-            <li key={entry._id} className="rounded-xl border border-line bg-surface p-4">
+            <li key={entry._id} className={`rounded-xl border border-line border-l-4 bg-surface p-4 ${entry.status === "contacted" ? "border-l-line" : "border-l-warm"}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-ink">{entry.name}</p>
                   <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                    <a href={`mailto:${entry.email}`} className="inline-flex items-center gap-1 text-brand-text hover:underline"><Mail size={14} aria-hidden="true" /> {entry.email}</a>
-                    {entry.phone && <a href={`tel:${entry.phone.replace(/[^+\d]/g, "")}`} className="inline-flex items-center gap-1 text-ink hover:underline"><Phone size={14} aria-hidden="true" /> {entry.phone}</a>}
+                    <span className="inline-flex items-center gap-1 text-ink-muted"><Mail size={14} aria-hidden="true" /> {entry.email}</span>
+                    {entry.phone && <span className="inline-flex items-center gap-1 text-ink-muted"><Phone size={14} aria-hidden="true" /> {entry.phone}</span>}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                  <Badge tone="brand">Reply by {WAYS[entry.contactBy] || "Email"}</Badge>
                   {entry.language === "bn" && <Badge>Bangla</Badge>}
-                  {entry.status === "contacted" ? <Badge tone="brand">Contacted {entry.contactedAt ? when(entry.contactedAt) : ""}</Badge> : <Badge tone="warm">Not contacted</Badge>}
-                  <span>Joined {when(entry.createdAt)}</span>
+                  {entry.status === "contacted" ? <Badge>Replied {entry.contactedAt ? when(entry.contactedAt) : ""}</Badge> : <Badge tone="warm">Needs a reply</Badge>}
+                  <span>Asked {when(entry.updatedAt || entry.createdAt)}</span>
                 </div>
               </div>
               {entry.country && <p className="mt-2 text-sm text-ink"><span className="text-ink-muted">Country:</span> {entry.country}</p>}
-              {entry.message && <p className="mt-1 whitespace-pre-line break-words text-sm text-ink">{entry.message}</p>}
+              {entry.message && <p className="mt-2 whitespace-pre-line break-words rounded-lg bg-page p-3 text-sm text-ink">{entry.message}</p>}
               <div className="mt-3 flex flex-wrap gap-2">
+                <a href={`mailto:${entry.email}?subject=${encodeURIComponent(`GLOBENTRA: your request about ${SERVICE_ADMIN_NAMES[entry.service].toLowerCase()}`)}`} className={button}>
+                  <Mail size={15} aria-hidden="true" /> Email {entry.name}
+                </a>
+                {entry.phone && (
+                  <a href={`tel:${digits(entry.phone)}`} className={button}><Phone size={15} aria-hidden="true" /> Call</a>
+                )}
+                {entry.phone && (
+                  <a href={whatsappLink(entry.phone)} target="_blank" rel="noreferrer" className={button}>
+                    <MessageCircle size={15} aria-hidden="true" /> WhatsApp<span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                )}
                 {entry.status === "contacted" ? (
-                  <button type="button" disabled={busyId === entry._id} onClick={() => setContacted(entry, false)}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm text-ink hover:border-brand-text disabled:opacity-50">
-                    <RotateCcw size={15} aria-hidden="true" /> Mark not contacted
+                  <button type="button" disabled={busyId === entry._id} onClick={() => setReplied(entry, false)} className={`${button} disabled:opacity-50`}>
+                    <RotateCcw size={15} aria-hidden="true" /> Mark not replied
                   </button>
                 ) : (
-                  <button type="button" disabled={busyId === entry._id} onClick={() => setContacted(entry, true)}
+                  <button type="button" disabled={busyId === entry._id} onClick={() => setReplied(entry, true)}
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
-                    <Check size={15} aria-hidden="true" /> Mark contacted
+                    <Check size={15} aria-hidden="true" /> Mark replied
                   </button>
                 )}
                 <button type="button" disabled={busyId === entry._id} onClick={() => setDeleting(entry)}
@@ -167,8 +188,8 @@ export default function AdminServiceWaitlist() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Delete this entry?"
-        message={deleting ? `${deleting.name} (${deleting.email}) will be removed from the ${SERVICE_ADMIN_NAMES[deleting.service].toLowerCase()} waitlist.` : ""}
+        title="Delete this request?"
+        message={deleting ? `The ${SERVICE_ADMIN_NAMES[deleting.service].toLowerCase()} request from ${deleting.name} (${deleting.email}) will be deleted.` : ""}
         confirmLabel="Delete"
         danger
         busy={Boolean(deleting && busyId === deleting._id)}
