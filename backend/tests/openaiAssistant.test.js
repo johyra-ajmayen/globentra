@@ -88,7 +88,7 @@ test("ChatGPT looks up REAL published listings with the shared tools, and the an
   assert.equal(first.model, "gpt-5.4-mini");
   assert.equal(first.messages[0].role, "developer");
   assert.match(first.messages[0].content, /must come ONLY from the search_opportunities and get_opportunity tools/);
-  assert.deepEqual(first.tools.map((t) => t.function.name), ["search_opportunities", "get_opportunity", "get_my_applications", "get_my_saved_opportunities", "search_faqs"]);
+  assert.deepEqual(first.tools.map((t) => t.function.name), ["search_opportunities", "get_opportunity", "get_my_applications", "get_my_saved_opportunities", "search_service_options", "get_my_enquiries", "search_faqs"]);
   // The model's turn goes back, then the tool result linked by its id.
   assert.equal(second.messages.at(-2).tool_calls[0].id, "call_1");
   const result = second.messages.at(-1);

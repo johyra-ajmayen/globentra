@@ -7,6 +7,7 @@ import { openaiBusy, openaiModel, openaiReply, openaiSingleReply } from "./opena
 import { aiProvider, liveChain, loadAiChoice } from "./aiSettings.js";
 import { describeProfile, isProfileSet, recommendFor } from "./recommendations.js";
 import { demoText } from "./assistantDemoText.js";
+import { serviceReply } from "./assistantServices.js";
 import { myApplications, mySaved } from "./studentData.js";
 import { formatDeadline } from "./timeZones.js";
 
@@ -245,6 +246,11 @@ export async function mockReply(question, { language = "en", userId = null } = {
   const T = demoText(language);
   const text = normalise(question);
   const defaultSuggestions = [T.suggest.findFunded, T.suggest.docsMasters, T.suggest.sopStart, T.suggest.trackDeadlines];
+
+  // 0. A medical emergency (999 first), the person's own service enquiries, and the services
+  //    beyond study abroad: treatment, travel, jobs, academic careers, relocation.
+  const aboutServices = await serviceReply(text, { language, userId });
+  if (aboutServices) return aboutServices;
 
   // 1. Visa and immigration: never give rules, always send to official sources.
   if (has(text, /\bvisas?\b/, /\bimmigration\b/, /\bresiden(ce|t) permit\b/, /\bembass(y|ies)\b/, /ভিসা/, /ইমিগ্রেশন/, /দূতাবাস/)) {

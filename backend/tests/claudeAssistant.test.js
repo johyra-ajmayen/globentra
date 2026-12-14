@@ -82,7 +82,7 @@ test("Claude looks up REAL published listings, and the answer links to the ones 
   assert.equal(first.model, "claude-opus-5-5");
   assert.equal(first.fallbacks, "default");
   assert.deepEqual(first.betas, ["server-side-fallback-2026-07-01"]);
-  assert.deepEqual(first.tools.map((t) => t.name), ["search_opportunities", "get_opportunity", "get_my_applications", "get_my_saved_opportunities", "search_faqs"]);
+  assert.deepEqual(first.tools.map((t) => t.name), ["search_opportunities", "get_opportunity", "get_my_applications", "get_my_saved_opportunities", "search_service_options", "get_my_enquiries", "search_faqs"]);
   assert.match(first.system, /must come ONLY from the search_opportunities and get_opportunity tools/);
   assert.equal(first.temperature, undefined);
   const results = toolResultsOf(second);

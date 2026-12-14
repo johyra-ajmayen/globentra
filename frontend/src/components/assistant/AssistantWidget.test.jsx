@@ -65,8 +65,8 @@ describe("floating AI assistant", () => {
     expect(fake.calls.some((c) => c.path === "/assistant/status")).toBe(false); // nothing fetched yet
     const panel = await openChat(user);
     expect(panel).toHaveTextContent("Hello! 👋 Welcome to GLOBENTRA.");
-    expect(panel).toHaveTextContent("I'm your AI study-abroad assistant.");
-    for (const s of ["Find scholarships for me", "Explore study destinations", "University admission requirements", "Help me prepare my documents"]) {
+    expect(panel).toHaveTextContent("I'm your AI guide for going abroad");
+    for (const s of ["Find scholarships for me", "Explore study destinations", "How can you help with treatment abroad?", "Can you plan a family trip?"]) {
       expect(within(panel).getByRole("button", { name: s })).toBeInTheDocument();
     }
     expect(panel).toHaveTextContent("Always confirm on the official page.");
