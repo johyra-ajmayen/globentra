@@ -23,6 +23,7 @@ const serviceInterestSchema = new mongoose.Schema(
     phone: { type: String, trim: true, default: "" },
     contactBy: { type: String, enum: CONTACT_WAYS, default: "email" }, // how they want the reply
     country: { type: String, trim: true, default: "" },   // where they want to go (optional)
+    option: { type: String, trim: true, default: "" },    // the option asked about, e.g. "Knee replacement in Chennai"
     message: { type: String, trim: true, default: "" },   // what they need
     language: { type: String, enum: ["en", "bn"], default: "en" },
     status: { type: String, enum: INTEREST_STATUSES, default: "new" },

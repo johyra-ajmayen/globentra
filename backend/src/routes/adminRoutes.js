@@ -18,7 +18,7 @@ import { deleteContactMessage, getAdminSiteInfo, listContactMessages, updateCont
 import { adminCreateSlots, adminDeleteSlot, adminList as adminConsultations, adminUpdate as adminUpdateConsultation } from "../controllers/consultationController.js";
 import { adminAddQuestion, adminDeleteQuestion, adminListQuestions, adminUpdateQuestion } from "../controllers/interviewController.js";
 import { getAiSettings, testAiChat, updateAiSettings } from "../controllers/aiSettingsController.js";
-import { adminDeleteInterest, adminListWaitlist, adminUpdateInterest } from "../controllers/serviceController.js";
+import { adminCreateOption, adminDeleteInterest, adminDeleteOption, adminListOptions, adminListWaitlist, adminUpdateInterest, adminUpdateOption } from "../controllers/serviceController.js";
 import { adminGetTicket, adminListTickets, adminReply as adminReplyTicket, adminSetStatus as adminSetTicketStatus } from "../controllers/supportController.js";
 import {
   imageUploadHandler,
@@ -184,10 +184,14 @@ router.get("/support", adminListTickets);
 router.get("/support/:id", adminGetTicket);
 router.post("/support/:id/messages", adminReplyTicket);
 router.patch("/support/:id", adminSetTicketStatus);
-// Waitlists of upcoming services (Phase 6)
+// Services (Phase 6): requests for help (paths say "waitlist" from when they were upcoming) and options
 router.get("/service-waitlist", adminListWaitlist);
 router.patch("/service-waitlist/:id", adminUpdateInterest);
 router.delete("/service-waitlist/:id", adminDeleteInterest);
+router.get("/service-options", adminListOptions);
+router.post("/service-options", adminCreateOption);
+router.patch("/service-options/:id", adminUpdateOption);
+router.delete("/service-options/:id", adminDeleteOption);
 
 router.get("/guidance", listAdminGuidance);
 router.post("/guidance", createGuidance);

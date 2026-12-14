@@ -1,0 +1,122 @@
+// Options of a service (Phase 6): the public list, Admin -> Service options, the starter set,
+// and asking about an option.
+import { test, before, after, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import request from "supertest";
+import { startTestApp, stopTestApp, clearDatabase, createUser } from "./helpers.js";
+
+let app, ServiceOption, Notification, AuditLog, seed;
+let admin;
+
+before(async () => {
+  app = await startTestApp();
+  ({ default: ServiceOption } = await import("../src/models/serviceOption.js"));
+  ({ default: Notification } = await import("../src/models/notification.js"));
+  ({ default: AuditLog } = await import("../src/models/auditLog.js"));
+  seed = await import("../src/utils/serviceOptionsSeed.js");
+});
+after(stopTestApp);
+beforeEach(async () => {
+  await clearDatabase();
+  admin = await createUser({ role: "admin" });
+});
+
+const asAdmin = (req) => req.set("Authorization", admin.auth);
+const knee = {
+  service: "medical", title: "Knee replacement in Chennai", country: "India", city: "Chennai",
+  summary: "Recognised private hospitals compared for you.", includes: ["A shortlist of 3 hospitals", "Visa invitation letter"],
+  costFrom: 600000, costTo: 900000, costNote: "Surgery and stay", duration: "2 to 3 weeks", tag: "Popular",
+};
+
+test("visitors see only published options of the chosen service, in order, without admin fields", async () => {
+  await ServiceOption.create({ ...knee, sortOrder: 2 });
+  await ServiceOption.create({ ...knee, title: "Heart check-up in Bangkok", country: "Thailand", sortOrder: 1 });
+  await ServiceOption.create({ ...knee, title: "Hidden one", status: "draft" });
+  await ServiceOption.create({ ...knee, service: "travel", title: "Malaysia holiday" });
+
+  const res = await request(app).get("/api/services/options?service=medical");
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.options.map((o) => o.title), ["Heart check-up in Bangkok", "Knee replacement in Chennai"]);
+  const [first] = res.body.options;
+  assert.equal(first.costFrom, 600000);
+  assert.deepEqual(first.includes, ["A shortlist of 3 hospitals", "Visa invitation letter"]);
+  for (const hidden of ["status", "sample", "createdBy", "sortOrder"]) assert.equal(hidden in first, false, hidden);
+
+  assert.equal((await request(app).get("/api/services/options?service=spaceflight")).status, 400);
+});
+
+test("admins add, edit, hide and delete options; bad input is refused; every change is logged", async () => {
+  let res = await asAdmin(request(app).post("/api/admin/service-options")).send(knee);
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  const id = res.body.option._id;
+  assert.equal(res.body.option.status, "published");
+
+  // Refused: costs the wrong way round, too many included items, no summary.
+  res = await asAdmin(request(app).post("/api/admin/service-options")).send({ ...knee, costFrom: 900000, costTo: 600000 });
+  assert.equal(res.status, 400);
+  assert.match(res.body.message, /highest cost/);
+  assert.equal((await asAdmin(request(app).post("/api/admin/service-options")).send({ ...knee, includes: Array(9).fill("x") })).status, 400);
+  assert.equal((await asAdmin(request(app).post("/api/admin/service-options")).send({ ...knee, summary: "" })).status, 400);
+
+  // An edit changes only what it sends, and the cost check uses the saved other end.
+  res = await asAdmin(request(app).patch(`/api/admin/service-options/${id}`)).send({ status: "draft", tag: "" });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.option.status, "draft");
+  assert.equal(res.body.option.title, "Knee replacement in Chennai");
+  assert.equal(res.body.option.costTo, 900000);
+  res = await asAdmin(request(app).patch(`/api/admin/service-options/${id}`)).send({ costFrom: 1000000 });
+  assert.equal(res.status, 400);
+  res = await asAdmin(request(app).patch(`/api/admin/service-options/${id}`)).send({ costFrom: null, costTo: null, costNote: "Ask us" });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.option.costFrom, null);
+
+  res = await asAdmin(request(app).get("/api/admin/service-options?service=medical"));
+  assert.equal(res.body.options.length, 1);
+  assert.deepEqual(res.body.counts.medical, { total: 1, published: 0 });
+  assert.equal((await request(app).get("/api/services/options?service=medical")).body.options.length, 0); // hidden
+
+  assert.equal((await asAdmin(request(app).delete(`/api/admin/service-options/${id}`))).status, 200);
+  assert.equal((await asAdmin(request(app).delete(`/api/admin/service-options/${id}`))).status, 404);
+  assert.equal((await asAdmin(request(app).patch("/api/admin/service-options/not-an-id")).send({ tag: "x" })).status, 404);
+  assert.equal(await AuditLog.countDocuments({ targetType: "service-option" }), 4); // the refused edits are not logged
+});
+
+test("students cannot manage options", async () => {
+  const student = await createUser();
+  assert.equal((await request(app).post("/api/admin/service-options").set("Authorization", student.auth).send(knee)).status, 403);
+  assert.equal((await request(app).get("/api/admin/service-options")).status, 401);
+});
+
+test("the starter set: realistic, honest, added once and removed without touching admins' own options", async () => {
+  // Every starter option is valid, says what its cost covers, and claims no business partnership (a "partner" visa is about a spouse).
+  const { serviceOptionSchema } = await import("../src/validators/serviceValidators.js");
+  for (const o of seed.SAMPLE_SERVICE_OPTIONS) {
+    assert.equal(serviceOptionSchema.safeParse(o).success, true, o.title);
+    assert.ok(o.costNote, `${o.title}: says what the estimate covers`);
+    assert.equal(/partnership|our partners?|partner (hospital|agenc|compan|universit)/i.test(JSON.stringify(o)), false, o.title);
+  }
+  for (const kind of ["medical", "travel", "jobs", "academic", "relocation"]) {
+    assert.ok(seed.SAMPLE_SERVICE_OPTIONS.filter((o) => o.service === kind).length >= 4, kind);
+  }
+
+  await ServiceOption.create({ ...knee, title: "The admin's own option" });
+  const added = await seed.addServiceOptionsSample();
+  assert.equal(added.options, seed.SAMPLE_SERVICE_OPTIONS.length);
+  await assert.rejects(seed.addServiceOptionsSample(), /already on this site/);
+  assert.deepEqual(await seed.serviceOptionsSampleStatus(), { sample: added.options, total: added.options + 1 });
+  assert.ok((await request(app).get("/api/services/options?service=jobs")).body.options.length >= 4);
+
+  assert.equal((await seed.removeServiceOptionsSample()).options, added.options);
+  assert.deepEqual((await ServiceOption.find().lean()).map((o) => o.title), ["The admin's own option"]);
+});
+
+test("asking about an option: it is saved with the request and named in the admins' alert", async () => {
+  const res = await request(app).post("/api/services/interest").send({
+    service: "medical", name: "Rahim Uddin", email: "rahim@test.local", option: "Knee replacement in Chennai", message: "For my father, next month.",
+  });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  const { default: ServiceInterest } = await import("../src/models/serviceInterest.js");
+  assert.equal((await ServiceInterest.findOne().lean()).option, "Knee replacement in Chennai");
+  const note = await Notification.findOne({ user: admin.user._id, type: "service-interest" }).lean();
+  assert.match(note.message, /^Knee replacement in Chennai · For my father/);
+});

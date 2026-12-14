@@ -1,5 +1,6 @@
 import ServiceInterest, { INTEREST_STATUSES, SERVICE_KINDS } from "../models/serviceInterest.js";
-import { interestStatusSchema, serviceInterestSchema } from "../validators/serviceValidators.js";
+import ServiceOption from "../models/serviceOption.js";
+import { interestStatusSchema, serviceInterestSchema, serviceOptionSchema, serviceOptionUpdateSchema } from "../validators/serviceValidators.js";
 import { normalizeLanguage, translator } from "../utils/messages.js";
 import { notifyAdmins } from "../utils/notify.js";
 import { sendEmail } from "../utils/email.js";
@@ -39,7 +40,7 @@ export const requestService = async (req, res) => {
     await notifyAdmins({
       type: "service-interest",
       title: (t, lang) => t("admin.serviceInterest.title", { name: saved.name, service: (SERVICE_NAMES[lang] || SERVICE_NAMES.en)[saved.service] }),
-      message: `${saved.country ? `${saved.country} · ` : ""}${saved.message.slice(0, 120)}`,
+      message: `${saved.option ? `${saved.option} · ` : ""}${saved.country ? `${saved.country} · ` : ""}${saved.message.slice(0, 120)}`,
       link: `/admin/service-waitlist?service=${saved.service}`,
     });
 
@@ -124,5 +125,90 @@ export const adminDeleteInterest = async (req, res) => {
     if (error.name === "CastError") return res.status(404).json({ message: "Entry not found" });
     console.error("Delete service waitlist error:", error.message);
     res.status(500).json({ message: "Could not delete the entry" });
+  }
+};
+
+// ============================================================================
+// Options of a service (listings such as "Knee replacement in Chennai"): the public list and
+// Admin -> Service options.
+// ============================================================================
+
+// What visitors see of an option (no admin fields).
+const PUBLIC_OPTION_FIELDS = "service title country city summary includes costFrom costTo costNote duration tag";
+
+// ---------- GET /api/services/options?service=medical (public) ----------
+export const listOptions = async (req, res) => {
+  try {
+    if (!SERVICE_KINDS.includes(req.query.service)) return res.status(400).json({ message: "Choose a service." });
+    const options = await ServiceOption.find({ service: req.query.service, status: "published" })
+      .sort({ sortOrder: 1, createdAt: 1 }).select(PUBLIC_OPTION_FIELDS).lean();
+    res.json({ options });
+  } catch (error) {
+    console.error("List service options error:", error.message);
+    res.status(500).json({ message: "Could not load the options" });
+  }
+};
+
+// ---------- GET /api/admin/service-options?service= ----------
+export const adminListOptions = async (req, res) => {
+  try {
+    const filter = SERVICE_KINDS.includes(req.query.service) ? { service: req.query.service } : {};
+    const [options, byService] = await Promise.all([
+      ServiceOption.find(filter).sort({ service: 1, sortOrder: 1, createdAt: 1 }).lean(),
+      ServiceOption.aggregate([{ $group: { _id: "$service", total: { $sum: 1 }, published: { $sum: { $cond: [{ $eq: ["$status", "published"] }, 1, 0] } } } }]),
+    ]);
+    const counts = Object.fromEntries(SERVICE_KINDS.map((s) => [s, { total: 0, published: 0 }]));
+    for (const row of byService) counts[row._id] = { total: row.total, published: row.published };
+    res.json({ options, counts });
+  } catch (error) {
+    console.error("Admin list service options error:", error.message);
+    res.status(500).json({ message: "Could not load the options" });
+  }
+};
+
+// ---------- POST /api/admin/service-options ----------
+export const adminCreateOption = async (req, res) => {
+  try {
+    const parsed = serviceOptionSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const option = await ServiceOption.create({ ...parsed.data, createdBy: req.user._id });
+    await audit(req, { action: "service-option.created", targetType: "service-option", targetId: option._id, summary: `Added the ${option.service} option "${option.title}"` });
+    res.status(201).json({ option });
+  } catch (error) {
+    console.error("Create service option error:", error.message);
+    res.status(500).json({ message: "Could not save the option" });
+  }
+};
+
+// ---------- PATCH /api/admin/service-options/:id ----------
+export const adminUpdateOption = async (req, res) => {
+  try {
+    const option = await ServiceOption.findById(req.params.id);
+    if (!option) return res.status(404).json({ message: "Option not found" });
+    // The cost check needs both ends: fill in the ones the edit leaves out.
+    const parsed = serviceOptionUpdateSchema.safeParse({ costFrom: option.costFrom, costTo: option.costTo, ...(req.body ?? {}) });
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    for (const [key, value] of Object.entries(parsed.data)) if (value !== undefined) option[key] = value;
+    await option.save();
+    await audit(req, { action: "service-option.updated", targetType: "service-option", targetId: option._id, summary: `Edited the ${option.service} option "${option.title}"` });
+    res.json({ option });
+  } catch (error) {
+    if (error.name === "CastError") return res.status(404).json({ message: "Option not found" });
+    console.error("Update service option error:", error.message);
+    res.status(500).json({ message: "Could not save the option" });
+  }
+};
+
+// ---------- DELETE /api/admin/service-options/:id ----------
+export const adminDeleteOption = async (req, res) => {
+  try {
+    const option = await ServiceOption.findByIdAndDelete(req.params.id);
+    if (!option) return res.status(404).json({ message: "Option not found" });
+    await audit(req, { action: "service-option.deleted", targetType: "service-option", targetId: option._id, summary: `Deleted the ${option.service} option "${option.title}"` });
+    res.json({ message: "Deleted" });
+  } catch (error) {
+    if (error.name === "CastError") return res.status(404).json({ message: "Option not found" });
+    console.error("Delete service option error:", error.message);
+    res.status(500).json({ message: "Could not delete the option" });
   }
 };

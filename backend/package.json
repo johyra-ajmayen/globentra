@@ -26,6 +26,7 @@
     "backup:restore": "node src/seed/restoreBackup.js",
     "demo:live": "node src/seed/demoLive.js",
     "community:sample": "node src/seed/communitySample.js",
+    "services:sample": "node src/seed/serviceOptionsSample.js",
     "storage:copy-to-bucket": "node src/seed/copyFilesToBucket.js"
   },
   "keywords": [],

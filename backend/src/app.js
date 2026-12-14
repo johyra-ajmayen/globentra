@@ -85,7 +85,7 @@ app.use("/api/cost-planner", plannerRouter); // public cost figures per country 
 app.use("/api/cost-plans", plansRouter); // a student's saved cost plans (Phase 5)
 app.use("/api/interview", interviewRoutes); // visa interview practice: questions, feedback, saved scores (Phase 5)
 app.use("/api/support", supportRoutes); // support tickets: a student talks with the team on the site (Phase 5)
-app.use("/api/services", serviceRoutes); // upcoming services: join a waitlist (Phase 6)
+app.use("/api/services", serviceRoutes); // services: options, and asking for free help (Phase 6)
 app.get("/api/sitemap.xml", getSitemap);           // public pages for search engines (Module 27)
 app.use("/api/jobs", jobRoutes);                  // the free scheduler starts the scheduled jobs (JOBS_SECRET)
 app.use("/api/payments", paymentGatewayRoutes);    // SSLCommerz calls these (Module 28)
