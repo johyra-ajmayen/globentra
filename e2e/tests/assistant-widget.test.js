@@ -1,5 +1,6 @@
 // The floating "GLOBENTRA AI Assistant" in a REAL browser: the chat head never covers a button or
-// link (phone and desktop, top and bottom of each page, above the phone "apply" bar), the window
+// link (phone and desktop, top and bottom of every public and student page, above the phone
+// "apply" bar), the window
 // is full screen on phones, a real Demo answer arrives from the real backend, and the open window
 // meets WCAG 2.1 AA (including colour contrast) in light and dark mode.
 import { test, before, after } from "node:test";
@@ -60,17 +61,23 @@ const coveredBy = (page) => page.evaluate((headSelector) => {
 }, HEAD);
 
 const PAGES = [["/", null], ["/opportunities", null], [() => `/opportunities/${opportunityId}`, null], ["/pricing", null],
-  ["/guidance", null], ["/destinations/Germany", null], ["/dashboard", "student"], ["/applications", "student"]];
+  ["/guidance", null], ["/destinations/Germany", null], ["/community", null],
+  // Every page in the student menu.
+  ...["/dashboard", "/recommendations", "/saved", "/alerts", "/applications", "/consultations", "/cost-planner",
+    "/interview-practice", "/document-studio", "/orders", "/notifications", "/settings", "/support"].map((path) => [path, "student"])];
 
-// Desktop: checked at the top and the end of each page. Phones: while reading (after scrolling
-// down, when the chat head slides away) and at the end (when it is back, above the footer space).
+// Desktop: checked at the top and the end of each page. Phones: right after opening (the chat head
+// steps aside when something tappable is under it), while reading (after scrolling down, when it
+// slides away) and at the end (when it is back, above the footer space).
 for (const [width, height, label] of [[390, 844, "phone"], [1440, 900, "desktop"]]) {
-  test(`${label}: the chat head covers no button or link while reading or at the end of any page`, async () => {
+  test(`${label}: the chat head covers no button or link at the top, while reading or at the end of any page`, async () => {
     const covered = [];
     for (const [route, who] of PAGES) {
       const path = typeof route === "function" ? route() : route;
       const { page, context, problems } = await open(path, { width, height, who: who && student });
       if (label === "phone") {
+        await new Promise((r) => setTimeout(r, 1000));
+        covered.push(...(await coveredBy(page)).map((hit) => `${path} (top): ${hit}`));
         await page.evaluate(async () => { for (let i = 0; i < 6; i++) { window.scrollBy(0, 60); await new Promise((r) => setTimeout(r, 30)); } });
         await new Promise((r) => setTimeout(r, 300));
       }
@@ -87,12 +94,13 @@ for (const [width, height, label] of [[390, 844, "phone"], [1440, 900, "desktop"
 
 test("phone: the chat head slides away while scrolling down and comes back when scrolling up", async () => {
   const { page, context } = await open("/opportunities", { width: 390, height: 844 });
-  const shown = () => page.$eval(HEAD, (el) => getComputedStyle(el).opacity === "1" && getComputedStyle(el).pointerEvents !== "none");
+  // Near the end of the page, where the footer leaves the chat head's corner free (at the top a
+  // listing's Save button is under it, so it rightly steps aside there).
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight - window.innerHeight - 360));
   await new Promise((r) => setTimeout(r, 300));
-  assert.equal(await shown(), true);
   await page.evaluate(async () => { for (let i = 0; i < 5; i++) { window.scrollBy(0, 60); await new Promise((r) => setTimeout(r, 30)); } });
   await page.waitForFunction((sel) => getComputedStyle(document.querySelector(sel)).pointerEvents === "none", {}, HEAD);
-  await page.evaluate(() => window.scrollBy(0, -60));
+  await page.evaluate(() => window.scrollBy(0, -10));
   await page.waitForFunction((sel) => getComputedStyle(document.querySelector(sel)).pointerEvents !== "none", {}, HEAD);
   await context.close();
 });
@@ -110,6 +118,9 @@ test("phone: on an opportunity the chat head sits above the Apply bar", async ()
 
 test("phone: the window fills the screen; a student gets a real Demo answer; closing gives the page back", async () => {
   const { page, context, problems } = await open("/opportunities", { width: 390, height: 844, who: student });
+  // At the end of the page the chat head's corner is free (at the top it steps aside for a Save button).
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForFunction((sel) => getComputedStyle(document.querySelector(sel)).pointerEvents !== "none", {}, HEAD);
   await page.click(HEAD);
   const dialog = await page.waitForSelector('[role="dialog"]', { visible: true });
   const box = await dialog.boundingBox();

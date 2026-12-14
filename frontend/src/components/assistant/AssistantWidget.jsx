@@ -18,6 +18,22 @@ const RAISED = [/^\/opportunities\/[^/]+$/];
 const SEEN_KEY = "globentra_assistant_seen"; // the chat head stops pulsing once opened (this tab)
 
 const isPhone = () => typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches;
+
+// On phones: would the chat head, where it sits, cover a button, link or field of the page? It
+// looks at a few points inside its circle (16px from the right; 16px from the bottom, or 96px
+// above an Apply bar) and what the page shows on top there, the widget itself left out.
+const INTERACTIVE = "a, button, input, select, textarea, [tabindex='0']";
+function headWouldCover(widget, raised) {
+  if (!document.elementsFromPoint) return false;
+  const cx = document.documentElement.clientWidth - 16 - 28;
+  const cy = window.innerHeight - (raised ? 96 : 16) - 28;
+  const points = [[0, 0], [0, -24], [0, 24], [-24, 0], [24, 0], [-17, -17], [17, -17], [-17, 17], [17, 17]];
+  return points.some(([dx, dy]) => {
+    const top = document.elementsFromPoint(cx + dx, cy + dy).find((el) => !widget?.contains(el));
+    const target = top?.closest(INTERACTIVE);
+    return Boolean(target && !target.closest("[aria-hidden='true']"));
+  });
+}
 function readSeen() {
   try { return sessionStorage.getItem(SEEN_KEY) === "1"; } catch { return false; }
 }
@@ -57,22 +73,40 @@ export default function AssistantWidget() {
   }, [open, messages, sending, askSignIn]);
 
   // On phones the chat head slides away while the person scrolls down (so it never sits on top of
-  // what they are reading or tapping), and comes back when they scroll up or reach the end.
-  const [tucked, setTucked] = useState(false);
+  // what they are reading or tapping), and comes back when they scroll up or reach the end. It also
+  // stays away while a button, link or field of the page is right under it (checked as the page
+  // scrolls and changes), so it never blocks a tap. It always shows while it has keyboard focus.
+  const rootRef = useRef(null);
+  const [scrolledAway, setScrolledAway] = useState(false);
+  const [inTheWay, setInTheWay] = useState(false);
+  const [focused, setFocused] = useState(false);
   useEffect(() => {
     if (hidden) return undefined;
     let last = window.scrollY;
+    let frame = 0;
+    const check = () => { frame = 0; setInTheWay(isPhone() && headWouldCover(rootRef.current, raised)); };
+    const checkSoon = () => { if (!frame) frame = requestAnimationFrame(check); };
     const onScroll = () => {
+      checkSoon();
       const y = window.scrollY;
       const atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
-      if (!isPhone() || atEnd) { setTucked(false); last = y; return; }
+      if (!isPhone() || atEnd) { setScrolledAway(false); last = y; return; }
       if (Math.abs(y - last) < 8) return;
-      setTucked(y > last && y > 80);
+      setScrolledAway(y > last && y > 80);
       last = y;
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [hidden]);
+    window.addEventListener("resize", checkSoon);
+    const timer = setInterval(checkSoon, 700); // pages that finish loading or open a section
+    checkSoon();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", checkSoon);
+      clearInterval(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [hidden, raised, pathname]);
+  const tucked = !focused && (scrolledAway || inTheWay);
 
   // On phones the window covers the page: stop the page behind it from scrolling.
   useEffect(() => {
@@ -142,7 +176,7 @@ export default function AssistantWidget() {
     : null;
 
   return (
-    <div className="print:hidden">
+    <div ref={rootRef} className="print:hidden">
       {open && (
         <section
           id={panelId}
@@ -257,7 +291,8 @@ export default function AssistantWidget() {
         ref={headRef}
         type="button"
         onClick={() => (open ? minimise() : openPanel())}
-        onFocus={() => setTucked(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         aria-label={open ? t("chat.minimise") : unread ? `${t("chat.open")} · ${t("chat.newAnswer")}` : t("chat.open")}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}

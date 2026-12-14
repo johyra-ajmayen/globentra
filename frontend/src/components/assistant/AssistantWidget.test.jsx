@@ -195,4 +195,29 @@ describe("floating AI assistant", () => {
     await openChat(user);
     expect(await findA11yProblems(document.body, ["region"])).toEqual([]);
   });
+
+  it("on phones it steps aside while a button of the page is under it, and comes back when the spot is clear", async () => {
+    const pageButton = document.createElement("button");
+    document.body.append(pageButton);
+    let under = [pageButton, document.body];
+    const realMatch = window.matchMedia;
+    window.matchMedia = (query) => ({ matches: query === "(max-width: 639px)", media: query, addEventListener() {}, removeEventListener() {} });
+    document.elementsFromPoint = () => under;
+    try {
+      renderWidget();
+      const head = await screen.findByRole("button", { name: "Open GLOBENTRA AI Assistant" });
+      await waitFor(() => expect(head).toHaveClass("pointer-events-none", "opacity-0"));
+      // Keyboard users still see it when they reach it.
+      head.focus();
+      await waitFor(() => expect(head).not.toHaveClass("opacity-0"));
+      head.blur();
+      await waitFor(() => expect(head).toHaveClass("opacity-0"));
+      under = [document.body];
+      await waitFor(() => expect(head).not.toHaveClass("opacity-0"), { timeout: 2000 });
+    } finally {
+      window.matchMedia = realMatch;
+      delete document.elementsFromPoint;
+      pageButton.remove();
+    }
+  });
 });
