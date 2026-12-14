@@ -144,6 +144,7 @@ export default function AdminServiceWaitlist() {
                   <span>Asked {when(entry.updatedAt || entry.createdAt)}</span>
                 </div>
               </div>
+              {entry.option && <p className="mt-2 text-sm text-ink"><span className="text-ink-muted">About:</span> <span className="font-medium">{entry.option}</span></p>}
               {entry.country && <p className="mt-2 text-sm text-ink"><span className="text-ink-muted">Country:</span> {entry.country}</p>}
               {entry.message && <p className="mt-2 whitespace-pre-line break-words rounded-lg bg-page p-3 text-sm text-ink">{entry.message}</p>}
               <div className="mt-3 flex flex-wrap gap-2">

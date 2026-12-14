@@ -16,6 +16,7 @@ describe("Admin service requests", () => {
     const entry = screen.getByRole("listitem");
     expect(within(entry).getByText("Rahim Uddin")).toBeInTheDocument();
     expect(within(entry).getByText("Knee surgery for my father")).toBeInTheDocument();
+    expect(entry).toHaveTextContent("About: Knee replacement in Chennai");
     expect(within(entry).getByText("Reply by WhatsApp")).toBeInTheDocument();
     expect(within(entry).getByText("Bangla")).toBeInTheDocument();
     expect(within(entry).getByText("Needs a reply")).toBeInTheDocument();

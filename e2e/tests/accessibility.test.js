@@ -93,7 +93,7 @@ const PAGES = [
   ["/community?tab=mine", "student"], ["/community/new?kind=story", "student"], ["/admin/community", "admin"],
   ["/consultations", "student"], ["/admin/consultations", "admin"],
   ["/interview-practice?country=Germany", "student"], ["/admin/interview-questions", "admin"],
-  ["/support", "student"], ["/support/new", "student"], ["/admin/support", "admin"], ["/admin/ai", "admin"], ["/admin/service-waitlist", "admin"],
+  ["/support", "student"], ["/support/new", "student"], ["/admin/support", "admin"], ["/admin/ai", "admin"], ["/admin/service-waitlist", "admin"], ["/admin/service-options", "admin"],
   ["/cost-planner?country=Germany", null], [dynamic("/cost-planner?opportunity=:id", () => `/cost-planner?opportunity=${opportunityId}`), "student"],
 ];
 
