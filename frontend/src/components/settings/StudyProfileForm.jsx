@@ -110,9 +110,11 @@ export default function StudyProfileForm({ onSaved, submitLabel, extraAction = n
             <label htmlFor="sp-cgpa" className={labelCls}>{t("sprofile.cgpa")}</label>
             <div className="flex gap-2">
               <input id="sp-cgpa" type="number" inputMode="decimal" min="0" max={form.cgpaScale} step="0.01" value={form.cgpa}
-                onChange={(e) => set("cgpa", e.target.value)} aria-describedby="sp-cgpa-hint" className={inputCls} />
+                onChange={(e) => set("cgpa", e.target.value)} aria-describedby="sp-cgpa-hint" className={`${inputCls} min-w-0 flex-1`} />
               <label htmlFor="sp-scale" className="sr-only">{t("sprofile.cgpaScale")}</label>
-              <select id="sp-scale" value={form.cgpaScale} onChange={(e) => set("cgpaScale", Number(e.target.value))} className={`${inputCls} w-32 shrink-0`}>
+              {/* A fixed width (not inputCls's w-full), so the number box keeps its room and nothing runs past the card. */}
+              <select id="sp-scale" value={form.cgpaScale} onChange={(e) => set("cgpaScale", Number(e.target.value))}
+                className={`${inputCls.replace("w-full", "w-32")} shrink-0`}>
                 {SCALES.map((s) => <option key={s} value={s}>{t("sprofile.outOf", { scale: s })}</option>)}
               </select>
             </div>
