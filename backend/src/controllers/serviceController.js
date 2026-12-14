@@ -1,11 +1,14 @@
 import ServiceInterest, { INTEREST_STATUSES, SERVICE_KINDS } from "../models/serviceInterest.js";
 import { interestStatusSchema, serviceInterestSchema } from "../validators/serviceValidators.js";
-import { normalizeLanguage } from "../utils/messages.js";
+import { normalizeLanguage, translator } from "../utils/messages.js";
 import { notifyAdmins } from "../utils/notify.js";
+import { sendEmail } from "../utils/email.js";
 import { audit } from "../utils/audit.js";
 
 // ============================================================================
-// Upcoming services (Phase 6): the public waitlist form, and Admin -> Service waitlist.
+// Services beyond study abroad (Phase 6): the public "ask for free help" form, and
+// Admin -> Service requests (its API paths still say "waitlist", from when the services were
+// upcoming).
 // ============================================================================
 
 const firstIssue = (result) => result.error.issues[0].message;
@@ -15,35 +18,50 @@ const SERVICE_NAMES = {
   bn: { medical: "চিকিৎসা", travel: "ভ্রমণ", jobs: "বিদেশে চাকরি", academic: "একাডেমিক ক্যারিয়ার", relocation: "স্থানান্তর" },
 };
 
-// ---------- POST /api/services/interest (public) ----------
-export const joinWaitlist = async (req, res) => {
+const THANKS = { message: "Thank you! We've received your request and will reply within 2 working days." };
+
+// ---------- POST /api/services/interest (public): ask for free help with a service ----------
+export const requestService = async (req, res) => {
   try {
     const parsed = serviceInterestSchema.safeParse(req.body ?? {});
     if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
     const { website, ...fields } = parsed.data;
-    const thanks = { message: "You're on the list. We'll email you when this service opens." };
     // The hidden trap field was filled in: a bot. Answer as usual, but keep nothing.
-    if (website) return res.status(201).json(thanks);
+    if (website) return res.status(201).json(THANKS);
 
-    // Joining again updates the details (one entry per email and service).
-    const existing = await ServiceInterest.findOne({ service: fields.service, email: fields.email }).select("_id").lean();
+    // Asking again updates the request (one entry per email and service) and it needs a reply again.
+    const language = normalizeLanguage(req.body?.language);
     const saved = await ServiceInterest.findOneAndUpdate(
       { service: fields.service, email: fields.email },
-      { ...fields, language: normalizeLanguage(req.body?.language) },
+      { ...fields, language, status: "new", contactedAt: null, contactedBy: null },
       { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }
     );
-    if (!existing) {
-      await notifyAdmins({
-        type: "service-interest",
-        title: (t, lang) => t("admin.serviceInterest.title", { name: saved.name, service: (SERVICE_NAMES[lang] || SERVICE_NAMES.en)[saved.service] }),
-        message: saved.country ? `${saved.country}${saved.message ? ` · ${saved.message.slice(0, 120)}` : ""}` : saved.message.slice(0, 120),
-        link: `/admin/service-waitlist?service=${saved.service}`,
+    await notifyAdmins({
+      type: "service-interest",
+      title: (t, lang) => t("admin.serviceInterest.title", { name: saved.name, service: (SERVICE_NAMES[lang] || SERVICE_NAMES.en)[saved.service] }),
+      message: `${saved.country ? `${saved.country} · ` : ""}${saved.message.slice(0, 120)}`,
+      link: `/admin/service-waitlist?service=${saved.service}`,
+    });
+
+    // A short confirmation by email. It repeats nothing the person typed (not even the name), so
+    // the form cannot be used to send someone else a message.
+    try {
+      const t = translator(language);
+      const service = (SERVICE_NAMES[language] || SERVICE_NAMES.en)[saved.service];
+      await sendEmail({
+        to: saved.email,
+        lang: language,
+        tag: "service-request",
+        subject: t("service.request.subject", { service }),
+        text: t("service.request.body", { service, contact: t(`service.contact.${saved.contactBy}`) }),
       });
+    } catch (error) {
+      console.error("Service request email error:", error.message); // the request itself is saved
     }
-    res.status(201).json(thanks);
+    res.status(201).json(THANKS);
   } catch (error) {
-    if (error?.code === 11000) return res.status(201).json({ message: "You're on the list. We'll email you when this service opens." });
-    console.error("Service waitlist error:", error.message);
+    if (error?.code === 11000) return res.status(201).json(THANKS); // the same request sent twice at once
+    console.error("Service request error:", error.message);
     res.status(500).json({ message: "Something went wrong. Please try again in a moment." });
   }
 };

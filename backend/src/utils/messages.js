@@ -40,7 +40,13 @@ const en = {
   // document requests (to admins)
   "admin.newRequest.title": "New {service} request",
   "admin.contact.title": "New message from {name}",
-  "admin.serviceInterest.title": "{name} joined the {service} waitlist",
+  "admin.serviceInterest.title": "{name} asked for help: {service}",
+  // confirmation to someone who asked for help with a service (serviceController.js)
+  "service.request.subject": "GLOBENTRA: we received your request ({service})",
+  "service.request.body": "Hello,\n\nThank you for asking GLOBENTRA for help with {service}. A member of our team will read your request and reply within 2 working days by {contact}.\n\nAsking is free. If you need paid help later, we will tell you the cost first and you decide.\n\nIf you did not send this request, you can ignore this email.",
+  "service.contact.email": "email",
+  "service.contact.phone": "phone call",
+  "service.contact.whatsapp": "WhatsApp",
   "admin.maint.title": "Daily check: {summary}",
   "admin.maint.archived": "{count} expired listing(s) archived",
   "admin.maint.broken": "{count} official link(s) newly broken",
@@ -170,7 +176,12 @@ const bn = {
 
   "admin.newRequest.title": "নতুন অনুরোধ: {service}",
   "admin.contact.title": "{name}-এর নতুন বার্তা",
-  "admin.serviceInterest.title": "{name} {service} অপেক্ষা-তালিকায় যোগ দিয়েছেন",
+  "admin.serviceInterest.title": "{name} সাহায্য চেয়েছেন: {service}",
+  "service.request.subject": "GLOBENTRA: আপনার অনুরোধ পেয়েছি ({service})",
+  "service.request.body": "হ্যালো,\n\n{service} বিষয়ে GLOBENTRA-র কাছে সাহায্য চাওয়ার জন্য ধন্যবাদ। আমাদের দলের একজন আপনার অনুরোধ পড়ে ২ কর্মদিবসের মধ্যে {contact}-এ উত্তর দেবেন।\n\nজিজ্ঞেস করা বিনামূল্যে। পরে টাকা লাগে এমন কোনো সাহায্য দরকার হলে আমরা আগে খরচ জানাব, সিদ্ধান্ত আপনার।\n\nআপনি এই অনুরোধ না পাঠিয়ে থাকলে ইমেইলটি উপেক্ষা করুন।",
+  "service.contact.email": "ইমেইল",
+  "service.contact.phone": "ফোন কল",
+  "service.contact.whatsapp": "হোয়াটসঅ্যাপ",
   "admin.maint.title": "দৈনিক যাচাই: {summary}",
   "admin.maint.archived": "মেয়াদোত্তীর্ণ {count}টি তালিকা আর্কাইভ করা হয়েছে",
   "admin.maint.broken": "{count}টি অফিসিয়াল লিংক নতুন করে অকেজো",

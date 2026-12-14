@@ -1,8 +1,9 @@
-// Upcoming services (Phase 6): the public waitlist form and Admin -> Service waitlist.
+// Services beyond study abroad (Phase 6): the public "ask for free help" form and Admin -> Service requests.
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
 import { startTestApp, stopTestApp, clearDatabase, createUser } from "./helpers.js";
+import { clearMockOutbox, getMockOutbox } from "../src/utils/email.js";
 
 let app, ServiceInterest, Notification, AuditLog;
 let admin;
@@ -22,36 +23,63 @@ beforeEach(async () => {
 const join = (body) => request(app).post("/api/services/interest").send({ language: "en", ...body });
 const asAdmin = (req) => req.set("Authorization", admin.auth);
 
-test("anyone can join a waitlist; admins are told once; joining again updates the details", async () => {
-  let res = await join({ service: "medical", name: "Rahim Uddin", email: "Rahim@Test.local", phone: "+880 1700-000000", country: "India", message: "Knee surgery for my father" });
+test("anyone can ask for free help: saved, admins told, a confirmation email; asking again needs a reply again", async () => {
+  clearMockOutbox();
+  let res = await join({ service: "medical", name: "Rahim Uddin", email: "Rahim@Test.local", phone: "+880 1700-000000", contactBy: "whatsapp", country: "India", message: "Knee surgery for my father" });
   assert.equal(res.status, 201, JSON.stringify(res.body));
-  assert.match(res.body.message, /on the list/);
+  assert.match(res.body.message, /received your request/);
   const saved = await ServiceInterest.findOne({ email: "rahim@test.local" }).lean();
   assert.equal(saved.service, "medical");
+  assert.equal(saved.contactBy, "whatsapp");
   assert.equal(saved.country, "India");
   assert.equal(saved.status, "new");
-  const notes = await Notification.find({ user: admin.user._id, type: "service-interest" }).lean();
+  let notes = await Notification.find({ user: admin.user._id, type: "service-interest" }).lean();
   assert.equal(notes.length, 1);
-  assert.match(notes[0].title, /Rahim Uddin joined the medical treatment waitlist/);
+  assert.match(notes[0].title, /Rahim Uddin asked for help: medical treatment/);
+  assert.match(notes[0].message, /India · Knee surgery/);
   assert.equal(notes[0].link, "/admin/service-waitlist?service=medical");
 
-  res = await join({ service: "medical", name: "Rahim Uddin", email: "rahim@test.local", country: "Thailand" });
+  // The confirmation: says when and how we reply, and repeats nothing the person typed.
+  const mail = getMockOutbox().find((m) => m.to === "rahim@test.local");
+  assert.ok(mail, "a confirmation email is sent");
+  assert.match(mail.subject, /we received your request \(medical treatment\)/);
+  assert.match(mail.text, /within 2 working days by WhatsApp/);
+  assert.equal(/Rahim|Knee/.test(mail.text), false);
+
+  // The team replies, then the person asks again: one entry, updated, and it needs a reply again.
+  await ServiceInterest.updateOne({ _id: saved._id }, { status: "contacted", contactedAt: new Date() });
+  res = await join({ service: "medical", name: "Rahim Uddin", email: "rahim@test.local", country: "Thailand", message: "Now we prefer Bangkok, please." });
   assert.equal(res.status, 201);
   assert.equal(await ServiceInterest.countDocuments(), 1);
-  assert.equal((await ServiceInterest.findOne().lean()).country, "Thailand");
-  assert.equal(await Notification.countDocuments({ type: "service-interest" }), 1); // no second alert
+  const again = await ServiceInterest.findOne().lean();
+  assert.equal(again.country, "Thailand");
+  assert.equal(again.status, "new");
+  assert.equal(again.contactedAt, null);
+  assert.equal(again.contactBy, "email");
+  assert.equal(await Notification.countDocuments({ type: "service-interest" }), 2);
 
-  // Another service is a separate entry.
-  res = await join({ service: "travel", name: "Rahim Uddin", email: "rahim@test.local" });
+  // Another service is a separate request, in Bangla here.
+  clearMockOutbox();
+  res = await join({ service: "travel", name: "Rahim Uddin", email: "rahim@test.local", message: "A family trip to Malaysia", language: "bn" });
   assert.equal(await ServiceInterest.countDocuments(), 2);
+  assert.match(getMockOutbox()[0].subject, /অনুরোধ পেয়েছি \(ভ্রমণ\)/);
 });
 
 test("bad input is refused; a bot filling the hidden field is thanked but nothing is kept", async () => {
-  assert.equal((await join({ service: "spaceflight", name: "A B", email: "a@test.local" })).status, 400);
-  assert.equal((await join({ service: "jobs", name: "A", email: "a@test.local" })).status, 400);
-  assert.equal((await join({ service: "jobs", name: "Anika", email: "not-an-email" })).status, 400);
-  assert.equal((await join({ service: "jobs", name: "Anika", email: "a@test.local", phone: "call me <script>" })).status, 400);
-  const bot = await join({ service: "jobs", name: "Bot Bot", email: "bot@test.local", website: "https://spam.example" });
+  const ok = { name: "Anika", email: "a@test.local", message: "I need help with a work visa" };
+  assert.equal((await join({ ...ok, service: "spaceflight" })).status, 400);
+  assert.equal((await join({ ...ok, service: "jobs", name: "A" })).status, 400);
+  assert.equal((await join({ ...ok, service: "jobs", email: "not-an-email" })).status, 400);
+  assert.equal((await join({ ...ok, service: "jobs", phone: "call me <script>" })).status, 400);
+  // What they need is required now (the team has to know what to answer).
+  let res = await join({ ...ok, service: "jobs", message: "help" });
+  assert.equal(res.status, 400);
+  assert.match(res.body.message, /what you need/);
+  // A call or WhatsApp needs a phone number.
+  res = await join({ ...ok, service: "jobs", contactBy: "phone" });
+  assert.equal(res.status, 400);
+  assert.match(res.body.message, /phone number/);
+  const bot = await join({ ...ok, service: "jobs", name: "Bot Bot", email: "bot@test.local", website: "https://spam.example" });
   assert.equal(bot.status, 201);
   assert.equal(await ServiceInterest.countDocuments(), 0);
 });
@@ -117,10 +145,10 @@ test("the sitemap lists the services pages", async () => {
   assert.match(res.text, /\/services\/relocation<\/loc>/);
 });
 
-test("the form is limited to 10 sign-ups per hour from one address", async () => {
-  // Earlier tests in this file already used 8 of the 10.
+test("the form is limited to 10 requests per hour from one address", async () => {
+  // (Earlier tests in this file used some of the 10 already; 11 more are surely over the limit.)
   let last;
-  for (let i = 0; i < 4; i += 1) last = await join({ service: "travel", name: "Visitor Name", email: `v${i}@test.local` });
+  for (let i = 0; i < 11; i += 1) last = await join({ service: "travel", name: "Visitor Name", email: `v${i}@test.local`, message: "A trip to Nepal in spring" });
   assert.equal(last.status, 429);
-  assert.match(last.body.message, /Too many sign-ups/);
+  assert.match(last.body.message, /Too many requests/);
 });
