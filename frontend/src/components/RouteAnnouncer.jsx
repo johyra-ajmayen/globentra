@@ -4,6 +4,7 @@ import { SITE_NAME, pageNameFor } from "../lib/pageTitles";
 import { useLanguage } from "../context/LanguageContext";
 import { translateTitle } from "../i18n/translate";
 import { setCanonical, setDescription, setStructuredData } from "../lib/pageMeta";
+import { serviceByKind } from "../lib/services";
 
 // Page descriptions shown under search results, by the page's English name (lib/pageTitles.js).
 const DESCRIPTIONS = {
@@ -12,6 +13,15 @@ const DESCRIPTIONS = {
   "FAQs & guidance": "meta.guidance",
   "Photo credits": "meta.credits",
 };
+
+// The services list and each service page have their own description ("/services/medical" ->
+// "meta.services.medical"); an unknown service gets the general one.
+function descriptionKey(pathname) {
+  if (pathname === "/services") return "meta.services";
+  const kind = pathname.match(/^\/services\/([^/]+)$/)?.[1];
+  if (kind) return serviceByKind(kind) ? `meta.services.${kind}` : "meta.default";
+  return DESCRIPTIONS[pageNameFor(pathname)] || "meta.default";
+}
 
 // On every page change (a new address path, not just new filters in the "?…" part):
 // 1. sets the browser-tab title (WCAG 2.4.2 "Page Titled"), in the chosen language,
@@ -37,8 +47,7 @@ export default function RouteAnnouncer() {
   // homepage a short description of GLOBENTRA itself. An opportunity's page writes its own
   // description once its content has loaded.
   useEffect(() => {
-    const englishName = pageNameFor(pathname);
-    if (!pathname.startsWith("/opportunities/")) setDescription(t(DESCRIPTIONS[englishName] || "meta.default"));
+    if (!pathname.startsWith("/opportunities/")) setDescription(t(descriptionKey(pathname)));
     setCanonical(`${window.location.origin}${pathname}`);
     setStructuredData("ld-organization", pathname === "/" ? {
       "@context": "https://schema.org",

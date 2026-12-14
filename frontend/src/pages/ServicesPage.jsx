@@ -5,6 +5,7 @@ import {
   Mail, MapPin, MessageCircle, Phone, Send, ShieldAlert, ShieldCheck, Sparkles, Tag, X,
 } from "lucide-react";
 import { api } from "../lib/api";
+import { setStructuredData } from "../lib/pageMeta";
 import ServiceArt from "../assets/illustrations/ServiceArt";
 import { SERVICES, formatTaka, localOption, serviceByKind } from "../lib/services";
 import { usePageTitle } from "../lib/usePageTitle";
@@ -333,6 +334,38 @@ function Faq({ kind }) {
   );
 }
 
+// schema.org "Service" for a service page: GLOBENTRA offers it to people in Bangladesh, in
+// English and Bangla, and each option is an offer with its estimated price range in taka
+// (options without a cost are listed without a price).
+function serviceStructuredData({ kind, options, t, lang }) {
+  const origin = window.location.origin;
+  const offers = options.map((raw) => {
+    const o = localOption(raw, lang);
+    const offer = { "@type": "Offer", name: o.title, description: o.summary, priceCurrency: "BDT" };
+    if (o.costFrom === 0 && !o.costTo) offer.price = 0;
+    else if (o.costFrom != null || o.costTo != null) {
+      offer.priceSpecification = {
+        "@type": "PriceSpecification", priceCurrency: "BDT",
+        ...(o.costFrom != null ? { minPrice: o.costFrom } : {}),
+        ...(o.costTo != null ? { maxPrice: o.costTo } : {}),
+      };
+    }
+    if (o.country) offer.areaServed = { "@type": "Country", name: o.country };
+    return offer;
+  });
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: t(`services.${kind}.title`),
+    description: t(`meta.services.${kind}`),
+    url: `${origin}/services/${kind}`,
+    provider: { "@type": "Organization", name: "GLOBENTRA", url: `${origin}/` },
+    areaServed: { "@type": "Country", name: "Bangladesh" },
+    availableLanguage: ["en", "bn"],
+    ...(offers.length ? { hasOfferCatalog: { "@type": "OfferCatalog", name: t("services.optionsTitle"), itemListElement: offers } } : {}),
+  };
+}
+
 // The service's options, like listings (GET /api/services/options): a country filter, then cards
 // with what's included, an estimated cost and how long it takes. "Ask about this" fills in the form.
 // Shown only when there are options; if they can't load, the form below still works.
@@ -349,6 +382,15 @@ function ServiceOptions({ service, onAsk }) {
       .catch(() => { if (!ignore) setResult({ kind, options: [], error: true }); });
     return () => { ignore = true; };
   }, [kind]);
+
+  // For search engines: this page describes a service, with its options and estimated prices.
+  // Written once the options have loaded (or failed: then without them); removed on leaving.
+  const loaded = result.kind === kind ? result.options : null;
+  useEffect(() => {
+    if (!loaded) return undefined;
+    setStructuredData("ld-service", serviceStructuredData({ kind, options: loaded, t, lang }));
+    return () => setStructuredData("ld-service", null);
+  }, [kind, loaded, t, lang]);
 
   const loading = result.kind !== kind;
   if (loading) {

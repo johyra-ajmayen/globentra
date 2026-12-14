@@ -1020,6 +1020,12 @@ const en = {
   "meta.templates": "Free templates for CVs, statements of purpose, recommendation letters and research proposals, for scholarships, PhD programmes and international jobs.",
   "meta.guidance": "Clear answers to the questions students ask most about studying abroad, scholarships, applications and documents.",
   "meta.credits": "Credits for the destination photos used on GLOBENTRA, with each photographer, licence and source.",
+  "meta.services": "Free help from GLOBENTRA with treatment abroad, travel, overseas jobs, academic careers and moving abroad with your family, in English or Bangla.",
+  "meta.services.medical": "Treatment abroad from Bangladesh: hospitals in India and Thailand, estimated costs in taka, medical visa help and online second opinions. Asking is free.",
+  "meta.services.travel": "Trips from Bangladesh to Malaysia, Thailand, Nepal and Europe, and Umrah with your family: visa help, realistic budgets in taka and day-by-day plans.",
+  "meta.services.jobs": "Safe overseas jobs from Bangladesh: Japan SSW, Korea EPS through BOESL, Gulf trades and UK nursing. Check a job offer for free before you pay anyone.",
+  "meta.services.academic": "Academic careers abroad: postdocs in Germany, MSCA fellowships, lecturer jobs in Malaysia and the Gulf, and WES credential evaluation. Asking is free.",
+  "meta.services.relocation": "Move abroad with your family: Canada sponsorship, UK partner visa, Australian skilled migration, parents' visitor visas and document attestation.",
   // SSLCommerz checkout (Module 28)
   "pay.billingIntro": "SSLCommerz, our payment partner, needs these details to process the payment. They are sent to SSLCommerz only.",
   "pay.phone": "Mobile number",
