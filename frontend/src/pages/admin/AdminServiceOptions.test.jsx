@@ -16,6 +16,8 @@ describe("Admin service options", () => {
     const [knee, online] = screen.getAllByRole("listitem");
     expect(knee).toHaveTextContent("Chennai, India · ৳6,00,000 – ৳9,00,000 · 2–3 weeks");
     expect(knee).toHaveTextContent("Starter set");
+    expect(knee).toHaveTextContent("In Bangla");
+    expect(online).toHaveTextContent("No Bangla yet");
     expect(within(knee).getByRole("button", { name: "Hide: Knee replacement in Chennai" })).toBeInTheDocument();
     expect(online).toHaveTextContent("Online or any country · Free");
     expect(online).toHaveTextContent("Draft");
@@ -32,12 +34,18 @@ describe("Admin service options", () => {
     await user.type(within(form).getByLabelText("Title"), "Sylhet tea garden weekend");
     await user.type(within(form).getByLabelText(/^Country/), "Bangladesh");
     await user.type(within(form).getByLabelText("Summary"), "Two nights near the tea gardens with a local guide.");
-    await user.type(within(form).getByLabelText(/^What's included/), "Hotel{enter}Guide{enter}{enter}");
+    await user.type(within(form).getByLabelText(/^What's included \(/), "Hotel{enter}Guide{enter}{enter}");
     await user.type(within(form).getByLabelText(/^Lowest cost/), "12000");
+    // The Bangla version: only some fields; the rest are sent empty (the site shows English there).
+    const bangla = within(form).getByRole("group", { name: "Bangla version" });
+    await user.type(within(bangla).getByLabelText("Title in Bangla"), "সিলেটের চা বাগানে সপ্তাহান্ত");
+    await user.type(within(bangla).getByLabelText(/^What's included, in Bangla/), "হোটেল{enter}গাইড");
+    expect(within(bangla).getByLabelText("Title in Bangla")).toHaveAttribute("lang", "bn");
     await user.click(within(form).getByRole("button", { name: "Add option" }));
     expect(sent(fake, "POST", "/admin/service-options")[0].body).toEqual({
       service: "travel", title: "Sylhet tea garden weekend", country: "Bangladesh", city: "", summary: "Two nights near the tea gardens with a local guide.",
       includes: ["Hotel", "Guide"], costFrom: 12000, costTo: null, costNote: "", duration: "", tag: "", status: "published", sortOrder: 0,
+      bn: { title: "সিলেটের চা বাগানে সপ্তাহান্ত", city: "", summary: "", includes: ["হোটেল", "গাইড"], costNote: "", duration: "", tag: "" },
     });
     expect(screen.queryByRole("form")).toBeNull();
   }, 20000);
@@ -53,9 +61,13 @@ describe("Admin service options", () => {
     });
     await user.click(await screen.findByRole("button", { name: "Edit: Knee replacement in Chennai" }));
     const form = screen.getByRole("form", { name: "Edit “Knee replacement in Chennai”" });
-    expect(within(form).getByLabelText(/^What's included/)).toHaveValue("Hospital shortlist\nVisa letter help");
+    expect(within(form).getByLabelText(/^What's included \(/)).toHaveValue("Hospital shortlist\nVisa letter help");
     expect(within(form).getByLabelText(/^Lowest cost/)).toHaveValue(600000);
+    expect(within(form).getByLabelText("Title in Bangla")).toHaveValue("চেন্নাইয়ে হাঁটু প্রতিস্থাপন");
+    expect(within(form).getByLabelText(/^What's included, in Bangla/)).toHaveValue("হাসপাতালের তালিকা\nভিসার চিঠিতে সহায়তা");
+    await user.type(within(form).getByLabelText("Cost note in Bangla"), "আনুমানিক");
     await user.click(within(form).getByRole("button", { name: "Save changes" }));
+    expect(sent(fake, "PATCH", "/admin/service-options/so1")[0].body.bn).toMatchObject({ title: "চেন্নাইয়ে হাঁটু প্রতিস্থাপন", costNote: "আনুমানিক" });
     expect(await within(form).findByRole("alert")).toHaveTextContent("The highest cost can't be lower than the lowest");
     await user.click(within(form).getByRole("button", { name: "Cancel" }));
 

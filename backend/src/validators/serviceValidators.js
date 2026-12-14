@@ -36,6 +36,17 @@ const optionFields = {
   tag: z.string().trim().max(30, "Label is too long (max 30 characters)").optional().default(""),
   status: z.enum(OPTION_STATUSES).optional().default("published"),
   sortOrder: z.number().int().min(0).max(9999).optional().default(0),
+  // The Bangla version: every field optional ("" = show the English one). Bangla needs a little
+  // more room than English for the same text.
+  bn: z.object({
+    title: z.string().trim().max(150, "Bangla title is too long (max 150 characters)").optional().default(""),
+    city: z.string().trim().max(60, "Bangla city name is too long").optional().default(""),
+    summary: z.string().trim().max(700, "Bangla summary is too long (max 700 characters)").optional().default(""),
+    includes: z.array(z.string().trim().min(1, "A Bangla included item is empty").max(200, "Each Bangla included item can have up to 200 characters")).max(8, "Up to 8 Bangla included items").optional().default([]),
+    costNote: z.string().trim().max(200, "Bangla cost note is too long").optional().default(""),
+    duration: z.string().trim().max(80, "Bangla duration is too long").optional().default(""),
+    tag: z.string().trim().max(30, "Bangla label is too long (max 30 characters)").optional().default(""),
+  }).optional().default({}),
 };
 const costsInOrder = (d) => d.costFrom == null || d.costTo == null || d.costTo >= d.costFrom;
 const costsIssue = { message: "The highest cost can't be lower than the lowest", path: ["costTo"] };

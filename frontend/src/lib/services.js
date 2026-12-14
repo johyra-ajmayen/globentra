@@ -26,3 +26,15 @@ export const formatTaka = (lang, value) =>
 export const SERVICE_ADMIN_NAMES = {
   medical: "Medical treatment", travel: "Travel", jobs: "Overseas jobs", academic: "Academic careers", relocation: "Relocation",
 };
+
+// A service option in the reader's language: in Bangla, each Bangla field that is filled in
+// replaces the English one (an option may be only partly translated). `title` stays English as
+// `enTitle`, because requests name the option the way the admin sees it.
+export function localOption(option, lang) {
+  const local = { ...option, enTitle: option.title };
+  if (lang !== "bn" || !option.bn) return local;
+  for (const [key, value] of Object.entries(option.bn)) {
+    if (Array.isArray(value) ? value.length : value) local[key] = value;
+  }
+  return local;
+}

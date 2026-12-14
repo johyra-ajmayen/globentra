@@ -185,6 +185,8 @@ export const serviceOptions = [
     summary: "Planned knee surgery at a large private hospital, with a short stay after.",
     includes: ["Hospital shortlist", "Visa letter help"], costFrom: 600000, costTo: 900000,
     costNote: "Estimate; the hospital confirms the final price.", duration: "2–3 weeks", tag: "Popular",
+    // Partly translated: the empty Bangla cost note shows the English one.
+    bn: { title: "চেন্নাইয়ে হাঁটু প্রতিস্থাপন", city: "চেন্নাই", summary: "বড় একটি বেসরকারি হাসপাতালে পরিকল্পিত হাঁটুর অস্ত্রোপচার।", includes: ["হাসপাতালের তালিকা", "ভিসার চিঠিতে সহায়তা"], costNote: "", duration: "২–৩ সপ্তাহ", tag: "জনপ্রিয়" },
   },
   {
     _id: "so2", service: "medical", title: "Online second opinion", country: "", city: "",

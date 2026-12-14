@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { api } from "../lib/api";
 import ServiceArt from "../assets/illustrations/ServiceArt";
-import { SERVICES, formatTaka, serviceByKind } from "../lib/services";
+import { SERVICES, formatTaka, localOption, serviceByKind } from "../lib/services";
 import { usePageTitle } from "../lib/usePageTitle";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -169,7 +169,7 @@ const WAYS = [
 
 // option: the title of the option the person chose ("Ask about this"), or "". onClearOption
 // removes it.
-function RequestForm({ kind, option = "", onClearOption }) {
+function RequestForm({ kind, option = "", optionLabel = option, onClearOption }) {
   const { t, lang } = useLanguage();
   const user = useAuth()?.user; // filled in for signed-in people (the page is public)
   const [form, setForm] = useState({ name: user?.fullName || "", email: user?.email || "", phone: "", contactBy: "email", country: "", message: "", website: "" });
@@ -210,8 +210,8 @@ function RequestForm({ kind, option = "", onClearOption }) {
       {option && (
         <p className="animate-fade-in flex items-start gap-2 rounded-xl border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-ink">
           <Tag size={15} className="mt-0.5 shrink-0 text-brand-text" aria-hidden="true" />
-          <span className="min-w-0 flex-1">{t("services.aboutOption", { option })}</span>
-          <button type="button" onClick={onClearOption} aria-label={t("services.removeOption", { option })}
+          <span className="min-w-0 flex-1">{t("services.aboutOption", { option: optionLabel })}</span>
+          <button type="button" onClick={onClearOption} aria-label={t("services.removeOption", { option: optionLabel })}
             className="-m-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-white/60 hover:text-ink">
             <X size={14} aria-hidden="true" />
           </button>
@@ -362,7 +362,7 @@ function ServiceOptions({ service, onAsk }) {
   if (!result.options.length) return null;
 
   const countries = [...new Set(result.options.map((o) => o.country).filter(Boolean))];
-  const shown = place ? result.options.filter((o) => o.country === place) : result.options;
+  const shown = (place ? result.options.filter((o) => o.country === place) : result.options).map((o) => localOption(o, lang));
   return (
     <section aria-labelledby="svc-options">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -420,7 +420,7 @@ function ServiceOptions({ service, onAsk }) {
                   </dl>
                   {o.costNote && <p className="mt-2 leading-5 text-ink-muted">{o.costNote}</p>}
                 </div>
-                <button type="button" onClick={() => onAsk(o.title)}
+                <button type="button" onClick={() => onAsk(o)}
                   className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover">
                   <Send size={14} aria-hidden="true" /> {t("services.askAbout")}<span className="sr-only">: {o.title}</span>
                 </button>
@@ -448,10 +448,11 @@ function ServiceDetail({ service }) {
   const user = useAuth()?.user;
   usePageTitle(t(`services.${kind}.title`));
   // The option the person asked about: shown on the form and sent with the request.
-  const [option, setOption] = useState({ kind, title: "" });
-  const chosen = option.kind === kind ? option.title : "";
-  function askAbout(title) {
-    setOption({ kind, title });
+  const [option, setOption] = useState({ kind, title: "", label: "" });
+  const chosen = option.kind === kind ? option : { title: "", label: "" };
+  // o: the option in the reader's language; the request names it in English for the admin.
+  function askAbout(o) {
+    setOption({ kind, title: o.enTitle, label: o.title });
     document.getElementById("ask")?.scrollIntoView({ behavior: "smooth", block: "start" });
     setTimeout(() => document.getElementById("sr-message")?.focus({ preventScroll: true }), 400);
   }
@@ -527,7 +528,7 @@ function ServiceDetail({ service }) {
           </h2>
           <p className="mt-1 text-sm text-ink-muted">{t("services.formIntro")}</p>
           {/* Starts again when the sign-in finishes loading, so the name and email are filled in. */}
-          <RequestForm key={`${kind}|${user?.email || ""}`} kind={kind} option={chosen} onClearOption={() => setOption({ kind, title: "" })} />
+          <RequestForm key={`${kind}|${user?.email || ""}`} kind={kind} option={chosen.title} optionLabel={chosen.label} onClearOption={() => setOption({ kind, title: "", label: "" })} />
         </section>
       </div>
     </div>

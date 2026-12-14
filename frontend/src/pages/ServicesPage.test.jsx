@@ -112,6 +112,35 @@ describe("Services", () => {
     expect(within(form).queryByText(/About:/)).toBeNull();
   }, 20000);
 
+  it("in Bangla, options show their Bangla version (English where it's missing); the request names the English title", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/services/medical", null, {
+      lang: "bn",
+      routes: {
+        "GET /services/options": { body: { options: serviceOptions } },
+        "POST /services/interest": { status: 201, body: { message: "Thank you!" } },
+      },
+    });
+    const knee = (await screen.findByRole("heading", { level: 3, name: "চেন্নাইয়ে হাঁটু প্রতিস্থাপন" })).closest("li");
+    expect(knee).toHaveTextContent("চেন্নাই, ভারত");
+    expect(knee).toHaveTextContent("জনপ্রিয়");
+    expect(knee).toHaveTextContent("ভিসার চিঠিতে সহায়তা");
+    expect(knee).toHaveTextContent("২–৩ সপ্তাহ");
+    expect(knee).toHaveTextContent("Estimate; the hospital confirms the final price."); // not translated yet
+    // An option with no Bangla version keeps its English text.
+    expect(screen.getByRole("heading", { level: 3, name: "Online second opinion" })).toBeInTheDocument();
+
+    await user.click(within(knee).getByRole("button", { name: /চেন্নাইয়ে হাঁটু প্রতিস্থাপন$/ }));
+    const form = screen.getByRole("region", { name: "বিনামূল্যে সাহায্য চান" });
+    expect(within(form).getByText(/চেন্নাইয়ে হাঁটু প্রতিস্থাপন/)).toBeInTheDocument();
+    await user.type(within(form).getByLabelText(/^আপনার কী দরকার/), "বাবার জন্য, আগামী মাসে");
+    await user.type(within(form).getByLabelText(/^আপনার নাম/), "Rahim Uddin");
+    await user.type(within(form).getByLabelText(/^আপনার ইমেইল/), "rahim@test.local");
+    await user.click(within(form).getByRole("button", { name: "অনুরোধ পাঠান" }));
+    await screen.findByText("অনুরোধ পাঠানো হয়েছে!");
+    expect(sent(fake, "POST", "/services/interest")[0].body).toMatchObject({ option: "Knee replacement in Chennai", language: "bn" });
+  }, 20000);
+
   it("still offers the request form when the options can't load", async () => {
     await renderApp("/services/travel", null, { routes: { "GET /services/options": { status: 500, body: { message: "Server error" } } } });
     expect(await screen.findByText(/We couldn't load the options just now/)).toBeInTheDocument();

@@ -27,6 +27,17 @@ const serviceOptionSchema = new mongoose.Schema(
     costNote: { type: String, trim: true, default: "" },     // what the estimate covers
     duration: { type: String, trim: true, default: "" },     // "2 to 3 weeks", "about 12 months"
     tag: { type: String, trim: true, default: "" },          // a short label, e.g. "Popular"
+    // The Bangla version, for visitors reading in Bangla. Optional: an empty field shows the
+    // English one. (Country names are translated on the site, so there is no Bangla country.)
+    bn: {
+      title: { type: String, trim: true, default: "" },
+      city: { type: String, trim: true, default: "" },
+      summary: { type: String, trim: true, default: "" },
+      includes: { type: [String], default: [] },
+      costNote: { type: String, trim: true, default: "" },
+      duration: { type: String, trim: true, default: "" },
+      tag: { type: String, trim: true, default: "" },
+    },
     status: { type: String, enum: OPTION_STATUSES, default: "published" },
     sortOrder: { type: Number, default: 0 },                  // smaller first
     sample: { type: Boolean, default: false },                // added by "npm run services:sample"

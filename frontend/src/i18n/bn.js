@@ -365,6 +365,11 @@ const bn = {
   "country:Poland": "পোল্যান্ড",
   "country:Bangladesh": "বাংলাদেশ",
   "country:India": "ভারত",
+  // Places in the service options (medical, travel, jobs).
+  "country:Thailand": "থাইল্যান্ড",
+  "country:Nepal": "নেপাল",
+  "country:Saudi Arabia": "সৌদি আরব",
+  "country:United Arab Emirates": "সংযুক্ত আরব আমিরাত",
   "country:Online": "অনলাইন",
   // Opportunity page (Module 23)
   "detail.back": "সব সুযোগ",

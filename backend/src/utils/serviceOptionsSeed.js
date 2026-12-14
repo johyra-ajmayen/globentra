@@ -9,6 +9,7 @@
 //   South Korea's EPS through BOESL, Canada's family sponsorship, WES), because those are facts;
 // - every cost is an ESTIMATE in taka and says what it covers; admins can edit or hide any option.
 import ServiceOption from "../models/serviceOption.js";
+import { SAMPLE_OPTIONS_BANGLA } from "./serviceOptionsBangla.js";
 
 export const SAMPLE_SERVICE_OPTIONS = [
   // ---------------------------------------------------------------- medical
@@ -161,15 +162,36 @@ export const SAMPLE_SERVICE_OPTIONS = [
 ];
 
 export async function serviceOptionsSampleStatus() {
-  const [sample, total] = await Promise.all([ServiceOption.countDocuments({ sample: true }), ServiceOption.countDocuments()]);
-  return { sample, total };
+  const [sample, total, bangla] = await Promise.all([
+    ServiceOption.countDocuments({ sample: true }),
+    ServiceOption.countDocuments(),
+    ServiceOption.countDocuments({ sample: true, "bn.title": { $nin: ["", null] } }),
+  ]);
+  return { sample, total, bangla };
 }
 
-// Adds the starter options (published). Refuses if they are already there.
+// Adds the starter options (published), with their Bangla versions. Refuses if they are already there.
 export async function addServiceOptionsSample() {
   if (await ServiceOption.exists({ sample: true })) throw new Error("The starter options are already on this site. Use --remove first to add them again.");
-  const created = await ServiceOption.insertMany(SAMPLE_SERVICE_OPTIONS.map((o) => ({ sortOrder: 0, ...o, status: "published", sample: true })));
+  const created = await ServiceOption.insertMany(SAMPLE_SERVICE_OPTIONS.map((o) => ({
+    sortOrder: 0, ...o, bn: SAMPLE_OPTIONS_BANGLA[o.title] || {}, status: "published", sample: true,
+  })));
   return { options: created.length };
+}
+
+// For a site that got the starter options before they had Bangla versions: adds the Bangla
+// version to each starter option that still has the English title and no Bangla title yet.
+// Options an admin renamed or already translated are left alone.
+export async function addBanglaToServiceOptionsSample() {
+  let updated = 0;
+  for (const [title, bn] of Object.entries(SAMPLE_OPTIONS_BANGLA)) {
+    const result = await ServiceOption.updateOne(
+      { sample: true, title, $or: [{ "bn.title": { $in: ["", null] } }, { bn: { $exists: false } }] },
+      { $set: { bn } },
+    );
+    updated += result.modifiedCount;
+  }
+  return { options: updated };
 }
 
 // Removes only the starter options (ones an admin added stay, edited starter ones go too).

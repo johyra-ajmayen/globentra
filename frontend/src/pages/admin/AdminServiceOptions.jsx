@@ -24,16 +24,22 @@ const costLabel = (o) => {
 const blank = (service) => ({
   service, title: "", country: "", city: "", summary: "", includes: "", costFrom: "", costTo: "",
   costNote: "", duration: "", tag: "", status: "published", sortOrder: "0",
+  bn: { title: "", city: "", summary: "", includes: "", costNote: "", duration: "", tag: "" },
 });
+// The Bangla version's one-line and paragraph fields ("includes" is a list, one item per line).
+const BN_TEXT = ["title", "city", "summary", "costNote", "duration", "tag"];
+const lines = (text) => text.split("\n").map((s) => s.trim()).filter(Boolean);
 const toForm = (o) => ({
   ...blank(o.service), ...o, includes: (o.includes || []).join("\n"),
   costFrom: o.costFrom ?? "", costTo: o.costTo ?? "", sortOrder: String(o.sortOrder ?? 0),
+  bn: { ...Object.fromEntries(BN_TEXT.map((k) => [k, o.bn?.[k] || ""])), includes: (o.bn?.includes || []).join("\n") },
 });
 const toBody = (f) => ({
   service: f.service, title: f.title.trim(), country: f.country.trim(), city: f.city.trim(), summary: f.summary.trim(),
-  includes: f.includes.split("\n").map((s) => s.trim()).filter(Boolean),
+  includes: lines(f.includes),
   costFrom: f.costFrom === "" ? null : Number(f.costFrom), costTo: f.costTo === "" ? null : Number(f.costTo),
   costNote: f.costNote.trim(), duration: f.duration.trim(), tag: f.tag.trim(), status: f.status, sortOrder: Number(f.sortOrder) || 0,
+  bn: { ...Object.fromEntries(BN_TEXT.map((k) => [k, f.bn[k].trim()])), includes: lines(f.bn.includes) },
 });
 
 export default function AdminServiceOptions() {
@@ -60,6 +66,8 @@ export default function AdminServiceOptions() {
   const loading = result.key !== loadKey;
   const data = result.data;
   const field = (key) => ({ id: `so-${key}`, value: form[key], onChange: (e) => setForm({ ...form, [key]: e.target.value }) });
+  // A field of the Bangla version (form.bn).
+  const bnField = (key) => ({ id: `so-bn-${key}`, lang: "bn", value: form.bn[key], onChange: (e) => setForm({ ...form, bn: { ...form.bn, [key]: e.target.value } }) });
 
   function chooseService(kind) {
     setForm(null);
@@ -197,6 +205,40 @@ export default function AdminServiceOptions() {
               <input {...field("sortOrder")} type="number" min={0} max={9999} step={1} className={inputClass} />
             </div>
           </div>
+          <fieldset className="rounded-lg border border-line p-4">
+            <legend className="px-1 text-sm font-semibold text-ink">Bangla version</legend>
+            <p className="mb-3 text-sm text-ink-muted">Shown to visitors reading in Bangla. Any field left empty shows the English text instead. Country names are translated automatically.</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label htmlFor="so-bn-title" className="mb-1 block text-sm font-medium text-ink">Title in Bangla</label>
+                <input {...bnField("title")} maxLength={150} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="so-bn-city" className="mb-1 block text-sm font-medium text-ink">City in Bangla</label>
+                <input {...bnField("city")} maxLength={60} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="so-bn-tag" className="mb-1 block text-sm font-medium text-ink">Tag in Bangla</label>
+                <input {...bnField("tag")} maxLength={30} className={inputClass} />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="so-bn-summary" className="mb-1 block text-sm font-medium text-ink">Summary in Bangla</label>
+                <textarea {...bnField("summary")} maxLength={700} rows={3} className={inputClass} />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="so-bn-includes" className="mb-1 block text-sm font-medium text-ink">What's included, in Bangla <span className="font-normal text-ink-muted">(one per line)</span></label>
+                <textarea {...bnField("includes")} rows={4} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="so-bn-costNote" className="mb-1 block text-sm font-medium text-ink">Cost note in Bangla</label>
+                <input {...bnField("costNote")} maxLength={200} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="so-bn-duration" className="mb-1 block text-sm font-medium text-ink">How long, in Bangla</label>
+                <input {...bnField("duration")} maxLength={80} className={inputClass} />
+              </div>
+            </div>
+          </fieldset>
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={saving} className="inline-flex min-h-10 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
               {saving ? "Saving…" : form._id ? "Save changes" : "Add option"}
@@ -230,6 +272,7 @@ export default function AdminServiceOptions() {
                 <div className="flex flex-wrap items-center gap-2">
                   {o.tag && <Badge tone="brand">{o.tag}</Badge>}
                   {o.status === "draft" ? <Badge tone="warm">Draft</Badge> : <Badge>Shown</Badge>}
+                  {o.bn?.title ? <Badge>In Bangla</Badge> : <Badge tone="warm">No Bangla yet</Badge>}
                   {o.sample && <Badge>Starter set</Badge>}
                 </div>
               </div>

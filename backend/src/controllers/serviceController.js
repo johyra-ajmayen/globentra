@@ -134,7 +134,7 @@ export const adminDeleteInterest = async (req, res) => {
 // ============================================================================
 
 // What visitors see of an option (no admin fields).
-const PUBLIC_OPTION_FIELDS = "service title country city summary includes costFrom costTo costNote duration tag";
+const PUBLIC_OPTION_FIELDS = "service title country city summary includes costFrom costTo costNote duration tag bn";
 
 // ---------- GET /api/services/options?service=medical (public) ----------
 export const listOptions = async (req, res) => {

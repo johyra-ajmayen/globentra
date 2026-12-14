@@ -103,11 +103,59 @@ test("the starter set: realistic, honest, added once and removed without touchin
   const added = await seed.addServiceOptionsSample();
   assert.equal(added.options, seed.SAMPLE_SERVICE_OPTIONS.length);
   await assert.rejects(seed.addServiceOptionsSample(), /already on this site/);
-  assert.deepEqual(await seed.serviceOptionsSampleStatus(), { sample: added.options, total: added.options + 1 });
+  assert.deepEqual(await seed.serviceOptionsSampleStatus(), { sample: added.options, total: added.options + 1, bangla: added.options });
   assert.ok((await request(app).get("/api/services/options?service=jobs")).body.options.length >= 4);
 
   assert.equal((await seed.removeServiceOptionsSample()).options, added.options);
   assert.deepEqual((await ServiceOption.find().lean()).map((o) => o.title), ["The admin's own option"]);
+});
+
+test("the starter set in Bangla: every option has a full, valid Bangla version, also for sites that got them before", async () => {
+  const { serviceOptionSchema } = await import("../src/validators/serviceValidators.js");
+  const { SAMPLE_OPTIONS_BANGLA } = await import("../src/utils/serviceOptionsBangla.js");
+  const BANGLA = /[ঀ-৿]/; // the Bangla letters
+  // One Bangla version per starter option, matched by its English title, and none left over.
+  assert.deepEqual(Object.keys(SAMPLE_OPTIONS_BANGLA).sort(), seed.SAMPLE_SERVICE_OPTIONS.map((o) => o.title).sort());
+  for (const o of seed.SAMPLE_SERVICE_OPTIONS) {
+    const bn = SAMPLE_OPTIONS_BANGLA[o.title];
+    assert.equal(serviceOptionSchema.safeParse({ ...o, bn }).success, true, o.title);
+    for (const key of ["title", "summary", "costNote", "duration"]) assert.match(bn[key], BANGLA, `${o.title}: ${key}`);
+    assert.equal(bn.includes.length, o.includes.length, `${o.title}: as many included items`);
+    assert.equal(Boolean(bn.tag), Boolean(o.tag), `${o.title}: tag`);
+    assert.equal(Boolean(bn.city), Boolean(o.city), `${o.title}: city`);
+  }
+
+  // A site that got the starter options before the Bangla versions: --bangla fills them in,
+  // but leaves alone an option the admin renamed or translated already.
+  await seed.addServiceOptionsSample();
+  await ServiceOption.updateMany({ sample: true }, { $set: { bn: { title: "", includes: [] } } });
+  await ServiceOption.updateOne({ title: "Postdoc in Germany" }, { $set: { "bn.title": "অ্যাডমিনের অনুবাদ" } });
+  await ServiceOption.updateOne({ title: "Umrah with your family" }, { $set: { title: "Umrah (renamed)" } });
+  const { options } = await seed.addBanglaToServiceOptionsSample();
+  assert.equal(options, seed.SAMPLE_SERVICE_OPTIONS.length - 2);
+  assert.equal((await ServiceOption.findOne({ title: "Postdoc in Germany" })).bn.title, "অ্যাডমিনের অনুবাদ");
+  assert.equal((await ServiceOption.findOne({ title: "Umrah (renamed)" })).bn.title, "");
+  assert.equal((await seed.addBanglaToServiceOptionsSample()).options, 0); // running it again changes nothing
+
+  // Visitors get the Bangla version with the option.
+  const [knee] = (await request(app).get("/api/services/options?service=medical")).body.options;
+  assert.equal(knee.bn.title, "চেন্নাইয়ে হাঁটু প্রতিস্থাপন");
+  assert.equal(knee.bn.includes.length, 5);
+});
+
+test("admins save a Bangla version with an option, and can edit it", async () => {
+  const bn = { title: "চেন্নাইয়ে হাঁটু প্রতিস্থাপন", summary: "বাংলায় সারসংক্ষেপ", includes: ["হাসপাতালের তালিকা"] };
+  let res = await asAdmin(request(app).post("/api/admin/service-options")).send({ ...knee, bn });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  assert.equal(res.body.option.bn.title, bn.title);
+  assert.equal(res.body.option.bn.costNote, ""); // missing Bangla fields show the English one
+  res = await asAdmin(request(app).patch(`/api/admin/service-options/${res.body.option._id}`)).send({ bn: { ...bn, tag: "জনপ্রিয়" } });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.option.bn.tag, "জনপ্রিয়");
+  assert.equal(res.body.option.title, "Knee replacement in Chennai");
+  res = await asAdmin(request(app).post("/api/admin/service-options")).send({ ...knee, bn: { title: "ক".repeat(151) } });
+  assert.equal(res.status, 400);
+  assert.match(res.body.message, /Bangla title/);
 });
 
 test("asking about an option: it is saved with the request and named in the admins' alert", async () => {
