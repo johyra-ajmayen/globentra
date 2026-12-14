@@ -137,7 +137,8 @@ export default function AdminOrders() {
                   {order.paymentRef && <> · <span className="font-mono">{order.paymentRef}</span></>}
                   {order.paymentMethod && ` · ${order.paymentMethod}`}
                   {order.riskLevel === 1 && <> · <strong className="text-danger-text">flagged as risky by SSLCommerz, check before starting work</strong></>}
-                  {!order.documentRequest && " · request deleted"}
+                  {order.enquiry?.reference && ` · enquiry ${order.enquiry.reference}`}
+                  {!order.documentRequest && !order.enquiry && " · request deleted"}
                 </p>
               </div>
               <span className="text-sm font-semibold tabular-nums text-ink">{formatMoney(order.amount, order.currency)}</span>

@@ -3,6 +3,7 @@ import Homepage from "../models/homepage.js";
 import DocumentTemplate from "../models/documentTemplate.js";
 import DocumentRequest from "../models/documentRequest.js";
 import SupportTicket from "../models/supportTicket.js";
+import ServiceInterest from "../models/serviceInterest.js";
 import { deleteStoredFile, mimeForPath } from "../middleware/uploadMiddleware.js";
 import { keyForStoredPath, listFiles, statFile } from "./storage.js";
 
@@ -19,6 +20,7 @@ export async function countFileUsage(storedPath) {
       $or: [{ "userFile.fileUrl": storedPath }, { "correctedFile.fileUrl": storedPath }],
     }),
     SupportTicket.countDocuments({ "messages.attachment.fileUrl": storedPath }), // Phase 5: ticket attachments
+    ServiceInterest.countDocuments({ "messages.attachment.fileUrl": storedPath }), // enquiry attachments
   ]);
   return counts.reduce((sum, count) => sum + count, 0);
 }

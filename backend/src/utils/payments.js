@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import ServicePrice from "../models/servicePrice.js";
 import Order from "../models/order.js";
+import DocumentRequest from "../models/documentRequest.js";
+import ServiceInterest from "../models/serviceInterest.js";
 import { runningOffers } from "../models/offer.js";
 import { isLiveStore } from "./sslcommerz.js";
 
@@ -74,4 +76,45 @@ export function sandboxCharge(outcome) {
     return { ok: true, paymentRef: `SBX-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}` };
   }
   return { ok: false, failureReason: "The payment was declined. No money was taken." };
+}
+
+// Creates the order that pays an ACCEPTED enquiry estimate (the customer saw the price and
+// confirmed it), or returns null when nothing is to be paid (0 taka, or a visitor without account).
+export async function createOrderForEnquiry(entry) {
+  const q = entry.quote;
+  if (!q || !entry.user || !(q.amount > 0)) return null;
+  return Order.create({
+    user: entry.user,
+    enquiry: entry._id,
+    itemTitle: `${entry.reference}: ${q.title || "Service help"}`.slice(0, 250),
+    serviceType: "enquiry",
+    baseAmount: q.amount,
+    amount: q.amount,
+    currency: "BDT",
+    provider: paymentProvider(),
+  });
+}
+
+// Does the thing this order pays for still exist and belong to this person?
+export async function orderTargetExists(order, userId) {
+  if (order.documentRequest) {
+    return Boolean(await DocumentRequest.exists({ _id: order.documentRequest, user: userId }));
+  }
+  if (order.enquiry) {
+    return Boolean(await ServiceInterest.exists({ _id: order.enquiry, user: userId, status: { $ne: "cancelled" } }));
+  }
+  return false;
+}
+
+// Records the payment state ("paid" | "refunded") on what the order pays for.
+export async function markOrderTarget(order, paymentStatus) {
+  if (order.documentRequest) {
+    await DocumentRequest.updateOne({ _id: order.documentRequest }, { $set: { paymentStatus } });
+  }
+  if (order.enquiry) {
+    await ServiceInterest.updateOne(
+      { _id: order.enquiry, "quote.order": order._id },
+      { $set: { "quote.paymentStatus": paymentStatus, lastActivityAt: new Date() } }
+    );
+  }
 }

@@ -116,7 +116,7 @@ export default function OrdersPage() {
                     <p className="mt-0.5 text-xs text-ink-muted">
                       {date(order.createdAt)}
                       {order.paymentRef && <> · {t("orders.ref")} <span className="font-mono">{order.paymentRef}</span></>}
-                      {!order.documentRequest && t("orders.requestRemoved")}
+                      {!order.documentRequest && !order.enquiry && t("orders.requestRemoved")}
                       {order.status === "refunded" && order.refundReason && ` · ${order.refundReason}`}
                     </p>
                   </div>

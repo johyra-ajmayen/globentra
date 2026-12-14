@@ -2,10 +2,10 @@ import mongoose from "mongoose";
 import ServicePrice from "../models/servicePrice.js";
 import Offer, { runningOffers } from "../models/offer.js";
 import Order, { ORDER_STATUSES, PAYABLE_STATUSES } from "../models/order.js";
-import DocumentRequest, { SERVICE_TYPES } from "../models/documentRequest.js";
+import { SERVICE_TYPES } from "../models/documentRequest.js";
 import User from "../models/user.js";
 import { offerSchema, refundSchema, sandboxPaySchema, servicePriceSchema } from "../validators/paymentValidators.js";
-import { checkoutKind, isSandbox, isTestMoney, sandboxCharge } from "../utils/payments.js";
+import { checkoutKind, isSandbox, isTestMoney, markOrderTarget, orderTargetExists, sandboxCharge } from "../utils/payments.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { text } from "../utils/requestHelpers.js";
 import { notify } from "../utils/notify.js";
@@ -41,7 +41,8 @@ export const listMyOrders = async (req, res) => {
     const orders = await Order.find({ user: req.user._id })
       .sort({ createdAt: -1 })
       .limit(100)
-      .populate("documentRequest", "title status");
+      .populate("documentRequest", "title status")
+      .populate("enquiry", "reference service");
     res.json({ orders, testMode: isTestMoney(), checkout: checkoutKind() });
   } catch (error) {
     console.error("List my orders error:", error.message);
@@ -54,7 +55,8 @@ export const getMyOrder = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return invalidId(res);
     const order = await Order.findOne({ _id: req.params.id, user: req.user._id })
-      .populate("documentRequest", "title status serviceType documentType");
+      .populate("documentRequest", "title status serviceType documentType")
+      .populate("enquiry", "reference service");
     if (!order) return res.status(404).json({ message: "Order not found" });
     res.json({ order, testMode: isTestMoney(), checkout: checkoutKind() });
   } catch (error) {
@@ -81,11 +83,8 @@ export const payMyOrder = async (req, res) => {
       return res.status(409).json({ message: `This order is already ${order.status}.` });
     }
 
-    // The request must still exist and still belong to this user.
-    const request = order.documentRequest
-      ? await DocumentRequest.findOne({ _id: order.documentRequest, user: req.user._id }).select("_id")
-      : null;
-    if (!request) {
+    // What it pays for (a document request or an enquiry) must still exist and belong to this user.
+    if (!(await orderTargetExists(order, req.user._id))) {
       await Order.updateOne({ _id: order._id, status: { $in: PAYABLE_STATUSES } }, { $set: { status: "cancelled", cancelledAt: new Date() } });
       return res.status(409).json({ message: "This request no longer exists, so the order was cancelled." });
     }
@@ -104,7 +103,7 @@ export const payMyOrder = async (req, res) => {
     if (!updated) return res.status(409).json({ message: "This order was just updated. Please refresh the page." });
 
     if (charge.ok) {
-      await DocumentRequest.updateOne({ _id: request._id }, { $set: { paymentStatus: "paid" } });
+      await markOrderTarget(updated, "paid");
       await notify(req.user._id, {
         type: "payment-success",
         title: (t) => t("payment.received.title", { amount: money(updated.amount, updated.currency) }),
@@ -258,7 +257,8 @@ export const listAdminOrders = async (req, res) => {
     const [orders, total, statusCounts, revenue] = await Promise.all([
       Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
         .populate("user", "fullName email")
-        .populate("documentRequest", "title status"),
+        .populate("documentRequest", "title status")
+        .populate("enquiry", "reference service"),
       Order.countDocuments(filter),
       Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
       // Money actually kept: paid orders only (refunded ones are excluded), per currency.
@@ -302,9 +302,7 @@ export const refundOrder = async (req, res) => {
       return res.status(exists ? 409 : 404).json({ message: exists ? "Only paid orders can be refunded." : "Order not found" });
     }
 
-    if (order.documentRequest) {
-      await DocumentRequest.updateOne({ _id: order.documentRequest }, { $set: { paymentStatus: "refunded" } });
-    }
+    await markOrderTarget(order, "refunded");
     if (order.user?._id) {
       await notify(order.user._id, {
         type: "payment-refund",

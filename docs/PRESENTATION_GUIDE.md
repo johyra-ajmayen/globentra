@@ -76,8 +76,12 @@ password would be a way into the real site.
    **My enquiries**: the travel enquiry says **"Your reply is needed"**.
 6. Open it: the next step, the **estimate** in taka with what is and isn't included and the
    note on what the price covers, the team's messages, the progress on the right.
-7. Write a short reply and send it. Then **Accept** the estimate and confirm. The status becomes
-   **In progress**. Nothing is charged: accepting tells the team to go ahead.
+7. Write a short reply and send it; you can attach a picture or PDF to it (stored privately: only
+   the customer and admins can open it). Then **Accept** the estimate and confirm. The status
+   becomes **In progress** and a **Pay ৳6,000** button appears: it opens the checkout for exactly
+   the accepted amount (the server takes it from the estimate, never from the browser). Pay with
+   the sandbox "success" button; the enquiry then shows **Paid** and the receipt is under
+   Orders & Payments.
 8. Sign out, sign in as `shirin.akter@example.com` and show the medical case waiting for her
    reply, and the **notification** bell.
 
@@ -111,7 +115,8 @@ Messages, Consultations, Email.
 
 | Part | In the demo |
 |---|---|
-| Payments | **Sandbox** unless SSLCommerz keys are set: success and fail buttons, no real money. Accepting an enquiry estimate charges nothing. |
+| Payments | **Sandbox** unless SSLCommerz keys are set: success and fail buttons, no real money. Accepting an enquiry estimate charges nothing by itself; it creates an order the customer then pays. |
+| Files on enquiries | **Real** private storage (local folder, or S3/R2 when configured); opened only through short-lived links by the customer or an admin. |
 | Email | Real only if an email provider (Brevo or Mailjet) is configured; otherwise **mock** (emails appear in Admin → Email). |
 | AI guide | **Demo mode** (`AI_PROVIDER=mock`, answers from GLOBENTRA data only) unless a live provider key is set; the guide says which. |
 | Demo portal | The "Apply" form of the demo universities sends nothing anywhere. |
@@ -133,11 +138,11 @@ Admin → Service requests if you don't want to keep it.
 
 ## 7. Known limits (honest answers for questions)
 
-- **Paying for an accepted estimate** is not connected to the payment system yet; the team
-  arranges payment after acceptance.
 - The **2-working-day target** is counted as 48 hours. Bangladesh holidays and the weekend are
   not counted separately yet: that needs the owner's business calendar.
 - There are **no separate staff roles** (medical team, travel team…): every admin sees every
   enquiry. Roles with least-privilege access are planned work.
-- Attachments on enquiries are not supported yet; customers are asked for summaries, not full
-  medical or identity documents.
+- Files on enquiries: one picture or PDF (max 5 MB) per message. A visitor without an account
+  can't attach files: they sign in first, so private files always belong to an account.
+- If a customer cancels an enquiry after paying, the payment is not returned automatically: the
+  admin refunds it in Orders & Payments.

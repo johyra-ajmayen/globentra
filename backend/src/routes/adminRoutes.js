@@ -19,7 +19,7 @@ import { adminCreateSlots, adminDeleteSlot, adminList as adminConsultations, adm
 import { adminAddQuestion, adminDeleteQuestion, adminListQuestions, adminUpdateQuestion } from "../controllers/interviewController.js";
 import { getAiSettings, testAiChat, updateAiSettings } from "../controllers/aiSettingsController.js";
 import { adminCreateOption, adminDeleteOption, adminListOptions, adminUpdateOption } from "../controllers/serviceController.js";
-import { adminAddNote, adminDeleteInterest, adminGetEnquiry, adminListWaitlist, adminSendMessage, adminSetQuote, adminUpdateInterest, adminWithdrawQuote } from "../controllers/enquiryController.js";
+import { adminAddNote, adminDeleteInterest, adminGetEnquiry, adminListWaitlist, adminSendMessage, adminEnquiryFileLink, adminSetQuote, adminUpdateInterest, adminWithdrawQuote } from "../controllers/enquiryController.js";
 import { adminGetTicket, adminListTickets, adminReply as adminReplyTicket, adminSetStatus as adminSetTicketStatus } from "../controllers/supportController.js";
 import {
   imageUploadHandler,
@@ -189,7 +189,8 @@ router.patch("/support/:id", adminSetTicketStatus);
 router.get("/service-waitlist", adminListWaitlist);
 router.get("/service-waitlist/:id", adminGetEnquiry);
 router.patch("/service-waitlist/:id", adminUpdateInterest);           // status (with a reason), next step, assigned admin
-router.post("/service-waitlist/:id/messages", adminSendMessage);      // a message the customer sees
+router.post("/service-waitlist/:id/messages", adminSendMessage);      // a message the customer sees (+ optional file)
+router.get("/service-waitlist/:id/files/:messageId/link", adminEnquiryFileLink); // a file sent with a message
 router.post("/service-waitlist/:id/notes", adminAddNote);             // a note only admins see
 router.put("/service-waitlist/:id/quote", adminSetQuote);             // send an estimate/quote in taka
 router.delete("/service-waitlist/:id/quote", adminWithdrawQuote);

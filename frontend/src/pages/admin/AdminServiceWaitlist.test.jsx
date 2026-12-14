@@ -49,6 +49,26 @@ describe("Admin service requests", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Service requests" })).toBeInTheDocument();
   }, 20000);
 
+  it("sends a message with a file as a form, and shows files sent with messages", async () => {
+    const user = userEvent.setup();
+    const withFile = { ...enquiryCase, messages: [{ _id: "m1", from: "customer", body: "Here is the report.", createdAt: "2026-12-02T05:00:00Z", attachment: { fileName: "xray.pdf", fileSize: 120000, fileType: "application/pdf" } }] };
+    const fake = await renderApp("/admin/service-waitlist?case=wl1", admin, {
+      routes: {
+        "GET /admin/service-waitlist/wl1": { body: { enquiry: withFile, admins: [] } },
+        "POST /admin/service-waitlist/wl1/messages": caseAnswer({}),
+      },
+    });
+    expect(screen.getByRole("button", { name: "xray.pdf (117 KB) Open the attachment" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Message to the customer"), "Here is the checklist.");
+    await user.upload(screen.getByLabelText(/Attach a picture or PDF/), new File(["%PDF"], "checklist.pdf", { type: "application/pdf" }));
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    const form = sent(fake, "POST", "/admin/service-waitlist/wl1/messages")[0].body;
+    expect(form.get("body")).toBe("Here is the checklist.");
+    expect(form.get("askCustomer")).toBe("false");
+    expect(form.get("file").name).toBe("checklist.pdf");
+    expect(await screen.findByText("Message sent to the customer.")).toBeInTheDocument();
+  }, 20000);
+
   it("asks the customer a question, adds a note, changes the status with a reason", async () => {
     const user = userEvent.setup();
     const fake = await renderApp("/admin/service-waitlist?case=wl1", admin, {

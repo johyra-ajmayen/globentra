@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Circle, Inbox, Loader2, MessageSquare, Send } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Circle, CreditCard, Inbox, Loader2, MessageSquare, Paperclip, Send } from "lucide-react";
 import { api } from "../lib/api";
+import { downloadProtectedFile } from "../lib/downloadFile";
+import { ATTACHMENT_ACCEPT, attachmentProblem, fileSizeLabel, sendForm } from "../lib/support";
 import { useLanguage } from "../context/LanguageContext";
 import Badge from "../components/Badge";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -127,6 +129,23 @@ function EnquiryList() {
 }
 
 // ---------------------------------------------------------------- /enquiries/:reference
+// A file sent with a message: opened through a short-lived private link.
+function MessageFile({ reference, message }) {
+  const { t } = useLanguage();
+  const [error, setError] = useState("");
+  if (!message.attachment) return null;
+  return (
+    <span className="mt-2 block">
+      <button type="button" onClick={() => downloadProtectedFile(`/services/enquiries/${reference}/files/${message._id}`).catch((err) => setError(err.message))}
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink hover:border-brand-text">
+        <Paperclip size={14} aria-hidden="true" /> {message.attachment.fileName} ({fileSizeLabel(message.attachment.fileSize)}){" "}
+        <span className="sr-only">{t("support.openFile")}</span>
+      </button>
+      {error && <span role="alert" className="ml-2 text-xs text-danger-text">{error}</span>}
+    </span>
+  );
+}
+
 function Estimate({ enquiry, onChange }) {
   const { t, lang } = useLanguage();
   const q = enquiry.quote;
@@ -178,6 +197,17 @@ function Estimate({ enquiry, onChange }) {
 
       {state.error && <p role="alert" className="mt-3 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{state.error}</p>}
       {q.status === "accepted" && <p role="status" className="mt-4 rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-text">{t("enq.accepted")}</p>}
+      {q.status === "accepted" && q.paymentStatus === "unpaid" && q.order && (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Link to={`/checkout/${q.order}`}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">
+            <CreditCard size={16} aria-hidden="true" /> {t("enq.payNow", { amount: formatTaka(lang, q.amount) })}
+          </Link>
+          <span className="text-xs text-ink-muted">{t("enq.payHint")}</span>
+        </div>
+      )}
+      {q.paymentStatus === "paid" && <p className="mt-3 text-sm font-semibold text-brand-text">{t("enq.paid")} <Link to="/orders" className="font-normal underline">{t("enq.receipt")}</Link></p>}
+      {q.paymentStatus === "refunded" && <p className="mt-3 text-sm text-ink-muted">{t("enq.refunded")}</p>}
       {q.status === "declined" && <p className="mt-4 rounded-lg bg-page px-3 py-2 text-sm text-ink-muted">{t("enq.declined")}</p>}
       {q.status === "proposed" && (
         <>
@@ -223,6 +253,8 @@ function EnquiryDetail({ reference }) {
   const { t, lang } = useLanguage();
   const [state, setState] = useState({ ref: "", enquiry: null, error: "" });
   const [reply, setReply] = useState("");
+  const [file, setFile] = useState(null);
+  const [fileKey, setFileKey] = useState(0);
   const [sending, setSending] = useState({ busy: false, error: "", done: false });
   const [cancelling, setCancelling] = useState(false);
 
@@ -260,11 +292,16 @@ function EnquiryDetail({ reference }) {
 
   async function sendReply(e) {
     e.preventDefault();
+    const problem = attachmentProblem(file);
+    if (problem) return setSending({ busy: false, error: t(problem), done: false });
     setSending({ busy: true, error: "", done: false });
     try {
-      const data = await api(`/services/enquiries/${enquiry.reference}/messages`, { method: "POST", body: { body: reply.trim() } });
+      const path = `/services/enquiries/${enquiry.reference}/messages`;
+      const data = file ? await sendForm(path, { body: reply.trim() }, file) : await api(path, { method: "POST", body: { body: reply.trim() } });
       setEnquiry(data.enquiry);
       setReply("");
+      setFile(null);
+      setFileKey((k) => k + 1);
       setSending({ busy: false, error: "", done: true });
     } catch (err) {
       setSending({ busy: false, error: err.message, done: false });
@@ -324,6 +361,7 @@ function EnquiryDetail({ reference }) {
                   <li key={m._id} className={`rounded-xl p-3 text-sm ${m.from === "team" ? "mr-6 bg-brand-soft" : "ml-6 bg-page"}`}>
                     <p className="text-xs font-medium text-ink-muted">{m.from === "team" ? t("enq.team") : t("enq.you")} · {dhaka(lang, m.createdAt, true)}</p>
                     <p className="mt-1 whitespace-pre-line break-words text-ink">{m.body}</p>
+                    <MessageFile reference={enquiry.reference} message={m} />
                   </li>
                 ))}
               </ol>
@@ -337,6 +375,13 @@ function EnquiryDetail({ reference }) {
                   required minLength={2} maxLength={2000} rows={3} aria-describedby="enq-reply-hint"
                   className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-lavender/40" />
                 <p id="enq-reply-hint" className="text-xs text-ink-muted">{t("enq.replyHint")}</p>
+                <div>
+                  <label htmlFor="enq-file" className="block text-sm font-medium text-ink">{t("enq.file")}</label>
+                  <input key={fileKey} id="enq-file" type="file" accept={ATTACHMENT_ACCEPT} aria-describedby="enq-file-hint"
+                    onChange={(e) => setFile(e.target.files?.[0] || null)}
+                    className="mt-1 block w-full text-sm text-ink-muted file:mr-3 file:min-h-10 file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:text-ink" />
+                  <p id="enq-file-hint" className="mt-1 text-xs text-ink-muted">{t("enq.fileHint")}</p>
+                </div>
                 {sending.error && <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{sending.error}</p>}
                 {sending.done && <p role="status" className="text-sm text-brand-text">{t("enq.replySent")}</p>}
                 <button type="submit" disabled={sending.busy || reply.trim().length < 2}

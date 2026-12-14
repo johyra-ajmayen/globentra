@@ -1,9 +1,8 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
-import DocumentRequest from "../models/documentRequest.js";
 import { checkoutSchema } from "../validators/paymentValidators.js";
-import { usesSslcommerz } from "../utils/payments.js";
+import { markOrderTarget, orderTargetExists, usesSslcommerz } from "../utils/payments.js";
 import { gateway, SSLCOMMERZ_MAX_AMOUNT, SSLCOMMERZ_MIN_AMOUNT } from "../utils/sslcommerz.js";
 import { primaryClientUrl } from "../config/env.js";
 import { notify } from "../utils/notify.js";
@@ -68,9 +67,7 @@ export async function confirmGatewayPayment(confirmation, { source }) {
   );
   if (!updated) return order.status === "paid" ? "already-paid" : "rejected"; // e.g. cancelled meanwhile
 
-  if (updated.documentRequest) {
-    await DocumentRequest.updateOne({ _id: updated.documentRequest }, { $set: { paymentStatus: "paid" } });
-  }
+  await markOrderTarget(updated, "paid");
   if (updated.user) {
     await notify(updated.user, {
       type: "payment-success",
@@ -108,10 +105,7 @@ export const startCheckout = async (req, res) => {
     const order = await Order.findOne({ _id: req.params.id, user: req.user._id });
     if (!order) return res.status(404).json({ message: "Order not found" });
     if (!PAYABLE_STATUSES.includes(order.status)) return res.status(409).json({ message: `This order is already ${order.status}.` });
-    const request = order.documentRequest
-      ? await DocumentRequest.findOne({ _id: order.documentRequest, user: req.user._id }).select("_id")
-      : null;
-    if (!request) {
+    if (!(await orderTargetExists(order, req.user._id))) {
       await Order.updateOne({ _id: order._id, status: { $in: PAYABLE_STATUSES } }, { $set: { status: "cancelled", cancelledAt: new Date() } });
       return res.status(409).json({ message: "This request no longer exists, so the order was cancelled." });
     }

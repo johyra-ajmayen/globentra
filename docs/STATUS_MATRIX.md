@@ -20,7 +20,7 @@ Legend: ✅ in place · 🟡 partly in place · ❌ missing
 | Enquiry/case management | ❌ `ServiceInterest`: one row per email per service, status "new"/"contacted", no reference, no history, no messages, no notes, no quote. | Everything in CLAUDE.md §3 "Service enquiry lifecycle". | Extend the existing model (keeps live data): reference ID, full status list with history, customer messages, private internal notes, next step, estimate/quote with accept/decline, assigned admin, notifications and audit. Guarded migration for existing rows. |
 | Staff/admin workflows | 🟡 Admin area with required two-step sign-in, real statistics, users, content, document review, orders, messages, email, activity log, service requests list and options. Only two roles: applicant, admin. | No case page, no assignment, no internal notes, no overdue indicators. Separate staff roles do not exist. | Admin case page (status with reason, messages, notes, quote, assignment to an admin, overdue against the 2-working-day target). **Staff roles need the owner's approval** (not started). |
 | AI assistant | 🟡 Demo (rule-based) and live (Gemini/Claude/OpenAI) modes, clearly labelled; grounded in published listings and FAQs. | Scope is study-only (greeting and fallbacks talk only about scholarships). | Teach it the six services, where to ask, and how to track an enquiry; keep the no-diagnosis/no-guarantee rules. |
-| Pricing/orders/payments | ✅ Price list, orders, receipts, refunds, sandbox and SSLCommerz. | Orders exist only for document services. A service quote cannot be paid. | Quote first (accept/decline). Paying a quote through the existing order flow is a later step. |
+| Pricing/orders/payments | ✅ Price list, orders, receipts, refunds, sandbox and SSLCommerz. | Orders exist only for document services. A service quote cannot be paid. | Done: accepting an enquiry estimate creates an order for that amount; paid/refunded shows on the enquiry. |
 | English/Bangla localization | ✅ All customer pages; tests check every key exists in both; emails and notifications in the person's language. | New enquiry pages must follow. | Keep the rule: every customer text in `en.js` and `bn.js`. |
 | Bangladesh-specific content | ✅ Asia/Dhaka times, taka with lakh grouping, +880 hint, BOESL/BMET, Bangla service options. | Working-day calendar (holidays) is not defined. | Show the reply target as "aim: 2 working days"; **holiday calendar needs the owner**. |
 | Demo data and presentation journeys | 🟡 `demo:live` (4 students, fictional listings, demo portal), `community:sample`, `services:sample`. | No demo for the five non-study services; no presentation guide. | Extend `demo:live` with five fictional enquiry scenarios at different stages; write `docs/PRESENTATION_GUIDE.md`. |
@@ -48,7 +48,9 @@ Chosen by dependency and presentation impact:
 - [x] 4. Homepage: all-audience hero, six equal services right under it.
 - [x] 5. Demo customers and enquiries for the five services; `docs/PRESENTATION_GUIDE.md`.
 - [x] 6. AI guide for all six services (demo and live), with emergency, jobs-fraud and legal-limit rules.
-- [ ] 7. Later: paying an accepted quote; staff roles; holiday calendar; attachments on enquiries.
+- [x] 7a. Paying an accepted estimate through the existing orders (sandbox/SSLCommerz), with refunds shown on the enquiry.
+- [x] 7b. Private files on enquiry messages (customer and team), signed links, removed with the enquiry or the account.
+- [ ] 7c. Staff roles and the holiday calendar: waiting for owner decisions.
 
 ## Decisions that need the owner
 

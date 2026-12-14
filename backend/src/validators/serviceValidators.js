@@ -28,7 +28,11 @@ const messageBody = z.string().trim().min(2, "Please write a message").max(2000,
 
 // A customer's reply, or the team's message ("askCustomer": the team waits for an answer).
 export const enquiryMessageSchema = z.object({ body: messageBody });
-export const teamMessageSchema = z.object({ body: messageBody, askCustomer: z.boolean().optional().default(false) });
+// askCustomer arrives as "true"/"false" when the message is sent as a form with a file.
+export const teamMessageSchema = z.object({
+  body: messageBody,
+  askCustomer: z.preprocess((v) => (v === "true" ? true : v === "false" ? false : v), z.boolean().optional().default(false)),
+});
 export const enquiryNoteSchema = z.object({ body: z.string().trim().min(2, "Please write a note").max(2000, "Note is too long (max 2,000 characters)") });
 
 // Admin: change the status (with a reason for the record), the next step or who handles it.

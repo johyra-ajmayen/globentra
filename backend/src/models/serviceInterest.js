@@ -59,11 +59,25 @@ export const DETAIL_KEYS = {
 export const statusOf =(entry) => (entry?.status === "contacted" ? "acknowledged" : entry?.status || "new");
 
 // A message the customer can see: from the customer or from the team.
+// A private file sent with a message (a report, a passport copy, a checklist PDF): a picture or a
+// PDF in the PRIVATE storage area. Only the enquiry's customer and admins can open it, through a
+// short-lived signed link; its stored path is never sent to the browser.
+const attachmentSchema = new mongoose.Schema(
+  {
+    fileUrl: { type: String, required: true }, // "/private/<uploaderId>-<time>-<random>.<ext>"
+    fileName: { type: String, trim: true, default: "" },
+    fileSize: { type: Number, default: 0 },
+    fileType: { type: String, default: "" },
+  },
+  { _id: false }
+);
+
 const messageSchema = new mongoose.Schema(
   {
     from: { type: String, enum: ["customer", "team"], required: true },
     author: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     body: { type: String, trim: true, required: true },
+    attachment: { type: attachmentSchema, default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
 );
@@ -105,6 +119,9 @@ const quoteSchema = new mongoose.Schema(
     sentAt: { type: Date, default: Date.now },
     decidedAt: { type: Date, default: null },
     declineReason: { type: String, trim: true, default: "" },
+    // After acceptance: the order that pays it (none when the amount is 0) and whether it is paid.
+    order: { type: mongoose.Schema.Types.ObjectId, ref: "Order", default: null },
+    paymentStatus: { type: String, enum: ["not-required", "unpaid", "paid", "refunded"], default: "not-required" },
   },
   { _id: false }
 );

@@ -25,12 +25,16 @@ export async function removeUserAndData(userId) {
   // Support tickets (Phase 5): their attachments, including files the team attached in replies.
   const tickets = await SupportTicket.find({ user: userId }).select("messages.attachment").lean();
   const ticketFiles = tickets.flatMap((t) => t.messages.map((m) => m.attachment?.fileUrl)).filter(Boolean);
+  // Enquiries: files sent with their messages (medical reports, passport copies…).
+  const enquiryFilter = { $or: [{ user: userId }, ...(owner?.email ? [{ email: owner.email }] : [])] };
+  const enquiries = await ServiceInterest.find(enquiryFilter).select("messages.attachment").lean();
+  const enquiryFiles = enquiries.flatMap((e) => (e.messages || []).map((m) => m.attachment?.fileUrl)).filter(Boolean);
 
   // 1. The person's own records.
   await Promise.all([
     SupportTicket.deleteMany({ user: userId }),
     // Enquiries can hold medical or family details: all of them go, by account and by email.
-    ServiceInterest.deleteMany({ $or: [{ user: userId }, ...(owner?.email ? [{ email: owner.email }] : [])] }),
+    ServiceInterest.deleteMany(enquiryFilter),
     SavedOpportunity.deleteMany({ user: userId }),
     Application.deleteMany({ user: userId }),
     Notification.deleteMany({ user: userId }),
@@ -63,7 +67,7 @@ export async function removeUserAndData(userId) {
 
   // 3. Files: drafts and returned files of their requests, plus any private upload carrying their
   //    id that was never attached. Each is removed only if nothing else still uses it.
-  const files = new Set([...requests.flatMap((r) => [r.userFile?.fileUrl, r.correctedFile?.fileUrl]).filter(Boolean), ...ticketFiles]);
+  const files = new Set([...requests.flatMap((r) => [r.userFile?.fileUrl, r.correctedFile?.fileUrl]).filter(Boolean), ...ticketFiles, ...enquiryFiles]);
   for (const file of await listFiles(`private/${userId}-`).catch(() => [])) files.add(`/${file.key}`);
   for (const fileUrl of files) await deleteUploadIfUnused(fileUrl);
 

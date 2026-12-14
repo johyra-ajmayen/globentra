@@ -197,7 +197,9 @@ export default function CheckoutPage() {
           </section>
 
           <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm">
-            <Link to="/document-studio?tab=requests" className="font-semibold text-brand-text hover:underline">{t("checkout.myRequests")}</Link>
+            {order.enquiry?.reference
+              ? <Link to={`/enquiries/${order.enquiry.reference}`} className="font-semibold text-brand-text hover:underline">{t("checkout.myEnquiry", { reference: order.enquiry.reference })}</Link>
+              : <Link to="/document-studio?tab=requests" className="font-semibold text-brand-text hover:underline">{t("checkout.myRequests")}</Link>}
             <span className="text-ink-muted" aria-hidden="true">·</span>
             <Link to="/orders" className="font-semibold text-brand-text hover:underline">{t("checkout.allOrders")}</Link>
           </div>

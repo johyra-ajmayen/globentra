@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useState } from "react";
-import { ArrowLeft, Lock, Mail, MessageCircle, Phone, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Lock, Mail, MessageCircle, Paperclip, Phone, Send, Trash2 } from "lucide-react";
 import { api } from "../../lib/api";
+import { downloadProtectedFile } from "../../lib/downloadFile";
+import { ATTACHMENT_ACCEPT, attachmentProblem, fileSizeLabel, sendForm } from "../../lib/support";
 import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { ENQUIRY_STATUS_ADMIN, ENQUIRY_DETAIL_ADMIN, FINAL_ENQUIRY_STATUSES, SERVICE_ADMIN_NAMES } from "../../lib/services";
@@ -10,12 +12,28 @@ import { ENQUIRY_STATUS_ADMIN, ENQUIRY_DETAIL_ADMIN, FINAL_ENQUIRY_STATUSES, SER
 // customer sees, who handles it, and an estimate in taka the customer accepts or declines.
 // Backend: controllers/enquiryController.js. Admin pages stay in English.
 
+// A file sent with a message: opened through a short-lived private link (the opening is logged).
+function CaseFile({ caseId, message }) {
+  const [error, setError] = useState("");
+  return (
+    <span className="mt-2 block">
+      <button type="button" onClick={() => downloadProtectedFile(`/admin/service-waitlist/${caseId}/files/${message._id}`).catch((err) => setError(err.message))}
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-xs font-medium text-ink hover:border-brand-text">
+        <Paperclip size={14} aria-hidden="true" /> {message.attachment.fileName} ({fileSizeLabel(message.attachment.fileSize)}){" "}
+        <span className="sr-only">Open the attachment</span>
+      </button>
+      {error && <span role="alert" className="ml-2 text-xs text-danger-text">{error}</span>}
+    </span>
+  );
+}
+
 const inputClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
 const button = "inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium text-ink hover:border-brand-text hover:text-brand-text disabled:opacity-50";
 const primary = "inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50";
 const WAYS = { email: "Email", phone: "Phone call", whatsapp: "WhatsApp" };
 const QUOTE_STATES = { proposed: "Waiting for the customer", accepted: "Accepted", declined: "Declined", withdrawn: "Withdrawn" };
+const PAYMENT_STATES = { unpaid: "waiting for the customer to pay", paid: "paid", refunded: "refunded" };
 const taka = (v) => `৳${new Intl.NumberFormat("en-IN").format(v)}`;
 const when = (d) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" });
 const day = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
@@ -44,7 +62,8 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
   const [deleting, setDeleting] = useState(false);
 
   // Forms
-  const [reply, setReply] = useState({ body: "", askCustomer: false });
+  const [reply, setReply] = useState({ body: "", askCustomer: false, file: null });
+  const [fileKey, setFileKey] = useState(0);
   const [note, setNote] = useState("");
   const [update, setUpdate] = useState(null); // { status, reason, nextStep, assignedTo }
   const [quote, setQuote] = useState(null);
@@ -68,7 +87,8 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
     setError("");
     setSaved("");
     try {
-      const result = await api(path, options);
+      // options: api() options, or a function that sends the request itself (a form with a file)
+      const result = typeof options === "function" ? await options() : await api(path, options);
       setState({ id, data: result, error: "" });
       done?.();
       onChanged?.();
@@ -166,6 +186,7 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
                   <li key={m._id} className={`rounded-lg p-3 text-sm ${m.from === "team" ? "ml-6 bg-brand-soft" : "mr-6 bg-page"}`}>
                     <p className="text-xs text-ink-muted">{m.from === "team" ? `Team${m.author?.fullName ? ` (${m.author.fullName})` : ""}` : enquiry.name} · {when(m.createdAt)}</p>
                     <p className="mt-1 whitespace-pre-line break-words text-ink">{m.body}</p>
+                    {m.attachment && <CaseFile caseId={id} message={m} />}
                   </li>
                 ))}
               </ol>
@@ -173,8 +194,12 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
             {!final && (
               <form className="mt-4 space-y-2" onSubmit={(e) => {
                 e.preventDefault();
-                act("message", `/admin/service-waitlist/${id}/messages`, { method: "POST", body: { body: reply.body.trim(), askCustomer: reply.askCustomer } },
-                  () => { setReply({ body: "", askCustomer: false }); setSaved("Message sent to the customer."); });
+                const problem = attachmentProblem(reply.file);
+                if (problem) { setError(problem === "support.fileSize" ? "The file is too large (max 5 MB)." : "Only pictures (JPG, PNG, WebP) and PDF files can be attached."); return; }
+                const path = `/admin/service-waitlist/${id}/messages`;
+                const fields = { body: reply.body.trim(), askCustomer: reply.askCustomer };
+                act("message", path, reply.file ? () => sendForm(path, { ...fields, askCustomer: String(fields.askCustomer) }, reply.file) : { method: "POST", body: fields },
+                  () => { setReply({ body: "", askCustomer: false, file: null }); setFileKey((k) => k + 1); setSaved("Message sent to the customer."); });
               }}>
                 <label htmlFor="case-reply" className="block text-sm font-medium text-ink">Message to the customer</label>
                 <textarea id="case-reply" value={reply.body} onChange={(e) => setReply({ ...reply, body: e.target.value })} required minLength={2} maxLength={2000} rows={4} className={inputClass} />
@@ -182,6 +207,12 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
                   <input type="checkbox" checked={reply.askCustomer} onChange={(e) => setReply({ ...reply, askCustomer: e.target.checked })} className="mt-1" />
                   <span>This asks the customer for information (status becomes “Waiting for customer”)</span>
                 </label>
+                <div>
+                  <label htmlFor="case-file" className="block text-sm font-medium text-ink">Attach a picture or PDF (optional, max 5 MB)</label>
+                  <input key={fileKey} id="case-file" type="file" accept={ATTACHMENT_ACCEPT} onChange={(e) => setReply({ ...reply, file: e.target.files?.[0] || null })}
+                    className="mt-1 block w-full text-sm text-ink-muted file:mr-3 file:min-h-10 file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:text-ink" />
+                  <p className="mt-1 text-xs text-ink-muted">For example a checklist or a proposal. Only this customer and admins can open it.</p>
+                </div>
                 <button type="submit" disabled={busy === "message"} className={primary}><Send size={15} aria-hidden="true" /> Send message</button>
               </form>
             )}
@@ -197,6 +228,9 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
                 {enquiry.quote.includes?.length > 0 && <p className="mt-2 text-ink"><span className="text-ink-muted">Includes:</span> {enquiry.quote.includes.join("; ")}</p>}
                 {enquiry.quote.excludes?.length > 0 && <p className="mt-1 text-ink"><span className="text-ink-muted">Not included:</span> {enquiry.quote.excludes.join("; ")}</p>}
                 {enquiry.quote.validUntil && <p className="mt-1 text-ink-muted">Valid until {day(enquiry.quote.validUntil)}</p>}
+                {enquiry.quote.status === "accepted" && enquiry.quote.paymentStatus && enquiry.quote.paymentStatus !== "not-required" && (
+                  <p className="mt-1 text-ink"><span className="text-ink-muted">Payment:</span> {PAYMENT_STATES[enquiry.quote.paymentStatus]} (see Orders)</p>
+                )}
                 {enquiry.quote.declineReason && <p className="mt-1 text-ink"><span className="text-ink-muted">Customer’s reason:</span> {enquiry.quote.declineReason}</p>}
                 {enquiry.quote.status === "proposed" && (
                   <button type="button" disabled={busy === "withdraw"} className={`${button} mt-3`}

@@ -1,8 +1,14 @@
+import mongoose from "mongoose";
 import ServiceInterest, {
   DETAIL_KEYS, ENQUIRY_STATUSES, FINAL_STATUSES, FIRST_ENQUIRY_NUMBER, MAX_ENQUIRY_MESSAGES, MAX_ENQUIRY_NOTES,
   REFERENCE_PREFIX, REPLY_TARGET_HOURS, SERVICE_KINDS, statusOf,
 } from "../models/serviceInterest.js";
 import User from "../models/user.js";
+import Order, { PAYABLE_STATUSES } from "../models/order.js";
+import { createOrderForEnquiry } from "../utils/payments.js";
+import { mimeForPath, receiveOptionalAttachment } from "../middleware/uploadMiddleware.js";
+import { deleteUploadIfUnused } from "../utils/fileUsage.js";
+import { keyForStoredPath, signedDownloadLink, statFile } from "../utils/storage.js";
 import {
   enquiryMessageSchema, enquiryNoteSchema, enquiryQuoteSchema, enquiryUpdateSchema, quoteDecisionSchema,
   serviceInterestSchema, teamMessageSchema,
@@ -92,6 +98,26 @@ const isOverdue = (entry, now = Date.now()) =>
   !entry.firstReplyAt && !FINAL_STATUSES.includes(statusOf(entry)) && replyDueAt(entry).getTime() < now;
 const needsCustomer = (entry) => statusOf(entry) === "waiting-customer" || entry.quote?.status === "proposed";
 
+// What the browser may know about an attached file: never its stored path.
+const fileInfo = (a) => (a?.fileUrl ? { fileName: a.fileName, fileSize: a.fileSize, fileType: a.fileType } : null);
+
+// Reads a message sent as a form with an optional private file (or as plain JSON). A saved file
+// is removed again if the message is then refused.
+async function readForm(req, res) {
+  const attachment = await receiveOptionalAttachment(req, res);
+  return { attachment, discard: () => attachment && deleteUploadIfUnused(attachment.fileUrl) };
+}
+
+// A short-lived signed link to the file of one message of this enquiry.
+async function sendFileLink(res, entry, messageId) {
+  const file = entry && mongoose.isValidObjectId(messageId) ? entry.messages.id(messageId)?.attachment : null;
+  const key = file?.fileUrl && keyForStoredPath(file.fileUrl);
+  if (!key || !(await statFile(key))) return res.status(404).json({ message: "File not found" }); // also for "not yours"
+  const link = await signedDownloadLink(key, { fileName: file.fileName || "attachment", contentType: mimeForPath(file.fileUrl) });
+  res.set("Cache-Control", "private, no-store");
+  res.json(link);
+}
+
 // What a customer sees of their enquiry: no internal notes, no reasons, no admin names.
 function customerView(entry) {
   return {
@@ -103,7 +129,7 @@ function customerView(entry) {
     details: entry.details ? Object.fromEntries(entry.details instanceof Map ? entry.details : Object.entries(entry.details)) : {},
     language: entry.language,
     timeline: (entry.history || []).map((h) => ({ status: h.status === "contacted" ? "acknowledged" : h.status, at: h.at })),
-    messages: (entry.messages || []).map((m) => ({ _id: m._id, from: m.from, body: m.body, createdAt: m.createdAt })),
+    messages: (entry.messages || []).map((m) => ({ _id: m._id, from: m.from, body: m.body, createdAt: m.createdAt, attachment: fileInfo(m.attachment) })),
     nextStep: entry.nextStep,
     quote: entry.quote && entry.quote.status !== "withdrawn" ? entry.quote : null,
     replyDueAt: replyDueAt(entry),
@@ -136,6 +162,11 @@ async function tellCustomer(entry, { title, message, emailText }) {
   } catch (error) {
     console.error("Enquiry email error:", error.message); // the change itself is saved
   }
+}
+
+// An order not yet paid can no longer be paid once its enquiry is cancelled or deleted.
+async function cancelUnpaidOrders(entry) {
+  await Order.updateMany({ enquiry: entry._id, status: { $in: PAYABLE_STATUSES } }, { $set: { status: "cancelled", cancelledAt: new Date() } });
 }
 
 const statusTitle = (entry, status) => (t) =>
@@ -281,16 +312,29 @@ export const getMyEnquiry = async (req, res) => {
   }
 };
 
-// ---------- POST /api/services/enquiries/:reference/messages  { body } ----------
-export const replyToMyEnquiry = async (req, res) => {
+// ---------- GET /api/services/enquiries/:reference/files/:messageId/link ----------
+export const myEnquiryFileLink = async (req, res) => {
   try {
+    await sendFileLink(res, await findMine(req), req.params.messageId);
+  } catch (error) {
+    console.error("Enquiry file link error:", error.message);
+    res.status(500).json({ message: "Could not prepare the download" });
+  }
+};
+
+// ---------- POST /api/services/enquiries/:reference/messages  { body } (+ optional file) ----------
+export const replyToMyEnquiry = async (req, res) => {
+  let form;
+  try {
+    form = await readForm(req, res);
+    const refuse = async (status, message) => { await form.discard(); return res.status(status).json({ message }); };
     const parsed = enquiryMessageSchema.safeParse(req.body ?? {});
-    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    if (!parsed.success) return refuse(400, firstIssue(parsed));
     const entry = await findMine(req);
-    if (!entry) return res.status(404).json({ message: "Enquiry not found" });
-    if (FINAL_STATUSES.includes(statusOf(entry))) return res.status(400).json({ message: "This enquiry is closed. Please send a new request on the service's page." });
-    if (entry.messages.length >= MAX_ENQUIRY_MESSAGES) return res.status(400).json({ message: "This enquiry has too many messages. Please wait for our reply." });
-    entry.messages.push({ from: "customer", author: req.user._id, body: parsed.data.body });
+    if (!entry) return refuse(404, "Enquiry not found");
+    if (FINAL_STATUSES.includes(statusOf(entry))) return refuse(400, "This enquiry is closed. Please send a new request on the service's page.");
+    if (entry.messages.length >= MAX_ENQUIRY_MESSAGES) return refuse(400, "This enquiry has too many messages. Please wait for our reply.");
+    entry.messages.push({ from: "customer", author: req.user._id, body: parsed.data.body, attachment: form.attachment });
     if (statusOf(entry) === "waiting-customer") setStatus(entry, "under-review", { by: req.user._id, byName: "Customer", reason: "The customer replied" });
     entry.lastActivityAt = new Date();
     await entry.save();
@@ -302,6 +346,8 @@ export const replyToMyEnquiry = async (req, res) => {
     });
     res.status(201).json({ enquiry: customerView(entry) });
   } catch (error) {
+    await form?.discard();
+    if (error.status === 400) return res.status(400).json({ message: error.message });
     console.error("Reply to enquiry error:", error.message);
     res.status(500).json({ message: "Could not send your message" });
   }
@@ -328,6 +374,17 @@ export const decideMyQuote = async (req, res) => {
     entry.lastActivityAt = new Date();
     entry.markModified("quote");
     await entry.save();
+    // Accepting is the customer's confirmation of the price: the order to pay it is made now
+    // (the amount comes from the saved estimate, never from the browser).
+    if (accepted) {
+      const order = await createOrderForEnquiry(entry);
+      if (order) {
+        entry.quote.order = order._id;
+        entry.quote.paymentStatus = "unpaid";
+        entry.markModified("quote");
+        await entry.save();
+      }
+    }
     await notifyAdmins({
       type: "service-interest",
       title: (t) => t(accepted ? "admin.enquiry.accepted.title" : "admin.enquiry.declined.title", { name: entry.name, reference: entry.reference }),
@@ -351,6 +408,7 @@ export const cancelMyEnquiry = async (req, res) => {
     if (entry.quote?.status === "proposed") { entry.quote.status = "withdrawn"; entry.markModified("quote"); }
     entry.lastActivityAt = new Date();
     await entry.save();
+    await cancelUnpaidOrders(entry);
     await notifyAdmins({
       type: "service-interest",
       title: (t) => t("admin.enquiry.cancelled.title", { name: entry.name, reference: entry.reference }),
@@ -425,6 +483,7 @@ async function adminCase(entry) {
   await entry.populate([{ path: "assignedTo", select: "fullName email" }, { path: "user", select: "fullName email emailVerified" }, { path: "messages.author", select: "fullName" }]);
   const admins = await User.find({ role: "admin", isActive: true }).select("fullName").sort({ fullName: 1 }).lean();
   const plain = entry.toObject();
+  plain.messages = (plain.messages || []).map((m) => ({ ...m, attachment: fileInfo(m.attachment) }));
   return {
     enquiry: { ...plain, status: statusOf(entry), overdue: isOverdue(entry), replyDueAt: replyDueAt(entry), details: entry.details ? Object.fromEntries(entry.details) : {} },
     admins,
@@ -493,6 +552,7 @@ export const adminUpdateInterest = async (req, res) => {
     if (!changes.length) return res.json(await adminCase(entry));
     entry.lastActivityAt = new Date();
     await entry.save();
+    if (statusChanged && status === "cancelled") await cancelUnpaidOrders(entry);
 
     // The customer hears about a new status (with the next step, if any) or a new next step.
     if (statusChanged || stepChanged) {
@@ -516,14 +576,16 @@ export const adminUpdateInterest = async (req, res) => {
 
 // ---------- POST /api/admin/service-waitlist/:id/messages  { body, askCustomer } ----------
 export const adminSendMessage = async (req, res) => {
+  let form;
   try {
+    form = await readForm(req, res);
     const parsed = teamMessageSchema.safeParse(req.body ?? {});
-    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    if (!parsed.success) { await form.discard(); return res.status(400).json({ message: firstIssue(parsed) }); }
     const entry = await findCase(req, res);
-    if (!entry) return;
-    if (entry.messages.length >= MAX_ENQUIRY_MESSAGES) return res.status(400).json({ message: "This request has the most messages it can hold." });
+    if (!entry) { await form.discard(); return; }
+    if (entry.messages.length >= MAX_ENQUIRY_MESSAGES) { await form.discard(); return res.status(400).json({ message: "This request has the most messages it can hold." }); }
     const { body, askCustomer } = parsed.data;
-    entry.messages.push({ from: "team", author: req.user._id, body });
+    entry.messages.push({ from: "team", author: req.user._id, body, attachment: form.attachment });
     if (!entry.firstReplyAt) entry.firstReplyAt = new Date();
     const by = { by: req.user._id, byName: adminName(req) };
     if (askCustomer) setStatus(entry, "waiting-customer", { ...by, reason: "Asked the customer a question" });
@@ -542,8 +604,23 @@ export const adminSendMessage = async (req, res) => {
     }); // the message text stays out of the log
     res.status(201).json(await adminCase(entry));
   } catch (error) {
+    await form?.discard();
+    if (error.status === 400) return res.status(400).json({ message: error.message });
     console.error("Enquiry message error:", error.message);
     res.status(500).json({ message: "Could not send the message" });
+  }
+};
+
+// ---------- GET /api/admin/service-waitlist/:id/files/:messageId/link ----------
+export const adminEnquiryFileLink = async (req, res) => {
+  try {
+    const entry = await findCase(req, res);
+    if (!entry) return;
+    await sendFileLink(res, entry, req.params.messageId);
+    if (res.statusCode === 200) await audit(req, { action: "service-enquiry.file-opened", targetType: "service-interest", targetId: entry._id, summary: `${entry.reference}: opened a file sent with a message` });
+  } catch (error) {
+    console.error("Admin enquiry file link error:", error.message);
+    if (!res.headersSent) res.status(500).json({ message: "Could not prepare the download" });
   }
 };
 
@@ -616,6 +693,8 @@ export const adminDeleteInterest = async (req, res) => {
   try {
     const entry = await ServiceInterest.findByIdAndDelete(req.params.id);
     if (!entry) return res.status(404).json({ message: "Entry not found" });
+    await cancelUnpaidOrders(entry); // paid orders stay: they are financial records
+    for (const m of entry.messages || []) if (m.attachment?.fileUrl) await deleteUploadIfUnused(m.attachment.fileUrl);
     await audit(req, { action: "service-interest.deleted", targetType: "service-interest", targetId: entry._id, summary: `Deleted the ${entry.service} request ${entry.reference || ""}`.trim() });
     res.json({ message: "Deleted" });
   } catch (error) {

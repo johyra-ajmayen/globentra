@@ -24,6 +24,16 @@ describe("CheckoutPage", () => {
     expect(screen.getByRole("button", { name: /Simulate successful payment · BDT 4,000/ })).toBeInTheDocument();
   });
 
+  it("an order for an accepted enquiry estimate leads back to that enquiry", async () => {
+    const enquiryOrder = { ...order, itemTitle: "TRV-1002: Bangkok family itinerary", baseAmount: 8000, surchargeAmount: 0, amount: 8000, enquiry: { _id: "e1", reference: "TRV-1002", service: "travel" } };
+    fakeBackend({ "GET /orders/o1": { body: { order: enquiryOrder, testMode: true } } });
+    renderCheckout();
+    expect(await screen.findByText("TRV-1002: Bangkok family itinerary")).toBeInTheDocument();
+    expect(screen.queryByText("Urgent handling")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to enquiry TRV-1002" })).toHaveAttribute("href", "/enquiries/TRV-1002");
+    expect(screen.queryByRole("link", { name: "Go to my requests" })).not.toBeInTheDocument();
+  });
+
   it("a failed attempt shows why, and a retry can succeed", async () => {
     const user = userEvent.setup();
     let current = { ...order };

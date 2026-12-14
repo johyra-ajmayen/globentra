@@ -2,7 +2,7 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { listOptions } from "../controllers/serviceController.js";
 import {
-  cancelMyEnquiry, decideMyQuote, getMyEnquiry, listMyEnquiries, replyToMyEnquiry, requestService,
+  cancelMyEnquiry, decideMyQuote, getMyEnquiry, listMyEnquiries, myEnquiryFileLink, replyToMyEnquiry, requestService,
 } from "../controllers/enquiryController.js";
 import { optionalUser, protect } from "../middleware/authMiddleware.js";
 
@@ -35,7 +35,9 @@ router.get("/options", listOptions);
 // The signed-in customer's own enquiries ("My enquiries"), by reference ("MED-1001").
 router.get("/enquiries", protect, listMyEnquiries);
 router.get("/enquiries/:reference", protect, getMyEnquiry);
+// A reply may carry one private file (a picture or PDF, max 5 MB), sent as a form.
 router.post("/enquiries/:reference/messages", protect, caseLimiter, replyToMyEnquiry);
+router.get("/enquiries/:reference/files/:messageId/link", protect, myEnquiryFileLink);
 router.post("/enquiries/:reference/quote", protect, caseLimiter, decideMyQuote);
 router.post("/enquiries/:reference/cancel", protect, caseLimiter, cancelMyEnquiry);
 

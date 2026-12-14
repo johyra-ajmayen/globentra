@@ -1,7 +1,7 @@
 // My enquiries: the list with status and "your reply is needed", one enquiry with its progress,
 // messages and reply, an estimate to accept or decline, cancelling, and Bangla.
 import { describe, it, expect } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderApp, student, myEnquiry } from "../test/app";
 
@@ -47,7 +47,7 @@ describe("My enquiries", () => {
     const fake = await renderApp("/enquiries/TRV-1002", student, {
       routes: {
         "POST /services/enquiries/TRV-1002/messages": answer({ messages: [...myEnquiry.messages, { _id: "em2", from: "customer", body: "Can we add one day in Pattaya?", createdAt: "2026-12-03T05:00:00Z" }] }),
-        "POST /services/enquiries/TRV-1002/quote": answer({ status: "in-progress", needsAction: false, quote: { ...myEnquiry.quote, status: "accepted" } }),
+        "POST /services/enquiries/TRV-1002/quote": answer({ status: "in-progress", needsAction: false, quote: { ...myEnquiry.quote, status: "accepted", order: "ord9", paymentStatus: "unpaid" } }),
       },
     });
     await user.type(screen.getByLabelText("Your reply"), "Can we add one day in Pattaya?");
@@ -62,6 +62,43 @@ describe("My enquiries", () => {
     await user.click(within(dialog).getByRole("button", { name: "Accept" }));
     expect(sent(fake, "POST", "/services/enquiries/TRV-1002/quote")[0].body).toEqual({ decision: "accept", reason: "" });
     expect(await screen.findByText("You accepted this. The team is working on it.")).toBeInTheDocument();
+    // The order for the accepted amount is ready to pay.
+    expect(screen.getByRole("link", { name: "Pay ৳8,000" })).toHaveAttribute("href", "/checkout/ord9");
+  }, 20000);
+
+  it("shows when the accepted estimate is paid, or refunded", async () => {
+    const paid = { ...myEnquiry, status: "in-progress", needsAction: false, quote: { ...myEnquiry.quote, status: "accepted", order: "ord9", paymentStatus: "paid" } };
+    await renderApp("/enquiries/TRV-1002", student, { routes: { "GET /services/enquiries/TRV-1002": { body: { enquiry: paid } } } });
+    expect(screen.getByText("Paid. Thank you!")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See the receipt" })).toHaveAttribute("href", "/orders");
+    expect(screen.queryByRole("link", { name: /^Pay / })).not.toBeInTheDocument();
+    cleanup();
+    await renderApp("/enquiries/TRV-1002", student, { routes: { "GET /services/enquiries/TRV-1002": { body: { enquiry: { ...paid, quote: { ...paid.quote, paymentStatus: "refunded" } } } } } });
+    expect(screen.getByText("This payment was refunded.")).toBeInTheDocument();
+  }, 20000);
+
+  it("sends a reply with a private file, and refuses a file that is too large", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/enquiries/TRV-1002", student, {
+      routes: {
+        "POST /services/enquiries/TRV-1002/messages": answer({ messages: [...myEnquiry.messages, { _id: "em2", from: "customer", body: "Passport copy attached.", createdAt: "2026-12-03T05:00:00Z", attachment: { fileName: "passport.pdf", fileSize: 300000, fileType: "application/pdf" } }] }),
+      },
+    });
+    expect(screen.getByText(/only you and the GLOBENTRA team can open it/)).toBeInTheDocument();
+    const big = new File(["x"], "scan.png", { type: "image/png" });
+    Object.defineProperty(big, "size", { value: 6 * 1024 * 1024 });
+    await user.type(screen.getByLabelText("Your reply"), "Passport copy attached.");
+    await user.upload(screen.getByLabelText(/Attach a picture or PDF/), big);
+    await user.click(screen.getByRole("button", { name: "Send reply" }));
+    expect(await screen.findByText("The file is too large (max 5 MB).")).toBeInTheDocument();
+    expect(sent(fake, "POST", "/services/enquiries/TRV-1002/messages")).toHaveLength(0);
+
+    await user.upload(screen.getByLabelText(/Attach a picture or PDF/), new File(["%PDF"], "passport.pdf", { type: "application/pdf" }));
+    await user.click(screen.getByRole("button", { name: "Send reply" }));
+    const form = sent(fake, "POST", "/services/enquiries/TRV-1002/messages")[0].body;
+    expect(form.get("body")).toBe("Passport copy attached.");
+    expect(form.get("file").name).toBe("passport.pdf");
+    expect(await screen.findByRole("button", { name: "passport.pdf (293 KB) Open the attachment" })).toBeInTheDocument();
   }, 20000);
 
   it("declines with a reason, and cancels the enquiry", async () => {

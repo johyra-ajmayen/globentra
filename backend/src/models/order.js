@@ -9,6 +9,9 @@ import { CURRENCIES } from "./servicePrice.js";
 // refunded  = money returned (by an admin, or automatically when a paid pending request is cancelled)
 export const ORDER_STATUSES = ["pending", "paid", "failed", "cancelled", "refunded"];
 export const PAYABLE_STATUSES = ["pending", "failed"];
+// What an order pays for: a document service (check/correction/make), or the team's help on a
+// service enquiry after the customer accepted its estimate ("enquiry").
+export const ORDER_SERVICE_TYPES = [...SERVICE_TYPES, "enquiry"];
 
 // "sandbox" = simulated test checkout; "sslcommerz" = the SSLCommerz gateway (test or live store).
 export const PAYMENT_PROVIDERS = ["sandbox", "sslcommerz"];
@@ -24,9 +27,11 @@ const orderSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     customerDeleted: { type: Boolean, default: false },
     documentRequest: { type: mongoose.Schema.Types.ObjectId, ref: "DocumentRequest", default: null },
+    // Or the service enquiry (MED-1001…) whose accepted estimate this order pays.
+    enquiry: { type: mongoose.Schema.Types.ObjectId, ref: "ServiceInterest", default: null },
 
     itemTitle: { type: String, required: true, trim: true }, // e.g. "Document Check: My Harvard SOP"
-    serviceType: { type: String, enum: SERVICE_TYPES, required: true },
+    serviceType: { type: String, enum: ORDER_SERVICE_TYPES, required: true },
     priority: { type: String, enum: REQUEST_PRIORITIES, default: "normal" },
 
     baseAmount: { type: Number, min: 0, required: true },
@@ -67,6 +72,7 @@ const orderSchema = new mongoose.Schema(
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ documentRequest: 1 });
+orderSchema.index({ enquiry: 1 }, { partialFilterExpression: { enquiry: { $type: "objectId" } } });
 orderSchema.index({ tranIds: 1 });
 
 const Order = mongoose.model("Order", orderSchema);
