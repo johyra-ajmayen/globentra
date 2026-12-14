@@ -9,14 +9,14 @@ import { audit, changedFields } from "../utils/audit.js";
 // The default content shown when nothing has been saved yet.
 // The hero image is intentionally empty so the existing signature illustration is used.
 export const DEFAULT_HOMEPAGE = {
-  heroHeading: "Your dreams deserve a global destination.",
+  heroHeading: "Help for every step abroad.",
   heroSubtitle:
-    "Discover international scholarships, explore universities and prepare your application documents with guidance designed around your future.",
+    "Studying, treatment, travel, work or moving with your family: tell us what you need and our team replies within 2 working days. Asking is free.",
   heroImage: "",
-  primaryCtaText: "Explore opportunities",
-  primaryCtaLink: "/opportunities",
-  secondaryCtaText: "Meet your AI guide",
-  secondaryCtaLink: "#ai-assistant",
+  primaryCtaText: "Ask for free help",
+  primaryCtaLink: "/services",
+  secondaryCtaText: "Explore study opportunities",
+  secondaryCtaLink: "/opportunities",
   announcementText: "",
   announcementVisible: false,
   howItWorksHeading: "From curious to applying, in four steps.",

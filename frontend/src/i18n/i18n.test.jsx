@@ -97,7 +97,7 @@ describe("switching the language", () => {
   it("a remembered Bangla choice is used from the start", async () => {
     await renderApp("/", null, { lang: "bn" });
     expect(document.documentElement.lang).toBe("bn");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("আপনার স্বপ্নের জন্য চাই বিশ্বজোড়া একটি গন্তব্য।");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("বিদেশযাত্রার প্রতিটি ধাপে সাহায্য।");
     await waitFor(() => expect(document.title).toBe("GLOBENTRA — বিশ্বজুড়ে সুযোগের প্রবেশদ্বার"));
   }, 20000);
 });

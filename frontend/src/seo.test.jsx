@@ -31,7 +31,7 @@ describe("search-engine details", () => {
     await waitFor(() => expect(jsonLd("ld-organization")).toMatchObject({
       "@type": "EducationalOrganization", name: "GLOBENTRA", url: `${window.location.origin}/`,
     }));
-    expect(meta()).toMatch(/^GLOBENTRA is your gateway/);
+    expect(meta()).toMatch(/^GLOBENTRA helps people in Bangladesh with every step abroad/);
   }, 20000);
 
   it("an opportunity's page uses its own text, and breadcrumbs that leave with the page", async () => {
@@ -80,7 +80,7 @@ describe("search-engine details", () => {
 
   it("an unknown service gets the general description", async () => {
     await renderApp("/services/spaceflight");
-    await waitFor(() => expect(meta()).toMatch(/^GLOBENTRA is your gateway/));
+    await waitFor(() => expect(meta()).toMatch(/^GLOBENTRA helps people in Bangladesh with every step abroad/));
   }, 20000);
 
   it("descriptions follow the language", async () => {

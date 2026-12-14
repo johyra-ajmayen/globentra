@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, CalendarClock, Bookmark, ShieldCheck } from "lucide-react";
+import { ArrowRight, Clock, HandHeart, Languages } from "lucide-react";
 import Reveal from "../Reveal";
 import HeroPhotos from "./HeroPhotos";
 import { assetUrl } from "../../lib/api";
 import { useHomepage } from "../../context/HomepageContext";
 import { useLanguage } from "../../context/LanguageContext";
 
-// Three short facts, all of which are TRUE of the product today
+// The promise, in three short facts that are true today: asking is free, the team aims to reply
+// within 2 working days, and people can write in English or Bangla.
 const points = [
-  { icon: ShieldCheck, text: "hero.point1" },
-  { icon: CalendarClock, text: "hero.point2" },
-  { icon: Bookmark, text: "hero.point3" },
+  { icon: HandHeart, text: "hero.point1" },
+  { icon: Clock, text: "hero.point2" },
+  { icon: Languages, text: "hero.point3" },
 ];
 
 const Banner = () => {
@@ -25,9 +26,9 @@ const Banner = () => {
   const subtitle = words?.heroSubtitle || t("hero.subtitle");
   const heroImage = content?.heroImage ? assetUrl(content.heroImage) : "";
   const primaryText = words?.primaryCtaText || t("hero.primary");
-  const primaryLink = content?.primaryCtaLink || "/opportunities";
+  const primaryLink = content?.primaryCtaLink || "/services";
   const secondaryText = words?.secondaryCtaText || t("hero.secondary");
-  const secondaryLink = content?.secondaryCtaLink || "#ai-assistant";
+  const secondaryLink = content?.secondaryCtaLink || "/opportunities";
 
   // If a saved hero image cannot be loaded, we fall back to the photo collage
   // instead of leaving an empty box.

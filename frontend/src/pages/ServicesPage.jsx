@@ -104,13 +104,12 @@ function ServiceList() {
       <section aria-labelledby="services-all">
         <h2 id="services-all" className="text-xl font-semibold text-ink">{t("services.allTitle")}</h2>
         <ul className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Study abroad: the main service, with its own pages */}
+          {/* Study abroad: has its own pages (opportunities, applications, documents) */}
           <li className="group animate-fade-in flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none">
             <div className="relative flex h-40 items-end overflow-hidden bg-linear-to-br from-brand to-[#5B3E96] p-4 text-white">
               <div aria-hidden="true" className="absolute -left-8 -top-10 h-32 w-32 rounded-full bg-white/10" />
               <ServiceArt kind="study" className="absolute -right-2 bottom-0 h-36 w-44 transition duration-500 group-hover:scale-105" />
               <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur"><GraduationCap size={22} aria-hidden="true" /></span>
-              <span className="absolute left-4 top-4 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-[#5B3E96]">{t("services.mostPopular")}</span>
             </div>
             <div className="flex flex-1 flex-col p-5">
               <h3 className="text-lg font-semibold text-ink">{t("services.studentsTitle")}</h3>

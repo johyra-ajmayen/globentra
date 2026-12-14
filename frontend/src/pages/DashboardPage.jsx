@@ -75,7 +75,7 @@ function Hero({ firstName, data }) {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-white/85">{line}</p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Link to="/opportunities" className={`${action} bg-white text-[#5B3E96] hover:bg-white/90`}>
-            <Compass size={16} aria-hidden="true" /> {t("hero.primary")}
+            <Compass size={16} aria-hidden="true" /> {t("services.studentsCta")}
           </Link>
           <Link to="/document-studio" className={`${action} bg-white/15 text-white hover:bg-white/25`}>
             <Plus size={16} aria-hidden="true" /> {t("dash.docHelp")}

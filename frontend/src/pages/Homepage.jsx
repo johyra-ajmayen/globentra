@@ -35,6 +35,8 @@ const Homepage = () => {
       {/* The page content, as one landmark screen readers can jump to */}
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
         <Banner />
+        {/* All six services, equal, straight after the promise */}
+        <Services />
         <GlobalOrbit />
         <Reveal>
           <TrustIntro />
@@ -46,7 +48,6 @@ const Homepage = () => {
         <HowItWorks />
         <AiGuidance />
         <DocumentAssistance />
-        <Services />
         <FinalCta />
       </main>
       <Footer />

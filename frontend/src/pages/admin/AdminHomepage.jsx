@@ -251,7 +251,7 @@ export default function AdminHomepage() {
         {/* 1. HERO */}
         <Section step={1} icon={ImageIcon} title="Hero section" description={sectionDesc(form.heroHeading, "Headline and call-to-action at the top of the page")}>
           <Field id="heroHeading" label="Heading" hint="The main headline. Leave empty to use the default.">
-            <input id="heroHeading" value={form.heroHeading} onChange={(e) => set("heroHeading", e.target.value)} maxLength={200} className={inputClass} placeholder="Your dreams deserve a global destination." />
+            <input id="heroHeading" value={form.heroHeading} onChange={(e) => set("heroHeading", e.target.value)} maxLength={200} className={inputClass} placeholder="Help for every step abroad." />
           </Field>
           <Field id="heroSubtitle" label="Subtitle">
             <textarea id="heroSubtitle" value={form.heroSubtitle} onChange={(e) => set("heroSubtitle", e.target.value)} rows={3} maxLength={1000} className={inputClass} placeholder="A short supporting sentence." />
@@ -259,16 +259,16 @@ export default function AdminHomepage() {
           <ImagePicker value={form.heroImage} onChange={(v) => set("heroImage", v)} label="Hero image (optional)" hint="Leave empty to keep the signature illustration. Recommended 1200×675 (16:9)." />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="primaryCtaText" label="Primary button text">
-              <input id="primaryCtaText" value={form.primaryCtaText} onChange={(e) => set("primaryCtaText", e.target.value)} maxLength={60} className={inputClass} placeholder="Explore opportunities" />
+              <input id="primaryCtaText" value={form.primaryCtaText} onChange={(e) => set("primaryCtaText", e.target.value)} maxLength={60} className={inputClass} placeholder="Ask for free help" />
             </Field>
             <Field id="primaryCtaLink" label="Primary button link" hint="A path like /opportunities or a full https:// link.">
-              <input id="primaryCtaLink" value={form.primaryCtaLink} onChange={(e) => set("primaryCtaLink", e.target.value)} maxLength={300} className={inputClass} placeholder="/opportunities" />
+              <input id="primaryCtaLink" value={form.primaryCtaLink} onChange={(e) => set("primaryCtaLink", e.target.value)} maxLength={300} className={inputClass} placeholder="/services" />
             </Field>
             <Field id="secondaryCtaText" label="Secondary button text">
-              <input id="secondaryCtaText" value={form.secondaryCtaText} onChange={(e) => set("secondaryCtaText", e.target.value)} maxLength={60} className={inputClass} placeholder="Meet your AI guide" />
+              <input id="secondaryCtaText" value={form.secondaryCtaText} onChange={(e) => set("secondaryCtaText", e.target.value)} maxLength={60} className={inputClass} placeholder="Explore study opportunities" />
             </Field>
             <Field id="secondaryCtaLink" label="Secondary button link" hint="A path like #ai-assistant or a full https:// link.">
-              <input id="secondaryCtaLink" value={form.secondaryCtaLink} onChange={(e) => set("secondaryCtaLink", e.target.value)} maxLength={300} className={inputClass} placeholder="#ai-assistant" />
+              <input id="secondaryCtaLink" value={form.secondaryCtaLink} onChange={(e) => set("secondaryCtaLink", e.target.value)} maxLength={300} className={inputClass} placeholder="/opportunities" />
             </Field>
           </div>
         </Section>
@@ -391,7 +391,7 @@ export default function AdminHomepage() {
           <div className="grid gap-4 p-5 sm:grid-cols-2 sm:items-center">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-brand-text">Your journey starts here</p>
-              <h3 className="mt-2 text-2xl font-semibold leading-tight text-ink">{form.heroHeading || "Your dreams deserve a global destination."}</h3>
+              <h3 className="mt-2 text-2xl font-semibold leading-tight text-ink">{form.heroHeading || "Help for every step abroad."}</h3>
               <p className="mt-2 text-sm leading-6 text-ink-muted">{form.heroSubtitle || "Your hero subtitle will appear here."}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <span className="rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-white">{form.primaryCtaText || "Primary"}</span>

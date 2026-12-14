@@ -228,7 +228,7 @@ export default function SearchAlertsPage() {
             ))}
           </ol>
           <Link to="/opportunities" className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">
-            <Search size={16} aria-hidden="true" /> {t("hero.primary")}
+            <Search size={16} aria-hidden="true" /> {t("services.studentsCta")}
           </Link>
         </div>
       )}
