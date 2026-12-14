@@ -97,8 +97,9 @@ keys, stops the server at start-up with a message naming what is missing; it nev
 ### Demo data for presentations
 
 To show the full application journey (finding, tracking, interview, offer, after the offer),
-GLOBENTRA has demo students and fictional universities and scholarships. Every demo listing says it
-is fictional, and the demo people have example.com emails. A listing's **Apply** button opens a
+GLOBENTRA has demo students and made-up universities and scholarships. They read like real data (no
+"demo" labels on screen); the demo people have example.com emails, and the listings are found by
+their demo-portal links, so `--remove` deletes exactly them. A listing's **Apply** button opens a
 pretend university portal on your own site (`/demo-apply/<university>`): a full application form
 whose details and files are never sent, ending with "Application done" and a reference number. For
 a signed-in student it then marks that listing as Submitted in My Applications by itself (the only
@@ -140,7 +141,7 @@ Set `DEMO_PASSWORD` in `backend/.env` first (at least 12 characters). Sign in wi
 | `farhana.islam@example.com` | An **alumna** with the alumni badge and an earlier offer |
 
 `--add` also adds five fictional **customers**, one per service beyond study abroad, each with a
-service enquiry at a different stage (marked DEMO, with sample prices). On a site that already has
+service enquiry at a different stage (realistic, with no "demo" labels; a hidden flag lets `--remove` find them). On a site that already has
 the demo students, add only these with `npm run demo:live -- --add-enquiries`. `--remove` removes
 them with their enquiries.
 

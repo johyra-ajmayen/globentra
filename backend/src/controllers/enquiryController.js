@@ -109,7 +109,6 @@ function customerView(entry) {
     replyDueAt: replyDueAt(entry),
     firstReplyAt: entry.firstReplyAt,
     needsAction: needsCustomer(entry),
-    demo: Boolean(entry.demo),
     createdAt: entry.createdAt,
     lastActivityAt: entry.lastActivityAt,
   };
@@ -253,7 +252,7 @@ export const listMyEnquiries = async (req, res) => {
           reference: view.reference, service: view.service, status: view.status, option: view.option,
           message: view.message.slice(0, 160), nextStep: view.nextStep, needsAction: view.needsAction,
           quote: view.quote ? { status: view.quote.status, amount: view.quote.amount, title: view.quote.title } : null,
-          demo: view.demo, createdAt: view.createdAt, lastActivityAt: view.lastActivityAt,
+          createdAt: view.createdAt, lastActivityAt: view.lastActivityAt,
         };
       }),
       waitingForVerification: waiting,

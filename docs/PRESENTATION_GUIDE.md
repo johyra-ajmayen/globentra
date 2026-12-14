@@ -3,9 +3,10 @@
 How to demonstrate GLOBENTRA honestly: what to prepare, which accounts to use, the exact
 click-through for the customer and the admin, and how to clean up afterwards.
 
-Everything in the demo is **fictional**: people use `example.com` emails (a domain reserved for
-examples, so no email reaches a real person), universities and scholarships do not exist, and
-prices are sample prices marked **DEMO / FICTIONAL**. No real medical, job or visa facts are used.
+The demo data reads like real data: there are no "demo" or "sample" labels on screen. The people
+are made up and use `example.com` emails (a domain reserved for examples, so no email reaches a
+real person); the universities and scholarships are made up too. A hidden flag lets `--remove`
+find and delete exactly these records. No real patient, job or visa facts are used.
 
 ## 1. Before the day
 
@@ -26,6 +27,10 @@ npm run demo:live -- --add             # demo students + fictional listings (hid
 npm run demo:live -- --add-enquiries   # only the demo customers, if the students are there already
 npm run demo:live -- --publish         # just before presenting: show the fictional listings
 ```
+
+The made-up listings are public while published (and search engines may pick them up), and they
+no longer say they are made up. Publish them just before presenting and run `--unpublish` right
+after, so no real student mistakes them for real scholarships.
 
 The demo enquiries get the next free references (for example `MED-1001` to `REL-1005`); the
 command prints them.
@@ -70,7 +75,7 @@ password would be a way into the real site.
 5. **Sign in** as `mahmudul.karim@example.com`. The dashboard shows **Your enquiries**; open
    **My enquiries**: the travel enquiry says **"Your reply is needed"**.
 6. Open it: the next step, the **estimate** in taka with what is and isn't included and the
-   "sample price" note, the team's messages, the progress on the right.
+   note on what the price covers, the team's messages, the progress on the right.
 7. Write a short reply and send it. Then **Accept** the estimate and confirm. The status becomes
    **In progress**. Nothing is charged: accepting tells the team to go ahead.
 8. Sign out, sign in as `shirin.akter@example.com` and show the medical case waiting for her
@@ -98,8 +103,8 @@ password would be a way into the real site.
 8. Optional: sign in as `jamal.uddin@example.com` on a phone to show the message arriving in
    Bangla, as a notification and on My enquiries.
 
-Other admin areas you can show: opportunities and the fictional listings, Service options (the
-options and sample prices per service), Document Templates, Pricing and Orders & Payments (sandbox payments),
+Other admin areas you can show: opportunities (including the demo listings), Service options (the
+options and estimated prices per service), Document Templates, Pricing and Orders & Payments (sandbox payments),
 Messages, Consultations, Email.
 
 ## 5. What is simulated and what is real
@@ -109,9 +114,8 @@ Messages, Consultations, Email.
 | Payments | **Sandbox** unless SSLCommerz keys are set: success and fail buttons, no real money. Accepting an enquiry estimate charges nothing. |
 | Email | Real only if an email provider (Brevo or Mailjet) is configured; otherwise **mock** (emails appear in Admin → Email). |
 | AI guide | **Demo mode** (`AI_PROVIDER=mock`, answers from GLOBENTRA data only) unless a live provider key is set; the guide says which. |
-| Demo portal | The "Apply" form of the fictional universities sends nothing anywhere. |
+| Demo portal | The "Apply" form of the demo universities sends nothing anywhere. |
 | Enquiries, messages, notes, estimates, statuses | **Real**: stored in the database, with real notifications. |
-| Prices of demo enquiries | Sample prices, marked DEMO / FICTIONAL. |
 | Hospitals, employers, visa rules | Not claimed. The demo cases give general guidance and point to official sources. |
 
 ## 6. After the presentation
@@ -122,8 +126,8 @@ npm run demo:live -- --remove      # remove the demo students, customers, their 
 npm run demo:live                  # check: everything at 0
 ```
 
-`--remove` only removes demo accounts (`example.com` emails listed in `src/utils/demoSeed.js`)
-and enquiries marked as demo. Real users and real enquiries are never touched. The enquiry you
+`--remove` only removes the demo accounts (`example.com` emails listed in `src/utils/demoSeed.js`)
+and enquiries with the hidden demo flag. Real users and real enquiries are never touched. The enquiry you
 sent as a visitor in step 4 of the customer story is not a demo record: delete it in
 Admin → Service requests if you don't want to keep it.
 

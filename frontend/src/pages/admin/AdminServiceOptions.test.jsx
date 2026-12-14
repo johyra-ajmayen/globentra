@@ -15,7 +15,7 @@ describe("Admin service options", () => {
     expect(screen.getByRole("button", { name: /Overseas jobs\s*\(5 shown\)/ })).toBeInTheDocument();
     const [knee, online] = screen.getAllByRole("listitem");
     expect(knee).toHaveTextContent("Chennai, India · ৳6,00,000 – ৳9,00,000 · 2–3 weeks");
-    expect(knee).toHaveTextContent("Starter set");
+    expect(knee).not.toHaveTextContent("Starter set"); // added by the starter command, but shown like any other option
     expect(knee).toHaveTextContent("In Bangla");
     expect(online).toHaveTextContent("No Bangla yet");
     expect(within(knee).getByRole("button", { name: "Hide: Knee replacement in Chennai" })).toBeInTheDocument();

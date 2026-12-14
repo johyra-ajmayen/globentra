@@ -133,7 +133,6 @@ export default function AdminServiceWaitlist() {
                     {entry.needsCustomer && !final && <Badge>Waiting for customer</Badge>}
                     <Badge>Reply by {WAYS[entry.contactBy] || "Email"}</Badge>
                     {entry.language === "bn" && <Badge>Bangla</Badge>}
-                    {entry.demo && <Badge>Demo</Badge>}
                     <span>Asked {when(entry.createdAt)}</span>
                   </div>
                 </div>

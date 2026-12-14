@@ -105,7 +105,6 @@ function EnquiryList() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-ink">{t(`services.${e.service}.title`)}</span>
                       <span className="font-mono text-xs text-ink-muted">{e.reference}</span>
-                      {e.demo && <Badge>DEMO</Badge>}
                     </div>
                     {e.option && <p className="mt-0.5 text-sm text-ink">{e.option}</p>}
                     {e.nextStep ? <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{t("enq.nextStep")}: {e.nextStep}</p>
@@ -288,7 +287,7 @@ function EnquiryDetail({ reference }) {
       <header className="mt-4 flex flex-wrap items-start gap-4">
         <ServiceIcon kind={enquiry.service} />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-ink-muted">{t(`services.${enquiry.service}.title`)}{enquiry.demo ? " · DEMO" : ""}</p>
+          <p className="text-sm font-medium text-ink-muted">{t(`services.${enquiry.service}.title`)}</p>
           <h1 className="text-2xl font-bold text-ink sm:text-3xl">{enquiry.reference}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
             <Badge tone={statusTone(enquiry.status)}>{t(`enq.status.${enquiry.status}`)}</Badge>

@@ -273,7 +273,6 @@ export default function AdminServiceOptions() {
                   {o.tag && <Badge tone="brand">{o.tag}</Badge>}
                   {o.status === "draft" ? <Badge tone="warm">Draft</Badge> : <Badge>Shown</Badge>}
                   {o.bn?.title ? <Badge>In Bangla</Badge> : <Badge tone="warm">No Bangla yet</Badge>}
-                  {o.sample && <Badge>Starter set</Badge>}
                 </div>
               </div>
               <p className="mt-2 text-sm text-ink">{o.summary}</p>

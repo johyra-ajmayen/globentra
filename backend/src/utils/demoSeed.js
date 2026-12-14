@@ -21,7 +21,6 @@ const closesIn = (days, timeZone) => {
 };
 const ago = (days) => new Date(Date.now() - days * DAY);
 
-const FICTIONAL = "This is a fictional listing used to demonstrate GLOBENTRA. The university and the scholarship do not exist.";
 
 export const DEMO_OPPORTUNITIES = [
   {
@@ -130,13 +129,13 @@ async function createDemoOpportunities(createdBy, status) {
     opps[key] = await Opportunity.create({
       ...fields,
       categories: [fields.type === "fellowship" ? "fellowships-internships" : fields.type === "university" ? "university-programs" : "scholarships"],
-      description: `${fields.organization} offers this ${fields.type === "university" ? "programme" : fields.type} to international students. ${FICTIONAL}`,
-      aboutOrganization: `${fields.organization} is a fictional university created for GLOBENTRA demonstrations.`,
+      description: `${fields.organization} offers this ${fields.type === "university" ? "programme" : fields.type} to international students, with teaching in English and support for applicants from South Asia.`,
+      aboutOrganization: `${fields.organization} is a public university with an international office that helps admitted students with housing and visas.`,
       eligibility: "International applicants with a good academic record and the English level below.",
       englishRequirements: fields.ieltsMin ? `IELTS ${fields.ieltsMin} overall, or an equivalent test.` : "",
       deadline: rolling ? null : closesIn(deadlineDays, timeZone), deadlineTimeZone: rolling ? "" : timeZone, rollingDeadline: Boolean(rolling),
       officialLink: `${demoLink()}${key}`,
-      bangladeshEligibility: { status: bd, note: bd === "confirmed" ? "Bangladeshi applicants are eligible (demo)." : "" },
+      bangladeshEligibility: { status: bd, note: bd === "confirmed" ? "Bangladeshi applicants are eligible." : "" },
       verified: true, lastVerifiedAt: ago(5), status, createdBy,
     });
   }
@@ -230,8 +229,8 @@ export async function removeLiveDemo() {
 // a presentation can show the customer's "My enquiries" and the admin's case page for the same
 // record. Marked demo: true (shown as "DEMO" on both sides); prices are sample prices. They can
 // sign in with DEMO_PASSWORD like the demo students. No real medical, job or visa facts.
-const TEAM = "GLOBENTRA team (demo)";
-const SAMPLE_PRICE = "DEMO / FICTIONAL: a sample price for the presentation, not a real offer.";
+const TEAM = "GLOBENTRA team";
+const QUOTE_NOTE = "This price is for our help only. Anything paid to others (hospitals, hotels, airlines, embassies) is separate and paid directly to them.";
 
 export const DEMO_CUSTOMERS = {
   shirin: { fullName: "Shirin Akter", email: "shirin.akter@example.com", district: "Dhaka" },
@@ -247,7 +246,7 @@ export const DEMO_ENQUIRIES = [
   {
     who: "shirin", service: "medical", option: "Knee replacement in Chennai", country: "India", contactBy: "whatsapp", phone: "+880 1711-000101",
     details: { patient: "My father, 64", area: "Knee replacement" },
-    message: "My father has severe knee pain and our doctor in Dhaka suggested a knee replacement. Which hospitals in Chennai could we consider, and roughly what would it cost? (DEMO)",
+    message: "My father has severe knee pain and our doctor in Dhaka suggested a knee replacement. Which hospitals in Chennai could we consider, and roughly what would it cost?",
     at: 3,
     steps: [
       { at: 2.5, status: "acknowledged", team: "Thank you, Shirin. We have received your request about your father's knee. We will look at hospital options and come back to you." },
@@ -258,7 +257,7 @@ export const DEMO_ENQUIRIES = [
   {
     who: "mahmud", service: "travel", option: "Malaysia family holiday: Kuala Lumpur and Langkawi", country: "Malaysia", contactBy: "email",
     details: { dates: "Around 15-22 January", travellers: "2 adults, 2 children (8 and 12)", budget: "About ৳4 lakh in total" },
-    message: "We are a family of four from Chattogram and want a first holiday abroad in January. Could you help us plan Kuala Lumpur and Langkawi? (DEMO)",
+    message: "We are a family of four from Chattogram and want a first holiday abroad in January. Could you help us plan Kuala Lumpur and Langkawi?",
     at: 6,
     steps: [
       { at: 5.5, status: "under-review", team: "Thanks, Mahmudul. A January trip for four sounds lovely. We'll prepare a day-by-day plan and a budget." },
@@ -271,14 +270,14 @@ export const DEMO_ENQUIRIES = [
   {
     who: "jamal", service: "jobs", option: "Check a job offer before you pay", country: "United Arab Emirates", contactBy: "phone", phone: "+880 1811-000202",
     details: { field: "Electrician", experience: "6 years in building wiring" },
-    message: "একজন দালাল দুবাইয়ে ইলেকট্রিশিয়ানের চাকরির কথা বলছে এবং আগে ৩ লাখ টাকা চাইছে। অফারটা আসল কি না যাচাই করতে চাই। (DEMO)",
+    message: "একজন দালাল দুবাইয়ে ইলেকট্রিশিয়ানের চাকরির কথা বলছে এবং আগে ৩ লাখ টাকা চাইছে। অফারটা আসল কি না যাচাই করতে চাই।",
     at: 0.5, language: "bn",
     steps: [],
   },
   {
     who: "sabrina", service: "academic", option: "Postdoc in Germany", country: "Germany", contactBy: "email",
     details: { position: "Postdoc", field: "Environmental chemistry" },
-    message: "I am a lecturer in Rajshahi with a PhD in environmental chemistry. I want to apply for postdoc positions in Germany and need help with my research statement and CV. (DEMO)",
+    message: "I am a lecturer in Rajshahi with a PhD in environmental chemistry. I want to apply for postdoc positions in Germany and need help with my research statement and CV.",
     at: 12,
     steps: [
       { at: 11, status: "under-review", team: "Thank you, Dr Rahman. Could you send your current CV and a list of 3-5 groups you are interested in?" },
@@ -292,7 +291,7 @@ export const DEMO_ENQUIRIES = [
   {
     who: "kamrul", service: "relocation", option: "Canada: join your spouse or parent", country: "Canada", contactBy: "email",
     details: { moving: "My wife and our daughter (5)", purpose: "Joining me; I work in Toronto" },
-    message: "I work in Toronto on a work permit and want my wife and daughter from Sylhet to join me. What documents do they need and what does it cost to live there as a family? (DEMO)",
+    message: "I work in Toronto on a work permit and want my wife and daughter from Sylhet to join me. What documents do they need and what does it cost to live there as a family?",
     at: 30,
     steps: [
       { at: 29, status: "under-review", team: "Thank you, Kamrul. We'll prepare general information from the official Canadian government website and a document checklist. This is guidance, not legal advice." },
@@ -338,7 +337,7 @@ export async function addDemoEnquiries({ password }) {
       }
       if (step.quote) {
         const { validDays, ...q } = step.quote;
-        entry.quote = { ...q, currency: "BDT", note: SAMPLE_PRICE, validUntil: new Date(Date.now() + validDays * DAY), status: "proposed", sentAt: at };
+        entry.quote = { ...q, currency: "BDT", note: QUOTE_NOTE, validUntil: new Date(Date.now() + validDays * DAY), status: "proposed", sentAt: at };
       }
       if (step.decision) Object.assign(entry.quote, { status: step.decision, decidedAt: at });
       if ("nextStep" in step) entry.nextStep = step.nextStep;
@@ -357,7 +356,7 @@ export async function addDemoEnquiries({ password }) {
       await Notification.create({
         user: user._id, type: "service-enquiry", link: `/enquiries/${entry.reference}`,
         title: entry.quote?.status === "proposed" ? `An estimate for your enquiry ${entry.reference}` : `New message about your enquiry ${entry.reference}`,
-        message: "DEMO: open it in My enquiries.",
+        message: "Open it in My enquiries to read it and reply.",
       });
     }
   }

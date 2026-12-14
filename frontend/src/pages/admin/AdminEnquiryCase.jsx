@@ -116,7 +116,7 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
       <button type="button" onClick={onBack} className={button}><ArrowLeft size={15} aria-hidden="true" /> All requests</button>
 
       <header className="space-y-2">
-        <p className="text-sm font-medium text-ink-muted">{SERVICE_ADMIN_NAMES[enquiry.service]}{enquiry.demo ? " · DEMO / FICTIONAL" : ""}</p>
+        <p className="text-sm font-medium text-ink-muted">{SERVICE_ADMIN_NAMES[enquiry.service]}</p>
         <h1 className="text-2xl font-bold text-ink">{enquiry.reference || "Request"} · {enquiry.name}</h1>
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
           <Badge tone={final ? "muted" : "brand"}>{ENQUIRY_STATUS_ADMIN[enquiry.status]}</Badge>

@@ -16,7 +16,7 @@ before(async () => {
 after(stopTestApp);
 beforeEach(clearDatabase);
 
-test("the demo is clearly fictional: demo-portal links, example.com emails, every application stage", async () => {
+test("the demo reads like real data but stays findable: demo-portal links, example.com emails, every application stage", async () => {
   await createUser({ role: "admin" });
   process.env.DEMO_SITE_URL = "https://demo-site.example/";
   try {
@@ -25,7 +25,7 @@ test("the demo is clearly fictional: demo-portal links, example.com emails, ever
     delete process.env.DEMO_SITE_URL;
   }
   for (const o of await Opportunity.find().lean()) {
-    assert.match(o.description, /fictional listing/);
+    assert.doesNotMatch(`${o.description} ${o.aboutOrganization}`, /fictional|demo/i); // reads like a real listing
     assert.match(o.officialLink, /^https:\/\/demo-site\.example\/demo-apply\/[a-z]+$/);
     assert.equal(o.status, "draft");
   }

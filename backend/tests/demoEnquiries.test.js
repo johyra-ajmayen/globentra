@@ -22,7 +22,7 @@ const signIn = async (email) => {
   return `Bearer ${res.body.token}`;
 };
 
-test("one fictional enquiry per service, each at a different stage, clearly marked", async () => {
+test("one enquiry per service, each at a different stage, reading like real ones (only a hidden flag marks them)", async () => {
   const result = await addDemoEnquiries({ password: PASSWORD });
   assert.equal(result.enquiries.length, 5);
   for (const email of result.customers) assert.match(email, /@example\.com$/);
@@ -30,10 +30,10 @@ test("one fictional enquiry per service, each at a different stage, clearly mark
   assert.deepEqual(entries.map((e) => e.service).sort(), ["academic", "jobs", "medical", "relocation", "travel"]);
   assert.deepEqual(entries.map((e) => e.status).sort(), ["awaiting-decision", "completed", "in-progress", "new", "waiting-customer"]);
   for (const e of entries) {
-    assert.equal(e.demo, true);
-    assert.match(e.message, /\(DEMO\)/);
+    assert.equal(e.demo, true); // hidden: used only by --remove
     assert.match(e.reference, /^(MED|TRV|JOB|ACA|REL)-\d{4}$/);
-    if (e.quote) assert.match(e.quote.note, /DEMO \/ FICTIONAL/);
+    const visible = JSON.stringify({ message: e.message, messages: e.messages, quote: e.quote, history: e.history });
+    assert.doesNotMatch(visible, /demo|fictional|sample/i);
   }
   // Running it again adds nothing.
   assert.deepEqual((await addDemoEnquiries({ password: PASSWORD })).enquiries, []);
