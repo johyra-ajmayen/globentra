@@ -40,8 +40,19 @@ Chosen by dependency and presentation impact:
 6. **AI assistant** for all six services.
 7. Later: paying an accepted quote; staff roles (owner decision); holiday calendar (owner decision).
 
+## Progress (15 December 2026)
+
+- [x] 1. Enquiry case foundation (backend), with tests and the live migration.
+- [x] 2. Admin case page (Admin → Service requests).
+- [x] 3. Customer "My enquiries", reference on the confirmation, service questions on the form, dashboard panel.
+- [x] 4. Homepage: all-audience hero, six equal services right under it.
+- [x] 5. Demo customers and enquiries for the five services; `docs/PRESENTATION_GUIDE.md`.
+- [x] 6. AI guide for all six services (demo and live), with emergency, jobs-fraud and legal-limit rules.
+- [ ] 7. Later: paying an accepted quote; staff roles; holiday calendar; attachments on enquiries.
+
 ## Decisions that need the owner
 
 - Separate staff roles (for example a medical-team account that sees only medical cases).
 - The business calendar for "2 working days" (weekly days off and public holidays).
-- Running the enquiry migration on the live database (it is non-destructive and has a dry run).
+- ~~Running the enquiry migration on the live database~~: done on 15 December 2026 (no older requests needed upgrading; the old one-request-per-email index was removed).
+- Adding the presentation demo to the live database (`npm run demo:live -- --add`, needs `DEMO_PASSWORD`).
