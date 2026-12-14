@@ -1,4 +1,4 @@
-import { LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings, BellRing, Calculator, Target, Video, Mic, LifeBuoy } from "lucide-react";
+import { Inbox, LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Settings, BellRing, Calculator, Target, Video, Mic, LifeBuoy } from "lucide-react";
 
 // Links in the top bar. "key" is the translation key (i18n/en.js, bn.js); "label" is the English text.
 // The AI assistant has ONE entry point: the chat head on every page, which also opens the full
@@ -22,6 +22,8 @@ export const userLinkGroups = [
     key: "user.groupPlan", // finding and tracking opportunities
     links: [
       { label: "My Dashboard", key: "user.dashboard", to: "/dashboard", icon: LayoutDashboard },
+      // Free requests for help with treatment, travel, jobs, academic careers or relocation, as cases.
+      { label: "My enquiries", key: "user.enquiries", to: "/enquiries", icon: Inbox },
       { label: "Recommended for you", key: "user.recommendations", to: "/recommendations", icon: Target },
       { label: "My Applications", key: "user.applications", to: "/applications", icon: ListChecks },
       { label: "Saved Opportunities", key: "user.saved", to: "/saved", icon: Bookmark },

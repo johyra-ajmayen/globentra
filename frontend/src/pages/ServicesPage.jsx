@@ -7,7 +7,7 @@ import {
 import { api } from "../lib/api";
 import { setStructuredData } from "../lib/pageMeta";
 import ServiceArt from "../assets/illustrations/ServiceArt";
-import { SERVICES, formatTaka, localOption, serviceByKind } from "../lib/services";
+import { ENQUIRY_DETAILS, SERVICES, formatTaka, localOption, serviceByKind } from "../lib/services";
 import { usePageTitle } from "../lib/usePageTitle";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -174,34 +174,52 @@ function RequestForm({ kind, option = "", optionLabel = option, onClearOption })
   const { t, lang } = useLanguage();
   const user = useAuth()?.user; // filled in for signed-in people (the page is public)
   const [form, setForm] = useState({ name: user?.fullName || "", email: user?.email || "", phone: "", contactBy: "email", country: "", message: "", website: "" });
+  const [details, setDetails] = useState({}); // the service's short questions (ENQUIRY_DETAILS)
   const [state, setState] = useState({ sending: false, error: "", done: null });
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const needsPhone = form.contactBy !== "email";
+  const detailKeys = ENQUIRY_DETAILS[kind] || [];
 
   async function submit(e) {
     e.preventDefault();
     setState({ sending: true, error: "", done: null });
     try {
-      await api("/services/interest", { method: "POST", body: { ...form, option, service: kind, language: lang } });
-      setState({ sending: false, error: "", done: { email: form.email.trim(), way: form.contactBy } });
+      const answers = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, v.trim()]).filter(([k, v]) => v && detailKeys.includes(k)));
+      const result = await api("/services/interest", {
+        method: "POST",
+        body: { ...form, option, service: kind, language: lang, ...(Object.keys(answers).length ? { details: answers } : {}) },
+      });
+      setState({ sending: false, error: "", done: { email: form.email.trim(), way: form.contactBy, reference: result?.reference || "", added: Boolean(result?.added), signedIn: Boolean(result?.signedIn) } });
     } catch (err) {
       setState({ sending: false, error: err.message, done: null });
     }
   }
 
   if (state.done) {
+    const { reference, added, signedIn } = state.done;
     return (
       <div role="status" className="animate-fade-in mt-4 text-center">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand-text">
           <CheckCircle2 size={30} aria-hidden="true" />
         </span>
-        <p className="mt-3 text-lg font-semibold text-ink">{t("services.doneTitle")}</p>
+        <p className="mt-3 text-lg font-semibold text-ink">{added && reference ? t("services.doneAddedTitle", { reference }) : t("services.doneTitle")}</p>
         <p className="mt-1 text-sm leading-6 text-ink-muted">
-          {t("services.done", { way: t(WAYS.find((w) => w.id === state.done.way).way), email: state.done.email })}
+          {added ? t("services.doneAdded") : t("services.done", { way: t(WAYS.find((w) => w.id === state.done.way).way), email: state.done.email })}
         </p>
-        <Link to="/services" className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:border-brand-text hover:text-brand-text">
-          {t("services.another")} <ArrowRight size={14} aria-hidden="true" />
-        </Link>
+        {reference && !added && (
+          <p className="mt-3 rounded-xl bg-brand-soft px-3 py-2 text-sm font-medium text-brand-text">{t("services.doneRef", { reference })}</p>
+        )}
+        {reference && !signedIn && <p className="mt-3 text-xs leading-5 text-ink-muted">{t("services.followVisitor", { email: state.done.email })}</p>}
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {reference && signedIn && (
+            <Link to={`/enquiries/${reference}`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover">
+              {t("services.followMine")} <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          )}
+          <Link to="/services" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:border-brand-text hover:text-brand-text">
+            {t("services.another")} <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     );
   }
@@ -224,6 +242,21 @@ function RequestForm({ kind, option = "", optionLabel = option, onClearOption })
           aria-describedby="sr-message-hint" placeholder={t(`services.${kind}.example`)} className={`${inputCls} resize-y`} />
         <p id="sr-message-hint" className="mt-1 text-xs text-ink-muted">{t("services.messageHint")}</p>
       </div>
+      {detailKeys.length > 0 && (
+        <fieldset className="rounded-xl border border-line p-3">
+          <legend className="px-1 text-sm font-semibold text-ink">{t("services.detailsTitle")}</legend>
+          <p className="text-xs text-ink-muted">{t("services.detailsHint")}</p>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            {detailKeys.map((key) => (
+              <div key={key} className="min-w-0">
+                <label htmlFor={`sr-detail-${key}`} className={labelCls}>{t(`services.detail.${key}`)}</label>
+                <input id={`sr-detail-${key}`} value={details[key] || ""} onChange={(e) => setDetails((d) => ({ ...d, [key]: e.target.value }))}
+                  maxLength={100} placeholder={t(`services.detailEx.${kind}.${key}`)} className={inputCls} />
+              </div>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
         <div className="min-w-0">
           <label htmlFor="sr-name" className={labelCls}>{t("services.name")}</label>

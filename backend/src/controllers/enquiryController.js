@@ -423,7 +423,7 @@ export const adminListWaitlist = async (req, res) => {
 
 // The whole case for an admin, with the admins it can be assigned to.
 async function adminCase(entry) {
-  await entry.populate([{ path: "assignedTo", select: "fullName email" }, { path: "user", select: "fullName email emailVerified" }]);
+  await entry.populate([{ path: "assignedTo", select: "fullName email" }, { path: "user", select: "fullName email emailVerified" }, { path: "messages.author", select: "fullName" }]);
   const admins = await User.find({ role: "admin", isActive: true }).select("fullName").sort({ fullName: 1 }).lean();
   const plain = entry.toObject();
   return {

@@ -38,3 +38,24 @@ export function localOption(option, lang) {
   }
   return local;
 }
+
+// Service enquiries (cases): statuses in the order a case usually moves, and the admin's English
+// names for them (customers see i18n "enquiry.status.*"). Same list as backend
+// models/serviceInterest.js ENQUIRY_STATUSES.
+export const ENQUIRY_STATUS_ADMIN = {
+  new: "New", acknowledged: "Acknowledged", "under-review": "Under review", "waiting-customer": "Waiting for customer",
+  proposal: "Options prepared", "awaiting-decision": "Awaiting customer decision", "in-progress": "In progress",
+  completed: "Completed", closed: "Closed", cancelled: "Cancelled",
+};
+export const FINAL_ENQUIRY_STATUSES = ["completed", "closed", "cancelled"];
+
+// The short service-specific questions on the request form (backend DETAIL_KEYS), and the
+// admin's English names for the answers. Customers see i18n "services.detail.<key>".
+export const ENQUIRY_DETAILS = {
+  medical: ["patient", "area"], travel: ["dates", "travellers", "budget"], jobs: ["field", "experience"],
+  academic: ["position", "field"], relocation: ["moving", "purpose"],
+};
+export const ENQUIRY_DETAIL_ADMIN = {
+  patient: "Who needs care", area: "Treatment area", dates: "Travel dates", travellers: "Travellers", budget: "Budget",
+  field: "Field", experience: "Experience", position: "Position type", moving: "Who is moving", purpose: "Purpose",
+};

@@ -120,6 +120,23 @@ const ticketSummary = (t) => ({ _id: t._id, number: t.number, subject: t.subject
 
 const interviewCountries = ["United Kingdom", "United States", "Canada", "Australia", "Germany", "Japan", "Malaysia"];
 
+// The student's own travel enquiry (My enquiries), with an estimate waiting for a decision (made up).
+export const myEnquiry = {
+  reference: "TRV-1002", service: "travel", status: "awaiting-decision", name: "Amina Rahman", email: "amina@test.local", phone: "", contactBy: "email",
+  country: "Thailand", option: "", message: "A family trip to Bangkok in December", language: "en",
+  details: { dates: "20-27 December", travellers: "2 adults, 1 child" },
+  timeline: [{ status: "new", at: "2026-12-01T04:00:00Z" }, { status: "awaiting-decision", at: "2026-12-02T05:00:00Z" }],
+  messages: [{ _id: "em1", from: "team", body: "Here is a 7-day plan with hotels near the river.", createdAt: "2026-12-02T05:00:00Z" }],
+  nextStep: "Please look at the estimate and tell us if it suits you.",
+  quote: { title: "Bangkok family itinerary", amount: 8000, kind: "estimate", includes: ["Day-by-day plan", "Hotel shortlist"], excludes: ["Flights", "Hotel bills"], note: "", validUntil: "2099-01-31T17:59:59Z", status: "proposed" },
+  replyDueAt: "2026-12-03T04:00:00Z", firstReplyAt: "2026-12-02T05:00:00Z", needsAction: true, demo: false,
+  createdAt: "2026-12-01T04:00:00Z", lastActivityAt: "2026-12-02T05:00:00Z",
+};
+const myEnquirySummary = {
+  reference: "TRV-1002", service: "travel", status: "awaiting-decision", option: "", message: myEnquiry.message, nextStep: myEnquiry.nextStep, needsAction: true,
+  quote: { status: "proposed", amount: 8000, title: "Bangkok family itinerary" }, demo: false, createdAt: myEnquiry.createdAt, lastActivityAt: myEnquiry.lastActivityAt,
+};
+
 const commonRoutes = {
   "GET /homepage": { body: { published: false, homepage: null } },
   "GET /saved/ids": { body: { ids: [] } },
@@ -176,6 +193,8 @@ const commonRoutes = {
   "GET /cost-planner": { body: { countries: [costGuide], rates: { BDT: 1, EUR: 140, GBP: 163 }, ratesChecked: "2026-12" } },
   "GET /consultations/slots": { body: { slots: [{ _id: "sl1", startsAt: soon, durationMinutes: 30 }, { _id: "sl2", startsAt: new Date(new Date(soon).getTime() + 30 * 60000).toISOString(), durationMinutes: 30 }] } },
   "GET /services/options": { body: { options: [] } },
+  "GET /services/enquiries": { body: { enquiries: [myEnquirySummary], waitingForVerification: 0 } },
+  "GET /services/enquiries/TRV-1002": { body: { enquiry: myEnquiry } },
 };
 
 // Services: two made-up packages in different countries (costs in taka).
@@ -206,6 +225,15 @@ export const consultation = {
 export const waitlistEntry = {
   _id: "wl1", service: "medical", name: "Rahim Uddin", email: "rahim@test.local", phone: "+880 1700-000000", country: "India",
   option: "Knee replacement in Chennai", message: "Knee surgery for my father", contactBy: "whatsapp", language: "bn", status: "new", contactedAt: null, createdAt: "2026-12-10T08:00:00Z",
+  reference: "MED-1001", overdue: true, needsCustomer: false, messageCount: 1, replyDueAt: "2026-12-12T08:00:00Z",
+};
+// The same request opened as a case by an admin (Admin -> Service requests -> Open).
+export const enquiryCase = {
+  ...waitlistEntry, user: null, details: { patient: "My father, 67", area: "Knee" }, nextStep: "", assignedTo: null, firstReplyAt: null, demo: false,
+  messages: [{ _id: "m1", from: "customer", body: "Knee surgery for my father", createdAt: "2026-12-10T08:00:00Z" }],
+  notes: [{ _id: "n1", authorName: "Rahim Admin", body: "Prefers Chennai", createdAt: "2026-12-10T09:00:00Z" }],
+  history: [{ _id: "h1", status: "new", byName: "Customer", reason: "", at: "2026-12-10T08:00:00Z" }],
+  quote: null,
 };
 
 export const aiSettings = {
@@ -221,7 +249,8 @@ export const aiSettings = {
 };
 
 const adminRoutes = {
-  "GET /admin/service-waitlist": { body: { entries: [waitlistEntry], total: 1, page: 1, pages: 1, counts: { medical: { total: 1, new: 1 }, travel: { total: 0, new: 0 }, jobs: { total: 2, new: 0 }, academic: { total: 0, new: 0 }, relocation: { total: 0, new: 0 } } } },
+  "GET /admin/service-waitlist": { body: { entries: [waitlistEntry], total: 1, page: 1, pages: 1, counts: { medical: { total: 1, new: 1, open: 1 }, travel: { total: 0, new: 0, open: 0 }, jobs: { total: 2, new: 0, open: 2 }, academic: { total: 0, new: 0, open: 0 }, relocation: { total: 0, new: 0, open: 0 } } } },
+  "GET /admin/service-waitlist/wl1": { body: { enquiry: enquiryCase, admins: [{ _id: "a1", fullName: "Rahim Admin" }] } },
   "GET /admin/service-options": { body: { options: [{ ...serviceOptions[0], status: "published", sortOrder: 0, sample: true }, { ...serviceOptions[1], status: "draft", sortOrder: 1 }], counts: { medical: { total: 2, published: 1 }, travel: { total: 0, published: 0 }, jobs: { total: 5, published: 5 }, academic: { total: 0, published: 0 }, relocation: { total: 0, published: 0 } } } },
   "GET /admin/ai": { body: aiSettings },
   "GET /admin/consultations": { body: { consultations: [consultation], view: "upcoming", counts: { upcoming: 1, open: 3, needsLink: 1 } } },

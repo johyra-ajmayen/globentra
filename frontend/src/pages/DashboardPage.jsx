@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
-  ArrowRight, BellRing, BookOpen, Bookmark, CalendarClock, Calculator, Compass, Download, FileText, Hourglass, ListChecks, MessagesSquare, Mic, Plus, Settings, Target, UserRoundPen, Video,
+  ArrowRight, BellRing, BookOpen, Bookmark, CalendarClock, Calculator, Compass, Download, FileText, Hourglass, Inbox, ListChecks, MessagesSquare, Mic, Plus, Settings, Target, UserRoundPen, Video,
 } from "lucide-react";
 import { formatSlot } from "../lib/consultations";
 import { applicationStatusTone } from "../lib/applicationOptions";
@@ -243,6 +243,45 @@ function DashboardConsultation() {
           </EmptyNote>
         )}
       </Panel>
+  );
+}
+
+// The customer's service enquiries (treatment, travel, jobs, academic, relocation): the three most
+// recent with their status, or an invitation to ask. Hidden while loading or on an error.
+function DashboardEnquiries() {
+  const { t } = useLanguage();
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    let ignore = false;
+    api("/services/enquiries")
+      .then((d) => { if (!ignore) setList(d.enquiries || []); })
+      .catch(() => {});
+    return () => { ignore = true; };
+  }, []);
+  if (!list) return null;
+  return (
+    <Panel title={t("dash.enquiriesTitle")} icon={Inbox} linkTo={list.length ? "/enquiries" : "/services"} linkLabel={list.length ? t("dash.enquiriesOpen") : t("dash.enquiriesAsk")}>
+      {list.length ? (
+        <ul className="divide-y divide-line">
+          {list.slice(0, 3).map((e) => (
+            <li key={e.reference} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+              <Link to={`/enquiries/${e.reference}`} className="min-w-0 font-medium text-ink hover:text-brand-text">
+                {t(`services.${e.service}.title`)} <span className="font-mono text-xs text-ink-muted">{e.reference}</span>
+              </Link>
+              <span className="flex flex-wrap gap-1.5">
+                {e.needsAction && <Badge tone="warm">{t("enq.needsAction")}</Badge>}
+                <Badge tone={["completed", "closed", "cancelled"].includes(e.status) ? "muted" : "brand"}>{t(`enq.status.${e.status}`)}</Badge>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyNote>
+          <Inbox size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
+          {t("dash.enquiriesNone")}
+        </EmptyNote>
+      )}
+    </Panel>
   );
 }
 
@@ -553,6 +592,7 @@ export default function DashboardPage() {
                 )}
               </Panel>
 
+              <DashboardEnquiries />
               <DashboardConsultation />
               <DashboardInterview />
               <DashboardCostPlans />

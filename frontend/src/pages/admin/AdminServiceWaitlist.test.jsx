@@ -1,52 +1,109 @@
-// Admin -> Service requests (Phase 6): tabs per service with counts, a request's details and
-// reply links (email, call, WhatsApp), marking it replied, deleting it.
+// Admin -> Service requests: tabs per service with counts, views and search, and one request
+// opened as a case (message, private note, status with a reason, estimate, delete).
 import { describe, it, expect } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderApp, admin, waitlistEntry } from "../../test/app";
+import { renderApp, admin, enquiryCase } from "../../test/app";
 
 const sent = (fake, method, path) => fake.calls.filter((c) => c.method === method && c.path === path);
+const caseAnswer = (changes) => ({ body: { enquiry: { ...enquiryCase, ...changes }, admins: [{ _id: "a1", fullName: "Rahim Admin" }] } });
 
 describe("Admin service requests", () => {
-  it("shows each service with its counts, and each request with ways to reply", async () => {
-    await renderApp("/admin/service-waitlist", admin);
+  it("lists open requests per service, with reference, status and overdue, and searches", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/admin/service-waitlist", admin);
     expect(screen.getByRole("heading", { level: 1, name: "Service requests" })).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: /Medical treatment\s*\(1, 1 to reply\)/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: /Overseas jobs\s*\(2\)/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Medical treatment\s*\(1 open, 1 new\)/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Open" })).toHaveAttribute("aria-pressed", "true");
     const entry = screen.getByRole("listitem");
+    expect(entry).toHaveTextContent("MED-1001");
     expect(within(entry).getByText("Rahim Uddin")).toBeInTheDocument();
-    expect(within(entry).getByText("Knee surgery for my father")).toBeInTheDocument();
     expect(entry).toHaveTextContent("About: Knee replacement in Chennai");
+    expect(within(entry).getByText("Reply overdue")).toBeInTheDocument();
+    expect(within(entry).getByText("New")).toBeInTheDocument();
     expect(within(entry).getByText("Reply by WhatsApp")).toBeInTheDocument();
-    expect(within(entry).getByText("Bangla")).toBeInTheDocument();
-    expect(within(entry).getByText("Needs a reply")).toBeInTheDocument();
-    expect(within(entry).getByRole("link", { name: "Email Rahim Uddin" }).getAttribute("href")).toMatch(/^mailto:rahim@test\.local\?subject=GLOBENTRA/);
-    expect(within(entry).getByRole("link", { name: "Call" })).toHaveAttribute("href", "tel:+8801700000000");
-    expect(within(entry).getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", "https://wa.me/8801700000000");
+
+    await user.click(screen.getByRole("button", { name: "Reply overdue" }));
+    expect(fake.calls.some((c) => c.path === "/admin/service-waitlist" && c.url.includes("view=overdue"))).toBe(true);
+    await user.type(screen.getByRole("searchbox", { name: "Search by reference, name or email" }), "MED-1001");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    expect(fake.calls.some((c) => c.path === "/admin/service-waitlist" && c.url.includes("q=MED-1001"))).toBe(true);
+    await user.click(await screen.findByRole("button", { name: /Overseas jobs/ }));
+    expect(fake.calls.some((c) => c.path === "/admin/service-waitlist" && c.url.includes("service=jobs"))).toBe(true);
   }, 20000);
 
-  it("marks a request replied, and deletes one after confirming", async () => {
+  it("opens a case: details, conversation, private notes and history", async () => {
     const user = userEvent.setup();
-    const fake = await renderApp("/admin/service-waitlist?service=medical", admin, {
+    await renderApp("/admin/service-waitlist", admin);
+    await user.click(await screen.findByRole("button", { name: "Open MED-1001 from Rahim Uddin" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "MED-1001 · Rahim Uddin" })).toBeInTheDocument();
+    expect(screen.getByText("Visitor (no account): replies go by email")).toBeInTheDocument();
+    expect(screen.getByText("Who needs care")).toBeInTheDocument();
+    expect(screen.getByText("My father, 67")).toBeInTheDocument();
+    expect(screen.getByText("Prefers Chennai")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Call" })).toHaveAttribute("href", "tel:+8801700000000");
+    expect(screen.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", "https://wa.me/8801700000000");
+    const history = screen.getByRole("region", { name: "History" });
+    expect(within(history).getByText("New")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "All requests" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Service requests" })).toBeInTheDocument();
+  }, 20000);
+
+  it("asks the customer a question, adds a note, changes the status with a reason", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/admin/service-waitlist?case=wl1", admin, {
       routes: {
-        "PATCH /admin/service-waitlist/wl1": { body: { entry: { ...waitlistEntry, status: "contacted" } } },
+        "POST /admin/service-waitlist/wl1/messages": caseAnswer({ status: "waiting-customer" }),
+        "POST /admin/service-waitlist/wl1/notes": caseAnswer({}),
+        "PATCH /admin/service-waitlist/wl1": caseAnswer({ status: "under-review", nextStep: "We are checking hospitals." }),
+      },
+    });
+    await user.type(screen.getByLabelText("Message to the customer"), "Could you share his latest X-ray report?");
+    await user.click(screen.getByRole("checkbox", { name: /asks the customer for information/ }));
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    expect(sent(fake, "POST", "/admin/service-waitlist/wl1/messages")[0].body).toEqual({ body: "Could you share his latest X-ray report?", askCustomer: true });
+    expect(await screen.findByText("Message sent to the customer.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Message to the customer")).toHaveValue("");
+
+    await user.type(screen.getByLabelText("Add a note"), "Budget about 8 lakh");
+    await user.click(screen.getByRole("button", { name: "Save note" }));
+    expect(sent(fake, "POST", "/admin/service-waitlist/wl1/notes")[0].body).toEqual({ body: "Budget about 8 lakh" });
+
+    await user.selectOptions(screen.getByLabelText("Status"), "under-review");
+    await user.type(screen.getByLabelText("Reason (only admins see it)"), "Report received by WhatsApp");
+    await user.type(screen.getByLabelText("Next step for the customer"), "We are checking hospitals.");
+    await user.selectOptions(screen.getByLabelText("Handled by"), "a1");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(sent(fake, "PATCH", "/admin/service-waitlist/wl1")[0].body).toEqual({
+      status: "under-review", reason: "Report received by WhatsApp", nextStep: "We are checking hospitals.", assignedTo: "a1",
+    });
+  }, 20000);
+
+  it("sends an estimate in taka with what is and isn't included, and deletes after confirming", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/admin/service-waitlist?case=wl1", admin, {
+      routes: {
+        "PUT /admin/service-waitlist/wl1/quote": caseAnswer({ status: "awaiting-decision", quote: { title: "Hospital shortlist", amount: 25000, kind: "estimate", includes: ["Shortlist"], excludes: ["Hospital bills"], status: "proposed" } }),
         "DELETE /admin/service-waitlist/wl1": { body: { message: "Deleted" } },
       },
     });
-    await user.click(await screen.findByRole("button", { name: "Mark replied" }));
-    expect(sent(fake, "PATCH", "/admin/service-waitlist/wl1")[0].body).toEqual({ status: "contacted" });
+    await user.type(screen.getByLabelText("What it is for"), "Hospital shortlist");
+    await user.type(screen.getByLabelText("Amount (৳, taka)"), "25000");
+    await user.type(screen.getByLabelText("Includes (one per line)"), "Shortlist{Enter}Visa letter");
+    await user.type(screen.getByLabelText("Not included (one per line)"), "Hospital bills");
+    await user.click(screen.getByRole("button", { name: "Send estimate" }));
+    expect(sent(fake, "PUT", "/admin/service-waitlist/wl1/quote")[0].body).toEqual({
+      title: "Hospital shortlist", amount: 25000, kind: "estimate", includes: ["Shortlist", "Visa letter"], excludes: ["Hospital bills"], note: "", validUntil: null,
+    });
+    expect(await screen.findByText("Hospital shortlist: ৳25,000 (estimate)")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for the customer")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Withdraw estimate" })).toBeInTheDocument();
 
-    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Delete this request" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete this request?" });
-    expect(dialog).toHaveTextContent("The medical treatment request from Rahim Uddin (rahim@test.local) will be deleted.");
+    expect(dialog).toHaveTextContent("MED-1001 from Rahim Uddin (rahim@test.local) will be deleted");
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     expect(sent(fake, "DELETE", "/admin/service-waitlist/wl1")).toHaveLength(1);
-  }, 20000);
-
-  it("switching service asks for that service's list", async () => {
-    const user = userEvent.setup();
-    const fake = await renderApp("/admin/service-waitlist", admin);
-    await user.click(await screen.findByRole("button", { name: /Overseas jobs/ }));
-    expect(fake.calls.some((c) => c.method === "GET" && c.path === "/admin/service-waitlist" && c.url.includes("service=jobs"))).toBe(true);
+    expect(await screen.findByRole("heading", { level: 1, name: "Service requests" })).toBeInTheDocument();
   }, 20000);
 });

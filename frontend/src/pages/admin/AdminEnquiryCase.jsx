@@ -1,0 +1,343 @@
+import { Fragment, useEffect, useState } from "react";
+import { ArrowLeft, Lock, Mail, MessageCircle, Phone, Send, Trash2 } from "lucide-react";
+import { api } from "../../lib/api";
+import Badge from "../../components/Badge";
+import ConfirmDialog from "../../components/ConfirmDialog";
+import { ENQUIRY_STATUS_ADMIN, ENQUIRY_DETAIL_ADMIN, FINAL_ENQUIRY_STATUSES, SERVICE_ADMIN_NAMES } from "../../lib/services";
+
+// One service enquiry ("case") for an admin: who asked and what, the conversation with the
+// customer, private notes (only admins see them), status with a reason, the next step the
+// customer sees, who handles it, and an estimate in taka the customer accepts or declines.
+// Backend: controllers/enquiryController.js. Admin pages stay in English.
+
+const inputClass =
+  "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
+const button = "inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium text-ink hover:border-brand-text hover:text-brand-text disabled:opacity-50";
+const primary = "inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50";
+const WAYS = { email: "Email", phone: "Phone call", whatsapp: "WhatsApp" };
+const QUOTE_STATES = { proposed: "Waiting for the customer", accepted: "Accepted", declined: "Declined", withdrawn: "Withdrawn" };
+const taka = (v) => `৳${new Intl.NumberFormat("en-IN").format(v)}`;
+const when = (d) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" });
+const day = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
+const lines = (text) => text.split("\n").map((l) => l.trim()).filter(Boolean);
+const whatsappLink = (phone) => {
+  const d = phone.replace(/\D/g, "");
+  return `https://wa.me/${d.startsWith("0") ? `88${d}` : d}`;
+};
+
+function Section({ title, hint, children }) {
+  const id = `case-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`;
+  return (
+    <section aria-labelledby={id} className="rounded-xl border border-line bg-surface p-4 sm:p-5">
+      <h2 id={id} className="text-base font-semibold text-ink">{title}</h2>
+      {hint && <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>}
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+export default function AdminEnquiryCase({ id, onBack, onChanged }) {
+  const [state, setState] = useState({ id: "", data: null, error: "" });
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  // Forms
+  const [reply, setReply] = useState({ body: "", askCustomer: false });
+  const [note, setNote] = useState("");
+  const [update, setUpdate] = useState(null); // { status, reason, nextStep, assignedTo }
+  const [quote, setQuote] = useState(null);
+
+  useEffect(() => {
+    let ignore = false;
+    api(`/admin/service-waitlist/${id}`)
+      .then((data) => { if (!ignore) setState({ id, data, error: "" }); })
+      .catch((err) => { if (!ignore) setState({ id, data: null, error: err.message }); });
+    return () => { ignore = true; };
+  }, [id]);
+
+  const data = state.id === id ? state.data : null;
+  const enquiry = data?.enquiry;
+  // The forms start from the saved case, and again after each change.
+  const form = update || (enquiry && { status: enquiry.status, reason: "", nextStep: enquiry.nextStep || "", assignedTo: enquiry.assignedTo?._id || "" });
+  const quoteForm = quote || { title: "", amount: "", kind: "estimate", includes: "", excludes: "", note: "", validUntil: "" };
+
+  async function act(name, path, options, done) {
+    setBusy(name);
+    setError("");
+    setSaved("");
+    try {
+      const result = await api(path, options);
+      setState({ id, data: result, error: "" });
+      done?.();
+      onChanged?.();
+    } catch (err) {
+      setError(err.message);
+    }
+    setBusy("");
+  }
+
+  if (state.id !== id) return <p role="status" className="text-sm text-ink-muted">Loading…</p>;
+  if (!enquiry) {
+    return (
+      <div className="space-y-4">
+        <button type="button" onClick={onBack} className={button}><ArrowLeft size={15} aria-hidden="true" /> All requests</button>
+        <p role="alert" className="rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger-text">{state.error || "Request not found"}</p>
+      </div>
+    );
+  }
+
+  const final = FINAL_ENQUIRY_STATUSES.includes(enquiry.status);
+  const details = Object.entries(enquiry.details || {}).filter(([, v]) => v);
+  const saveUpdate = (e) => {
+    e.preventDefault();
+    const body = {};
+    if (form.status !== enquiry.status) { body.status = form.status; body.reason = form.reason.trim(); }
+    if (form.nextStep.trim() !== (enquiry.nextStep || "")) body.nextStep = form.nextStep.trim();
+    if ((form.assignedTo || "") !== (enquiry.assignedTo?._id || "")) body.assignedTo = form.assignedTo || null;
+    if (!Object.keys(body).length) { setError("Nothing changed yet."); return; }
+    act("update", `/admin/service-waitlist/${id}`, { method: "PATCH", body }, () => { setUpdate(null); setSaved("Saved. The customer was told about a new status or next step."); });
+  };
+  const sendQuote = (e) => {
+    e.preventDefault();
+    act("quote", `/admin/service-waitlist/${id}/quote`, {
+      method: "PUT",
+      body: {
+        title: quoteForm.title.trim(), amount: Number(quoteForm.amount), kind: quoteForm.kind,
+        includes: lines(quoteForm.includes), excludes: lines(quoteForm.excludes), note: quoteForm.note.trim(),
+        validUntil: quoteForm.validUntil || null,
+      },
+    }, () => { setQuote(null); setSaved("Estimate sent to the customer."); });
+  };
+
+  return (
+    <div className="space-y-5">
+      <button type="button" onClick={onBack} className={button}><ArrowLeft size={15} aria-hidden="true" /> All requests</button>
+
+      <header className="space-y-2">
+        <p className="text-sm font-medium text-ink-muted">{SERVICE_ADMIN_NAMES[enquiry.service]}{enquiry.demo ? " · DEMO / FICTIONAL" : ""}</p>
+        <h1 className="text-2xl font-bold text-ink">{enquiry.reference || "Request"} · {enquiry.name}</h1>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+          <Badge tone={final ? "muted" : "brand"}>{ENQUIRY_STATUS_ADMIN[enquiry.status]}</Badge>
+          {enquiry.overdue && <Badge tone="danger">Reply overdue</Badge>}
+          {!enquiry.firstReplyAt && !final && !enquiry.overdue && <span>First reply due {when(enquiry.replyDueAt)} (Bangladesh time)</span>}
+          {enquiry.firstReplyAt && <span>First replied {when(enquiry.firstReplyAt)}</span>}
+          <span>Asked {when(enquiry.createdAt)}</span>
+        </div>
+      </header>
+
+      {error && <p role="alert" className="rounded-lg bg-danger-bg px-4 py-3 text-sm text-danger-text">{error}</p>}
+      {saved && <p role="status" className="rounded-lg bg-brand-soft px-4 py-3 text-sm text-brand-text">{saved}</p>}
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="space-y-5">
+          <Section title="The request">
+            <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+              <dt className="text-ink-muted">Email</dt><dd className="break-all text-ink">{enquiry.email}</dd>
+              {enquiry.phone && <><dt className="text-ink-muted">Phone</dt><dd className="text-ink">{enquiry.phone}</dd></>}
+              <dt className="text-ink-muted">Prefers</dt><dd className="text-ink">{WAYS[enquiry.contactBy] || "Email"}, in {enquiry.language === "bn" ? "Bangla" : "English"}</dd>
+              <dt className="text-ink-muted">Account</dt>
+              <dd className="text-ink">{enquiry.user ? `Signed in as ${enquiry.user.fullName}` : "Visitor (no account): replies go by email"}</dd>
+              {enquiry.option && <><dt className="text-ink-muted">About</dt><dd className="font-medium text-ink">{enquiry.option}</dd></>}
+              {enquiry.country && <><dt className="text-ink-muted">Country</dt><dd className="text-ink">{enquiry.country}</dd></>}
+              {details.map(([key, value]) => (
+                <Fragment key={key}><dt className="text-ink-muted">{ENQUIRY_DETAIL_ADMIN[key] || key}</dt><dd className="text-ink">{value}</dd></Fragment>
+              ))}
+            </dl>
+            {enquiry.message && <p className="mt-3 whitespace-pre-line break-words rounded-lg bg-page p-3 text-sm text-ink">{enquiry.message}</p>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a href={`mailto:${enquiry.email}?subject=${encodeURIComponent(`GLOBENTRA: your enquiry ${enquiry.reference || ""}`.trim())}`} className={button}><Mail size={15} aria-hidden="true" /> Email</a>
+              {enquiry.phone && <a href={`tel:${enquiry.phone.replace(/[^+\d]/g, "")}`} className={button}><Phone size={15} aria-hidden="true" /> Call</a>}
+              {enquiry.phone && (
+                <a href={whatsappLink(enquiry.phone)} target="_blank" rel="noreferrer" className={button}>
+                  <MessageCircle size={15} aria-hidden="true" /> WhatsApp<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              )}
+            </div>
+          </Section>
+
+          <Section title="Conversation" hint="The customer sees these messages on “My enquiries” and gets them by email.">
+            {enquiry.messages.length === 0 ? (
+              <p className="text-sm text-ink-muted">No messages yet. Send the first reply below.</p>
+            ) : (
+              <ol className="space-y-3">
+                {enquiry.messages.map((m) => (
+                  <li key={m._id} className={`rounded-lg p-3 text-sm ${m.from === "team" ? "ml-6 bg-brand-soft" : "mr-6 bg-page"}`}>
+                    <p className="text-xs text-ink-muted">{m.from === "team" ? `Team${m.author?.fullName ? ` (${m.author.fullName})` : ""}` : enquiry.name} · {when(m.createdAt)}</p>
+                    <p className="mt-1 whitespace-pre-line break-words text-ink">{m.body}</p>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {!final && (
+              <form className="mt-4 space-y-2" onSubmit={(e) => {
+                e.preventDefault();
+                act("message", `/admin/service-waitlist/${id}/messages`, { method: "POST", body: { body: reply.body.trim(), askCustomer: reply.askCustomer } },
+                  () => { setReply({ body: "", askCustomer: false }); setSaved("Message sent to the customer."); });
+              }}>
+                <label htmlFor="case-reply" className="block text-sm font-medium text-ink">Message to the customer</label>
+                <textarea id="case-reply" value={reply.body} onChange={(e) => setReply({ ...reply, body: e.target.value })} required minLength={2} maxLength={2000} rows={4} className={inputClass} />
+                <label className="flex items-start gap-2 text-sm text-ink">
+                  <input type="checkbox" checked={reply.askCustomer} onChange={(e) => setReply({ ...reply, askCustomer: e.target.checked })} className="mt-1" />
+                  <span>This asks the customer for information (status becomes “Waiting for customer”)</span>
+                </label>
+                <button type="submit" disabled={busy === "message"} className={primary}><Send size={15} aria-hidden="true" /> Send message</button>
+              </form>
+            )}
+          </Section>
+
+          <Section title="Estimate" hint="A price in taka for paid help. The customer accepts or declines it on “My enquiries”.">
+            {enquiry.quote && (
+              <div className="mb-4 rounded-lg border border-line p-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold text-ink">{enquiry.quote.title}: {taka(enquiry.quote.amount)} ({enquiry.quote.kind === "quote" ? "fixed quote" : "estimate"})</p>
+                  <Badge tone={enquiry.quote.status === "accepted" ? "brand" : "muted"}>{QUOTE_STATES[enquiry.quote.status]}</Badge>
+                </div>
+                {enquiry.quote.includes?.length > 0 && <p className="mt-2 text-ink"><span className="text-ink-muted">Includes:</span> {enquiry.quote.includes.join("; ")}</p>}
+                {enquiry.quote.excludes?.length > 0 && <p className="mt-1 text-ink"><span className="text-ink-muted">Not included:</span> {enquiry.quote.excludes.join("; ")}</p>}
+                {enquiry.quote.validUntil && <p className="mt-1 text-ink-muted">Valid until {day(enquiry.quote.validUntil)}</p>}
+                {enquiry.quote.declineReason && <p className="mt-1 text-ink"><span className="text-ink-muted">Customer’s reason:</span> {enquiry.quote.declineReason}</p>}
+                {enquiry.quote.status === "proposed" && (
+                  <button type="button" disabled={busy === "withdraw"} className={`${button} mt-3`}
+                    onClick={() => act("withdraw", `/admin/service-waitlist/${id}/quote`, { method: "DELETE" }, () => setSaved("Estimate withdrawn."))}>
+                    Withdraw estimate
+                  </button>
+                )}
+              </div>
+            )}
+            {!final && enquiry.quote?.status !== "accepted" && (
+              <form className="grid gap-3 sm:grid-cols-2" onSubmit={sendQuote}>
+                <div className="sm:col-span-2">
+                  <label htmlFor="quote-title" className="block text-sm font-medium text-ink">What it is for</label>
+                  <input id="quote-title" value={quoteForm.title} onChange={(e) => setQuote({ ...quoteForm, title: e.target.value })} required minLength={3} maxLength={150} placeholder="Hospital shortlist and appointment coordination" className={inputClass} />
+                </div>
+                <div>
+                  <label htmlFor="quote-amount" className="block text-sm font-medium text-ink">Amount (৳, taka)</label>
+                  <input id="quote-amount" type="number" min={0} max={100000000} step={1} value={quoteForm.amount} onChange={(e) => setQuote({ ...quoteForm, amount: e.target.value })} required className={inputClass} />
+                </div>
+                <div>
+                  <label htmlFor="quote-kind" className="block text-sm font-medium text-ink">Kind</label>
+                  <select id="quote-kind" value={quoteForm.kind} onChange={(e) => setQuote({ ...quoteForm, kind: e.target.value })} className={inputClass}>
+                    <option value="estimate">Estimate (may change)</option>
+                    <option value="quote">Fixed quote</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="quote-includes" className="block text-sm font-medium text-ink">Includes (one per line)</label>
+                  <textarea id="quote-includes" value={quoteForm.includes} onChange={(e) => setQuote({ ...quoteForm, includes: e.target.value })} rows={3} className={inputClass} />
+                </div>
+                <div>
+                  <label htmlFor="quote-excludes" className="block text-sm font-medium text-ink">Not included (one per line)</label>
+                  <textarea id="quote-excludes" value={quoteForm.excludes} onChange={(e) => setQuote({ ...quoteForm, excludes: e.target.value })} rows={3} placeholder={"Hospital bills\nFlights and visa fees"} className={inputClass} />
+                </div>
+                <div>
+                  <label htmlFor="quote-valid" className="block text-sm font-medium text-ink">Valid until (optional)</label>
+                  <input id="quote-valid" type="date" value={quoteForm.validUntil} onChange={(e) => setQuote({ ...quoteForm, validUntil: e.target.value })} className={inputClass} />
+                </div>
+                <div>
+                  <label htmlFor="quote-note" className="block text-sm font-medium text-ink">Note for the customer (optional)</label>
+                  <input id="quote-note" value={quoteForm.note} onChange={(e) => setQuote({ ...quoteForm, note: e.target.value })} maxLength={500} className={inputClass} />
+                </div>
+                <div className="sm:col-span-2">
+                  <button type="submit" disabled={busy === "quote"} className={primary}>{enquiry.quote?.status === "proposed" ? "Replace the estimate" : "Send estimate"}</button>
+                </div>
+              </form>
+            )}
+          </Section>
+        </div>
+
+        <div className="space-y-5">
+          <Section title="Status and next step" hint="The customer sees the status and the next step, never the reason.">
+            <form className="space-y-3" onSubmit={saveUpdate}>
+              <div>
+                <label htmlFor="case-status" className="block text-sm font-medium text-ink">Status</label>
+                <select id="case-status" value={form.status} onChange={(e) => setUpdate({ ...form, status: e.target.value })} className={inputClass}>
+                  {Object.entries(ENQUIRY_STATUS_ADMIN).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </div>
+              {form.status !== enquiry.status && (
+                <div>
+                  <label htmlFor="case-reason" className="block text-sm font-medium text-ink">Reason (only admins see it)</label>
+                  <input id="case-reason" value={form.reason} onChange={(e) => setUpdate({ ...form, reason: e.target.value })} maxLength={300} className={inputClass} />
+                </div>
+              )}
+              <div>
+                <label htmlFor="case-next" className="block text-sm font-medium text-ink">Next step for the customer</label>
+                <textarea id="case-next" value={form.nextStep} onChange={(e) => setUpdate({ ...form, nextStep: e.target.value })} maxLength={500} rows={3} placeholder="Please send the latest X-ray report summary." className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="case-assigned" className="block text-sm font-medium text-ink">Handled by</label>
+                <select id="case-assigned" value={form.assignedTo} onChange={(e) => setUpdate({ ...form, assignedTo: e.target.value })} className={inputClass}>
+                  <option value="">Nobody yet</option>
+                  {data.admins.map((a) => <option key={a._id} value={a._id}>{a.fullName}</option>)}
+                </select>
+              </div>
+              <button type="submit" disabled={busy === "update"} className={primary}>Save</button>
+            </form>
+          </Section>
+
+          <Section title="Internal notes" hint="Only admins see these. Never sent to the customer.">
+            {enquiry.notes.length === 0 ? <p className="text-sm text-ink-muted">No notes yet.</p> : (
+              <ul className="space-y-2">
+                {enquiry.notes.map((n) => (
+                  <li key={n._id} className="rounded-lg bg-page p-3 text-sm">
+                    <p className="text-xs text-ink-muted"><Lock size={12} aria-hidden="true" className="mr-1 inline" />{n.authorName || "Admin"} · {when(n.createdAt)}</p>
+                    <p className="mt-1 whitespace-pre-line break-words text-ink">{n.body}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form className="mt-3 space-y-2" onSubmit={(e) => {
+              e.preventDefault();
+              act("note", `/admin/service-waitlist/${id}/notes`, { method: "POST", body: { body: note.trim() } }, () => { setNote(""); setSaved("Note saved."); });
+            }}>
+              <label htmlFor="case-note" className="block text-sm font-medium text-ink">Add a note</label>
+              <textarea id="case-note" value={note} onChange={(e) => setNote(e.target.value)} required minLength={2} maxLength={2000} rows={2} className={inputClass} />
+              <button type="submit" disabled={busy === "note"} className={button}>Save note</button>
+            </form>
+          </Section>
+
+          <Section title="History">
+            <ol className="space-y-2 text-sm">
+              {enquiry.history.map((h, i) => (
+                <li key={h._id || i} className="border-l-2 border-line pl-3">
+                  <p className="font-medium text-ink">{ENQUIRY_STATUS_ADMIN[h.status] || h.status}</p>
+                  <p className="text-xs text-ink-muted">{when(h.at)}{h.byName ? ` · ${h.byName}` : ""}</p>
+                  {h.reason && <p className="text-xs text-ink">{h.reason}</p>}
+                </li>
+              ))}
+            </ol>
+          </Section>
+
+          <button type="button" onClick={() => setDeleting(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm text-danger-text hover:border-danger-text">
+            <Trash2 size={15} aria-hidden="true" /> Delete this request
+          </button>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={deleting}
+        title="Delete this request?"
+        message={`${enquiry.reference || "This request"} from ${enquiry.name} (${enquiry.email}) will be deleted with its messages and notes.`}
+        confirmLabel="Delete"
+        danger
+        busy={busy === "delete"}
+        onConfirm={async () => {
+          setBusy("delete");
+          try {
+            await api(`/admin/service-waitlist/${id}`, { method: "DELETE" });
+            setDeleting(false);
+            onChanged?.();
+            onBack();
+          } catch (err) {
+            setError(err.message);
+            setDeleting(false);
+          }
+          setBusy("");
+        }}
+        onCancel={() => setDeleting(false)}
+      />
+    </div>
+  );
+}

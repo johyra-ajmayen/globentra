@@ -25,6 +25,7 @@ const OpportunityDetail = lazy(() => import("./pages/OpportunityDetail"));
 const SavedPage = lazy(() => import("./pages/SavedPage"));
 const SearchAlertsPage = lazy(() => import("./pages/SearchAlertsPage"));
 const ConsultationsPage = lazy(() => import("./pages/ConsultationsPage"));
+const EnquiriesPage = lazy(() => import("./pages/EnquiriesPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const WelcomePage = lazy(() => import("./pages/WelcomePage"));
 const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
@@ -135,6 +136,8 @@ function App() {
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/alerts" element={<SearchAlertsPage />} />
             <Route path="/consultations" element={<ConsultationsPage />} />
+            <Route path="/enquiries" element={<EnquiriesPage />} />
+            <Route path="/enquiries/:reference" element={<EnquiriesPage />} />
             <Route path="/interview-practice" element={<InterviewPracticePage />} />
             <Route path="/support" element={<SupportPage />} />
             <Route path="/support/:id" element={<SupportPage />} />

@@ -39,6 +39,8 @@ const TITLES = [
   ["/saved", "Saved opportunities"],
   ["/alerts", "Search alerts"],
   ["/consultations", "Book a consultation"],
+  ["/enquiries/:reference", "Enquiry"],
+  ["/enquiries", "My enquiries"],
   ["/interview-practice", "Visa interview practice"],
   ["/support/new", "Open a support ticket"],
   ["/support/:id", "Support ticket"],

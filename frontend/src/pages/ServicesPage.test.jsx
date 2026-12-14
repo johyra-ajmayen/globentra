@@ -28,7 +28,7 @@ describe("Services", () => {
   it("a service page explains the help, and a visitor asks for help by WhatsApp", async () => {
     const user = userEvent.setup();
     const fake = await renderApp("/services/medical", null, {
-      routes: { "POST /services/interest": { status: 201, body: { message: "Thank you!" } } },
+      routes: { "POST /services/interest": { status: 201, body: { message: "Thank you!", reference: "MED-1001", added: false, signedIn: false } } },
     });
     expect(await screen.findByRole("heading", { level: 1, name: "Medical treatment abroad" })).toBeInTheDocument();
     expect(document.title).toMatch(/Medical treatment abroad/);
@@ -50,14 +50,32 @@ describe("Services", () => {
     expect(within(form).getByLabelText("Phone or WhatsApp number")).toBeRequired(); // no "(optional)" now
     await user.type(within(form).getByLabelText("Phone or WhatsApp number"), "+880 1700-000000");
     await user.type(within(form).getByLabelText("Country you're interested in (optional)"), "India");
+    // The medical questions (optional): only the answered one is sent.
+    await user.type(within(form).getByLabelText("Who needs treatment?"), "My father, 67");
+    expect(within(form).getByLabelText("What kind of treatment?")).toHaveAttribute("placeholder", "e.g. knee surgery, heart check-up");
     await user.click(within(form).getByRole("button", { name: "Send my request" }));
 
     expect(await screen.findByText("Request sent!")).toBeInTheDocument();
     expect(screen.getByText("Thank you. We'll reply within 2 working days by WhatsApp. We've also sent a confirmation to rahim@test.local.")).toBeInTheDocument();
+    expect(screen.getByText(/Your reference is MED-1001/)).toBeInTheDocument();
+    expect(screen.getByText(/Create a free account with rahim@test.local/)).toBeInTheDocument();
     expect(sent(fake, "POST", "/services/interest")[0].body).toEqual({
       name: "Rahim Uddin", email: "rahim@test.local", phone: "+880 1700-000000", contactBy: "whatsapp", country: "India",
-      message: "Knee surgery for my father", website: "", option: "", service: "medical", language: "en",
+      message: "Knee surgery for my father", website: "", option: "", service: "medical", language: "en", details: { patient: "My father, 67" },
     });
+  }, 20000);
+
+  it("a signed-in customer can follow the request in My enquiries; asking again adds to the open one", async () => {
+    const user = userEvent.setup();
+    await renderApp("/services/travel", student, {
+      routes: { "POST /services/interest": { status: 201, body: { message: "Thank you!", reference: "TRV-1002", added: true, signedIn: true } } },
+    });
+    const form = screen.getByRole("region", { name: "Ask for free help" });
+    expect(within(form).getByLabelText("Your email")).toHaveValue("amina@test.local");
+    await user.type(within(form).getByLabelText("What do you need?"), "One more day in Pattaya, please");
+    await user.click(within(form).getByRole("button", { name: "Send my request" }));
+    expect(await screen.findByText("Added to your enquiry TRV-1002")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Follow it in My enquiries" })).toHaveAttribute("href", "/enquiries/TRV-1002");
   }, 20000);
 
   it("shows realistic options with estimated costs, filters by country, and asks about one", async () => {
