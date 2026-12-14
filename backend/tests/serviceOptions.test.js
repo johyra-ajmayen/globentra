@@ -166,5 +166,5 @@ test("asking about an option: it is saved with the request and named in the admi
   const { default: ServiceInterest } = await import("../src/models/serviceInterest.js");
   assert.equal((await ServiceInterest.findOne().lean()).option, "Knee replacement in Chennai");
   const note = await Notification.findOne({ user: admin.user._id, type: "service-interest" }).lean();
-  assert.match(note.message, /^Knee replacement in Chennai · For my father/);
+  assert.match(note.message, /^MED-\d+ · Knee replacement in Chennai · For my father/);
 });

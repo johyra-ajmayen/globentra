@@ -42,7 +42,8 @@ export const exportMyData = async (req, res) => {
       CostPlan.find({ user: userId }).select("-user -__v").sort({ updatedAt: -1 }).lean(),
       InterviewPractice.find({ user: userId }).select("country questions answered score createdAt -_id").sort({ createdAt: -1 }).lean(),
       SupportTicket.find({ user: userId }).select("number subject category status link.kind link.label messages lastMessageAt closedAt createdAt -_id").sort({ createdAt: -1 }).lean(),
-      ServiceInterest.find({ email: req.user.email }).select("service name email phone country message status createdAt -_id").sort({ createdAt: -1 }).lean(),
+      // The customer's enquiries with their messages (the team's internal notes are not theirs).
+      ServiceInterest.find({ $or: [{ user: req.user._id }, { email: req.user.email }] }).select("reference service name email phone contactBy country option message details status messages.from messages.body messages.createdAt nextStep quote createdAt -_id").sort({ createdAt: -1 }).lean(),
     ]);
 
     const data = {

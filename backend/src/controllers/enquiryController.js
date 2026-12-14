@@ -1,0 +1,627 @@
+import ServiceInterest, {
+  DETAIL_KEYS, ENQUIRY_STATUSES, FINAL_STATUSES, FIRST_ENQUIRY_NUMBER, MAX_ENQUIRY_MESSAGES, MAX_ENQUIRY_NOTES,
+  REFERENCE_PREFIX, REPLY_TARGET_HOURS, SERVICE_KINDS, statusOf,
+} from "../models/serviceInterest.js";
+import User from "../models/user.js";
+import {
+  enquiryMessageSchema, enquiryNoteSchema, enquiryQuoteSchema, enquiryUpdateSchema, quoteDecisionSchema,
+  serviceInterestSchema, teamMessageSchema,
+} from "../validators/serviceValidators.js";
+import { formatNumber, normalizeLanguage, translator } from "../utils/messages.js";
+import { notify, notifyAdmins } from "../utils/notify.js";
+import { sendEmail } from "../utils/email.js";
+import { audit } from "../utils/audit.js";
+import { primaryClientUrl } from "../config/env.js";
+
+// ============================================================================
+// Service enquiries (cases): "Ask for free help" on a service page, the customer's
+// "My enquiries", and Admin -> Service requests (its API paths still say "waitlist", from when
+// the services were upcoming). See models/serviceInterest.js for what a case holds.
+//
+// Privacy: a customer only ever reaches their OWN enquiries (every query includes { user });
+// internal notes, status reasons and admin names are never sent to customers.
+// ============================================================================
+
+const firstIssue = (result) => result.error.issues[0].message;
+const HOUR = 60 * 60 * 1000;
+const appBase = () => primaryClientUrl();
+
+// The service's name in messages, in the reader's language.
+export const SERVICE_NAMES = {
+  en: { medical: "medical treatment", travel: "travel", jobs: "overseas jobs", academic: "academic careers", relocation: "relocation" },
+  bn: { medical: "চিকিৎসা", travel: "ভ্রমণ", jobs: "বিদেশে চাকরি", academic: "একাডেমিক ক্যারিয়ার", relocation: "স্থানান্তর" },
+};
+const serviceName = (kind, lang) => (SERVICE_NAMES[lang] || SERVICE_NAMES.en)[kind];
+const taka = (amount, lang) => `৳${formatNumber(amount, lang)}`;
+const THANKS = "Thank you! We've received your request and will reply within 2 working days.";
+
+// ---------- helpers ----------
+
+// A new enquiry gets the next number ("MED-1001"). Two created at once could pick the same number:
+// the unique index refuses the second, and it simply tries again.
+async function createWithNumber(data) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const last = await ServiceInterest.findOne({ number: { $type: "number" } }).sort({ number: -1 }).select("number").lean();
+    const number = (last?.number || FIRST_ENQUIRY_NUMBER - 1) + 1;
+    try {
+      return await ServiceInterest.create({ ...data, number, reference: `${REFERENCE_PREFIX[data.service]}-${number}` });
+    } catch (err) {
+      if (err.code !== 11000 || !/number|reference/.test(err.message)) throw err;
+    }
+  }
+  throw new Error("Could not give the enquiry a reference");
+}
+
+// A request saved before references existed (and before the migration ran) gets one the first
+// time someone works on it, so every message to the customer can name it.
+export async function ensureReference(entry) {
+  if (entry.reference) return entry;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const last = await ServiceInterest.findOne({ number: { $type: "number" } }).sort({ number: -1 }).select("number").lean();
+    const number = (last?.number || FIRST_ENQUIRY_NUMBER - 1) + 1;
+    const done = await ServiceInterest.updateOne(
+      { _id: entry._id, reference: { $not: { $type: "string" } } },
+      { $set: { number, reference: `${REFERENCE_PREFIX[entry.service]}-${number}` } },
+    ).catch((err) => { if (err.code !== 11000) throw err; return null; });
+    if (done) break;
+  }
+  const fresh = await ServiceInterest.findById(entry._id).select("number reference").lean();
+  if (!fresh?.reference) throw new Error("Could not give the enquiry a reference");
+  entry.set({ number: fresh.number, reference: fresh.reference });
+  return entry;
+}
+
+function setStatus(entry, status, { by = null, byName = "", reason = "" } = {}) {
+  if (statusOf(entry) === status) return false;
+  entry.status = status;
+  entry.history.push({ status, reason, by, byName, at: new Date() });
+  entry.closedAt = FINAL_STATUSES.includes(status) ? new Date() : null;
+  return true;
+}
+
+// Only the customer's service-specific answers that belong to this service.
+function cleanDetails(service, details) {
+  if (!details) return undefined;
+  const allowed = DETAIL_KEYS[service] || [];
+  const kept = Object.entries(details).filter(([key, value]) => allowed.includes(key) && value);
+  return kept.length ? Object.fromEntries(kept) : undefined;
+}
+
+const replyDueAt = (entry) => new Date(new Date(entry.createdAt).getTime() + REPLY_TARGET_HOURS * HOUR);
+const isOverdue = (entry, now = Date.now()) =>
+  !entry.firstReplyAt && !FINAL_STATUSES.includes(statusOf(entry)) && replyDueAt(entry).getTime() < now;
+const needsCustomer = (entry) => statusOf(entry) === "waiting-customer" || entry.quote?.status === "proposed";
+
+// What a customer sees of their enquiry: no internal notes, no reasons, no admin names.
+function customerView(entry) {
+  return {
+    reference: entry.reference,
+    service: entry.service,
+    status: statusOf(entry),
+    name: entry.name, email: entry.email, phone: entry.phone, contactBy: entry.contactBy,
+    country: entry.country, option: entry.option, message: entry.message,
+    details: entry.details ? Object.fromEntries(entry.details instanceof Map ? entry.details : Object.entries(entry.details)) : {},
+    language: entry.language,
+    timeline: (entry.history || []).map((h) => ({ status: h.status === "contacted" ? "acknowledged" : h.status, at: h.at })),
+    messages: (entry.messages || []).map((m) => ({ _id: m._id, from: m.from, body: m.body, createdAt: m.createdAt })),
+    nextStep: entry.nextStep,
+    quote: entry.quote && entry.quote.status !== "withdrawn" ? entry.quote : null,
+    replyDueAt: replyDueAt(entry),
+    firstReplyAt: entry.firstReplyAt,
+    needsAction: needsCustomer(entry),
+    demo: Boolean(entry.demo),
+    createdAt: entry.createdAt,
+    lastActivityAt: entry.lastActivityAt,
+  };
+}
+
+// Tells the customer about a change: in the app and by email when they have an account (and
+// allow emails); otherwise by email only (a visitor), with how to follow the enquiry.
+async function tellCustomer(entry, { title, message, emailText }) {
+  const link = `/enquiries/${entry.reference}`;
+  if (entry.user) {
+    await notify(entry.user, { type: "service-enquiry", title, message, link, email: true });
+    return;
+  }
+  try {
+    const lang = normalizeLanguage(entry.language);
+    const t = translator(lang);
+    const write = (v) => (typeof v === "function" ? v(t, lang) : v);
+    await sendEmail({
+      to: entry.email,
+      lang,
+      tag: "service-enquiry",
+      subject: t("email.subject", { title: write(title) }),
+      text: `${t("email.hi", { name: entry.name })}\n\n${write(emailText || message)}\n\n${t("enquiry.email.open", { link: `${appBase()}/enquiries` })}`,
+    });
+  } catch (error) {
+    console.error("Enquiry email error:", error.message); // the change itself is saved
+  }
+}
+
+const statusTitle = (entry, status) => (t) =>
+  t("enquiry.update.title", { reference: entry.reference, status: t(`enquiry.status.${status}`) });
+
+// ---------- POST /api/services/interest (anyone; signed-in people get it on their account) ----------
+export const requestService = async (req, res) => {
+  try {
+    const parsed = serviceInterestSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const { website, details: rawDetails, ...fields } = parsed.data;
+    // The hidden trap field was filled in: a bot. Answer as usual, but keep nothing.
+    if (website) return res.status(201).json({ message: THANKS });
+
+    const language = normalizeLanguage(req.body?.language);
+    const details = cleanDetails(fields.service, rawDetails);
+    const user = req.user?.role === "admin" ? null : req.user || null; // admins testing the form stay visitors
+
+    // Still an open enquiry for this service and email? The new text is added to it as a message,
+    // so the person and the team keep one conversation.
+    let entry = await ServiceInterest.findOne({ service: fields.service, email: fields.email, status: { $nin: FINAL_STATUSES } });
+    let added = false;
+    if (entry) {
+      if (entry.messages.length >= MAX_ENQUIRY_MESSAGES) return res.status(400).json({ message: "This enquiry has too many messages. Please wait for our reply." });
+      entry.messages.push({ from: "customer", author: user?._id || null, body: [fields.option && `(${fields.option})`, fields.message].filter(Boolean).join(" ") });
+      for (const key of ["phone", "contactBy", "country"]) if (fields[key]) entry[key] = fields[key];
+      if (details) entry.details = { ...Object.fromEntries(entry.details || []), ...details };
+      if (user && !entry.user) entry.user = user._id;
+      if (statusOf(entry) === "waiting-customer") setStatus(entry, "under-review", { byName: "Customer", reason: "The customer replied" });
+      entry.lastActivityAt = new Date();
+      await entry.save();
+      added = true;
+    } else {
+      const data = {
+        ...fields, details, language, user: user?._id || null, status: "new",
+        history: [{ status: "new", byName: "Customer", at: new Date() }], lastActivityAt: new Date(),
+      };
+      try {
+        entry = await createWithNumber(data);
+      } catch (error) {
+        // An older database still has the waitlist's "one entry per email and service" rule: the
+        // earlier (finished) enquiry is reopened instead, with the new request as a message.
+        if (error?.code !== 11000) throw error;
+        entry = await ServiceInterest.findOne({ service: fields.service, email: fields.email });
+        if (!entry) throw error;
+        entry.messages.push({ from: "customer", author: user?._id || null, body: fields.message });
+        Object.assign(entry, { option: fields.option || entry.option, country: fields.country || entry.country, phone: fields.phone || entry.phone, contactBy: fields.contactBy, language });
+        if (user) entry.user = user._id;
+        if (!entry.reference) {
+          const last = await ServiceInterest.findOne({ number: { $type: "number" } }).sort({ number: -1 }).select("number").lean();
+          entry.number = (last?.number || FIRST_ENQUIRY_NUMBER - 1) + 1;
+          entry.reference = `${REFERENCE_PREFIX[entry.service]}-${entry.number}`;
+        }
+        setStatus(entry, "new", { byName: "Customer", reason: "Asked again" });
+        entry.lastActivityAt = new Date();
+        await entry.save();
+      }
+    }
+
+    await notifyAdmins({
+      type: "service-interest",
+      title: (t, lang) => (added
+        ? t("admin.enquiry.reply.title", { name: entry.name, reference: entry.reference })
+        : t("admin.serviceInterest.title", { name: entry.name, service: serviceName(entry.service, lang) })),
+      message: `${entry.reference} · ${fields.option ? `${fields.option} · ` : ""}${fields.country ? `${fields.country} · ` : ""}${fields.message.slice(0, 120)}`,
+      link: `/admin/service-waitlist?case=${entry._id}`,
+    });
+
+    // A short confirmation by email, with the reference. It repeats nothing the person typed
+    // (not even the name), so the form cannot be used to send someone else a message.
+    if (!added) {
+      try {
+        const t = translator(language);
+        const service = serviceName(entry.service, language);
+        await sendEmail({
+          to: entry.email,
+          lang: language,
+          tag: "service-request",
+          subject: t("service.request.subject", { service }),
+          text: `${t("service.request.body", { service, contact: t(`service.contact.${entry.contactBy}`) })}\n\n${t("service.request.reference", { reference: entry.reference, link: `${appBase()}/enquiries` })}`,
+        });
+      } catch (error) {
+        console.error("Service request email error:", error.message); // the request itself is saved
+      }
+    }
+    res.status(201).json({ message: THANKS, reference: entry.reference, added, signedIn: Boolean(user) });
+  } catch (error) {
+    console.error("Service request error:", error.message);
+    res.status(500).json({ message: "Something went wrong. Please try again in a moment." });
+  }
+};
+
+// ============================================================================
+// The customer's own enquiries
+// ============================================================================
+
+// Enquiries sent as a visitor with this (verified) email become part of the account.
+async function linkVisitorEnquiries(user) {
+  if (!user.emailVerified) return;
+  await ServiceInterest.updateMany({ user: null, email: user.email }, { $set: { user: user._id } });
+}
+
+// ---------- GET /api/services/enquiries ----------
+export const listMyEnquiries = async (req, res) => {
+  try {
+    await linkVisitorEnquiries(req.user);
+    const entries = await ServiceInterest.find({ user: req.user._id }).sort({ lastActivityAt: -1 }).limit(100).lean();
+    // Enquiries sent with this email that wait for the email to be verified before they show.
+    const waiting = req.user.emailVerified ? 0 : await ServiceInterest.countDocuments({ user: null, email: req.user.email });
+    res.json({
+      enquiries: entries.map((e) => {
+        const view = customerView(e);
+        return {
+          reference: view.reference, service: view.service, status: view.status, option: view.option,
+          message: view.message.slice(0, 160), nextStep: view.nextStep, needsAction: view.needsAction,
+          quote: view.quote ? { status: view.quote.status, amount: view.quote.amount, title: view.quote.title } : null,
+          demo: view.demo, createdAt: view.createdAt, lastActivityAt: view.lastActivityAt,
+        };
+      }),
+      waitingForVerification: waiting,
+    });
+  } catch (error) {
+    console.error("List my enquiries error:", error.message);
+    res.status(500).json({ message: "Could not load your enquiries" });
+  }
+};
+
+// One of MY enquiries, by its reference ("MED-1001"); anyone else's is "not found".
+async function findMine(req) {
+  await linkVisitorEnquiries(req.user);
+  return ServiceInterest.findOne({ reference: String(req.params.reference || "").toUpperCase(), user: req.user._id });
+}
+
+// ---------- GET /api/services/enquiries/:reference ----------
+export const getMyEnquiry = async (req, res) => {
+  try {
+    const entry = await findMine(req);
+    if (!entry) return res.status(404).json({ message: "Enquiry not found" });
+    res.json({ enquiry: customerView(entry) });
+  } catch (error) {
+    console.error("Get my enquiry error:", error.message);
+    res.status(500).json({ message: "Could not load the enquiry" });
+  }
+};
+
+// ---------- POST /api/services/enquiries/:reference/messages  { body } ----------
+export const replyToMyEnquiry = async (req, res) => {
+  try {
+    const parsed = enquiryMessageSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const entry = await findMine(req);
+    if (!entry) return res.status(404).json({ message: "Enquiry not found" });
+    if (FINAL_STATUSES.includes(statusOf(entry))) return res.status(400).json({ message: "This enquiry is closed. Please send a new request on the service's page." });
+    if (entry.messages.length >= MAX_ENQUIRY_MESSAGES) return res.status(400).json({ message: "This enquiry has too many messages. Please wait for our reply." });
+    entry.messages.push({ from: "customer", author: req.user._id, body: parsed.data.body });
+    if (statusOf(entry) === "waiting-customer") setStatus(entry, "under-review", { by: req.user._id, byName: "Customer", reason: "The customer replied" });
+    entry.lastActivityAt = new Date();
+    await entry.save();
+    await notifyAdmins({
+      type: "service-interest",
+      title: (t) => t("admin.enquiry.reply.title", { name: entry.name, reference: entry.reference }),
+      message: parsed.data.body.slice(0, 160),
+      link: `/admin/service-waitlist?case=${entry._id}`,
+    });
+    res.status(201).json({ enquiry: customerView(entry) });
+  } catch (error) {
+    console.error("Reply to enquiry error:", error.message);
+    res.status(500).json({ message: "Could not send your message" });
+  }
+};
+
+// ---------- POST /api/services/enquiries/:reference/quote  { decision, reason } ----------
+export const decideMyQuote = async (req, res) => {
+  try {
+    const parsed = quoteDecisionSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const entry = await findMine(req);
+    if (!entry) return res.status(404).json({ message: "Enquiry not found" });
+    if (entry.quote?.status !== "proposed") return res.status(400).json({ message: "There is no estimate waiting for your decision." });
+    if (entry.quote.validUntil && new Date(entry.quote.validUntil).getTime() + 24 * HOUR < Date.now()) {
+      return res.status(400).json({ message: "This estimate has expired. Please ask the team for a new one." });
+    }
+    const accepted = parsed.data.decision === "accept";
+    entry.quote.status = accepted ? "accepted" : "declined";
+    entry.quote.decidedAt = new Date();
+    entry.quote.declineReason = accepted ? "" : parsed.data.reason;
+    setStatus(entry, accepted ? "in-progress" : "under-review", {
+      by: req.user._id, byName: "Customer", reason: accepted ? "The customer accepted the estimate" : `The customer declined the estimate${parsed.data.reason ? `: ${parsed.data.reason}` : ""}`,
+    });
+    entry.lastActivityAt = new Date();
+    entry.markModified("quote");
+    await entry.save();
+    await notifyAdmins({
+      type: "service-interest",
+      title: (t) => t(accepted ? "admin.enquiry.accepted.title" : "admin.enquiry.declined.title", { name: entry.name, reference: entry.reference }),
+      message: accepted ? entry.quote.title : parsed.data.reason.slice(0, 160),
+      link: `/admin/service-waitlist?case=${entry._id}`,
+    });
+    res.json({ enquiry: customerView(entry) });
+  } catch (error) {
+    console.error("Quote decision error:", error.message);
+    res.status(500).json({ message: "Could not save your decision" });
+  }
+};
+
+// ---------- POST /api/services/enquiries/:reference/cancel ----------
+export const cancelMyEnquiry = async (req, res) => {
+  try {
+    const entry = await findMine(req);
+    if (!entry) return res.status(404).json({ message: "Enquiry not found" });
+    if (FINAL_STATUSES.includes(statusOf(entry))) return res.status(400).json({ message: "This enquiry is already closed." });
+    setStatus(entry, "cancelled", { by: req.user._id, byName: "Customer", reason: "Cancelled by the customer" });
+    if (entry.quote?.status === "proposed") { entry.quote.status = "withdrawn"; entry.markModified("quote"); }
+    entry.lastActivityAt = new Date();
+    await entry.save();
+    await notifyAdmins({
+      type: "service-interest",
+      title: (t) => t("admin.enquiry.cancelled.title", { name: entry.name, reference: entry.reference }),
+      link: `/admin/service-waitlist?case=${entry._id}`,
+    });
+    res.json({ enquiry: customerView(entry) });
+  } catch (error) {
+    console.error("Cancel enquiry error:", error.message);
+    res.status(500).json({ message: "Could not cancel the enquiry" });
+  }
+};
+
+// ============================================================================
+// Admin -> Service requests
+// ============================================================================
+
+const ADMIN_VIEWS = ["open", "overdue", "waiting", "closed", "all"];
+
+// ---------- GET /api/admin/service-waitlist?service=&view=&status=&q=&page= ----------
+export const adminListWaitlist = async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = 25;
+    const filter = {};
+    if (SERVICE_KINDS.includes(req.query.service)) filter.service = req.query.service;
+    const view = ADMIN_VIEWS.includes(req.query.view) ? req.query.view : "all";
+    if (ENQUIRY_STATUSES.includes(req.query.status)) {
+      filter.status = req.query.status === "acknowledged" ? { $in: ["acknowledged", "contacted"] } : req.query.status;
+    } else if (view === "open" || view === "overdue") {
+      filter.status = { $nin: FINAL_STATUSES };
+    } else if (view === "waiting") {
+      filter.$or = [{ status: "waiting-customer" }, { "quote.status": "proposed" }];
+    } else if (view === "closed") {
+      filter.status = { $in: FINAL_STATUSES };
+    }
+    if (view === "overdue") {
+      filter.firstReplyAt = null;
+      filter.createdAt = { $lt: new Date(Date.now() - REPLY_TARGET_HOURS * HOUR) };
+    }
+    // Search by reference, name or email (as plain text, never as a pattern).
+    const q = String(req.query.q || "").trim().slice(0, 100);
+    if (q) {
+      const safe = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$and = [{ $or: [{ reference: safe }, { name: safe }, { email: safe }] }];
+    }
+    const [entries, total, byService] = await Promise.all([
+      ServiceInterest.find(filter).sort({ lastActivityAt: -1, createdAt: -1 }).skip((page - 1) * limit).limit(limit)
+        .select("-notes -history").populate("assignedTo", "fullName").populate("contactedBy", "fullName").lean(),
+      ServiceInterest.countDocuments(filter),
+      ServiceInterest.aggregate([{ $group: {
+        _id: "$service",
+        total: { $sum: 1 },
+        new: { $sum: { $cond: [{ $eq: ["$status", "new"] }, 1, 0] } },
+        open: { $sum: { $cond: [{ $in: ["$status", FINAL_STATUSES] }, 0, 1] } },
+      } }]),
+    ]);
+    const counts = Object.fromEntries(SERVICE_KINDS.map((s) => [s, { total: 0, new: 0, open: 0 }]));
+    for (const row of byService) counts[row._id] = { total: row.total, new: row.new, open: row.open };
+    const now = Date.now();
+    res.json({
+      entries: entries.map((e) => ({ ...e, status: statusOf(e), overdue: isOverdue(e, now), replyDueAt: replyDueAt(e), needsCustomer: needsCustomer(e), messageCount: e.messages?.length || 0, messages: undefined })),
+      total, page, pages: Math.max(1, Math.ceil(total / limit)), counts,
+    });
+  } catch (error) {
+    console.error("List service waitlist error:", error.message);
+    res.status(500).json({ message: "Could not load the requests" });
+  }
+};
+
+// The whole case for an admin, with the admins it can be assigned to.
+async function adminCase(entry) {
+  await entry.populate([{ path: "assignedTo", select: "fullName email" }, { path: "user", select: "fullName email emailVerified" }]);
+  const admins = await User.find({ role: "admin", isActive: true }).select("fullName").sort({ fullName: 1 }).lean();
+  const plain = entry.toObject();
+  return {
+    enquiry: { ...plain, status: statusOf(entry), overdue: isOverdue(entry), replyDueAt: replyDueAt(entry), details: entry.details ? Object.fromEntries(entry.details) : {} },
+    admins,
+  };
+}
+
+async function findCase(req, res) {
+  try {
+    const entry = await ServiceInterest.findById(req.params.id);
+    if (!entry) { res.status(404).json({ message: "Request not found" }); return null; }
+    return await ensureReference(entry);
+  } catch (error) {
+    if (error.name === "CastError") { res.status(404).json({ message: "Request not found" }); return null; }
+    throw error;
+  }
+}
+const adminName = (req) => req.user.fullName || "Admin";
+
+// ---------- GET /api/admin/service-waitlist/:id ----------
+export const adminGetEnquiry = async (req, res) => {
+  try {
+    const entry = await findCase(req, res);
+    if (!entry) return;
+    res.json(await adminCase(entry));
+  } catch (error) {
+    console.error("Get enquiry error:", error.message);
+    res.status(500).json({ message: "Could not load the request" });
+  }
+};
+
+// ---------- PATCH /api/admin/service-waitlist/:id  { status, reason, nextStep, assignedTo } ----------
+export const adminUpdateInterest = async (req, res) => {
+  try {
+    const parsed = enquiryUpdateSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const entry = await findCase(req, res);
+    if (!entry) return;
+    const { reason, nextStep, assignedTo } = parsed.data;
+    const status = parsed.data.status === "contacted" ? "acknowledged" : parsed.data.status;
+    const changes = [];
+
+    if (assignedTo !== undefined) {
+      if (assignedTo) {
+        const admin = await User.exists({ _id: assignedTo, role: "admin", isActive: true });
+        if (!admin) return res.status(400).json({ message: "Choose an active admin" });
+      }
+      if (String(entry.assignedTo || "") !== String(assignedTo || "")) {
+        entry.assignedTo = assignedTo || null;
+        changes.push(assignedTo ? "assigned it" : "unassigned it");
+      }
+    }
+    let stepChanged = false;
+    if (nextStep !== undefined && nextStep !== entry.nextStep) {
+      entry.nextStep = nextStep;
+      stepChanged = true;
+      changes.push("changed the next step");
+    }
+    let statusChanged = false;
+    if (status) {
+      statusChanged = setStatus(entry, status, { by: req.user._id, byName: adminName(req), reason });
+      if (statusChanged) {
+        changes.push(`set the status to ${status}`);
+        if (status === "acknowledged" && !entry.contactedAt) { entry.contactedAt = new Date(); entry.contactedBy = req.user._id; }
+      }
+    }
+    if (!changes.length) return res.json(await adminCase(entry));
+    entry.lastActivityAt = new Date();
+    await entry.save();
+
+    // The customer hears about a new status (with the next step, if any) or a new next step.
+    if (statusChanged || stepChanged) {
+      const shown = statusOf(entry);
+      await tellCustomer(entry, {
+        title: statusTitle(entry, shown),
+        message: entry.nextStep || "",
+        emailText: (t) => `${t("enquiry.update.title", { reference: entry.reference, status: t(`enquiry.status.${shown}`) })}${entry.nextStep ? `\n\n${entry.nextStep}` : ""}`,
+      });
+    }
+    await audit(req, {
+      action: "service-enquiry.updated", targetType: "service-interest", targetId: entry._id,
+      summary: `${entry.reference}: ${changes.join(", ")}${reason ? ` (${reason.slice(0, 100)})` : ""}`,
+    });
+    res.json(await adminCase(entry));
+  } catch (error) {
+    console.error("Update enquiry error:", error.message);
+    res.status(500).json({ message: "Could not update the request" });
+  }
+};
+
+// ---------- POST /api/admin/service-waitlist/:id/messages  { body, askCustomer } ----------
+export const adminSendMessage = async (req, res) => {
+  try {
+    const parsed = teamMessageSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const entry = await findCase(req, res);
+    if (!entry) return;
+    if (entry.messages.length >= MAX_ENQUIRY_MESSAGES) return res.status(400).json({ message: "This request has the most messages it can hold." });
+    const { body, askCustomer } = parsed.data;
+    entry.messages.push({ from: "team", author: req.user._id, body });
+    if (!entry.firstReplyAt) entry.firstReplyAt = new Date();
+    const by = { by: req.user._id, byName: adminName(req) };
+    if (askCustomer) setStatus(entry, "waiting-customer", { ...by, reason: "Asked the customer a question" });
+    else if (statusOf(entry) === "new") setStatus(entry, "acknowledged", { ...by, reason: "First reply sent" });
+    if (!entry.contactedAt) { entry.contactedAt = new Date(); entry.contactedBy = req.user._id; }
+    entry.lastActivityAt = new Date();
+    await entry.save();
+    await tellCustomer(entry, {
+      title: (t) => t("enquiry.message.title", { reference: entry.reference }),
+      message: body.length > 300 ? `${body.slice(0, 300)}…` : body,
+      emailText: (t) => t("enquiry.email.message", { reference: entry.reference, body }),
+    });
+    await audit(req, {
+      action: "service-enquiry.message", targetType: "service-interest", targetId: entry._id,
+      summary: `${entry.reference}: sent a message to the customer${askCustomer ? " and is waiting for an answer" : ""}`,
+    }); // the message text stays out of the log
+    res.status(201).json(await adminCase(entry));
+  } catch (error) {
+    console.error("Enquiry message error:", error.message);
+    res.status(500).json({ message: "Could not send the message" });
+  }
+};
+
+// ---------- POST /api/admin/service-waitlist/:id/notes  { body } (team only) ----------
+export const adminAddNote = async (req, res) => {
+  try {
+    const parsed = enquiryNoteSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const entry = await findCase(req, res);
+    if (!entry) return;
+    if (entry.notes.length >= MAX_ENQUIRY_NOTES) return res.status(400).json({ message: "This request has the most notes it can hold." });
+    entry.notes.push({ author: req.user._id, authorName: adminName(req), body: parsed.data.body });
+    await entry.save();
+    await audit(req, { action: "service-enquiry.note", targetType: "service-interest", targetId: entry._id, summary: `${entry.reference}: added an internal note` });
+    res.status(201).json(await adminCase(entry));
+  } catch (error) {
+    console.error("Enquiry note error:", error.message);
+    res.status(500).json({ message: "Could not save the note" });
+  }
+};
+
+// ---------- PUT /api/admin/service-waitlist/:id/quote  (send or replace the estimate) ----------
+export const adminSetQuote = async (req, res) => {
+  try {
+    const parsed = enquiryQuoteSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const entry = await findCase(req, res);
+    if (!entry) return;
+    if (FINAL_STATUSES.includes(statusOf(entry))) return res.status(400).json({ message: "Reopen the request before sending an estimate." });
+    if (entry.quote?.status === "accepted") return res.status(400).json({ message: "The customer already accepted the current estimate." });
+    const { validUntil, ...quote } = parsed.data;
+    entry.quote = { ...quote, currency: "BDT", validUntil: validUntil ? new Date(`${validUntil}T23:59:59+06:00`) : null, status: "proposed", sentAt: new Date(), decidedAt: null, declineReason: "" };
+    setStatus(entry, "awaiting-decision", { by: req.user._id, byName: adminName(req), reason: `Sent ${quote.kind === "quote" ? "a quote" : "an estimate"}` });
+    if (!entry.firstReplyAt) entry.firstReplyAt = new Date();
+    entry.lastActivityAt = new Date();
+    await entry.save();
+    await tellCustomer(entry, {
+      title: (t) => t("enquiry.quote.title", { reference: entry.reference }),
+      message: (t, lang) => t("enquiry.quote.message", { title: quote.title, amount: taka(quote.amount, lang) }),
+    });
+    await audit(req, { action: "service-enquiry.quote", targetType: "service-interest", targetId: entry._id, summary: `${entry.reference}: sent ${quote.kind === "quote" ? "a quote" : "an estimate"} of ৳${quote.amount}` });
+    res.json(await adminCase(entry));
+  } catch (error) {
+    console.error("Enquiry quote error:", error.message);
+    res.status(500).json({ message: "Could not save the estimate" });
+  }
+};
+
+// ---------- DELETE /api/admin/service-waitlist/:id/quote  (withdraw an estimate not yet decided) ----------
+export const adminWithdrawQuote = async (req, res) => {
+  try {
+    const entry = await findCase(req, res);
+    if (!entry) return;
+    if (entry.quote?.status !== "proposed") return res.status(400).json({ message: "There is no open estimate to withdraw." });
+    entry.quote.status = "withdrawn";
+    entry.markModified("quote");
+    setStatus(entry, "under-review", { by: req.user._id, byName: adminName(req), reason: "Withdrew the estimate" });
+    entry.lastActivityAt = new Date();
+    await entry.save();
+    await audit(req, { action: "service-enquiry.quote-withdrawn", targetType: "service-interest", targetId: entry._id, summary: `${entry.reference}: withdrew the estimate` });
+    res.json(await adminCase(entry));
+  } catch (error) {
+    console.error("Withdraw quote error:", error.message);
+    res.status(500).json({ message: "Could not withdraw the estimate" });
+  }
+};
+
+// ---------- DELETE /api/admin/service-waitlist/:id ----------
+export const adminDeleteInterest = async (req, res) => {
+  try {
+    const entry = await ServiceInterest.findByIdAndDelete(req.params.id);
+    if (!entry) return res.status(404).json({ message: "Entry not found" });
+    await audit(req, { action: "service-interest.deleted", targetType: "service-interest", targetId: entry._id, summary: `Deleted the ${entry.service} request ${entry.reference || ""}`.trim() });
+    res.json({ message: "Deleted" });
+  } catch (error) {
+    if (error.name === "CastError") return res.status(404).json({ message: "Entry not found" });
+    console.error("Delete service waitlist error:", error.message);
+    res.status(500).json({ message: "Could not delete the entry" });
+  }
+};

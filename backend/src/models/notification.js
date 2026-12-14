@@ -11,7 +11,8 @@ export const NOTIFICATION_TYPES = [
   "application-deadline", // a tracked application's deadline is close
   "opportunity-match",  // a newly published opportunity matches a saved search
   "contact-message",    // (admins) someone wrote through the Contact page
-  "service-interest",   // (admins) someone asked for help with a service: medical, travel, jobs... (Phase 6)
+  "service-interest",   // (admins) someone asked for help with a service, replied or decided on an estimate (Phase 6)
+  "service-enquiry",    // the team wrote about, updated or sent an estimate for the customer's enquiry
   "maintenance",        // (admins) the daily check archived listings or found broken links
   "community",          // a community post or answer was approved or not, or a question got an answer;
                         // (admins) a new post or answer waits for review

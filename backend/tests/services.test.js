@@ -23,11 +23,12 @@ beforeEach(async () => {
 const join = (body) => request(app).post("/api/services/interest").send({ language: "en", ...body });
 const asAdmin = (req) => req.set("Authorization", admin.auth);
 
-test("anyone can ask for free help: saved, admins told, a confirmation email; asking again needs a reply again", async () => {
+test("anyone can ask for free help: saved with a reference, admins told, a confirmation email; asking again adds to the open enquiry", async () => {
   clearMockOutbox();
   let res = await join({ service: "medical", name: "Rahim Uddin", email: "Rahim@Test.local", phone: "+880 1700-000000", contactBy: "whatsapp", country: "India", message: "Knee surgery for my father" });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   assert.match(res.body.message, /received your request/);
+  assert.equal(res.body.reference, "MED-1001");
   const saved = await ServiceInterest.findOne({ email: "rahim@test.local" }).lean();
   assert.equal(saved.service, "medical");
   assert.equal(saved.contactBy, "whatsapp");
@@ -36,8 +37,8 @@ test("anyone can ask for free help: saved, admins told, a confirmation email; as
   let notes = await Notification.find({ user: admin.user._id, type: "service-interest" }).lean();
   assert.equal(notes.length, 1);
   assert.match(notes[0].title, /Rahim Uddin asked for help: medical treatment/);
-  assert.match(notes[0].message, /India · Knee surgery/);
-  assert.equal(notes[0].link, "/admin/service-waitlist?service=medical");
+  assert.match(notes[0].message, /^MED-1001 · India · Knee surgery/);
+  assert.equal(notes[0].link, `/admin/service-waitlist?case=${saved._id}`);
 
   // The confirmation: says when and how we reply, and repeats nothing the person typed.
   const mail = getMockOutbox().find((m) => m.to === "rahim@test.local");
@@ -45,22 +46,28 @@ test("anyone can ask for free help: saved, admins told, a confirmation email; as
   assert.match(mail.subject, /we received your request \(medical treatment\)/);
   assert.match(mail.text, /within 2 working days by WhatsApp/);
   assert.equal(/Rahim|Knee/.test(mail.text), false);
+  assert.match(mail.text, /Your reference is MED-1001/);
 
-  // The team replies, then the person asks again: one entry, updated, and it needs a reply again.
-  await ServiceInterest.updateOne({ _id: saved._id }, { status: "contacted", contactedAt: new Date() });
+  // The team replies, then the person asks again while it is open: one enquiry, the new text is a
+  // message in it, the details are updated, and admins are told (no second confirmation email).
+  await ServiceInterest.updateOne({ _id: saved._id }, { status: "acknowledged", contactedAt: new Date() });
+  clearMockOutbox();
   res = await join({ service: "medical", name: "Rahim Uddin", email: "rahim@test.local", country: "Thailand", message: "Now we prefer Bangkok, please." });
   assert.equal(res.status, 201);
+  assert.equal(res.body.reference, "MED-1001");
+  assert.equal(res.body.added, true);
   assert.equal(await ServiceInterest.countDocuments(), 1);
   const again = await ServiceInterest.findOne().lean();
   assert.equal(again.country, "Thailand");
-  assert.equal(again.status, "new");
-  assert.equal(again.contactedAt, null);
-  assert.equal(again.contactBy, "email");
+  assert.equal(again.status, "acknowledged");
+  assert.deepEqual(again.messages.map((m) => [m.from, m.body]), [["customer", "Now we prefer Bangkok, please."]]);
   assert.equal(await Notification.countDocuments({ type: "service-interest" }), 2);
+  assert.equal(getMockOutbox().length, 0);
 
   // Another service is a separate request, in Bangla here.
   clearMockOutbox();
   res = await join({ service: "travel", name: "Rahim Uddin", email: "rahim@test.local", message: "A family trip to Malaysia", language: "bn" });
+  assert.equal(res.body.reference, "TRV-1002"); // one number sequence across the services
   assert.equal(await ServiceInterest.countDocuments(), 2);
   assert.match(getMockOutbox()[0].subject, /অনুরোধ পেয়েছি \(ভ্রমণ\)/);
 });
@@ -93,15 +100,16 @@ test("admin lists by service with counts, marks contacted, deletes; audited with
   let res = await asAdmin(request(app).get("/api/admin/service-waitlist?service=jobs"));
   assert.equal(res.status, 200);
   assert.equal(res.body.total, 2);
-  assert.deepEqual(res.body.counts.jobs, { total: 2, new: 2 });
-  assert.deepEqual(res.body.counts.academic, { total: 1, new: 1 });
-  assert.deepEqual(res.body.counts.medical, { total: 0, new: 0 });
+  assert.deepEqual(res.body.counts.jobs, { total: 2, new: 2, open: 2 });
+  assert.deepEqual(res.body.counts.academic, { total: 1, new: 1, open: 1 });
+  assert.deepEqual(res.body.counts.medical, { total: 0, new: 0, open: 0 });
 
   const id = res.body.entries.find((e) => e.email === "anika@test.local")._id;
+  // "contacted" (from older pages) still works, and means "acknowledged".
   res = await asAdmin(request(app).patch(`/api/admin/service-waitlist/${id}`)).send({ status: "contacted" });
   assert.equal(res.status, 200);
-  assert.equal(res.body.entry.status, "contacted");
-  assert.ok(res.body.entry.contactedAt);
+  assert.equal(res.body.enquiry.status, "acknowledged");
+  assert.ok(res.body.enquiry.contactedAt);
   res = await asAdmin(request(app).get("/api/admin/service-waitlist?service=jobs&status=new"));
   assert.equal(res.body.total, 1);
 

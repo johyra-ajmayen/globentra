@@ -29,7 +29,8 @@ export async function removeUserAndData(userId) {
   // 1. The person's own records.
   await Promise.all([
     SupportTicket.deleteMany({ user: userId }),
-    ...(owner?.email ? [ServiceInterest.deleteMany({ email: owner.email })] : []),
+    // Enquiries can hold medical or family details: all of them go, by account and by email.
+    ServiceInterest.deleteMany({ $or: [{ user: userId }, ...(owner?.email ? [{ email: owner.email }] : [])] }),
     SavedOpportunity.deleteMany({ user: userId }),
     Application.deleteMany({ user: userId }),
     Notification.deleteMany({ user: userId }),

@@ -39,6 +39,24 @@ export const protect = async (req, res, next) => {
   }
 };
 
+// For pages anyone may use (like "Ask for free help"): a valid sign-in sets req.user, but a
+// missing, expired or old token is NOT an error, the request simply continues as a visitor.
+export const optionalUser = async (req, res, next) => {
+  const header = req.headers.authorization;
+  if (!header?.startsWith("Bearer ")) return next();
+  try {
+    const decoded = jwt.verify(header.split(" ")[1], process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id);
+    const tokenIsOld = !user || !user.isActive ||
+      (decoded.v ?? 0) !== (user.tokenVersion ?? 0) ||
+      (user.passwordChangedAt && Math.floor(user.passwordChangedAt.getTime() / 1000) > decoded.iat);
+    if (!tokenIsOld) req.user = user;
+  } catch {
+    // not signed in: a visitor
+  }
+  next();
+};
+
 // Two-step sign-in is REQUIRED for admins (Phase 0): an admin account is the way into every
 // student's data, so a password alone must not open it. True only for an admin with it on.
 export const hasAdminAccess = (user) => user?.role === "admin" && Boolean(user.twoFactor?.enabled);

@@ -1,9 +1,14 @@
 import { z } from "zod";
-import { CONTACT_WAYS, INTEREST_STATUSES, SERVICE_KINDS } from "../models/serviceInterest.js";
+import { CONTACT_WAYS, DETAIL_KEYS, ENQUIRY_STATUSES, SERVICE_KINDS } from "../models/serviceInterest.js";
 import { OPTION_STATUSES } from "../models/serviceOption.js";
+
+const ALL_DETAIL_KEYS = [...new Set(Object.values(DETAIL_KEYS).flat())];
 
 // "Ask for free help" form on a service page (/services/:kind).
 export const serviceInterestSchema = z.object({
+  // Short answers to the service's own questions (dates, travellers, who is moving...).
+  // partialRecord: any of the keys, not all of them (zod 4's record with an enum wants every key).
+  details: z.partialRecord(z.enum(ALL_DETAIL_KEYS), z.string().trim().max(100, "An answer is too long (max 100 characters)")).optional(),
   service: z.enum(SERVICE_KINDS, { message: "Choose a service." }),
   name: z.string().trim().min(2, "Please enter your name").max(100, "Name is too long"),
   email: z.string().trim().toLowerCase().max(254, "Email is too long").email("Please enter a valid email"),
@@ -18,7 +23,41 @@ export const serviceInterestSchema = z.object({
   path: ["phone"],
 });
 
-export const interestStatusSchema = z.object({ status: z.enum(INTEREST_STATUSES) });
+// ---------- the enquiry case ----------
+const messageBody = z.string().trim().min(2, "Please write a message").max(2000, "Message is too long (max 2,000 characters)");
+
+// A customer's reply, or the team's message ("askCustomer": the team waits for an answer).
+export const enquiryMessageSchema = z.object({ body: messageBody });
+export const teamMessageSchema = z.object({ body: messageBody, askCustomer: z.boolean().optional().default(false) });
+export const enquiryNoteSchema = z.object({ body: z.string().trim().min(2, "Please write a note").max(2000, "Note is too long (max 2,000 characters)") });
+
+// Admin: change the status (with a reason for the record), the next step or who handles it.
+// "contacted" is still accepted from older pages and means "acknowledged".
+export const enquiryUpdateSchema = z.object({
+  status: z.enum([...ENQUIRY_STATUSES, "contacted"]).optional(),
+  reason: z.string().trim().max(300, "Reason is too long (max 300 characters)").optional().default(""),
+  nextStep: z.string().trim().max(500, "Next step is too long (max 500 characters)").optional(),
+  assignedTo: z.union([z.string().regex(/^[a-f\d]{24}$/i, "Choose an admin"), z.null()]).optional(),
+}).refine((d) => d.status !== undefined || d.nextStep !== undefined || d.assignedTo !== undefined, { message: "Nothing to change" });
+export const interestStatusSchema = enquiryUpdateSchema; // the older name
+
+// Admin: an estimate or quote in taka.
+const lineList = z.array(z.string().trim().min(1).max(160, "Each line can have up to 160 characters")).max(10, "Up to 10 lines").optional().default([]);
+export const enquiryQuoteSchema = z.object({
+  title: z.string().trim().min(3, "Please give the estimate a title").max(150, "Title is too long"),
+  amount: z.number({ message: "Please enter the amount in taka" }).int("Use whole taka").min(0, "The amount can't be negative").max(100000000, "That amount is too high"),
+  kind: z.enum(["estimate", "quote"]).optional().default("estimate"),
+  includes: lineList,
+  excludes: lineList,
+  note: z.string().trim().max(500, "Note is too long").optional().default(""),
+  validUntil: z.union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2027-01-31"), z.null()]).optional().default(null),
+});
+
+// Customer: accept or decline the estimate.
+export const quoteDecisionSchema = z.object({
+  decision: z.enum(["accept", "decline"], { message: "Choose accept or decline" }),
+  reason: z.string().trim().max(300, "Reason is too long (max 300 characters)").optional().default(""),
+});
 
 // Admin -> Service options: one option of a service. An edit may send only some fields.
 const money = z.union([z.number().int("Use whole taka").min(0, "A cost can't be negative").max(100000000, "That cost is too high"), z.null()]).optional();

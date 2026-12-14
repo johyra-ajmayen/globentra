@@ -18,7 +18,8 @@ import { deleteContactMessage, getAdminSiteInfo, listContactMessages, updateCont
 import { adminCreateSlots, adminDeleteSlot, adminList as adminConsultations, adminUpdate as adminUpdateConsultation } from "../controllers/consultationController.js";
 import { adminAddQuestion, adminDeleteQuestion, adminListQuestions, adminUpdateQuestion } from "../controllers/interviewController.js";
 import { getAiSettings, testAiChat, updateAiSettings } from "../controllers/aiSettingsController.js";
-import { adminCreateOption, adminDeleteInterest, adminDeleteOption, adminListOptions, adminListWaitlist, adminUpdateInterest, adminUpdateOption } from "../controllers/serviceController.js";
+import { adminCreateOption, adminDeleteOption, adminListOptions, adminUpdateOption } from "../controllers/serviceController.js";
+import { adminAddNote, adminDeleteInterest, adminGetEnquiry, adminListWaitlist, adminSendMessage, adminSetQuote, adminUpdateInterest, adminWithdrawQuote } from "../controllers/enquiryController.js";
 import { adminGetTicket, adminListTickets, adminReply as adminReplyTicket, adminSetStatus as adminSetTicketStatus } from "../controllers/supportController.js";
 import {
   imageUploadHandler,
@@ -186,7 +187,12 @@ router.post("/support/:id/messages", adminReplyTicket);
 router.patch("/support/:id", adminSetTicketStatus);
 // Services (Phase 6): requests for help (paths say "waitlist" from when they were upcoming) and options
 router.get("/service-waitlist", adminListWaitlist);
-router.patch("/service-waitlist/:id", adminUpdateInterest);
+router.get("/service-waitlist/:id", adminGetEnquiry);
+router.patch("/service-waitlist/:id", adminUpdateInterest);           // status (with a reason), next step, assigned admin
+router.post("/service-waitlist/:id/messages", adminSendMessage);      // a message the customer sees
+router.post("/service-waitlist/:id/notes", adminAddNote);             // a note only admins see
+router.put("/service-waitlist/:id/quote", adminSetQuote);             // send an estimate/quote in taka
+router.delete("/service-waitlist/:id/quote", adminWithdrawQuote);
 router.delete("/service-waitlist/:id", adminDeleteInterest);
 router.get("/service-options", adminListOptions);
 router.post("/service-options", adminCreateOption);
