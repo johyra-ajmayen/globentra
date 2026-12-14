@@ -123,6 +123,8 @@ describe("Recommendations", () => {
     renderWithRoutes(<RecommendationsPage />, { route: "/recommendations", path: "/recommendations" });
     expect(await screen.findByRole("link", { name: "Set up your study profile" })).toHaveAttribute("href", "/settings#study-profile");
     expect(screen.getByRole("heading", { name: "Get suggestions made for you" })).toBeInTheDocument();
+    // It names what is still needed, so a student who only gave their level and CGPA knows what to add.
+    expect(screen.getByText(/the degree you want, a field of study, a country, or the subject you studied/)).toBeInTheDocument();
   });
 
   it("shows what the student is looking for, how strong each match is, and filters by country", async () => {

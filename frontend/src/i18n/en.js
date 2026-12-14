@@ -1220,7 +1220,7 @@ const en = {
   "rec.degree": "{degree} level",
   "rec.country": "In {country}",
   "rec.bangladesh": "Open to Bangladeshi applicants",
-  "rec.noProfile": "Tell us what you are looking for and we'll suggest opportunities that fit.",
+  "rec.noProfile": "Add at least one of these to your study profile and we'll suggest opportunities that fit: the degree you want, a field of study, a country, or the subject you studied.",
   "rec.setProfile": "Set up your study profile",
   "rec.noneFit": "Nothing open fits your study profile right now.",
   "rec.editProfile": "Edit study profile",
