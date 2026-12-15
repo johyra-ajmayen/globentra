@@ -8,7 +8,8 @@ import { opportunityCreateSchema } from "../validators/opportunityValidators.js"
 import { applyDeadlineInput, timeZoneForCountry } from "../utils/timeZones.js";
 
 // Run with: npm run import:opportunities
-// It reads EVERY .json file inside src/seed/data/.
+// It reads EVERY .json file inside src/seed/data/, or only the files named:
+//   npm run import:opportunities -- opportunities-batch5-more-kinds.json
 // Safe to run again: records that already exist (same official link) are skipped,
 // so it never overwrites anything an admin has edited.
 const run = async () => {
@@ -17,7 +18,11 @@ const run = async () => {
 
     // Find every .json file in the data folder and combine their records
     const folder = new URL("./data/", import.meta.url);
-    const files = (await readdir(folder)).filter((name) => name.endsWith(".json")).sort();
+    const only = process.argv.slice(2);
+    const files = (await readdir(folder))
+      .filter((name) => name.endsWith(".json") && (!only.length || only.includes(name)))
+      .sort();
+    if (only.length && files.length !== only.length) throw new Error(`File not found in src/seed/data/: ${only.filter((n) => !files.includes(n)).join(", ")}`);
     const items = [];
     for (const file of files) {
       const parsed = JSON.parse(await readFile(new URL(file, folder), "utf8"));

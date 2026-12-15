@@ -1,0 +1,610 @@
+[
+  {
+    "title": "Humboldt Research Fellowship for Postdocs and Experienced Researchers",
+    "type": "fellowship",
+    "categories": [
+      "fellowships-internships",
+      "phd-research",
+      "fully-funded"
+    ],
+    "organization": "Alexander von Humboldt Foundation",
+    "aboutOrganization": "The Alexander von Humboldt Foundation is a German foundation that supports researchers from abroad to work in Germany with an academic host of their choice.",
+    "country": "Germany",
+    "location": "A German university or research institute of your choice",
+    "degreeLevels": [
+      "phd"
+    ],
+    "subjects": [
+      "All research areas"
+    ],
+    "fundingType": "fully-funded",
+    "fundingDetails": "A monthly fellowship for research in Germany, with extra allowances listed on the official page. Check the current amounts there before applying.",
+    "description": "A fellowship for postdoctoral and experienced researchers of all nationalities and research areas to carry out a research project of their own in Germany, in cooperation with a host researcher they choose.",
+    "eligibility": "Researchers of all nationalities and research areas who are not German nationals, hold a doctorate and have a host at a research institution in Germany who agrees to support the project. In the 18 months before applying you must not have spent more than 90 days in Germany in total. Read the full requirements on the official page.",
+    "applicationProcess": "Contact a host researcher in Germany and agree on a research project, then apply online through the Humboldt Foundation's portal. Applications can be submitted at any time; there is no fixed deadline.",
+    "rollingDeadline": true,
+    "deadline": null,
+    "officialLink": "https://www.humboldt-foundation.de/en/apply/sponsorship-programmes/humboldt-research-fellowship",
+    "sourceLinks": [
+      {
+        "label": "Humboldt Foundation: Humboldt Research Fellowship",
+        "url": "https://www.humboldt-foundation.de/en/apply/sponsorship-programmes/humboldt-research-fellowship"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "confirmed",
+      "note": "Open to researchers of all nationalities except German nationals."
+    }
+  },
+  {
+    "title": "Marie Skłodowska-Curie Postdoctoral Fellowships (European Fellowships)",
+    "type": "fellowship",
+    "categories": [
+      "fellowships-internships",
+      "phd-research",
+      "fully-funded"
+    ],
+    "organization": "European Commission (Marie Skłodowska-Curie Actions)",
+    "aboutOrganization": "The Marie Skłodowska-Curie Actions are the European Union's programme for researchers' training, mobility and careers, part of Horizon Europe.",
+    "country": "Europe (multiple countries)",
+    "location": "A host organisation in an EU Member State or Horizon Europe Associated Country",
+    "degreeLevels": [
+      "phd"
+    ],
+    "subjects": [
+      "All research areas"
+    ],
+    "fundingType": "fully-funded",
+    "fundingDetails": "The host organisation recruits the fellow for the whole fellowship, funded by the EU. The amounts are set in each year's call, so check the current work programme.",
+    "description": "European Postdoctoral Fellowships last 1 to 2 years and are for researchers moving within Europe or coming to Europe from another part of the world. You carry out your own research project at a host organisation in an EU Member State or Horizon Europe Associated Country.",
+    "eligibility": "Researchers of any nationality who hold a PhD by the call deadline (a successfully defended thesis also counts) and have at most eight years of research experience since the PhD. You must not have lived or worked in the host country for more than 12 months in the 36 months before the deadline.",
+    "applicationProcess": "Find a host organisation and supervisor in Europe, then write the proposal together and submit it through the EU Funding & Tenders Portal before the yearly call deadline. Check the portal for the current call.",
+    "deadline": null,
+    "officialLink": "https://marie-sklodowska-curie-actions.ec.europa.eu/actions/postdoctoral-fellowships",
+    "sourceLinks": [
+      {
+        "label": "European Commission: MSCA Postdoctoral Fellowships",
+        "url": "https://marie-sklodowska-curie-actions.ec.europa.eu/actions/postdoctoral-fellowships"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "confirmed",
+      "note": "European Postdoctoral Fellowships are open to researchers of any nationality."
+    }
+  },
+  {
+    "title": "JSPS Postdoctoral Fellowships for Research in Japan (Standard)",
+    "type": "fellowship",
+    "categories": [
+      "fellowships-internships",
+      "phd-research",
+      "fully-funded"
+    ],
+    "organization": "Japan Society for the Promotion of Science (JSPS)",
+    "aboutOrganization": "JSPS is Japan's national research funding agency. Its postdoctoral fellowships bring young researchers from abroad to work with Japanese research groups.",
+    "country": "Japan",
+    "location": "A Japanese university or research institution",
+    "degreeLevels": [
+      "phd"
+    ],
+    "subjects": [
+      "All research areas"
+    ],
+    "fundingType": "fully-funded",
+    "fundingDetails": "The fellowship includes a monthly allowance and travel support. Check the current amounts in the official application guidelines.",
+    "description": "A postdoctoral fellowship for young researchers from abroad to do research in Japan with a Japanese host researcher, under the Standard programme.",
+    "eligibility": "Young researchers who recently received a PhD and are invited by a host researcher in Japan. Nationality and time-since-PhD rules are set in each year's guidelines, so read them before applying.",
+    "applicationProcess": "Most applicants apply through their Japanese host researcher, who submits the application to JSPS during the recruitment periods. Some countries also have an overseas nominating authority. Check the current guidelines and deadlines on the official page.",
+    "deadline": null,
+    "officialLink": "https://www.jsps.go.jp/english/e-fellow/",
+    "sourceLinks": [
+      {
+        "label": "JSPS: Postdoctoral Fellowships for Research in Japan",
+        "url": "https://www.jsps.go.jp/english/e-fellow/"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "needs-verification",
+      "note": "Check the nationality rule in the current JSPS guidelines."
+    }
+  },
+  {
+    "title": "World Bank Group Internship Program",
+    "type": "fellowship",
+    "categories": [
+      "fellowships-internships"
+    ],
+    "organization": "World Bank Group",
+    "aboutOrganization": "The World Bank Group is an international organisation that finances and advises on development projects in its member countries, including Bangladesh.",
+    "country": "United States",
+    "location": "Washington, DC",
+    "degreeLevels": [
+      "bachelor",
+      "master",
+      "phd"
+    ],
+    "subjects": [
+      "Economics",
+      "Finance",
+      "Public Policy",
+      "Development",
+      "Data Science"
+    ],
+    "fundingType": "partially-funded",
+    "fundingDetails": "A paid internship: interns earn an hourly salary during the programme. Check the official page for travel and other conditions.",
+    "description": "A paid internship for undergraduate and postgraduate students to work with World Bank Group teams and learn how global development projects are designed and delivered.",
+    "eligibility": "Final-year undergraduate students, or students currently pursuing a master's degree or PhD. You need fluent English, 0 to 6 years of work experience, and citizenship of a World Bank Group member country.",
+    "requiredDocuments": [
+      "CV (at most 2 pages)",
+      "Cover letter (at most 1 page)",
+      "Transcripts and/or enrolment letter"
+    ],
+    "applicationProcess": "Apply online during one of the two yearly cycles: January to February for the spring/summer internships, and July to August for the winter/fall internships. Shortlisted applicants are assessed and interviewed.",
+    "deadline": null,
+    "officialLink": "https://www.worldbank.org/en/about/careers/programs-and-internships/internship",
+    "sourceLinks": [
+      {
+        "label": "World Bank: Internship Program",
+        "url": "https://www.worldbank.org/en/about/careers/programs-and-internships/internship"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "confirmed",
+      "note": "Bangladesh is a World Bank Group member country."
+    }
+  },
+  {
+    "title": "UMAP Student Exchange in the Asia-Pacific",
+    "type": "exchange",
+    "categories": [
+      "exchange-programs"
+    ],
+    "organization": "University Mobility in Asia and the Pacific (UMAP)",
+    "aboutOrganization": "UMAP is an association of universities and partners that increases study-abroad opportunities across the Asia-Pacific region through short and long-term exchanges, virtual exchanges and online learning.",
+    "country": "Asia-Pacific (member universities)",
+    "location": "UMAP member universities across the Asia-Pacific",
+    "degreeLevels": [
+      "bachelor",
+      "master"
+    ],
+    "fundingType": "not-applicable",
+    "fundingDetails": "Exchange students usually pay no tuition at the host university under UMAP arrangements. Some host countries offer scholarships, which are listed on UMAP's scholarships page.",
+    "description": "Semester-long and short-term exchanges between UMAP member universities in the Asia-Pacific, with credit transfer back to your home university. Virtual exchanges are also offered.",
+    "eligibility": "You must be enrolled at a UMAP member university. Individuals cannot apply on their own: your home university nominates you.",
+    "applicationProcess": "Ask your university's international office whether it is a UMAP member, which programmes are open and when to apply. Your university then nominates you through UMAP's online system.",
+    "deadline": null,
+    "officialLink": "https://umap.org/",
+    "sourceLinks": [
+      {
+        "label": "UMAP official website",
+        "url": "https://umap.org/"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "needs-verification",
+      "note": "Check the UMAP member directory for Bangladeshi member universities."
+    }
+  },
+  {
+    "title": "Sakura Science Exchange Program (Japan)",
+    "type": "exchange",
+    "categories": [
+      "exchange-programs",
+      "fully-funded"
+    ],
+    "organization": "Japan Science and Technology Agency (JST)",
+    "aboutOrganization": "JST is a Japanese government agency that funds science and technology. Its Sakura Science Exchange Program invites young people from abroad for short visits to Japanese universities and research institutions.",
+    "country": "Japan",
+    "location": "Japanese universities and research institutions",
+    "degreeLevels": [
+      "bachelor",
+      "master",
+      "phd"
+    ],
+    "subjects": [
+      "Science",
+      "Technology",
+      "Engineering"
+    ],
+    "fundingType": "fully-funded",
+    "fundingDetails": "JST supports the cost of the visit for invited participants. Check the official page for what is covered.",
+    "description": "Short visits to Japan for students and young researchers in science and technology, hosted by a Japanese university or research institution, to experience Japanese science and build links with Japanese researchers.",
+    "eligibility": "Participants are invited by a Japanese host organisation. Eligible countries and regions are set by JST each year.",
+    "applicationProcess": "The Japanese host organisation applies to JST, not the participant. Ask your university whether it has a Japanese partner that runs Sakura Science visits.",
+    "deadline": null,
+    "officialLink": "https://ssp.jst.go.jp/EN/",
+    "sourceLinks": [
+      {
+        "label": "JST: Sakura Science Exchange Program",
+        "url": "https://ssp.jst.go.jp/EN/"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "needs-verification",
+      "note": "Check whether Bangladesh is among the eligible countries in JST's current call."
+    }
+  },
+  {
+    "title": "Elements of AI (University of Helsinki)",
+    "type": "course",
+    "categories": [
+      "online-courses"
+    ],
+    "organization": "University of Helsinki and MinnaLearn",
+    "aboutOrganization": "The Elements of AI is a series of free online courses created by MinnaLearn and the University of Helsinki to help as many people as possible learn what AI is.",
+    "country": "Online",
+    "degreeLevels": [
+      "other"
+    ],
+    "subjects": [
+      "Artificial Intelligence"
+    ],
+    "fundingType": "not-applicable",
+    "fundingDetails": "The course is free.",
+    "tuitionInfo": "Free.",
+    "description": "A free online introduction to artificial intelligence for non-experts: what AI is, what it can and cannot do, and how it will affect us. More than 2 million people have taken it.",
+    "eligibility": "Anyone with an internet connection. No programming or mathematics background is needed.",
+    "applicationProcess": "Create a free account on the course website and study at your own pace.",
+    "rollingDeadline": true,
+    "deadline": null,
+    "officialLink": "https://www.elementsofai.com/",
+    "sourceLinks": [
+      {
+        "label": "Elements of AI",
+        "url": "https://www.elementsofai.com/"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "confirmed",
+      "note": "Open to anyone online."
+    }
+  },
+  {
+    "title": "Introduction to Computer Science and Programming in Python (MIT OpenCourseWare 6.0001)",
+    "type": "course",
+    "categories": [
+      "online-courses"
+    ],
+    "organization": "Massachusetts Institute of Technology (MIT OpenCourseWare)",
+    "aboutOrganization": "MIT OpenCourseWare publishes materials from MIT courses free online, for anyone to use.",
+    "country": "Online",
+    "degreeLevels": [
+      "other"
+    ],
+    "subjects": [
+      "Computer Science",
+      "Programming",
+      "Python"
+    ],
+    "fundingType": "not-applicable",
+    "fundingDetails": "All materials are free. OpenCourseWare does not give certificates.",
+    "tuitionInfo": "Free. No certificate.",
+    "description": "MIT's introduction to computer science for students with little or no programming experience. It teaches the role of computation in solving problems and helps students write small programs in Python.",
+    "eligibility": "Anyone. No programming experience is needed.",
+    "applicationProcess": "No registration is needed: open the course page and use the lecture videos, notes and problem sets at your own pace.",
+    "rollingDeadline": true,
+    "deadline": null,
+    "officialLink": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/",
+    "sourceLinks": [
+      {
+        "label": "MIT OpenCourseWare 6.0001",
+        "url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "confirmed",
+      "note": "Open to anyone online."
+    }
+  },
+  {
+    "title": "Google Data Analytics Professional Certificate (Coursera)",
+    "type": "course",
+    "categories": [
+      "online-courses"
+    ],
+    "organization": "Google (on Coursera)",
+    "aboutOrganization": "Google's Career Certificates are online programmes taught by Google employees and offered on Coursera.",
+    "country": "Online",
+    "degreeLevels": [
+      "other"
+    ],
+    "subjects": [
+      "Data Analysis",
+      "Data Science"
+    ],
+    "fundingType": "not-applicable",
+    "fundingDetails": "A paid Coursera subscription is needed for the certificate. Coursera offers financial aid to eligible learners.",
+    "tuitionInfo": "Paid subscription; financial aid is available on Coursera.",
+    "description": "A nine-course, beginner-level programme that prepares you for an entry-level data analyst job: cleaning, analysing and visualising data. Coursera estimates about 6 months at 10 hours a week.",
+    "eligibility": "Beginners. No prior experience is required.",
+    "applicationProcess": "Enrol on Coursera. If you cannot afford the fee, apply for Coursera financial aid from the course page before enrolling.",
+    "rollingDeadline": true,
+    "deadline": null,
+    "officialLink": "https://www.coursera.org/professional-certificates/google-data-analytics",
+    "sourceLinks": [
+      {
+        "label": "Coursera: Google Data Analytics",
+        "url": "https://www.coursera.org/professional-certificates/google-data-analytics"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "confirmed",
+      "note": "Open to learners worldwide."
+    }
+  },
+  {
+    "title": "Learning How to Learn (Coursera)",
+    "type": "course",
+    "categories": [
+      "online-courses"
+    ],
+    "organization": "Coursera",
+    "aboutOrganization": "Coursera is an online learning platform that offers courses from universities and companies.",
+    "country": "Online",
+    "degreeLevels": [
+      "other"
+    ],
+    "subjects": [
+      "Study Skills",
+      "Time Management"
+    ],
+    "fundingType": "not-applicable",
+    "fundingDetails": "The course can be audited for free. A certificate is paid, and Coursera offers financial aid to eligible learners.",
+    "tuitionInfo": "Free to audit; certificate paid (financial aid available).",
+    "description": "A short, beginner-level course on how the brain learns, with practical techniques for studying, memory and beating procrastination. Useful before exams like IELTS or a new degree. Coursera estimates about 2 weeks at 10 hours a week.",
+    "eligibility": "Anyone. No prior experience is required.",
+    "applicationProcess": "Enrol on Coursera and study at your own pace.",
+    "rollingDeadline": true,
+    "deadline": null,
+    "officialLink": "https://www.coursera.org/learn/learning-how-to-learn",
+    "sourceLinks": [
+      {
+        "label": "Coursera: Learning How to Learn",
+        "url": "https://www.coursera.org/learn/learning-how-to-learn"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "confirmed",
+      "note": "Open to learners worldwide."
+    }
+  },
+  {
+    "title": "One Young World Summit 2027 (Tokyo)",
+    "type": "event",
+    "categories": [
+      "conferences-grants"
+    ],
+    "organization": "One Young World",
+    "aboutOrganization": "One Young World is a UK-based organisation that gathers young leaders from more than 190 countries at an annual summit.",
+    "country": "Japan",
+    "location": "Tokyo International Forum, Tokyo",
+    "degreeLevels": [
+      "other"
+    ],
+    "fundingType": "partially-funded",
+    "fundingDetails": "Delegates are usually sponsored by an organisation. One Young World also lists scholarships on its website; check which are open.",
+    "description": "An annual summit for young leaders. The 2027 summit takes place in Tokyo from 28 September to 1 October 2027, the first in Asia since Bangkok 2015.",
+    "eligibility": "Young leaders. Check the age range and delegate rules on the official page.",
+    "applicationProcess": "Register your interest on the summit page, then apply as a delegate through a sponsoring organisation or a One Young World scholarship.",
+    "deadline": null,
+    "importantDates": [
+      {
+        "label": "Summit begins",
+        "date": "2027-09-28"
+      },
+      {
+        "label": "Summit ends",
+        "date": "2027-10-01"
+      }
+    ],
+    "officialLink": "https://www.oneyoungworld.com/summit",
+    "sourceLinks": [
+      {
+        "label": "One Young World Summit",
+        "url": "https://www.oneyoungworld.com/summit"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "confirmed",
+      "note": "Delegates come from over 190 countries."
+    }
+  },
+  {
+    "title": "Lindau Nobel Laureate Meetings: Young Scientists",
+    "type": "event",
+    "categories": [
+      "conferences-grants",
+      "phd-research"
+    ],
+    "organization": "Council for the Lindau Nobel Laureate Meetings",
+    "aboutOrganization": "Since 1951, Nobel Laureates and young scientists from around the world meet every year in Lindau, Germany. The 2026 meeting brought together around 70 Nobel Laureates and more than 600 young scientists.",
+    "country": "Germany",
+    "location": "Lindau",
+    "degreeLevels": [
+      "bachelor",
+      "master",
+      "phd"
+    ],
+    "subjects": [
+      "Physics",
+      "Chemistry",
+      "Physiology/Medicine",
+      "Economics"
+    ],
+    "fundingType": "partially-funded",
+    "fundingDetails": "Selected young scientists are supported through academic partners and funding opportunities listed on the official site.",
+    "description": "A week-long meeting between Nobel Laureates and young scientists (undergraduates, master's and PhD students, and postdocs). Each year focuses on a different discipline.",
+    "eligibility": "Young scientists are nominated by one of the Lindau Meetings' academic partners and then selected by the Council.",
+    "applicationProcess": "Check the list of academic partners on the official site and apply to a partner open to you. The partner nominates you to the Council.",
+    "deadline": null,
+    "officialLink": "https://www.lindau-nobel.org/",
+    "sourceLinks": [
+      {
+        "label": "Lindau Nobel Laureate Meetings",
+        "url": "https://www.lindau-nobel.org/"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "needs-verification",
+      "note": "Check whether an academic partner accepts applicants from Bangladesh for the next meeting."
+    }
+  },
+  {
+    "title": "Global Young Scientists Summit (GYSS), Singapore",
+    "type": "event",
+    "categories": [
+      "conferences-grants",
+      "phd-research"
+    ],
+    "organization": "National Research Foundation Singapore",
+    "aboutOrganization": "GYSS is organised by Singapore's National Research Foundation. It has connected over 5,000 young scientists from 67 countries with leading researchers and laureates.",
+    "country": "Singapore",
+    "location": "Singapore",
+    "degreeLevels": [
+      "phd"
+    ],
+    "subjects": [
+      "Science",
+      "Technology",
+      "Engineering",
+      "Mathematics"
+    ],
+    "fundingType": "partially-funded",
+    "fundingDetails": "Check the GYSS 2027 page for what participants are offered.",
+    "description": "A yearly summit in Singapore, usually in January, where young scientists meet laureates and leading researchers to discuss how science and innovation can address global challenges.",
+    "eligibility": "PhD students and postdoctoral researchers, nominated by partner institutions.",
+    "applicationProcess": "Ask your university whether it is a GYSS nominating institution. Details are on the GYSS 2027 page.",
+    "deadline": null,
+    "officialLink": "https://gyss.nrf.gov.sg/",
+    "sourceLinks": [
+      {
+        "label": "Global Young Scientists Summit",
+        "url": "https://gyss.nrf.gov.sg/"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "needs-verification",
+      "note": "Participation is by nomination from partner institutions."
+    }
+  },
+  {
+    "title": "Master's Programme in Computer Science, University of Helsinki",
+    "type": "university",
+    "categories": [
+      "university-programs",
+      "masters-programs"
+    ],
+    "organization": "University of Helsinki",
+    "aboutOrganization": "The University of Helsinki is Finland's oldest and largest university.",
+    "country": "Finland",
+    "location": "Helsinki",
+    "degreeLevels": [
+      "master"
+    ],
+    "subjects": [
+      "Computer Science",
+      "Artificial Intelligence",
+      "Software Engineering"
+    ],
+    "fundingType": "self-funded",
+    "fundingDetails": "Self-funded. The university runs its own scholarship programme for fee-paying students; check its scholarships page.",
+    "tuitionInfo": "€15,000 per year for non-EU/EEA citizens.",
+    "costCurrency": "EUR",
+    "tuitionPerYear": 15000,
+    "description": "A two-year (120 ECTS credits) master's programme in computer science at the Faculty of Science. There is one intake per academic year.",
+    "eligibility": "A relevant bachelor's degree. The admission criteria are published in Studyinfo (Finland's national application service).",
+    "applicationProcess": "Apply online through Studyinfo during the application period: 5 January 2027 at 08:00 to 19 January 2027 at 23:59 Finnish time (UTC+02:00).",
+    "deadline": "2027-01-19",
+    "importantDates": [
+      {
+        "label": "Application period opens",
+        "date": "2027-01-05"
+      }
+    ],
+    "officialLink": "https://www.helsinki.fi/en/degree-programmes/computer-science-masters-programme",
+    "sourceLinks": [
+      {
+        "label": "University of Helsinki: Computer Science master's",
+        "url": "https://www.helsinki.fi/en/degree-programmes/computer-science-masters-programme"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "confirmed",
+      "note": "Open to international applicants; non-EU/EEA citizens pay tuition."
+    }
+  },
+  {
+    "title": "Master of Public Health (MPH), The University of Sheffield",
+    "type": "university",
+    "categories": [
+      "university-programs",
+      "masters-programs"
+    ],
+    "organization": "The University of Sheffield",
+    "aboutOrganization": "The University of Sheffield is a public research university in the UK. Its public health curriculum is validated by APHEA, the Agency for Public Health Education Accreditation.",
+    "country": "United Kingdom",
+    "location": "Sheffield",
+    "degreeLevels": [
+      "master"
+    ],
+    "subjects": [
+      "Public Health",
+      "Health Policy",
+      "Epidemiology"
+    ],
+    "fundingType": "self-funded",
+    "fundingDetails": "Self-funded. Check the course page for fees and the university's scholarships for international students.",
+    "description": "An APHEA-accredited master's that builds research, evaluation and analytical skills for leading public health work in the UK and globally, and a foundation for PhD study. Starts September 2027; 1 year full-time or 2 years part-time.",
+    "eligibility": "Check the entry requirements on the course page, including English language requirements for international students.",
+    "applicationProcess": "Apply online through the course page.",
+    "deadline": null,
+    "officialLink": "https://www.sheffield.ac.uk/postgraduate/taught/courses/2027/public-health-mph",
+    "sourceLinks": [
+      {
+        "label": "University of Sheffield: Public Health MPH",
+        "url": "https://www.sheffield.ac.uk/postgraduate/taught/courses/2027/public-health-mph"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "confirmed",
+      "note": "Open to international applicants."
+    }
+  },
+  {
+    "title": "MSc Food Technology, Wageningen University & Research",
+    "type": "university",
+    "categories": [
+      "university-programs",
+      "masters-programs"
+    ],
+    "organization": "Wageningen University & Research",
+    "aboutOrganization": "Wageningen University & Research in the Netherlands specialises in food, agriculture, environment and life sciences.",
+    "country": "Netherlands",
+    "location": "Wageningen",
+    "degreeLevels": [
+      "master"
+    ],
+    "subjects": [
+      "Food Technology",
+      "Food Science",
+      "Agriculture"
+    ],
+    "fundingType": "self-funded",
+    "fundingDetails": "Self-funded. Check the official page for fees for non-EU students and the scholarships Wageningen lists.",
+    "description": "A full-time, two-year master's taught entirely in English, the only programme of its kind at university level in the Netherlands. Relevant for graduates in food engineering, agriculture and related fields.",
+    "eligibility": "Check the admission requirements on the programme page, including English language scores.",
+    "applicationProcess": "Apply online through the programme page.",
+    "deadline": null,
+    "officialLink": "https://www.wur.nl/en/education-programmes/master/msc-programmes/msc-food-technology.htm",
+    "sourceLinks": [
+      {
+        "label": "WUR: MSc Food Technology",
+        "url": "https://www.wur.nl/en/education-programmes/master/msc-programmes/msc-food-technology.htm"
+      }
+    ],
+    "bangladeshEligibility": {
+      "status": "confirmed",
+      "note": "Open to international applicants."
+    }
+  }
+]
