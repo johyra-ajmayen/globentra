@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, FlaskConical, Inbox, Loader2, RefreshCw, Send } from "lucide-react";
+import { CheckCircle2, FlaskConical, Inbox, Loader2, MessageSquareText, RefreshCw, Send } from "lucide-react";
 import { api } from "../../lib/api";
 
 const fmt = (iso) =>
@@ -150,6 +150,57 @@ export default function AdminDevInbox() {
           )}
         </section>
       )}
+
+      {status?.smsInbox && <SmsInbox />}
     </div>
+  );
+}
+
+// Text messages "sent" in mock SMS mode (admin phone codes). Same rule as the email inbox: only in
+// test mode, never in production, because the codes in them work.
+function SmsInbox() {
+  const [reloadKey, setReloadKey] = useState(0);
+  const [result, setResult] = useState({ key: -1, messages: [], error: "" });
+  useEffect(() => {
+    let ignore = false;
+    api("/admin/dev/sms")
+      .then((data) => { if (!ignore) setResult({ key: reloadKey, messages: data.messages, error: "" }); })
+      .catch((err) => { if (!ignore) setResult({ key: reloadKey, messages: [], error: err.message }); });
+    return () => { ignore = true; };
+  }, [reloadKey]);
+  const loading = result.key !== reloadKey;
+
+  return (
+    <section aria-labelledby="sms-inbox" className="mt-8">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="sms-inbox" className="font-sans text-base font-semibold text-ink">SMS test inbox</h2>
+          <p className="text-sm text-ink-muted">Codes for the admin phone. No real text messages are sent yet; newest 50, cleared on restart.</p>
+        </div>
+        <button onClick={() => setReloadKey((k) => k + 1)} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-ink hover:bg-brand-soft">
+          <RefreshCw size={14} aria-hidden="true" /> Refresh
+        </button>
+      </div>
+      {loading && <div className="h-14 animate-pulse rounded-lg bg-line" />}
+      {!loading && result.error && <div role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{result.error}</div>}
+      {!loading && !result.error && result.messages.length === 0 && (
+        <p className="rounded-xl border border-dashed border-line bg-surface p-6 text-center text-sm text-ink-muted">
+          No text messages yet. Add your phone in Settings and the code will appear here.
+        </p>
+      )}
+      {!loading && result.messages.length > 0 && (
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          {result.messages.map((m) => (
+            <li key={m.id} className="flex gap-3 px-4 py-3">
+              <MessageSquareText size={16} className="mt-0.5 shrink-0 text-brand-text" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap justify-between gap-2 text-xs text-ink-muted"><span>To {m.to}</span><span className="tabular-nums">{fmt(m.sentAt)}</span></p>
+                <p className="mt-1 break-words text-sm text-ink">{m.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

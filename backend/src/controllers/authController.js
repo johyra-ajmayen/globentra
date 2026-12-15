@@ -16,6 +16,8 @@ import { appLink, createEmailToken, devInboxEnabled, emailProvider, hashEmailTok
 import { translator } from "../utils/messages.js";
 import { audit } from "../utils/audit.js";
 import ServiceInterest from "../models/serviceInterest.js";
+import { maskPhone } from "../utils/sms.js";
+import { consumeSmsCode } from "./phoneController.js";
 
 // The user details the browser is allowed to see (never the password or token hashes).
 export const publicUser = (user) => ({
@@ -28,6 +30,8 @@ export const publicUser = (user) => ({
   serviceInterests: user.serviceInterests || [],
   twoFactorEnabled: Boolean(user.twoFactor?.enabled),
   pendingEmail: user.pendingEmail || null, // a new address waiting for its confirmation link
+  // Admins: the verified phone, shown only as its last digits (+880 1••• •••789).
+  phone: user.phone?.verifiedAt && user.phone.number ? maskPhone(user.phone.number) : null,
 });
 
 const HOUR = 60 * 60 * 1000;
@@ -317,6 +321,18 @@ export const requestEmailChange = async (req, res) => {
     }
     if (await emailTaken(newEmail, user._id)) {
       return res.status(409).json({ message: "This email is already registered" });
+    }
+    // Admins: the email is the key to the admin area, so a change also needs the code texted to
+    // their verified phone (phoneController.js). A stolen password alone is not enough.
+    if (user.role === "admin") {
+      if (!user.phone?.verifiedAt || !user.phone.number) {
+        return res.status(409).json({ message: "Add and verify your phone number first. Admin email changes need a code sent to it by SMS.", code: "PHONE_REQUIRED" });
+      }
+      if (!result.data.smsCode) {
+        return res.status(400).json({ message: "Enter the 6-digit code we texted to your phone.", code: "SMS_CODE_REQUIRED" });
+      }
+      const sms = await consumeSmsCode(user._id, "email-change", result.data.smsCode);
+      if (!sms.ok) return res.status(400).json({ message: sms.message });
     }
 
     const { raw, hash } = createEmailToken();

@@ -10,6 +10,7 @@ import Application, { APPLICATION_STATUSES } from "../models/application.js";
 import { slugify, stripUndefined, text } from "../utils/requestHelpers.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { devInboxEnabled, emailProvider, getMockOutbox, isMockEmail, REAL_EMAIL_PROVIDERS, sendEmail, senderEmail, senderName } from "../utils/email.js";
+import { getMockSmsOutbox, smsDevInboxEnabled, smsProvider } from "../utils/sms.js";
 import { categoryCreateSchema, categoryUpdateSchema } from "../validators/categoryValidators.js";
 import { audit, changedFields } from "../utils/audit.js";
 import AuditLog, { AUDIT_TARGETS } from "../models/auditLog.js";
@@ -318,6 +319,15 @@ export const listDevEmails = (req, res) => {
   res.json({ emails: getMockOutbox(), mode: emailProvider() });
 };
 
+// GET /api/admin/dev/sms -> the text messages the mock SMS provider "sent" (admin phone codes).
+// Same rule as the email inbox: they contain working codes, so never in production.
+export const listDevSms = (req, res) => {
+  if (!smsDevInboxEnabled()) {
+    return res.status(404).json({ message: "The SMS test inbox is only available in mock SMS mode (not in production)." });
+  }
+  res.json({ messages: getMockSmsOutbox(), mode: smsProvider() });
+};
+
 // ---------- EMAIL (Module 32) ----------
 
 // GET /api/admin/email/status: how emails leave the server (never the API key).
@@ -330,6 +340,7 @@ export const getEmailStatus = (req, res) => {
     real,
     from: real ? { name: senderName(), email: senderEmail() } : null,
     devInbox: devInboxEnabled(),
+    smsInbox: smsDevInboxEnabled(), // admin phone codes (utils/sms.js)
     adminEmail: req.user.email,
   });
 };

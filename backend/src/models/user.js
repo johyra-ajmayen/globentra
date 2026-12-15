@@ -114,6 +114,26 @@ const userSchema = new mongoose.Schema(
     pendingEmail: { type: String, lowercase: true, trim: true, default: undefined },
     emailChangeTokenHash: { type: String, select: false },
     emailChangeExpires: { type: Date, select: false },
+
+    // Admin phone (utils/sms.js): a verified Bangladesh mobile number. An admin email change then
+    // also needs a 6-digit code sent to it by SMS. Stored as +8801XXXXXXXXX.
+    phone: {
+      number: { type: String, default: undefined },
+      verifiedAt: { type: Date, default: undefined },
+    },
+    // The one SMS code waiting to be used (only its fingerprint), what it is for and, for
+    // "verify-phone", the number it was sent to. Hidden from every query.
+    smsCode: {
+      hash: { type: String, select: false },
+      purpose: { type: String, select: false }, // "verify-phone" | "email-change"
+      number: { type: String, select: false },
+      expiresAt: { type: Date, select: false },
+      attempts: { type: Number, select: false },
+    },
+
+    // Google sign-in: Google's permanent account id ("sub"). Set the first time the person signs
+    // in with Google. Unique, but only among accounts that have one (sparse).
+    googleId: { type: String, select: false, index: { unique: true, sparse: true } },
   },
   { timestamps: true } // Mongoose adds createdAt and updatedAt automatically
 );

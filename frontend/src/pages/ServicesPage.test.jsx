@@ -1,6 +1,6 @@
 // Services beyond study abroad (Phase 6): the list, a service page (what we help with, how it
 // works, a "get ready" checklist, safety tip, questions) and asking for free help.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderApp, serviceOptions, student } from "../test/app";
@@ -209,6 +209,28 @@ describe("Services", () => {
     expect(screen.getByLabelText("Phone or WhatsApp number (optional)")).not.toBeRequired(); // email is the default
     await user.click(screen.getByRole("button", { name: "Send my request" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Please tell us in a few words what you need");
+  }, 20000);
+
+  it("choosing an option: on phones the page scrolls to the form; on wide screens only the form's own scroll moves", async () => {
+    const user = userEvent.setup();
+    const spy = vi.spyOn(Element.prototype, "scrollIntoView");
+    await renderApp("/services/medical", null, { routes: { "GET /services/options": { body: { options: serviceOptions } } } });
+    const options = await screen.findByRole("region", { name: "Popular options" });
+    await user.click(within(options).getAllByRole("button", { name: /^Ask about this:/ })[0]);
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ block: "start" })); // phone: form is below
+    spy.mockClear();
+
+    // Wide screen: the form sits beside the options (sticky), so the page must not jump.
+    const panel = document.getElementById("ask");
+    panel.scrollTo = vi.fn();
+    const realStyle = window.getComputedStyle;
+    const styleSpy = vi.spyOn(window, "getComputedStyle").mockImplementation((el, ...rest) =>
+      el === panel ? { ...realStyle(el, ...rest), position: "sticky" } : realStyle(el, ...rest));
+    await user.click(within(options).getAllByRole("button", { name: /^Ask about this:/ })[1]);
+    expect(spy).not.toHaveBeenCalled();
+    expect(panel.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+    styleSpy.mockRestore();
+    spy.mockRestore();
   }, 20000);
 
   it("the academic page points to fellowships already on GLOBENTRA", async () => {

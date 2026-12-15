@@ -105,7 +105,14 @@ test("expired links, and an address someone else took in the meantime, are refus
 test("an admin's change is audited, and waitlist sign-ups move to the new address", async () => {
   const { user, auth, password } = await createUser({ role: "admin" });
   await ServiceInterest.create({ service: "medical", name: "Admin", email: user.email });
-  await ask(auth, { newEmail: "real.admin@example.org", currentPassword: password });
+  // Admins also need the code texted to their verified phone (tests/phoneSms.test.js has the details).
+  const sms = await import("../src/utils/sms.js");
+  const lastCode = () => sms.getMockSmsOutbox()[0].text.match(/\b(\d{6})\b/)[1];
+  await request(app).post("/api/auth/phone").set("Authorization", auth).send({ phone: "01712345678", currentPassword: password });
+  assert.equal((await request(app).post("/api/auth/phone/verify").set("Authorization", auth).send({ code: lastCode() })).status, 200);
+  await request(app).post("/api/auth/email-change/sms-code").set("Authorization", auth);
+  const started = await ask(auth, { newEmail: "real.admin@example.org", currentPassword: password, smsCode: lastCode() });
+  assert.equal(started.status, 200, JSON.stringify(started.body));
   assert.equal((await confirm(tokenFromEmail("real.admin@example.org"))).status, 200);
   const log = await AuditLog.findOne({ action: "user.email-change" });
   assert.ok(log);

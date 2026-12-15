@@ -16,6 +16,8 @@ import {
   cancelEmailChange,
 } from "../controllers/authController.js";
 import { protect, adminOnly, adminRole } from "../middleware/authMiddleware.js";
+import { sendEmailChangeSmsCode, startPhoneVerification, verifyPhone } from "../controllers/phoneController.js";
+import { getGoogleConfig, googleSignIn } from "../controllers/googleAuthController.js";
 import { disableTwoFactor, enableTwoFactor, renewRecoveryCodes, startSetup, verifySignIn } from "../controllers/twoFactorController.js";
 
 const router = express.Router();
@@ -92,6 +94,39 @@ router.patch("/password", protect, changePassword);
 router.post("/email-change", protect, emailChangeLimiter, requestEmailChange);
 router.delete("/email-change", protect, cancelEmailChange);
 router.post("/email-change/confirm", tokenLimiter, confirmEmailChange);
+
+// Sign in with Google: Google checks the person; we check Google's signed token (limited per IP).
+const googleLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many sign-in attempts. Please try again in 15 minutes." },
+});
+router.get("/google/config", getGoogleConfig);
+router.post("/google", googleLimiter, googleSignIn);
+
+// Admin phone + SMS codes (phoneController.js). Texts cost money with a real provider, so sending
+// is limited per admin; checking codes is limited too (each code also allows only 5 tries).
+const smsSendLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (req) => `user-${req.user._id}`,
+  message: { message: "You have asked for several codes already. Please try again in an hour." },
+});
+const smsCheckLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 15,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (req) => `user-${req.user._id}`,
+  message: { message: "Too many attempts. Please try again in 15 minutes." },
+});
+router.post("/phone", protect, adminOnly, smsSendLimiter, startPhoneVerification);
+router.post("/phone/verify", protect, adminOnly, smsCheckLimiter, verifyPhone);
+router.post("/email-change/sms-code", protect, adminOnly, smsSendLimiter, sendEmailChangeSmsCode);
 
 // Two-step sign-in (feature 2). The code step is limited like the password step (failed tries
 // only), so the 6-digit codes cannot be guessed. Setting it up is for signed-in admins.

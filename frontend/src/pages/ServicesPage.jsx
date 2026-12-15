@@ -639,8 +639,16 @@ function ServiceDetail({ service }) {
   // o: the option in the reader's language; the request names it in English for the admin.
   function askAbout(o) {
     setOption({ kind, title: o.enTitle, label: o.title });
-    document.getElementById("ask")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    setTimeout(() => document.getElementById("sr-message")?.focus({ preventScroll: true }), 400);
+    const panel = document.getElementById("ask");
+    if (!panel) return;
+    const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth";
+    // On wide screens the form stays beside the options (sticky): only its own scroll goes back to
+    // the top, so the page does not jump away from the option just chosen. On phones the page
+    // scrolls down to the form.
+    const beside = window.getComputedStyle(panel).position === "sticky";
+    if (beside) panel.scrollTo?.({ top: 0, behavior });
+    else panel.scrollIntoView({ behavior, block: "start" });
+    setTimeout(() => document.getElementById("sr-message")?.focus({ preventScroll: true }), beside ? 150 : 450);
   }
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
@@ -707,7 +715,7 @@ function ServiceDetail({ service }) {
           <OurPromise id="svc-promise" />
         </div>
 
-        <section id="ask" aria-labelledby="svc-form" className="scroll-mt-24 self-start rounded-3xl border border-line bg-surface p-5 shadow-lg shadow-brand/5 sm:p-6 lg:sticky lg:top-24">
+        <section id="ask" aria-labelledby="svc-form" className="scroll-mt-24 self-start rounded-3xl border border-line bg-surface p-5 shadow-lg shadow-brand/5 [scrollbar-width:thin] sm:p-6 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
           <h2 id="svc-form" className="flex items-center gap-2 font-sans text-lg font-semibold text-ink">
             <span aria-hidden="true" className={`flex h-9 w-9 items-center justify-center rounded-xl ${tone.tile}`}><Icon size={18} /></span>
             {t("services.formTitle")}

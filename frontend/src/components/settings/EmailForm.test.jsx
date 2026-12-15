@@ -63,4 +63,32 @@ describe("EmailForm", () => {
     expect(screen.queryByText(/Waiting for confirmation/)).not.toBeInTheDocument();
     expect(fake.calls.some((c) => c.method === "DELETE" && c.path === "/auth/email-change")).toBe(true);
   });
+
+  it("an admin without a verified phone is sent to add one first", async () => {
+    setup({}, { ...student, role: "admin", phone: null });
+    expect(await screen.findByText(/Add and verify your phone first/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add your phone" })).toHaveAttribute("href", "#admin-phone");
+    expect(screen.queryByLabelText("New email")).not.toBeInTheDocument();
+  });
+
+  it("an admin texts a code to their phone and sends it with the change", async () => {
+    const user = userEvent.setup();
+    const admin = { ...student, role: "admin", phone: "+880 1••• •••678" };
+    const fake = setup({
+      "POST /auth/email-change/sms-code": { body: { message: "We sent a 6-digit code to +880 1••• •••678." } },
+      "POST /auth/email-change": { body: { message: "ok", user: { ...admin, pendingEmail: "boss@test.local" } } },
+    }, admin);
+    await user.type(await screen.findByLabelText("New email"), "boss@test.local");
+    await user.type(screen.getByLabelText("Your password"), "password123");
+    await user.click(screen.getByRole("button", { name: "Send confirmation link" }));
+    expect(screen.getByText("Enter the 6-digit code from the text message")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Text me a code" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("We sent a 6-digit code");
+    await user.type(screen.getByLabelText("Code from the text message"), "123456");
+    await user.click(screen.getByRole("button", { name: "Send confirmation link" }));
+    expect(await screen.findByText(/Waiting for confirmation/)).toBeInTheDocument();
+    expect(fake.calls.find((c) => c.method === "POST" && c.path === "/auth/email-change").body)
+      .toEqual({ newEmail: "boss@test.local", currentPassword: "password123", smsCode: "123456" });
+  });
 });

@@ -85,6 +85,25 @@ export function AuthProvider({ children }) {
     return saveSession(await api("/auth/register", { method: "POST", body: { fullName, email, password, language } }));
   };
 
+  // "Sign in with Google": the credential is Google's signed token; the server checks it.
+  // Admins still get the two-step code step. Returns { user, created } or { twoFactorRequired, challenge }.
+  const googleSignIn = async (credential) => {
+    let email = "";
+    try {
+      // Only to find this browser's trusted-device key for that account (the server checks everything).
+      email = JSON.parse(atob(credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).email || "";
+    } catch { /* not readable: no key */ }
+    const keyName = deviceKeyName(email);
+    const deviceKey = (email && localStorage.getItem(keyName)) || undefined;
+    const language = document.documentElement.lang === "bn" ? "bn" : "en";
+    const data = await api("/auth/google", { method: "POST", body: { credential, deviceKey, language } });
+    if (data.twoFactorRequired) {
+      if (deviceKey) localStorage.removeItem(keyName);
+      return { twoFactorRequired: true, challenge: data.challenge };
+    }
+    return { user: saveSession(data), created: Boolean(data.created) };
+  };
+
   const logout = () => {
     localStorage.removeItem("globentra_token");
     setUser(null);
@@ -99,7 +118,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, sessionExpired, login, verifyTwoFactor, register, logout, updateUser, replaceToken }}
+      value={{ user, loading, sessionExpired, login, verifyTwoFactor, register, googleSignIn, logout, updateUser, replaceToken }}
     >
       {children}
     </AuthContext.Provider>

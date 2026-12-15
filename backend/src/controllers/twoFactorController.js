@@ -19,11 +19,11 @@ const verifySchema = z.object({
 });
 const disableSchema = z.object({ password: z.string().min(1, "Enter your password").max(200), code: z.string().trim().min(6, "Enter the 6-digit code").max(20) });
 const first = (r) => r.error.issues[0].message;
-const WITH_SECRETS = "+twoFactor.secret +twoFactor.pendingSecret +twoFactor.recoveryCodes +twoFactor.lastUsedStep";
+export const WITH_SECRETS = "+twoFactor.secret +twoFactor.pendingSecret +twoFactor.recoveryCodes +twoFactor.lastUsedStep";
 const WRONG_CODE = "That code is not right. Check the time on your phone, or use a recovery code.";
 
 // Checks a 6-digit code (once only) or a recovery code (used up). Returns "code" | "recovery" | null.
-async function checkSecondFactor(user, code) {
+export async function checkSecondFactor(user, code) {
   if (looksLikeRecoveryCode(code)) {
     const hash = hashRecoveryCode(code);
     // Atomic: the same recovery code can never be used twice, even by two requests at once.

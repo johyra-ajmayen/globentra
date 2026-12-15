@@ -6,16 +6,17 @@ import FormField from "../FormField";
 import { inputClass } from "../../lib/formStyles";
 import { useLanguage } from "../../context/LanguageContext";
 
-const emptyForm = { newEmail: "", emailPassword: "" };
+const emptyForm = { newEmail: "", emailPassword: "", emailSmsCode: "" };
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Friendly checks before we contact the server (the backend checks again)
-function validate(form, currentEmail, t) {
+function validate(form, currentEmail, t, needsSms) {
   const errors = {};
   const email = form.newEmail.trim().toLowerCase();
   if (!EMAIL_PATTERN.test(email)) errors.newEmail = t("emailChange.err.email");
   else if (email === currentEmail) errors.newEmail = t("emailChange.err.same");
   if (!form.emailPassword) errors.emailPassword = t("emailChange.err.password");
+  if (needsSms && !/^\d{6}$/.test(form.emailSmsCode.trim())) errors.emailSmsCode = t("emailChange.err.sms");
   return errors;
 }
 
@@ -29,6 +30,9 @@ export default function EmailForm() {
   const [serverError, setServerError] = useState("");
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
+  const [texting, setTexting] = useState(false);
+  // Admins: the change also needs a code texted to their verified phone (AdminPhoneForm.jsx).
+  const isAdmin = user?.role === "admin";
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -54,7 +58,7 @@ export default function EmailForm() {
     e.preventDefault();
     setServerError("");
     setNotice("");
-    const found = validate(form, user.email, t);
+    const found = validate(form, user.email, t, isAdmin);
     setErrors(found);
     if (Object.keys(found).length > 0) {
       document.getElementById(Object.keys(found)[0])?.focus();
@@ -64,7 +68,7 @@ export default function EmailForm() {
     try {
       const data = await api("/auth/email-change", {
         method: "POST",
-        body: { newEmail: form.newEmail.trim(), currentPassword: form.emailPassword },
+        body: { newEmail: form.newEmail.trim(), currentPassword: form.emailPassword, ...(isAdmin && { smsCode: form.emailSmsCode.trim() }) },
       });
       updateUser(data.user);
       setForm(emptyForm); // the "Waiting for confirmation" box below now says where the link went
@@ -72,6 +76,20 @@ export default function EmailForm() {
       setServerError(err.message);
     }
     setSaving(false);
+  };
+
+  const textCode = async () => {
+    setServerError("");
+    setNotice("");
+    setTexting(true);
+    try {
+      const data = await api("/auth/email-change/sms-code", { method: "POST" });
+      setNotice(data.message);
+      document.getElementById("emailSmsCode")?.focus();
+    } catch (err) {
+      setServerError(err.message);
+    }
+    setTexting(false);
   };
 
   const cancel = async () => {
@@ -108,6 +126,13 @@ export default function EmailForm() {
         )}
       </div>
 
+      {isAdmin && !user.phone ? (
+        // No verified phone yet: the server would refuse, so point to the phone section instead.
+        <p className="rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink">
+          {t("emailChange.smsNeeded")}{" "}
+          <a href="#admin-phone" className="font-semibold text-brand-text underline underline-offset-2 hover:no-underline">{t("emailChange.smsAdd")}</a>
+        </p>
+      ) : (
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormField id="newEmail" label={t("emailChange.new")} error={errors.newEmail}>
           <input {...bind("newEmail", "email", "email")} />
@@ -115,6 +140,17 @@ export default function EmailForm() {
         <FormField id="emailPassword" label={t("emailChange.password")} error={errors.emailPassword} hint={t("emailChange.passwordHint")}>
           <input {...bind("emailPassword", "password", "current-password")} />
         </FormField>
+        {isAdmin && (
+          <FormField id="emailSmsCode" label={t("emailChange.smsCode")} error={errors.emailSmsCode} hint={t("emailChange.smsHint", { phone: user.phone })}>
+            <div className="flex flex-wrap gap-2">
+              <input {...bind("emailSmsCode", "text", "one-time-code")} inputMode="numeric" maxLength={6} className={`${inputClass(errors.emailSmsCode)} max-w-[10rem]`} />
+              <button type="button" onClick={textCode} disabled={texting}
+                className="rounded-lg border border-line px-3 py-2 text-sm font-semibold text-brand-text transition hover:bg-brand-soft disabled:opacity-60">
+                {texting ? t("emailChange.sending") : t("emailChange.smsSend")}
+              </button>
+            </div>
+          </FormField>
+        )}
 
         {serverError && <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{serverError}</p>}
         {notice && <p role="status" className="rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-text">{notice}</p>}
@@ -124,6 +160,7 @@ export default function EmailForm() {
           {saving ? t("emailChange.sending") : t("emailChange.submit")}
         </button>
       </form>
+      )}
     </div>
   );
 }

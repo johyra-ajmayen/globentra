@@ -42,6 +42,7 @@ export const verifyEmailSchema = z.object({ token: emailToken });
 export const changeEmailSchema = z.object({
   newEmail: z.string().trim().toLowerCase().max(254, "Email is too long").email("Please enter a valid email"),
   currentPassword: z.string().min(1, "Current password is required").max(200),
+  smsCode: z.string().trim().max(10).optional(), // admins: the 6-digit code texted to their verified phone
 });
 export const confirmEmailChangeSchema = z.object({ token: emailToken });
 

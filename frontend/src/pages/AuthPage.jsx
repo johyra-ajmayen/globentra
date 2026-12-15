@@ -1,5 +1,6 @@
 import { useState } from "react";
 import TwoFactorSignIn from "../components/TwoFactorSignIn";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
 import { LogoMark } from "../components/Logo";
@@ -12,7 +13,7 @@ const inputClass =
 
 // initialMode decides which tab is open first: "login" or "register"
 export default function AuthPage({ initialMode = "login" }) {
-  const { login, register, sessionExpired } = useAuth(); // functions and state from our AuthContext
+  const { login, register, googleSignIn, sessionExpired } = useAuth(); // functions and state from our AuthContext
   const { t } = useLanguage();
   const navigate = useNavigate();        // lets us move to another page by code
     const location = useLocation();
@@ -69,6 +70,22 @@ export default function AuthPage({ initialMode = "login" }) {
       setError(err.message); // e.g. "Invalid email or password"
     } finally {
       setSubmitting(false); // runs whether it worked or failed
+    }
+  };
+
+  // Google picked an account: the server checks Google's token, then it works like a password sign-in.
+  const handleGoogle = async (credential) => {
+    setError("");
+    setSubmitting(true);
+    try {
+      const result = await googleSignIn(credential);
+      if (result.twoFactorRequired) return setChallenge(result.challenge);
+      if (result.created && result.user.role !== "admin") return navigate("/welcome", { state: { from } });
+      finish(result.user);
+    } catch (err) {
+      setError(err.message || t("auth.googleError"));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -237,6 +254,7 @@ export default function AuthPage({ initialMode = "login" }) {
               </p>
             )}
           </form>
+          <GoogleSignInButton onCredential={handleGoogle} mode={isRegister ? "signup" : "signin"} />
           </>)}
 
           <Link to="/" className="mt-4 block text-center text-sm text-ink-muted hover:text-brand-text">

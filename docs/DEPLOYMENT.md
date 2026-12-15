@@ -328,6 +328,31 @@ ChatGPT or Claude cost money like any other.
 
 ---
 
+## Step 11: "Sign in with Google" (optional, free)
+
+1. In the Google Cloud Console, open **APIs & Services → OAuth consent screen** and set it up (app name GLOBENTRA,
+   your support email, "External").
+2. Open **Credentials → Create credentials → OAuth client ID**, type **Web application**. Under **Authorised
+   JavaScript origins** add your Vercel address (e.g. `https://globentra.vercel.app`) and, for testing,
+   `http://localhost:5173`. No redirect URI is needed.
+3. Copy the **Client ID** into Render as `GOOGLE_CLIENT_ID`. It is public, and there is no secret to add.
+
+The Google button then appears on the sign-in and register pages. Without `GOOGLE_CLIENT_ID` it is hidden, and
+email and password work as before. The server checks every Google sign-in itself, so a faked token can't sign
+anyone in. A new person gets an ordinary account. An existing account with the same email is linked. Admins still
+need their two-step code.
+
+## Step 12: Admin phone and SMS codes
+
+An admin can add a Bangladesh mobile number in **Settings → Phone for security codes**. Once the number is
+verified, changing the admin email also needs a 6-digit code texted to that phone.
+
+No SMS service is connected yet (`SMS_PROVIDER` unset means "mock"). The texts appear in **Admin → Email → SMS
+test inbox**. Like the email test inbox, that inbox is hidden in production unless `ALLOW_DEV_INBOX=1` is set. A
+real Bangladesh SMS provider charges per message and needs its own small change in `backend/src/utils/sms.js`.
+
+---
+
 ## Scheduled jobs (free)
 
 Deadline reminders, the clean-up of unused uploads and the daily link check run by themselves.

@@ -1,4 +1,4 @@
-import { Bell, Compass, Database, GraduationCap, KeyRound, Languages, Mail, Moon, Palette, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Bell, Compass, Database, GraduationCap, KeyRound, Languages, Mail, Moon, Palette, ShieldCheck, Smartphone, Sun, UserRound } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { LANGUAGES } from "../i18n/translate";
 import { useAuth } from "../context/AuthContext";
@@ -10,6 +10,7 @@ import { wantsStudy } from "../lib/services";
 import TwoFactorSettings from "../components/settings/TwoFactorSettings";
 import PasswordForm from "../components/settings/PasswordForm";
 import EmailForm from "../components/settings/EmailForm";
+import AdminPhoneForm from "../components/settings/AdminPhoneForm";
 import VerifyEmailBanner from "../components/VerifyEmailBanner";
 import NotificationSettings from "../components/settings/NotificationSettings";
 import AccountData from "../components/settings/AccountData";
@@ -57,6 +58,7 @@ export default function SettingsPage() {
     { id: "change-email", icon: Mail, title: t("settings.email") },
     { id: "password", icon: KeyRound, title: t("settings.password") },
     ...(isAdmin ? [{ id: "two-step", icon: ShieldCheck, title: t("tfs.title") }] : []),
+    ...(isAdmin ? [{ id: "admin-phone", icon: Smartphone, title: t("phone.title") }] : []),
     { id: "notifications", icon: Bell, title: t("settings.notifications") },
     { id: "your-data", icon: Database, title: t("settings.data") },
     { id: "language", icon: Languages, title: t("settings.language") },
@@ -133,6 +135,13 @@ export default function SettingsPage() {
         {isAdmin && (
           <Section id="two-step" icon={icon("two-step")} title={t("tfs.title")} description={t("tfs.description")}>
             <TwoFactorSettings />
+          </Section>
+        )}
+
+        {/* Admins: the phone that receives the SMS code for an email change ("/settings#admin-phone") */}
+        {isAdmin && (
+          <Section id="admin-phone" icon={icon("admin-phone")} title={t("phone.title")} description={t("phone.text")}>
+            <AdminPhoneForm />
           </Section>
         )}
 

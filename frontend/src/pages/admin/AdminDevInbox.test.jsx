@@ -51,4 +51,15 @@ describe("Admin -> Email", () => {
     expect(await screen.findByRole("heading", { name: "Emails are not being sent yet" })).toBeInTheDocument();
     expect(await screen.findByText("Verify your email")).toBeInTheDocument();
   });
+
+  it("in mock SMS mode: lists the admin phone codes too", async () => {
+    fakeBackend({
+      "GET /admin/email/status": { body: { provider: "mock", real: false, from: null, devInbox: true, smsInbox: true, adminEmail: "admin@globentra.example" } },
+      "GET /admin/dev/emails": { body: { emails: [] } },
+      "GET /admin/dev/sms": { body: { messages: [{ id: "s1", to: "+8801712345678", text: "GLOBENTRA: 123456 is your code", sentAt: "2026-12-05T10:00:00Z" }] } },
+    });
+    renderWithRoutes(<AdminDevInbox />);
+    expect(await screen.findByRole("heading", { name: "SMS test inbox" })).toBeInTheDocument();
+    expect(await screen.findByText("GLOBENTRA: 123456 is your code")).toBeInTheDocument();
+  });
 });
