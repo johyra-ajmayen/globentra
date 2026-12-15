@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import StudyProfileForm from "../components/settings/StudyProfileForm";
 import RecommendationsPage from "./RecommendationsPage";
 import WelcomePage from "./WelcomePage";
+import { AuthProvider } from "../context/AuthContext";
 import { fakeBackend, renderWithRoutes } from "../test/utils";
 import { renderApp, student } from "../test/app";
 
@@ -69,10 +70,11 @@ describe("Study profile form", () => {
 });
 
 describe("Profile step after sign-up", () => {
-  it("a new account goes to the profile step, and skipping it goes on to the dashboard", async () => {
+  it("a new account chooses its services; choosing Study abroad leads to the profile step, which can be skipped", async () => {
     const user = userEvent.setup();
     const fake = await renderApp("/register", null, { routes: {
       "POST /auth/register": { body: { token: "t", user: student } },
+      "PUT /account/interests": ({ body }) => ({ body: { user: { ...student, serviceInterests: body.interests } } }),
       "GET /account/study-profile": { body: { profile: EMPTY, complete: false, status: { done: false, missing: ["cgpa"] } } },
       "POST /account/study-profile/skip": { body: { profile: EMPTY, complete: false } },
     } });
@@ -80,6 +82,12 @@ describe("Profile step after sign-up", () => {
     await user.type(screen.getByLabelText("Email"), "rafi@test.local");
     await user.type(screen.getByLabelText("Password"), "password123");
     await user.click(screen.getAllByRole("button", { name: "Create Account" }).at(-1));
+    expect(await screen.findByRole("heading", { name: "What do you need help with?" }, { timeout: 8000 })).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Study abroad" }));
+    await user.click(screen.getByRole("checkbox", { name: "Relocation and family" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    // Saved in the order of the list on screen.
+    expect(fake.calls.find((c) => c.path === "/account/interests").body).toEqual({ interests: ["study", "relocation"] });
     expect(await screen.findByRole("heading", { name: "Tell us about your studies" }, { timeout: 8000 })).toBeInTheDocument();
 
     await user.click(await screen.findByRole("button", { name: "Skip for now" }));
@@ -87,21 +95,48 @@ describe("Profile step after sign-up", () => {
     expect(fake.calls.some((c) => c.method === "POST" && c.path === "/account/study-profile/skip")).toBe(true);
   }, 30000);
 
-  it("saving the step goes on to where the person was heading", async () => {
+  it("without Study abroad there is no study profile step: it goes straight on", async () => {
+    const user = userEvent.setup();
+    const fake = fakeBackend({
+      "PUT /account/interests": ({ body }) => ({ body: { user: { ...student, serviceInterests: body.interests } } }),
+      "POST /account/study-profile/skip": { body: { profile: EMPTY, complete: false } },
+    });
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={[{ pathname: "/welcome", state: { from: { pathname: "/services/medical", search: "" } } }]}>
+          <Routes>
+            <Route path="/welcome" element={<WelcomePage />} />
+            <Route path="/services/medical" element={<p>Medical page</p>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    );
+    await user.click(await screen.findByRole("checkbox", { name: "Medical treatment abroad" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("Medical page")).toBeInTheDocument();
+    expect(fake.calls.some((c) => c.path === "/account/study-profile/skip")).toBe(true);
+  });
+
+  it("saving the study profile step goes on to where the person was heading", async () => {
     const user = userEvent.setup();
     fakeBackend({
       "GET /account/study-profile": { body: { profile: EMPTY, complete: false } },
       "GET /opportunities/filters": { body: { countries: [] } },
       "PUT /account/study-profile": echo,
+      "PUT /account/interests": ({ body }) => ({ body: { user: { ...student, serviceInterests: body.interests } } }),
     });
     render(
-      <MemoryRouter initialEntries={[{ pathname: "/welcome", state: { from: { pathname: "/opportunities/o1", search: "" } } }]}>
-        <Routes>
-          <Route path="/welcome" element={<WelcomePage />} />
-          <Route path="/opportunities/o1" element={<p>Opportunity page</p>} />
-        </Routes>
-      </MemoryRouter>
+      <AuthProvider>
+        <MemoryRouter initialEntries={[{ pathname: "/welcome", state: { from: { pathname: "/opportunities/o1", search: "" } } }]}>
+          <Routes>
+            <Route path="/welcome" element={<WelcomePage />} />
+            <Route path="/opportunities/o1" element={<p>Opportunity page</p>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
     );
+    await user.click(await screen.findByRole("checkbox", { name: "Study abroad" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.selectOptions(await screen.findByLabelText("Degree you want to study"), "master");
     await user.click(screen.getByRole("button", { name: "Save and continue" }));
     expect(await screen.findByText("Opportunity page")).toBeInTheDocument();

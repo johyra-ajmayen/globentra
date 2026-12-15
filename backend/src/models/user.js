@@ -5,6 +5,9 @@ import { LANGUAGES } from "../utils/messages.js";
 // Study profile choices (Phase 1). "" = not answered.
 // hsc: finished or finishing HSC / A levels; bachelor-student / bachelor-done; master-student /
 // master-done; working: graduated and working.
+// The six services a person can say they need help with (after sign-up, or in Profile & settings).
+// Empty = not chosen yet (older accounts): the site then shows everything, as before.
+export const SERVICE_INTERESTS = ["study", "medical", "travel", "jobs", "academic", "relocation"];
 export const CURRENT_LEVELS = ["", "hsc", "bachelor-student", "bachelor-done", "master-student", "master-done", "working"];
 // moi = a "medium of instruction" letter (degree taught in English) instead of a test.
 export const ENGLISH_TESTS = ["", "ielts", "toefl", "duolingo", "moi", "none"];
@@ -78,6 +81,8 @@ const userSchema = new mongoose.Schema(
 
     // Study profile (feature 1): optional, filled in by the student in Profile & settings, and used
     // ONLY to recommend opportunities (dashboard, recommendations page, AI guide).
+    serviceInterests: { type: [{ type: String, enum: SERVICE_INTERESTS }], default: [] },
+
     studyProfile: {
       degree: { type: String, enum: ["", "bachelor", "master", "phd", "other"], default: "" },
       fields: { type: [String], default: [] },     // e.g. ["Computer Science", "Data Science"], up to 5

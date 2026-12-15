@@ -1,8 +1,10 @@
 # GLOBENTRA
 
-**Your gateway to global opportunities.** GLOBENTRA helps students from Bangladesh find international
-scholarships and programmes, prepare their application documents, track their applications and get
-guidance, in English or Bangla.
+**Your gateway to global opportunities.** GLOBENTRA is a bilingual (English and Bangla) guidance platform
+for people in Bangladesh going abroad, with six services: **study abroad, medical treatment abroad,
+travel and tourism, overseas jobs, academic careers, and relocation and family.** Asking is free, the
+team aims to reply within 2 working days, and prices are shown before anyone pays. GLOBENTRA does not
+guarantee visas, admissions, jobs or treatment outcomes.
 
 Built with **React 19 + Vite + Tailwind CSS 4** (frontend) and **Node.js + Express 5 + MongoDB/Mongoose**
 (backend), with JWT authentication, bcrypt password hashing and zod input validation.
@@ -10,6 +12,13 @@ Built with **React 19 + Vite + Tailwind CSS 4** (frontend) and **Node.js + Expre
 ---
 
 ## Features
+
+### For everyone: the six services
+- **Homepage and service pages** (`/services/<kind>`): what we help with, what to have ready, published options with estimated costs in taka, FAQs and safety notes (for example "call 999" in an emergency, and job-fraud warnings).
+- **Ask for free help:** a short form, with optional questions per service (dates and budget for travel, who is moving for relocation…). Visitors can ask without an account; the confirmation shows a **reference** such as `MED-1001`.
+- **What do you need help with?** right after sign-up: any of the six services. The dashboard shows those first; the study profile is asked only of people who choose Study abroad. Changeable in Profile & settings.
+- **My enquiries** (`/enquiries`): status and progress, the next step, messages with the team (with an optional private picture or PDF), an **estimate** in taka with what it includes and excludes, accept or decline, then **pay** it on the checkout, and cancel.
+- **AI guide** for all six services (demo or live mode, clearly labelled): no diagnosis, no legal decisions, no invented prices or vacancies.
 
 ### For students
 
@@ -23,7 +32,7 @@ Built with **React 19 + Vite + Tailwind CSS 4** (frontend) and **Node.js + Expre
 - **Saved** (`/saved`): bookmarked opportunities.
 
 **Applying**
-- **Welcome step:** a short, skippable study profile right after sign-up (degree level, background, CGPA, English test and score, preferred countries, funding and budget). It powers the recommendations.
+- **Welcome step:** for people who choose Study abroad, a short, skippable study profile right after sign-up (degree level, background, CGPA, English test and score, preferred countries, funding and budget). It powers the recommendations.
 - **My Dashboard:** "Your next steps" (the 2–3 most urgent things to do now), saved deadlines, application progress, document requests and recommendations.
 - **My Applications** (`/applications`): track each application from planning to result, with deadlines (date, time and time zone), notes, a link and a checklist built from the opportunity's required documents.
 - **Free Templates** (`/document-templates`): tap a template to see its description, checklist and a preview, then download it (.docx).
@@ -70,7 +79,8 @@ Built with **React 19 + Vite + Tailwind CSS 4** (frontend) and **Node.js + Expre
   - A verification date is kept, and each listing's official-link status is shown.
 - **Categories**, **Homepage** content, **FAQs & guidance**, **Country guides** (English and Bangla, draft or published).
 - **Document templates** and the **review queue** (status, score, checklist, feedback, returned file). Applicants' files open on screen.
-- **Pricing** and **Orders** (including refunds).
+- **Service requests** (enquiry cases): filters (open, reply overdue, waiting for the customer, closed), a case page with the conversation and files, private notes, status with a reason, the next step, who handles it, an estimate or quote, and the full history.
+- **Pricing** and **Orders** (including refunds, and a "Test SSLCommerz connection" button).
 - **Messages** from the Contact page; **Site & contact info** (business name, email, phone and address, shown on the Contact page, footer and policies).
 - **Email:** how emails are sent, a test email, and the test inbox in test mode.
 - **Activity log:** who changed what, and when.

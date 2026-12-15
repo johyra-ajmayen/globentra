@@ -25,6 +25,7 @@ export const publicUser = (user) => ({
   role: user.role,
   emailVerified: Boolean(user.emailVerified),
   language: user.language || "en",
+  serviceInterests: user.serviceInterests || [],
   twoFactorEnabled: Boolean(user.twoFactor?.enabled),
   pendingEmail: user.pendingEmail || null, // a new address waiting for its confirmation link
 });

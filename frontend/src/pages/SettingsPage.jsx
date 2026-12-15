@@ -1,10 +1,12 @@
-import { Bell, Database, GraduationCap, KeyRound, Languages, Mail, Moon, Palette, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Bell, Compass, Database, GraduationCap, KeyRound, Languages, Mail, Moon, Palette, ShieldCheck, Sun, UserRound } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { LANGUAGES } from "../i18n/translate";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import ProfileForm from "../components/settings/ProfileForm";
 import StudyProfileForm from "../components/settings/StudyProfileForm";
+import ServiceInterestsForm from "../components/settings/ServiceInterestsForm";
+import { wantsStudy } from "../lib/services";
 import TwoFactorSettings from "../components/settings/TwoFactorSettings";
 import PasswordForm from "../components/settings/PasswordForm";
 import EmailForm from "../components/settings/EmailForm";
@@ -49,7 +51,9 @@ export default function SettingsPage() {
   // The sections, in order; the quick links at the top jump to them.
   const sections = [
     { id: "profile", icon: UserRound, title: t("settings.profile") },
-    { id: "study-profile", icon: GraduationCap, title: t("settings.studyProfile") },
+    { id: "services", icon: Compass, title: t("settings.services") },
+    // The study profile only matters to people who want to study abroad (or haven't chosen yet).
+    ...(wantsStudy(user) ? [{ id: "study-profile", icon: GraduationCap, title: t("settings.studyProfile") }] : []),
     { id: "change-email", icon: Mail, title: t("settings.email") },
     { id: "password", icon: KeyRound, title: t("settings.password") },
     ...(isAdmin ? [{ id: "two-step", icon: ShieldCheck, title: t("tfs.title") }] : []),
@@ -105,10 +109,16 @@ export default function SettingsPage() {
           </p>
         </Section>
 
-        {/* Feature 1: what the student is looking for ("/settings#study-profile" opens it) */}
-        <Section id="study-profile" icon={icon("study-profile")} title={t("settings.studyProfile")} description={t("settings.studyProfileText")}>
-          <StudyProfileForm />
+        <Section id="services" icon={icon("services")} title={t("settings.services")} description={t("settings.servicesText")}>
+          <ServiceInterestsForm />
         </Section>
+
+        {/* Feature 1: what the student is looking for ("/settings#study-profile" opens it) */}
+        {wantsStudy(user) && (
+          <Section id="study-profile" icon={icon("study-profile")} title={t("settings.studyProfile")} description={t("settings.studyProfileText")}>
+            <StudyProfileForm />
+          </Section>
+        )}
 
         {/* "/settings#change-email" opens it */}
         <Section id="change-email" icon={icon("change-email")} title={t("settings.email")} description={t("settings.emailText")}>

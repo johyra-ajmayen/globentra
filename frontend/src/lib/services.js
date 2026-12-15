@@ -1,4 +1,4 @@
-import { BookOpenCheck, Briefcase, HeartPulse, House, Plane } from "lucide-react";
+import { BookOpenCheck, Briefcase, GraduationCap, HeartPulse, House, Plane } from "lucide-react";
 
 // Services beyond study abroad (Phase 6). Anyone can ask for free help with one of them on its
 // page (/services/:kind); the team replies within 2 working days (backend:
@@ -16,6 +16,15 @@ export const SERVICES = [
 ];
 
 export const serviceByKind = (kind) => SERVICES.find((s) => s.kind === kind) || null;
+
+// All six services a person can say they need (after sign-up, in settings, on the dashboard).
+// Study abroad lives in Explore and the study tools; the other five on /services/:kind.
+export const SERVICE_CHOICES = [
+  { kind: "study", icon: GraduationCap, title: "services.studentsTitle", to: "/opportunities", tile: "bg-brand-soft text-brand-text" },
+  ...SERVICES.map(({ kind, icon, tone }) => ({ kind, icon, title: `services.${kind}.title`, to: `/services/${kind}`, tile: tone.tile })),
+];
+// No choice yet (older accounts) counts as "everything", so nothing disappears for them.
+export const wantsStudy = (user) => !user?.serviceInterests?.length || user.serviceInterests.includes("study");
 
 // Taka the way people in Bangladesh write it, with lakh grouping: "৳6,00,000" (Bangla digits in
 // Bangla: "৳৬,০০,০০০").

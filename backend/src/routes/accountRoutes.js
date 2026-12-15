@@ -1,7 +1,7 @@
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { protect } from "../middleware/authMiddleware.js";
-import { deleteMyAccount, exportMyData } from "../controllers/accountController.js";
+import { deleteMyAccount, exportMyData, updateServiceInterests } from "../controllers/accountController.js";
 import { getMyRecommendations, getStudyProfile, updateStudyProfile, skipProfileStep } from "../controllers/recommendationController.js";
 
 const router = express.Router();
@@ -24,6 +24,7 @@ router.get("/export", exportLimiter, exportMyData);
 router.delete("/", deleteLimiter, deleteMyAccount);
 
 // Study profile and the recommendations made from it (feature 1)
+router.put("/interests", updateServiceInterests); // which of the six services the person needs
 router.get("/study-profile", getStudyProfile);
 router.put("/study-profile", updateStudyProfile);
 router.post("/study-profile/skip", skipProfileStep);

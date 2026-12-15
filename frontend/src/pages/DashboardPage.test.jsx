@@ -50,6 +50,27 @@ describe("DashboardPage", () => {
     expect(within(tools).getByRole("link", { name: "Community" })).toHaveAttribute("href", "/community");
   });
 
+  it("for someone who chose other services than study, it shows their enquiries and services, not the study panels", async () => {
+    localStorage.setItem("globentra_token", "saved");
+    fakeBackend({
+      "GET /auth/me": { body: { user: { ...student, serviceInterests: ["medical", "relocation"] } } },
+      "GET /dashboard": { body: dashboard },
+      "GET /services/enquiries": { body: { enquiries: [{ reference: "MED-1001", service: "medical", status: "waiting-customer", needsAction: true }], waitingForVerification: 0 } },
+    });
+    renderWithRouter(<AuthProvider><DashboardPage /></AuthProvider>, { route: "/dashboard" });
+    expect(await screen.findByRole("heading", { name: "Welcome back, Amina." })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ask for free help" })).toHaveAttribute("href", "/services");
+    expect(await screen.findByRole("link", { name: /Medical treatment abroad MED-1001/ })).toHaveAttribute("href", "/enquiries/MED-1001");
+    const services = screen.getByRole("heading", { name: "Your services" }).closest("section");
+    expect(within(services).getByRole("link", { name: "Medical treatment abroad" })).toHaveAttribute("href", "/services/medical");
+    expect(within(services).getByRole("link", { name: "Relocation and family" })).toHaveAttribute("href", "/services/relocation");
+    expect(within(services).queryByRole("link", { name: "Study abroad" })).not.toBeInTheDocument();
+    // No study panels or study tools.
+    expect(screen.queryByText("Saved opportunities")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Book a consultation" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Cost planner" })).not.toBeInTheDocument();
+  });
+
   it("counts a single deadline in the singular", async () => {
     renderDashboard({ "GET /dashboard": { body: { ...dashboard, applications: { ...dashboard.applications, upcomingDeadlines: [{ _id: "a9", title: "Erasmus application", status: "preparing", deadline: "2099-01-01T00:00:00Z", checklistDone: 1, checklistTotal: 4 }] } } } });
     expect(await screen.findByText(/You have 1 application deadline in the next 60 days/)).toBeInTheDocument();

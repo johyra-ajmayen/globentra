@@ -50,7 +50,8 @@ Chosen by dependency and presentation impact:
 - [x] 6. AI guide for all six services (demo and live), with emergency, jobs-fraud and legal-limit rules.
 - [x] 7a. Paying an accepted estimate through the existing orders (sandbox/SSLCommerz), with refunds shown on the enquiry.
 - [x] 7b. Private files on enquiry messages (customer and team), signed links, removed with the enquiry or the account.
-- [ ] 7c. Staff roles and the holiday calendar: waiting for owner decisions.
+- [x] 7c. Universal account: "What do you need help with?" after sign-up (six services); the study profile only for Study abroad; a services-first dashboard; "Member" instead of "Applicant"; README rewritten for six services.
+- [ ] 7d. Staff roles and the holiday calendar: waiting for owner decisions.
 
 ## Decisions that need the owner
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import User from "../models/user.js";
+import User, { SERVICE_INTERESTS } from "../models/user.js";
+import { publicUser } from "./authController.js";
 import SavedOpportunity from "../models/savedOpportunity.js";
 import Application from "../models/application.js";
 import DocumentRequest from "../models/documentRequest.js";
@@ -29,7 +30,7 @@ export const exportMyData = async (req, res) => {
     const userId = req.user._id;
     const [user, saved, applications, requests, orders, notifications, searches, posts, answers, consultations, costPlans, interviewPractices, supportTickets, waitlists] = await Promise.all([
       // The default query never includes the password or token hashes (select: false fields).
-      User.findById(userId).select("fullName email role emailVerified emailNotifications language studyProfile isActive createdAt updatedAt").lean(),
+      User.findById(userId).select("fullName email role emailVerified emailNotifications language serviceInterests studyProfile isActive createdAt updatedAt").lean(),
       SavedOpportunity.find({ user: userId }).populate("opportunity", "title country").sort({ createdAt: -1 }).lean(),
       Application.find({ user: userId }).sort({ createdAt: -1 }).lean(),
       DocumentRequest.find({ user: userId }).sort({ createdAt: -1 }).lean(),
@@ -116,5 +117,22 @@ export const deleteMyAccount = async (req, res) => {
   } catch (error) {
     console.error("Delete account error:", error.message);
     res.status(500).json({ message: "Could not delete your account. Please try again." });
+  }
+};
+
+// PUT /api/account/interests   body: { interests: ["medical", "travel", ...] }
+// What the person needs help with; it shapes their dashboard. Any of the six, or none.
+const interestsSchema = z.object({
+  interests: z.array(z.enum(SERVICE_INTERESTS)).max(SERVICE_INTERESTS.length).transform((list) => [...new Set(list)]),
+});
+export const updateServiceInterests = async (req, res) => {
+  try {
+    const parsed = interestsSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: "Please choose from the listed services." });
+    const user = await User.findByIdAndUpdate(req.user._id, { $set: { serviceInterests: parsed.data.interests } }, { returnDocument: "after" });
+    res.json({ user: publicUser(user) });
+  } catch (error) {
+    console.error("Update service interests error:", error.message);
+    res.status(500).json({ message: "Could not save your choice" });
   }
 };

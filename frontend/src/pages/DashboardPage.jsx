@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
-  ArrowRight, BellRing, BookOpen, Bookmark, CalendarClock, Calculator, Compass, Download, FileText, Hourglass, Inbox, ListChecks, MessagesSquare, Mic, Plus, Settings, Target, UserRoundPen, Video,
+  ArrowRight, BellRing, BookOpen, Bookmark, CalendarClock, Calculator, Compass, Download, FileText, HandHeart, Hourglass, Inbox, ListChecks, MessagesSquare, Mic, Plus, Settings, Target, UserRoundPen, Video,
 } from "lucide-react";
 import { formatSlot } from "../lib/consultations";
 import { applicationStatusTone } from "../lib/applicationOptions";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import { SERVICE_CHOICES, wantsStudy } from "../lib/services";
 import Badge from "../components/Badge";
 import SaveButton from "../components/SaveButton";
 import VerifyEmailBanner from "../components/VerifyEmailBanner";
@@ -54,14 +55,14 @@ function StatTile({ label, value, hint, icon: Icon, to, tone = "brand" }) {
 }
 
 // The welcome banner: greeting, one line about where the student stands, quick actions.
-function Hero({ firstName, data }) {
+function Hero({ firstName, data, study = true }) {
   const { t, n, lang } = useLanguage();
   const [today] = useState(() => new Date());
-  let line = t("dash.intro");
+  let line = t(study ? "dash.intro" : "dash.introServices");
   if (data?.applications.offers) line = t("dash.heroOffer");
   else if (data?.applications.upcomingDeadlines.length === 1) line = t("dash.heroDeadlineOne");
   else if (data?.applications.upcomingDeadlines.length) line = t("dash.heroDeadlines", { count: n(data.applications.upcomingDeadlines.length) });
-  else if (data && !data.applications.total) line = t("dash.heroStart");
+  else if (study && data && !data.applications.total) line = t("dash.heroStart");
   const action = "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition";
   return (
     <section className="relative overflow-hidden rounded-3xl bg-linear-to-r from-brand to-[#5B3E96] p-6 text-white shadow-lg shadow-brand/20 sm:p-8">
@@ -73,6 +74,7 @@ function Hero({ firstName, data }) {
         </p>
         <h1 className="mt-2 text-3xl font-semibold md:text-4xl">{t("dash.welcome", { name: firstName })}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-white/85">{line}</p>
+        {study ? (
         <div className="mt-5 flex flex-wrap gap-2">
           <Link to="/opportunities" className={`${action} bg-white text-[#5B3E96] hover:bg-white/90`}>
             <Compass size={16} aria-hidden="true" /> {t("services.studentsCta")}
@@ -84,6 +86,16 @@ function Hero({ firstName, data }) {
             <Video size={16} aria-hidden="true" /> {t("user.consultations")}
           </Link>
         </div>
+        ) : (
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link to="/services" className={`${action} bg-white text-[#5B3E96] hover:bg-white/90`}>
+            <HandHeart size={16} aria-hidden="true" /> {t("services.ask")}
+          </Link>
+          <Link to="/enquiries" className={`${action} bg-white/15 text-white hover:bg-white/25`}>
+            <Inbox size={16} aria-hidden="true" /> {t("user.enquiries")}
+          </Link>
+        </div>
+        )}
       </div>
     </section>
   );
@@ -99,12 +111,15 @@ const TOOLS = [
   { to: "/guidance", key: "footer.faqs", icon: BookOpen },
 ];
 
-function QuickTools() {
+// Tools that help whatever the service (the rest are for studying abroad).
+const GENERAL_TOOLS = ["/document-templates", "/community", "/guidance"];
+
+function QuickTools({ study = true }) {
   const { t } = useLanguage();
   return (
     <Panel title={t("dash.tools")}>
       <ul className="grid grid-cols-2 gap-2">
-        {TOOLS.map(({ to, key, icon: Icon }) => (
+        {TOOLS.filter((tool) => study || GENERAL_TOOLS.includes(tool.to)).map(({ to, key, icon: Icon }) => (
           <li key={to}>
             <Link to={to} className="flex h-full items-center gap-2 rounded-xl border border-line bg-page px-3 py-2.5 text-sm font-medium text-ink transition hover:border-brand-text hover:text-brand-text">
               <Icon size={16} aria-hidden="true" className="shrink-0 text-brand-text" /> {t(key)}
@@ -285,6 +300,28 @@ function DashboardEnquiries() {
   );
 }
 
+// The services the person chose (after sign-up or in settings), as shortcuts to each service.
+function YourServices({ kinds }) {
+  const { t } = useLanguage();
+  const chosen = SERVICE_CHOICES.filter((c) => kinds.includes(c.kind));
+  return (
+    <Panel title={t("dash.yourServices")} icon={Compass} linkTo="/settings#services" linkLabel={t("dash.changeServices")}>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {chosen.map(({ kind, icon: Icon, title, to, tile }) => (
+          <li key={kind}>
+            <Link to={to} className="flex h-full items-center gap-3 rounded-xl border border-line bg-page px-3 py-3 text-sm font-medium text-ink transition hover:border-brand-text hover:text-brand-text">
+              <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tile}`}><Icon size={18} /></span>
+              <span className="flex-1">{t(title)}</span>
+              <ArrowRight size={15} aria-hidden="true" className="text-ink-muted" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-ink-muted">{t("dash.servicesPromise")}</p>
+    </Panel>
+  );
+}
+
 // Visa interview practice (Phase 5): the latest practice's score, or an invitation to practise.
 function DashboardInterview() {
   const { t, n, country } = useLanguage();
@@ -456,16 +493,18 @@ export default function DashboardPage() {
 
   const firstName = (user?.fullName || "").split(" ")[0];
   const data = result.data;
+  // People who didn't choose Study abroad get their services first, without the study panels.
+  const study = wantsStudy(user);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-      <Hero firstName={firstName} data={data} />
+      <Hero firstName={firstName} data={data} study={study} />
 
       {/* The 2-3 most urgent things to do now (Phase 1) */}
       {!loading && data && <NextSteps steps={data.nextSteps || []} />}
 
       <VerifyEmailBanner className="mt-6" />
-      <ProfilePrompt />
+      {study && <ProfilePrompt />}
 
       {loading && (
         <div className="mt-6 space-y-6" aria-busy="true">
@@ -486,7 +525,32 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {!loading && data && (
+      {!loading && data && !study && (
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+          <div className="min-w-0 space-y-6 lg:col-span-2">
+            <DashboardEnquiries />
+            <YourServices kinds={user.serviceInterests} />
+          </div>
+          <div className="min-w-0 space-y-6">
+            <Panel title={t("dash.yourRequests")} icon={FileText} linkTo={STUDIO_REQUESTS} linkLabel={t("dash.openStudio")}>
+              {data.requests.recent.length ? (
+                <ul className="divide-y divide-line">
+                  {data.requests.recent.map((req) => <RequestRow key={req._id} req={req} />)}
+                </ul>
+              ) : (
+                <EmptyNote>
+                  <FileText size={22} className="mx-auto mb-2 text-brand-text" aria-hidden="true" />
+                  {t("dash.noRequestsServices")}{" "}
+                  <Link to="/document-studio" className="font-semibold text-brand-text hover:underline">{t("dash.startRequest")}</Link>
+                </EmptyNote>
+              )}
+            </Panel>
+            <QuickTools study={false} />
+          </div>
+        </div>
+      )}
+
+      {!loading && data && study && (
         <>
           {/* Headline numbers */}
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
