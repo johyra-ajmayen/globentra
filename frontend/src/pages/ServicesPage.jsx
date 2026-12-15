@@ -81,7 +81,7 @@ function ServiceList() {
   const { t } = useLanguage();
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-12">
-      <header className="relative overflow-hidden rounded-3xl bg-linear-to-r from-brand to-[#5B3E96] p-6 text-white shadow-lg shadow-brand/20 sm:p-10">
+      <header className="relative overflow-hidden rounded-3xl bg-linear-to-r from-brand to-[#3B2D5E] p-6 text-white shadow-lg shadow-brand/20 sm:p-10">
         <div aria-hidden="true" className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
         <div aria-hidden="true" className="absolute -bottom-24 right-32 h-48 w-48 rounded-full bg-white/5" />
         {/* A small 3D collage of the services (wide screens) */}
@@ -107,7 +107,7 @@ function ServiceList() {
         <ul className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {/* Study abroad: has its own pages (opportunities, applications, documents) */}
           <li className="group animate-fade-in flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none">
-            <div className="relative flex h-40 items-end overflow-hidden bg-linear-to-br from-brand to-[#5B3E96] p-4 text-white">
+            <div className="relative flex h-40 items-end overflow-hidden bg-linear-to-br from-brand to-[#3B2D5E] p-4 text-white">
               <div aria-hidden="true" className="absolute -left-8 -top-10 h-32 w-32 rounded-full bg-white/10" />
               <ServiceArt kind="study" className="absolute -right-2 bottom-0 h-36 w-44 transition duration-500 group-hover:scale-105" />
               <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur"><GraduationCap size={22} aria-hidden="true" /></span>
@@ -553,12 +553,13 @@ function ServiceOptions({ service, onAsk }) {
       <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {shown.map((o) => (
           <li key={o._id} className="animate-fade-in flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none">
-            <div className={`relative flex items-start justify-between gap-2 bg-linear-to-br px-4 py-3 text-white ${tone.banner}`}>
+            {/* A soft tint of the service colour, so the cards stay calm next to each other */}
+            <div className={`relative flex items-start justify-between gap-2 border-b border-line/60 px-4 py-2.5 ${tone.tile}`}>
               <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold">
                 {o.country ? <MapPin size={13} aria-hidden="true" /> : <Globe2 size={13} aria-hidden="true" />}
                 <span className="truncate">{o.country ? [o.city, countryName(o.country)].filter(Boolean).join(", ") : t("services.anyCountry")}</span>
               </p>
-              {o.tag && <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-[#282333]">{o.tag}</span>}
+              {o.tag && <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-ink shadow-sm">{o.tag}</span>}
             </div>
             <div className="flex flex-1 flex-col p-4">
               <h3 className="font-sans text-base font-semibold leading-snug text-ink">{o.title}</h3>

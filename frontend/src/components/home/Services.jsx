@@ -9,7 +9,7 @@ import { useLanguage } from "../../context/LanguageContext";
 // (opportunities, applications, documents); the other five have /services/:kind with options and
 // "Ask for free help". Each card has its own 3D picture and colour.
 const CARDS = [
-  { kind: "study", to: "/opportunities", banner: "from-brand to-[#5B3E96]", title: "services.studentsTitle", who: "services.studentsWho", text: "services.studentsText" },
+  { kind: "study", to: "/opportunities", banner: "from-brand to-[#3B2D5E]", title: "services.studentsTitle", who: "services.studentsWho", text: "services.studentsText" },
   ...SERVICES.map(({ kind, tone }) => ({
     kind, to: `/services/${kind}`, banner: tone.banner, title: `services.${kind}.title`, who: `services.${kind}.who`, text: `services.${kind}.short`,
   })),

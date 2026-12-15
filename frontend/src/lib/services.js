@@ -8,11 +8,11 @@ import { BookOpenCheck, Briefcase, GraduationCap, HeartPulse, House, Plane } fro
 //   ready: how many "services.<kind>.readyN" (what to have at hand)
 //   tone:  the service's colour: a gradient for its banner, and a soft tile for its icon
 export const SERVICES = [
-  { kind: "medical", icon: HeartPulse, items: 6, ready: 5, tone: { banner: "from-rose-600 to-rose-800", tile: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300" } },
-  { kind: "travel", icon: Plane, items: 6, ready: 5, tone: { banner: "from-sky-600 to-sky-800", tile: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300" } },
-  { kind: "jobs", icon: Briefcase, items: 6, ready: 5, tone: { banner: "from-amber-600 to-amber-800", tile: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" } },
-  { kind: "academic", icon: BookOpenCheck, items: 6, ready: 5, tone: { banner: "from-emerald-600 to-emerald-800", tile: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" } },
-  { kind: "relocation", icon: House, items: 6, ready: 5, tone: { banner: "from-indigo-600 to-indigo-800", tile: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" } },
+  { kind: "medical", icon: HeartPulse, items: 6, ready: 5, tone: { banner: "from-[#A04E7C] to-[#3B2D5E]", tile: "bg-[#F5E8EF] text-[#8A3F69] dark:bg-[#A04E7C]/25 dark:text-[#E7AFCD]" } },
+  { kind: "travel", icon: Plane, items: 6, ready: 5, tone: { banner: "from-[#46679F] to-[#3B2D5E]", tile: "bg-[#E7EDF6] text-[#3B5788] dark:bg-[#46679F]/25 dark:text-[#A9C1E8]" } },
+  { kind: "jobs", icon: Briefcase, items: 6, ready: 5, tone: { banner: "from-[#56647D] to-[#3B2D5E]", tile: "bg-[#EAEDF2] text-[#4A566C] dark:bg-[#56647D]/25 dark:text-[#BCC6D8]" } },
+  { kind: "academic", icon: BookOpenCheck, items: 6, ready: 5, tone: { banner: "from-[#3B7F77] to-[#3B2D5E]", tile: "bg-[#E3F0EE] text-[#2F6A63] dark:bg-[#3B7F77]/25 dark:text-[#9FD3CB]" } },
+  { kind: "relocation", icon: House, items: 6, ready: 5, tone: { banner: "from-[#8A672B] to-[#3B2D5E]", tile: "bg-[#F4EDE0] text-[#7A5A22] dark:bg-[#8A672B]/25 dark:text-[#E5C98F]" } },
 ];
 
 export const serviceByKind = (kind) => SERVICES.find((s) => s.kind === kind) || null;
