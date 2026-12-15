@@ -1,130 +1,254 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, MapPin } from "lucide-react";
+import { ArrowRight, LayoutGrid, MapPin } from "lucide-react";
 import { api } from "../../lib/api";
 import { flagFor } from "../../lib/countries";
 import { countryPhoto } from "../../lib/placePhotos";
+import { typeVisuals } from "../../lib/opportunityVisuals";
 import { useLanguage } from "../../context/LanguageContext";
 import { useHomepage } from "../../context/HomepageContext";
 import Landmark from "../../assets/illustrations/Landmark";
 import Reveal from "../Reveal";
 
-// A visually engaging destination grid.
-// When the admin has configured featured destinations in the Homepage CMS, those
-// are shown. Otherwise the country list comes from the live backend (countries that
-// actually have published opportunities). Flags are Unicode emoji (no image files).
+// The order the kind filters appear in (only kinds that have listings are shown).
+const KIND_ORDER = ["scholarship", "university", "fellowship", "exchange", "course", "event", "destination"];
+// How many country tiles show before "Show all countries".
+const FIRST_TILES = 8;
+
+// Where people can go, and what is open there.
+// The live backend says, for every country, how many published opportunities of
+// each kind it has (scholarships, universities, fellowships, exchanges, courses,
+// events). Visitors filter by kind with one tap; each tile shows its counts and
+// opens the matching list. When the admin has configured featured destinations
+// in the Homepage CMS, their labels and order are used for those countries.
 export default function Destinations() {
-  const { t, country } = useLanguage();
+  const { t, n, country } = useLanguage();
   const { content } = useHomepage();
-  const [countries, setCountries] = useState([]);
+  const [destinations, setDestinations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [kind, setKind] = useState("all");
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
-    // Skip the live fetch entirely when the CMS already provides destinations.
-    if (content?.featuredDestinations?.length) {
-      Promise.resolve().then(() => setLoading(false));
-      return;
-    }
-
     let ignore = false;
     api("/opportunities/filters")
-      .then((data) => { if (!ignore) setCountries(data.countries || []); })
+      .then((data) => {
+        if (ignore) return;
+        // Older backends only send country names; treat them as "count unknown".
+        const list = data.destinations?.length
+          ? data.destinations
+          : (data.countries || []).map((name) => ({ country: name, total: 0, types: {} }));
+        setDestinations(list);
+      })
       .catch(() => {}) // on failure the section simply shows the "all countries" tile
       .finally(() => { if (!ignore) setLoading(false); });
     return () => { ignore = true; };
-  }, [content]);
+  }, []);
 
-  // Prefer the CMS-configured destinations; otherwise the live country list.
-  const configured = content?.featuredDestinations || [];
-  const tiles = configured.length
-    ? configured.map((d) => ({ name: d.country, label: d.label }))
-    : countries.map((name) => ({ name, label: "" }));
+  // CMS featured destinations come first, with their own labels.
+  const configured = content?.featuredDestinations;
+  const tiles = useMemo(() => {
+    const byName = new Map(destinations.map((d) => [d.country, d]));
+    const featured = (configured || []).map((d) => ({
+      ...(byName.get(d.country) || { country: d.country, total: 0, types: {} }),
+      label: d.label,
+    }));
+    const featuredNames = new Set(featured.map((d) => d.country));
+    return [...featured, ...destinations.filter((d) => !featuredNames.has(d.country))];
+  }, [configured, destinations]);
+
+  // The kinds that actually have listings, with how many in total.
+  const kinds = useMemo(() => {
+    const totals = {};
+    for (const d of destinations) {
+      for (const [type, count] of Object.entries(d.types || {})) totals[type] = (totals[type] || 0) + count;
+    }
+    return KIND_ORDER.filter((type) => totals[type] > 0).map((type) => ({ type, count: totals[type] }));
+  }, [destinations]);
+
+  const filtered = kind === "all"
+    ? tiles
+    : tiles
+        .filter((d) => d.types?.[kind] > 0)
+        .sort((a, b) => b.types[kind] - a.types[kind] || a.country.localeCompare(b.country));
+  const visible = showAll ? filtered : filtered.slice(0, FIRST_TILES);
+  const hidden = filtered.length - visible.length;
+
+  const pick = (next) => { setKind(next); setShowAll(false); };
+  const tileLink = (name) => kind === "all"
+    ? `/destinations/${encodeURIComponent(name)}`
+    : `/opportunities?country=${encodeURIComponent(name)}&type=${kind}`;
+  const countText = (count) => t(count === 1 ? "explore.countOne" : "explore.countMany", { count: n(count) });
 
   return (
-    <section className="border-y border-line bg-surface py-12 md:py-16">
+    <section className="border-y border-line bg-surface py-12 md:py-16" aria-labelledby="dest-heading">
       <div className="mx-auto max-w-7xl px-6">
 
         <Reveal className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("dest.eyebrow")}</p>
-          <h2 className="mt-3 text-3xl font-semibold text-ink md:text-4xl">{t("dest.heading")}</h2>
-          <p className="mt-3 leading-7 text-ink-muted">
-            {t("dest.intro")}
-          </p>
+          <h2 id="dest-heading" className="mt-3 text-3xl font-semibold text-ink md:text-4xl">{t("dest.heading")}</h2>
+          <p className="mt-3 leading-7 text-ink-muted">{t("dest.intro")}</p>
         </Reveal>
 
-        <div className="mt-8 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        {/* One tap filters the countries by kind of opportunity */}
+        {kinds.length > 1 && (
+          <div role="group" aria-label={t("dest.filterLabel")} className="mt-8 -mx-6 overflow-x-auto px-6 pb-1">
+            <div className="flex w-max gap-2 md:mx-auto md:w-auto md:flex-wrap md:justify-center">
+              <KindChip active={kind === "all"} onClick={() => pick("all")} icon={LayoutGrid}
+                label={t("dest.allKinds")} count={n(tiles.reduce((sum, d) => sum + (d.total || 0), 0))} />
+              {kinds.map(({ type, count }) => (
+                <KindChip key={type} active={kind === type} onClick={() => pick(type)}
+                  icon={typeVisuals[type]?.icon || MapPin} label={t(`types.${type}`)} count={n(count)} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Screen readers hear how many countries match the chosen kind */}
+        <p className="sr-only" aria-live="polite">
+          {loading ? "" : t("dest.matching", { count: n(filtered.length) })}
+        </p>
+
+        <ul className="mt-6 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
           {loading && tiles.length === 0
             ? Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="aspect-4/5 animate-pulse rounded-2xl bg-line" />
+                <li key={i} className="aspect-4/5 animate-pulse rounded-2xl bg-line" />
               ))
-            : tiles.map(({ name, label }, index) => {
+            : visible.map((d, index) => {
+                const name = d.country;
                 const photo = countryPhoto(name); // a real photo when we have one
+                const count = kind === "all" ? d.total : d.types?.[kind] || 0;
+                // Up to three kinds this country has, most first
+                const badges = Object.entries(d.types || {})
+                  .filter(([type, c]) => c > 0 && typeVisuals[type])
+                  .sort((a, b) => b[1] - a[1])
+                  .slice(0, 3);
                 return (
-                <Reveal key={name} delay={index * 80}>
-                  <Link
-                    to={`/destinations/${encodeURIComponent(name)}`}
-                    className="group relative flex aspect-4/5 flex-col justify-between overflow-hidden rounded-2xl border border-line bg-linear-to-br from-brand-soft to-surface p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-text/60 hover:shadow-lg motion-reduce:transform-none"
-                  >
-                    {photo ? (
-                      <>
-                        {/* Decorative: the country name is written on the tile */}
-                        <img
-                          src={photo.src}
-                          alt=""
-                          width={1200}
-                          height={675}
-                          loading="lazy"
-                          decoding="async"
-                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
-                          onError={(e) => { e.currentTarget.style.display = "none"; }}
-                        />
-                        {/* Dark fade at the bottom keeps the white text readable on any photo */}
-                        <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-black/80 via-black/25 to-black/5" />
-                      </>
-                    ) : (
-                      /* Illustrated landmark silhouette (decorative) */
-                      <Landmark country={name} className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full text-brand-text" />
-                    )}
-                    {/* The flag only on illustrated tiles: a photo already shows the place
-                        (and Windows draws flag emoji as letters, which look odd on a photo). */}
-                    <span aria-hidden="true" className="relative text-4xl leading-none drop-shadow-sm transition-transform duration-300 group-hover:scale-110 motion-reduce:transform-none sm:text-5xl">
-                      {photo ? "" : flagFor(name)}
-                    </span>
-                    <div className="relative">
-                      <p className={`flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide ${photo ? "text-white/85" : "text-ink-muted"}`}>
-                        <MapPin size={12} aria-hidden="true" /> {t("dest.tile")}
-                      </p>
-                      <h3 className={`mt-1 font-display text-lg font-semibold leading-tight sm:text-xl ${photo ? "text-white" : "text-ink"}`}>{label || country(name)}</h3>
-                      <span className={`mt-1 inline-flex items-center gap-1 text-sm font-medium ${photo ? "text-warm" : "text-brand-text"}`}>
-                        {t("dest.explore")}
-                        <ArrowRight size={14} aria-hidden="true" className="transition group-hover:translate-x-0.5" />
-                      </span>
-                    </div>
-                  </Link>
-                </Reveal>
+                  <li key={name}>
+                    <Reveal delay={Math.min(index, 7) * 60} className="h-full">
+                      <Link
+                        to={tileLink(name)}
+                        className="group relative flex aspect-4/5 flex-col justify-between overflow-hidden rounded-2xl border border-line bg-linear-to-br from-brand-soft to-surface p-4 transition duration-300 hover:-translate-y-1 hover:border-brand-text/60 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-text focus-visible:ring-offset-2 motion-reduce:transform-none sm:p-5"
+                      >
+                        {photo ? (
+                          <>
+                            {/* Decorative: the country name is written on the tile */}
+                            <img
+                              src={photo.src}
+                              alt=""
+                              width={1200}
+                              height={675}
+                              loading="lazy"
+                              decoding="async"
+                              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
+                              onError={(e) => { e.currentTarget.style.display = "none"; }}
+                            />
+                            {/* Dark fade keeps the white text readable on any photo */}
+                            <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-black/85 via-black/30 to-black/10" />
+                          </>
+                        ) : (
+                          /* Illustrated landmark silhouette (decorative) */
+                          <Landmark country={name} className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full text-brand-text" />
+                        )}
+
+                        <div className="relative flex items-start justify-between gap-2">
+                          {/* The flag only on illustrated tiles: a photo already shows the place */}
+                          <span aria-hidden="true" className="text-4xl leading-none drop-shadow-sm transition-transform duration-300 group-hover:scale-110 motion-reduce:transform-none sm:text-5xl">
+                            {photo ? "" : flagFor(name)}
+                          </span>
+                          {/* Kinds available here, as small icons */}
+                          {badges.length > 0 && (
+                            <span aria-hidden="true" className="flex gap-1">
+                              {badges.map(([type]) => {
+                                const Icon = typeVisuals[type].icon;
+                                return (
+                                  <span key={type} className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${photo ? "bg-white/90 text-ink" : "bg-surface text-brand-text"} shadow-sm`}>
+                                    <Icon size={14} />
+                                  </span>
+                                );
+                              })}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="relative">
+                          {count > 0 && (
+                            <p className={`flex items-center gap-1.5 text-xs font-semibold ${photo ? "text-white/90" : "text-ink-muted"}`}>
+                              <MapPin size={12} aria-hidden="true" />
+                              {kind === "all" ? countText(count) : `${n(count)} · ${t(`types.${kind}`)}`}
+                            </p>
+                          )}
+                          <h3 className={`mt-1 font-display text-lg font-semibold leading-tight sm:text-xl ${photo ? "text-white" : "text-ink"}`}>{d.label || country(name)}</h3>
+                          {/* Spelled out for screen readers: the icons above are decorative */}
+                          {badges.length > 0 && (
+                            <span className="sr-only">
+                              {badges.map(([type, c]) => `${n(c)} ${t(`types.${type}`)}`).join(", ")}
+                            </span>
+                          )}
+                          <span className={`mt-1 inline-flex items-center gap-1 text-sm font-medium ${photo ? "text-warm" : "text-brand-text"}`}>
+                            {t("dest.explore")}
+                            <ArrowRight size={14} aria-hidden="true" className="transition group-hover:translate-x-0.5" />
+                          </span>
+                        </div>
+                      </Link>
+                    </Reveal>
+                  </li>
                 );
               })}
 
-          {/* Always-present "all countries" tile */}
+          {/* Always-present "all opportunities" tile, keeping the chosen kind */}
           {!loading && (
-            <Reveal delay={tiles.length * 80}>
+            <li>
               <Link
-                to="/opportunities"
-                className="group flex aspect-4/5 flex-col justify-between rounded-2xl bg-brand p-5 text-white transition hover:bg-brand-hover"
+                to={kind === "all" ? "/opportunities" : `/opportunities?type=${kind}`}
+                className="group flex aspect-4/5 h-full flex-col justify-between rounded-2xl bg-brand p-4 text-white transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-text focus-visible:ring-offset-2 sm:p-5"
               >
                 <MapPin size={28} aria-hidden="true" className="text-warm" />
                 <div>
-                  <h3 className="font-display text-lg font-semibold leading-tight sm:text-xl">{t("dest.allTitle")}</h3>
+                  <h3 className="font-display text-lg font-semibold leading-tight sm:text-xl">
+                    {kind === "all" ? t("dest.allTitle") : t("dest.allOfKind", { kind: t(`types.${kind}`) })}
+                  </h3>
                   <p className="mt-1 text-sm text-white/90">{t("dest.allText")}</p>
                   <span className="mt-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 transition group-hover:translate-x-1">
                     <ArrowRight size={16} aria-hidden="true" />
                   </span>
                 </div>
               </Link>
-            </Reveal>
+            </li>
           )}
-        </div>
+        </ul>
+
+        {(hidden > 0 || (showAll && filtered.length > FIRST_TILES)) && (
+          <div className="mt-6 text-center">
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              aria-expanded={showAll}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-raised px-5 text-sm font-semibold text-ink transition hover:border-brand-text/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-text"
+            >
+              {showAll ? t("dest.showFewer") : t("dest.showAll", { count: n(filtered.length) })}
+            </button>
+          </div>
+        )}
       </div>
     </section>
+  );
+}
+
+// A filter button: icon, kind name and how many listings it has.
+function KindChip({ active, onClick, icon: Icon, label, count }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-text focus-visible:ring-offset-2 ${
+        active ? "border-brand bg-brand text-white" : "border-line bg-raised text-ink hover:border-brand-text/60"
+      }`}
+    >
+      <Icon size={16} aria-hidden="true" />
+      {label}
+      <span className={`rounded-full px-2 py-0.5 text-xs ${active ? "bg-white/20" : "bg-brand-soft text-brand-text"}`}>{count}</span>
+    </button>
   );
 }

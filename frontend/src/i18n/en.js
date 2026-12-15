@@ -109,13 +109,18 @@ const en = {
   "opps.viewDetails": "View details",
 
   // Homepage: destinations
-  "dest.eyebrow": "Study destinations",
+  "dest.eyebrow": "Destinations",
   "dest.heading": "Where will you go?",
-  "dest.intro": "Choose a country to see the scholarships and universities published for it.",
-  "dest.tile": "Study destination",
-  "dest.explore": "Explore",
+  "dest.intro": "Scholarships, universities, fellowships, exchanges, courses and events by country. Pick a kind, then tap a country to see what is open.",
+    "dest.explore": "Explore",
   "dest.allTitle": "See every country",
   "dest.allText": "Browse all published opportunities.",
+  "dest.filterLabel": "Show countries with",
+  "dest.allKinds": "Everything",
+  "dest.matching": "{count} countries match",
+  "dest.allOfKind": "All {kind}",
+  "dest.showAll": "Show all {count} countries",
+  "dest.showFewer": "Show fewer countries",
 
   // Homepage: how it works
   "how.eyebrow": "How it works",

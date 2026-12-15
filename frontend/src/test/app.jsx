@@ -144,7 +144,7 @@ const commonRoutes = {
   "GET /notifications/unread-count": { body: { unreadCount: 1 } },
   "GET /notifications": { body: { notifications: [notification], unreadCount: 1 } },
   "GET /notifications/preferences": { body: { emailNotifications: true } },
-  "GET /opportunities/filters": { body: { countries: ["Germany", "Japan"] } },
+  "GET /opportunities/filters": { body: { countries: ["Germany", "Japan"], destinations: [{ country: "Germany", total: 2, types: { scholarship: 1, fellowship: 1 } }, { country: "Japan", total: 1, types: { exchange: 1 } }] } },
   "GET /categories": { body: { categories: [{ _id: "c1", slug: "scholarships", name: "Scholarships", kind: "category", icon: "graduation-cap", order: 1 }] } },
   "GET /opportunities": { body: { opportunities: [opportunity], total: 1, page: 1, pages: 1 } },
   "GET /opportunities/o1": { body: { opportunity } },

@@ -84,3 +84,18 @@ test("operators hidden in the new parameters are ignored", async () => {
   assert.equal(res.status, 200);
   assert.deepEqual(res.body.opportunities.map((o) => o.title), ["Visible"]);
 });
+
+test("filter options count every kind of published opportunity per country (homepage destinations)", async () => {
+  await make("DAAD", { country: "Germany" });
+  await make("Humboldt", { country: "Germany", type: "fellowship" });
+  await make("TUM", { country: "Germany", type: "university" });
+  await make("MEXT", { country: "Japan" });
+  await make("Hidden draft", { country: "Japan", type: "event", status: "draft" });
+  const res = await request(app).get("/api/opportunities/filters");
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.countries, ["Germany", "Japan"]);
+  assert.deepEqual(res.body.destinations, [
+    { country: "Germany", total: 3, types: { scholarship: 1, fellowship: 1, university: 1 } },
+    { country: "Japan", total: 1, types: { scholarship: 1 } },
+  ]);
+});

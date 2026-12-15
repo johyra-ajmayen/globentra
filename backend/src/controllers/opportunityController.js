@@ -308,8 +308,23 @@ export const getCountryOverview = async (req, res) => {
 // GET /api/opportunities/filters  -> the countries that exist, for the filter dropdown
 export const getFilterOptions = async (req, res) => {
   try {
-    const countries = await Opportunity.distinct("country", { status: "published" });
-    res.json({ countries: countries.sort((a, b) => a.localeCompare(b)) });
+    const [countries, rows] = await Promise.all([
+      Opportunity.distinct("country", { status: "published" }),
+      // How many published opportunities of each kind every country has (homepage destinations).
+      Opportunity.aggregate([
+        { $match: { status: "published" } },
+        { $group: { _id: { country: "$country", type: "$type" }, count: { $sum: 1 } } },
+      ]),
+    ]);
+    const byCountry = new Map();
+    for (const { _id, count } of rows) {
+      const entry = byCountry.get(_id.country) || { country: _id.country, total: 0, types: {} };
+      entry.total += count;
+      entry.types[_id.type] = count;
+      byCountry.set(_id.country, entry);
+    }
+    const destinations = [...byCountry.values()].sort((a, b) => b.total - a.total || a.country.localeCompare(b.country));
+    res.json({ countries: countries.sort((a, b) => a.localeCompare(b)), destinations });
   } catch (error) {
     console.error("Filter options error:", error.message);
     res.status(500).json({ message: "Could not load filters" });
