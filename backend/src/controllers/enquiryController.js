@@ -425,6 +425,22 @@ export const cancelMyEnquiry = async (req, res) => {
 // Admin -> Service requests
 // ============================================================================
 
+// For the admin dashboard: open enquiries, new ones, those past the reply target, those waiting
+// for the customer, and the open ones per service (same rules as the Service requests filters).
+export async function enquiryStats(now = new Date()) {
+  const open = { status: { $nin: FINAL_STATUSES } };
+  const [openCount, newCount, overdue, waiting, byService] = await Promise.all([
+    ServiceInterest.countDocuments(open),
+    ServiceInterest.countDocuments({ status: "new" }),
+    ServiceInterest.countDocuments({ ...open, firstReplyAt: null, createdAt: { $lt: new Date(now.getTime() - REPLY_TARGET_HOURS * HOUR) } }),
+    ServiceInterest.countDocuments({ ...open, $or: [{ status: "waiting-customer" }, { "quote.status": "proposed" }] }),
+    ServiceInterest.aggregate([{ $match: open }, { $group: { _id: "$service", count: { $sum: 1 } } }]),
+  ]);
+  const perService = Object.fromEntries(SERVICE_KINDS.map((k) => [k, 0]));
+  for (const row of byService) if (row._id in perService) perService[row._id] = row.count;
+  return { open: openCount, new: newCount, overdue, waiting, byService: perService };
+}
+
 const ADMIN_VIEWS = ["open", "overdue", "waiting", "closed", "all"];
 
 // ---------- GET /api/admin/service-waitlist?service=&view=&status=&q=&page= ----------

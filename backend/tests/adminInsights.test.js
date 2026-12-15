@@ -107,3 +107,21 @@ test("the admin user list shows whether each email is verified (and never secret
   assert.equal(row.emailVerified, true);
   assert.equal(row.password, undefined);
 });
+
+test("enquiry numbers: open, new, past the reply target, waiting for the customer, and open per service", async () => {
+  const admin = await createUser({ role: "admin" });
+  const { default: ServiceInterest } = await import("../src/models/serviceInterest.js");
+  const base = { name: "Customer", email: "c@example.com", message: "Please help me with this request." };
+  let n = 1001;
+  const add = (fields) => ServiceInterest.create({ ...base, number: n, reference: `X-${n++}`, ...fields });
+  await add({ service: "medical", status: "new", createdAt: ago(3) });                    // new and overdue
+  await add({ service: "medical", status: "new" });                                       // new, still in time
+  await add({ service: "travel", status: "awaiting-decision", firstReplyAt: ago(1), quote: { title: "Plan", amount: 6000, status: "proposed" } });
+  await add({ service: "jobs", status: "waiting-customer", firstReplyAt: ago(1), createdAt: ago(5) });
+  await add({ service: "relocation", status: "completed", createdAt: ago(9) });           // closed: not counted
+  const s = await stats(admin);
+  assert.deepEqual(s.enquiries, {
+    open: 4, new: 2, overdue: 1, waiting: 2,
+    byService: { medical: 2, travel: 1, jobs: 1, academic: 0, relocation: 0 },
+  });
+});

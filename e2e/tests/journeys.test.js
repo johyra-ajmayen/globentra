@@ -112,8 +112,12 @@ test("journey: a visitor signs up from an opportunity, saves it and tracks the a
   await fill(page, "Password", STUDENT.password);
   await page.click("form button[type=submit]");
 
-  // A new account gets the short profile step first; saving it goes back to the opportunity.
+  // A new account first says what it needs help with; choosing Study abroad brings the short
+  // study profile step, and saving it goes back to the opportunity.
   await waitForPath(page, "/welcome");
+  await byText(page, "h1", "What do you need help with?");
+  await click(page, "label", "Study abroad");
+  await click(page, "button", "Continue");
   await page.waitForSelector("#sp-level");
   await page.select("#sp-level", "bachelor-done");
   await fill(page, "CGPA or grade", "3.4");
@@ -131,6 +135,7 @@ test("journey: a visitor signs up from an opportunity, saves it and tracks the a
   assert.equal(user.studyProfile.currentLevel, "bachelor-done");
   assert.equal(user.studyProfile.cgpa, 3.4);
   assert.ok(user.studyProfile.onboardedAt);
+  assert.deepEqual(user.serviceInterests, ["study"]);
   assert.equal(await SavedOpportunity.countDocuments({ user: user._id }), 1);
   const app = await Application.findOne({ user: user._id }).lean();
   assert.equal(String(app.opportunity), String(opportunity._id));
@@ -195,6 +200,48 @@ test("journey: a paid service goes through the sandbox checkout", async () => {
   assert.match(await textOf(page), /Paid/);
   const paid = await DocumentRequest.findOne({ title: "My CV for Chevening" }).lean();
   assert.equal(paid.paymentStatus, "paid");
+  assert.deepEqual(student.problems, []);
+});
+
+test("journey: a medical enquiry gets a reference, a team reply and an estimate, which is accepted and paid", async () => {
+  const { default: ServiceInterest } = await import("../../backend/src/models/serviceInterest.js");
+  const { page } = student;
+  await page.goto(url("/services/medical"), { waitUntil: "networkidle0" });
+  await fill(page, "What do you need?", "Knee surgery options for my mother in Chennai or Bangkok, please.");
+  // The submit button of the form that holds the message (the text appears elsewhere too).
+  await page.$eval("#sr-message", (el) => el.form.querySelector("button[type=submit]").click());
+  await byText(page, "p", "Your reference is MED-");
+  const entry = await ServiceInterest.findOne({ service: "medical" }).lean();
+  assert.match(entry.reference, /^MED-\d{4}$/);
+  assert.equal(entry.email, STUDENT.email); // prefilled from the account
+
+  // The team replies and sends an estimate (the admin screens are covered by their own tests).
+  await asAdmin(`/admin/service-waitlist/${entry._id}/messages`, "POST", { body: "Thank you. Could you share her latest X-ray report summary?" });
+  await asAdmin(`/admin/service-waitlist/${entry._id}/quote`, "PUT", {
+    title: "Hospital shortlist and appointment help", amount: 5000, includes: ["Three hospital options"], excludes: ["Hospital bills"],
+  });
+
+  // The customer sees both on My enquiries, replies, accepts, and pays the exact amount.
+  await page.goto(url(`/enquiries/${entry.reference}`), { waitUntil: "networkidle0" });
+  await byText(page, "p", "Could you share her latest X-ray report summary?");
+  await fill(page, "Your reply", "Yes, I will send it this week.");
+  await click(page, "button", "Send reply");
+  await byText(page, "p", "Your reply was sent.");
+  await click(page, "button", "Accept");
+  await click(page, "dialog[open] button", "Accept");
+  await click(page, "a", "Pay ৳5,000");
+  await page.waitForFunction(() => location.pathname.startsWith("/checkout/"));
+  await click(page, "button", "Simulate successful payment");
+  await byText(page, "p", "Payment successful");
+
+  await until(async () => (await ServiceInterest.findById(entry._id).lean()).quote?.paymentStatus === "paid");
+  const after = await ServiceInterest.findById(entry._id).lean();
+  assert.equal(after.quote.status, "accepted");
+  assert.equal(after.quote.paymentStatus, "paid");
+  assert.equal(after.status, "in-progress");
+  assert.deepEqual(after.messages.map((m) => m.from), ["team", "customer"]);
+  await page.goto(url(`/enquiries/${entry.reference}`), { waitUntil: "networkidle0" });
+  await byText(page, "p", "Paid. Thank you!");
   assert.deepEqual(student.problems, []);
 });
 

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { enquiryStats } from "./enquiryController.js";
 import User from "../models/user.js";
 import Opportunity from "../models/opportunity.js";
 import Category from "../models/category.js";
@@ -130,6 +131,7 @@ export const getStats = async (req, res) => {
     ]);
 
     const insights = await getInsights(now);
+    const enquiries = await enquiryStats(now); // service enquiries (cases) for the six services
     // Feature 3: when the automatic daily check last ran, and what it did (counts only).
     const dailyCheck = await JobRun.findOne({ name: "daily-check" }).select("lastRunAt lastResult -_id").lean();
     // Phase 4: how full the database is (free plan: 512 MB for records and files together).
@@ -145,6 +147,7 @@ export const getStats = async (req, res) => {
         byType: byType.map((t) => ({ type: t._id, count: t.count })),
         recentOpportunities,
         closingSoon,
+        enquiries,
         documents: {
           templatesTotal: docTemplatesTotal,
           templatesActive: docTemplatesActive,

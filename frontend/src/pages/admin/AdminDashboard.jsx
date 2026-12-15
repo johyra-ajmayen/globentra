@@ -3,9 +3,13 @@ import { Link } from "react-router";
 import {
   Plus, Users, GraduationCap, FileText, HelpCircle, LayoutTemplate,
   ArrowRight, ExternalLink, CalendarClock, Sparkles, TrendingUp, Inbox,
-  Wallet, ClipboardCheck, Timer, MailCheck, ListChecks, Link2Off,
+  Wallet, ClipboardCheck, Timer, MailCheck, ListChecks, Link2Off, AlarmClock, Hourglass,
 } from "lucide-react";
 import { formatMoney } from "../../lib/money";
+import { SERVICES, SERVICE_ADMIN_NAMES } from "../../lib/services";
+
+// The reply target, as the dashboard says it (counted in hours until the business calendar is set).
+const REPLY_TARGET_LABEL = "2 days";
 import { api, assetUrl } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import Badge from "../../components/Badge";
@@ -288,6 +292,29 @@ export default function AdminDashboard() {
           ))}
         </div>
       </section>
+
+      {/* Service enquiries (the six-service cases): what needs the team first */}
+      {stats?.enquiries && (
+        <section aria-labelledby="dash-enquiries" className="mb-6">
+          <h2 id="dash-enquiries" className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">Service enquiries</h2>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard icon={Inbox} label="Open enquiries" value={stats.enquiries.open} hint="Not completed, closed or cancelled" />
+            <StatCard icon={Sparkles} label="New, not looked at" value={stats.enquiries.new} hint="Reply within 2 working days" />
+            <StatCard icon={AlarmClock} label="Reply overdue" value={stats.enquiries.overdue} hint={`No reply after ${REPLY_TARGET_LABEL}`} />
+            <StatCard icon={Hourglass} label="Waiting for the customer" value={stats.enquiries.waiting} hint="A question or an estimate to answer" />
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Open enquiries per service">
+            {SERVICES.map(({ kind }) => (
+              <li key={kind}>
+                <Link to={`/admin/service-waitlist?service=${kind}`}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink hover:border-brand-text hover:text-brand-text">
+                  {SERVICE_ADMIN_NAMES[kind]} <span className="rounded-full bg-brand-soft px-2 py-0.5 font-semibold text-brand-text">{stats.enquiries.byService[kind] ?? 0}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Key numbers */}
       <section className="mb-6">

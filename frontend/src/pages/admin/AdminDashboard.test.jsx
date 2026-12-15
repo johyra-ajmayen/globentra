@@ -110,3 +110,20 @@ describe("AdminDashboard database storage (Phase 4)", () => {
     expect(await screen.findByText("Database size is not available right now.")).toBeInTheDocument();
   });
 });
+
+describe("AdminDashboard service enquiries", () => {
+  it("shows open, new, overdue and waiting enquiries, and links to each service's open ones", async () => {
+    renderDashboard({ ...baseStats, enquiries: { open: 5, new: 2, overdue: 1, waiting: 2, byService: { medical: 3, travel: 1, jobs: 1, academic: 0, relocation: 0 } } });
+    const section = (await screen.findByRole("heading", { name: "Service enquiries" })).closest("section");
+    expect(within(card("Open enquiries")).getByText("5")).toBeInTheDocument();
+    expect(within(card("Reply overdue")).getByText("1")).toBeInTheDocument();
+    expect(within(card("Waiting for the customer")).getByText("2")).toBeInTheDocument();
+    expect(within(section).getByRole("link", { name: "Medical treatment 3" })).toHaveAttribute("href", "/admin/service-waitlist?service=medical");
+  });
+
+  it("is left out when the server sends no enquiry numbers", async () => {
+    renderDashboard(baseStats);
+    await screen.findByText("At a glance");
+    expect(screen.queryByRole("heading", { name: "Service enquiries" })).not.toBeInTheDocument();
+  });
+});
