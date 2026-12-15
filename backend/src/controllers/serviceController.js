@@ -29,6 +29,30 @@ export const listOptions = async (req, res) => {
   }
 };
 
+// ---------- GET /api/services/options/places (public) ----------
+// For the homepage destinations: each country with published options, and how many options
+// each service has there. Options for "any country / online" have no place, so they are left out.
+export const listOptionPlaces = async (req, res) => {
+  try {
+    const rows = await ServiceOption.aggregate([
+      { $match: { status: "published", country: { $nin: ["", null] } } },
+      { $group: { _id: { country: "$country", service: "$service" }, count: { $sum: 1 } } },
+    ]);
+    const byCountry = new Map();
+    for (const { _id, count } of rows) {
+      const place = byCountry.get(_id.country) || { country: _id.country, total: 0, services: {} };
+      place.services[_id.service] = count;
+      place.total += count;
+      byCountry.set(_id.country, place);
+    }
+    const places = [...byCountry.values()].sort((a, b) => b.total - a.total || a.country.localeCompare(b.country));
+    res.json({ places });
+  } catch (error) {
+    console.error("List option places error:", error.message);
+    res.status(500).json({ message: "Could not load the places" });
+  }
+};
+
 // ---------- GET /api/admin/service-options?service= ----------
 export const adminListOptions = async (req, res) => {
   try {

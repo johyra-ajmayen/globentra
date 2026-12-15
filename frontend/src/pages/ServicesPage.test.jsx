@@ -118,16 +118,50 @@ describe("Services", () => {
       routes: { "GET /services/options": { body: { options: [...serviceOptions, { ...serviceOptions[0], _id: "so3", title: "Heart check-up in Bangkok", country: "Thailand", city: "Bangkok", tag: "" }] } } },
     });
     const filter = await screen.findByRole("group", { name: "Filter by country" });
-    await user.click(within(filter).getByRole("button", { name: "Thailand" }));
-    expect(within(filter).getByRole("button", { name: "Thailand" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(within(filter).getByRole("button", { name: /^Thailand/ }));
+    expect(within(filter).getByRole("button", { name: /^Thailand/ })).toHaveAttribute("aria-pressed", "true");
     const options = screen.getByRole("region", { name: "Popular options" });
-    expect(within(options).getByText("1 option")).toBeInTheDocument();
+    expect(within(options).getByText("Showing 1 of 3")).toBeInTheDocument();
     expect(within(options).queryByText("Knee replacement in Chennai")).toBeNull();
 
     await user.click(within(options).getByRole("button", { name: "Ask about this: Heart check-up in Bangkok" }));
     const form = screen.getByRole("region", { name: "Ask for free help" });
     await user.click(within(form).getByRole("button", { name: "Remove “Heart check-up in Bangkok” from your request" }));
     expect(within(form).queryByText(/About:/)).toBeNull();
+  }, 20000);
+
+  it("searches, filters by budget and sorts the options; a link can choose the country", async () => {
+    const user = userEvent.setup();
+    const more = [
+      ...serviceOptions,
+      { ...serviceOptions[0], _id: "so3", title: "Heart check-up in Bangkok", country: "Thailand", city: "Bangkok", tag: "", costFrom: 60000, costTo: 150000 },
+      { ...serviceOptions[0], _id: "so4", title: "Health screening in Singapore", country: "Singapore", city: "Singapore", tag: "", costFrom: null, costTo: null },
+      { ...serviceOptions[0], _id: "so5", title: "Eye surgery in Kolkata", country: "India", city: "Kolkata", tag: "", costFrom: 80000, costTo: 200000 },
+    ];
+    // Opened from the homepage for India
+    await renderApp("/services/medical?country=India", null, { routes: { "GET /services/options": { body: { options: more } } } });
+    const options = await screen.findByRole("region", { name: "Popular options" });
+    const countries = within(options).getByRole("group", { name: "Filter by country" });
+    expect(within(countries).getByRole("button", { name: /^India/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(options).getByText("Showing 2 of 5")).toBeInTheDocument();
+    const titles = () => within(options).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+
+    // Sorting by the estimate: the lowest first
+    await user.selectOptions(within(options).getByLabelText("Sort the options"), "low");
+    expect(titles()).toEqual(["Eye surgery in Kolkata", "Knee replacement in Chennai"]);
+
+    // Every country, then a budget: "Ask us" options only show under "Any budget"
+    await user.click(within(countries).getByRole("button", { name: /All countries/ }));
+    await user.click(within(options).getByRole("button", { name: "Under ৳1 lakh" }));
+    expect(titles()).toEqual(["Heart check-up in Bangkok", "Eye surgery in Kolkata"]);
+
+    // Search on top, then nothing matches, then clear everything
+    await user.type(within(options).getByLabelText("Search the options"), "bangkok");
+    expect(titles()).toEqual(["Heart check-up in Bangkok"]);
+    await user.type(within(options).getByLabelText("Search the options"), " xyz");
+    expect(within(options).getByText("No options match these filters")).toBeInTheDocument();
+    await user.click(within(options).getAllByRole("button", { name: "Clear filters" })[0]);
+    expect(within(options).getByText("5 options")).toBeInTheDocument();
   }, 20000);
 
   it("in Bangla, options show their Bangla version (English where it's missing); the request names the English title", async () => {

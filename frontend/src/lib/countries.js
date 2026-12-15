@@ -48,6 +48,7 @@ const FLAGS = {
   bangladesh: "🇧🇩",
   "sri lanka": "🇱🇰",
   nepal: "🇳🇵",
+  maldives: "🇲🇻",
   malaysia: "🇲🇾",
   singapore: "🇸🇬",
   thailand: "🇹🇭",

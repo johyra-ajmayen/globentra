@@ -193,6 +193,7 @@ const commonRoutes = {
   "GET /cost-planner": { body: { countries: [costGuide], rates: { BDT: 1, EUR: 140, GBP: 163 }, ratesChecked: "2026-12" } },
   "GET /consultations/slots": { body: { slots: [{ _id: "sl1", startsAt: soon, durationMinutes: 30 }, { _id: "sl2", startsAt: new Date(new Date(soon).getTime() + 30 * 60000).toISOString(), durationMinutes: 30 }] } },
   "GET /services/options": { body: { options: [] } },
+  "GET /services/options/places": { body: { places: [{ country: "Thailand", total: 2, services: { medical: 1, travel: 1 } }] } },
   "GET /services/enquiries": { body: { enquiries: [myEnquirySummary], waitingForVerification: 0 } },
   "GET /services/enquiries/TRV-1002": { body: { enquiry: myEnquiry } },
 };

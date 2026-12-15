@@ -10,6 +10,7 @@
 // - every cost is an ESTIMATE in taka and says what it covers; admins can edit or hide any option.
 import ServiceOption from "../models/serviceOption.js";
 import { SAMPLE_OPTIONS_BANGLA } from "./serviceOptionsBangla.js";
+import { MORE_SERVICE_OPTIONS } from "./serviceOptionsMore.js";
 
 export const SAMPLE_SERVICE_OPTIONS = [
   // ---------------------------------------------------------------- medical
@@ -192,6 +193,18 @@ export async function addBanglaToServiceOptionsSample() {
     updated += result.modifiedCount;
   }
   return { options: updated };
+}
+
+// Adds the second set of options (serviceOptionsMore.js), published, with their Bangla versions.
+// Safe to run again: an option whose title is already on the site (even edited or hidden by an
+// admin) is skipped, so nothing is duplicated or overwritten.
+export async function addMoreServiceOptions() {
+  const existing = new Set((await ServiceOption.find({}, "title").lean()).map((o) => o.title));
+  const fresh = MORE_SERVICE_OPTIONS.filter((o) => !existing.has(o.title));
+  if (fresh.length) {
+    await ServiceOption.insertMany(fresh.map((o) => ({ sortOrder: 0, ...o, status: "published", sample: true })));
+  }
+  return { options: fresh.length, skipped: MORE_SERVICE_OPTIONS.length - fresh.length };
 }
 
 // Removes only the starter options (ones an admin added stay, edited starter ones go too).

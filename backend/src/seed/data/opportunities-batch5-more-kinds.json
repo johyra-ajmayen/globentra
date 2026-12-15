@@ -563,12 +563,21 @@
       {
         "label": "University of Sheffield: Public Health MPH",
         "url": "https://www.sheffield.ac.uk/postgraduate/taught/courses/2027/public-health-mph"
+      },
+      {
+        "label": "GOV.UK: Student visa money (£1,203 a month outside London, up to 9 months)",
+        "url": "https://www.gov.uk/student-visa/money"
       }
     ],
     "bangladeshEligibility": {
       "status": "confirmed",
       "note": "Open to international applicants."
-    }
+    },
+    "costCurrency": "GBP",
+    "livingCostPerYear": 10827,
+    "ieltsMin": 6.5,
+    "englishRequirements": "IELTS 6.5 overall with at least 6 in each component, or a University of Sheffield equivalent.",
+    "tuitionInfo": "See the course fee for international students with the University of Sheffield fee lookup tool. Scholarships worth up to £7,000 are offered to international students from selected regions."
   },
   {
     "title": "MSc Food Technology, Wageningen University & Research",
@@ -590,7 +599,7 @@
       "Agriculture"
     ],
     "fundingType": "self-funded",
-    "fundingDetails": "Self-funded. Check the official page for fees for non-EU students and the scholarships Wageningen lists.",
+    "fundingDetails": "Self-funded. The living cost is the Dutch immigration service (IND) monthly amount for university students in 2026 (€1,130.77), times 12. Check Wageningen's scholarships page for funding.",
     "description": "A full-time, two-year master's taught entirely in English, the only programme of its kind at university level in the Netherlands. Relevant for graduates in food engineering, agriculture and related fields.",
     "eligibility": "Check the admission requirements on the programme page, including English language scores.",
     "applicationProcess": "Apply online through the programme page.",
@@ -600,11 +609,23 @@
       {
         "label": "WUR: MSc Food Technology",
         "url": "https://www.wur.nl/en/education-programmes/master/msc-programmes/msc-food-technology.htm"
+      },
+      {
+        "label": "WUR: tuition fees and study finances",
+        "url": "https://www.wur.nl/en/education/master/study-expenses-masters/tuition-fees-and-study-finances"
+      },
+      {
+        "label": "IND: required amounts for study (2026)",
+        "url": "https://ind.nl/en/required-amounts-income-requirements"
       }
     ],
     "bangladeshEligibility": {
       "status": "confirmed",
       "note": "Open to international applicants."
-    }
+    },
+    "costCurrency": "EUR",
+    "tuitionPerYear": 22560,
+    "livingCostPerYear": 13569,
+    "tuitionInfo": "€22,560 for non-EU students in 2027-2028 (€21,900 in 2026-2027)."
   }
 ]

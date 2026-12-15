@@ -1,6 +1,6 @@
 import express from "express";
 import { rateLimit } from "express-rate-limit";
-import { listOptions } from "../controllers/serviceController.js";
+import { listOptionPlaces, listOptions } from "../controllers/serviceController.js";
 import {
   cancelMyEnquiry, decideMyQuote, getMyEnquiry, listMyEnquiries, myEnquiryFileLink, replyToMyEnquiry, requestService,
 } from "../controllers/enquiryController.js";
@@ -31,6 +31,8 @@ const caseLimiter = rateLimit({
 router.post("/interest", requestLimiter, optionalUser, requestService);
 // Public: the published options of a service (?service=medical).
 router.get("/options", listOptions);
+// Public: countries with options, counted by service (homepage destinations).
+router.get("/options/places", listOptionPlaces);
 
 // The signed-in customer's own enquiries ("My enquiries"), by reference ("MED-1001").
 router.get("/enquiries", protect, listMyEnquiries);

@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import {
   ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Clock, Globe2, GraduationCap, HandHeart, Languages, Loader2,
-  Mail, MapPin, MessageCircle, Phone, Send, ShieldAlert, ShieldCheck, Sparkles, Tag, X,
+  Mail, MapPin, MessageCircle, Phone, Search, Send, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Tag, X,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { setStructuredData } from "../lib/pageMeta";
 import ServiceArt from "../assets/illustrations/ServiceArt";
 import { ENQUIRY_DETAILS, SERVICES, formatTaka, localOption, serviceByKind } from "../lib/services";
+import { flagFor } from "../lib/countries";
 import { usePageTitle } from "../lib/usePageTitle";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -405,7 +406,18 @@ function ServiceOptions({ service, onAsk }) {
   const { t, lang, n, country: countryName } = useLanguage();
   const { kind, tone } = service;
   const [result, setResult] = useState({ kind: "", options: [], error: false });
-  const [place, setPlace] = useState("");
+  // The country filter lives in the address (?country=India), so the homepage can link to it
+  // and a shared link opens the same list. The other filters are only on this page.
+  const [params, setParams] = useSearchParams();
+  const place = params.get("country") || "";
+  const setPlace = (c) => setParams((p) => {
+    const next = new URLSearchParams(p);
+    if (c) next.set("country", c); else next.delete("country");
+    return next;
+  }, { replace: true, preventScrollReset: true });
+  const [query, setQuery] = useState("");
+  const [budget, setBudget] = useState("");
+  const [sort, setSort] = useState("");
 
   useEffect(() => {
     let ignore = false;
@@ -435,8 +447,29 @@ function ServiceOptions({ service, onAsk }) {
   if (result.error) return <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-ink-muted">{t("services.optionsError")}</p>;
   if (!result.options.length) return null;
 
-  const countries = [...new Set(result.options.map((o) => o.country).filter(Boolean))];
-  const shown = (place ? result.options.filter((o) => o.country === place) : result.options).map((o) => localOption(o, lang));
+  // Countries with how many options each, most first.
+  const perCountry = new Map();
+  for (const o of result.options) if (o.country) perCountry.set(o.country, (perCountry.get(o.country) || 0) + 1);
+  const countries = [...perCountry.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([c]) => c);
+  // A country from a link that has no options here is ignored, not an empty page.
+  const activePlace = perCountry.has(place) ? place : "";
+
+  const local = result.options.map((o) => localOption(o, lang));
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (o) => {
+    if (activePlace && o.country !== activePlace) return false;
+    if (budget && !inBudget(o, budget)) return false;
+    if (!words.length) return true;
+    const text = [o.title, o.enTitle, o.summary, o.city, o.country, o.country && countryName(o.country), ...(o.includes || [])].join(" ").toLowerCase();
+    return words.every((w) => text.includes(w));
+  };
+  const shown = local.filter(matches);
+  if (sort) shown.sort((a, b) => priceOrder(a, sort) - priceOrder(b, sort));
+  const filtering = Boolean(activePlace || budget || words.length || sort);
+  const clearAll = () => { setPlace(""); setQuery(""); setBudget(""); setSort(""); };
+  const chip = (active) => `inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-text ${active ? "border-brand bg-brand text-white shadow-sm" : "border-line bg-surface text-ink hover:border-brand-text"}`;
+  const showTools = result.options.length > 3;
+
   return (
     <section aria-labelledby="svc-options">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -444,16 +477,77 @@ function ServiceOptions({ service, onAsk }) {
           <h2 id="svc-options" className="text-xl font-semibold text-ink">{t("services.optionsTitle")}</h2>
           <p className="mt-1 text-sm text-ink-muted">{t("services.optionsIntro")}</p>
         </div>
-        <p className="text-xs font-semibold text-brand-text">{t(shown.length === 1 ? "services.optionsCountOne" : "services.optionsCount", { count: n(shown.length) })}</p>
+        <p aria-live="polite" className="text-xs font-semibold text-brand-text">
+          {filtering
+            ? t("services.optionsShowing", { shown: n(shown.length), total: n(result.options.length) })
+            : t(shown.length === 1 ? "services.optionsCountOne" : "services.optionsCount", { count: n(shown.length) })}
+        </p>
       </div>
-      {countries.length > 1 && (
-        <div role="group" aria-label={t("services.filterCountry")} className="mt-4 flex flex-wrap gap-2">
-          {["", ...countries].map((c) => (
-            <button key={c || "all"} type="button" aria-pressed={place === c} onClick={() => setPlace(c)}
-              className={`min-h-9 rounded-full border px-3.5 text-xs font-semibold transition ${place === c ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-brand-text"}`}>
-              {c ? countryName(c) : t("services.allCountries")}
+
+      {(showTools || countries.length > 1) && (
+        <div className="mt-4 space-y-3 rounded-2xl border border-line bg-surface p-3 shadow-sm sm:p-4">
+          {showTools && (
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <label className="relative min-w-0 flex-1">
+              <span className="sr-only">{t("services.searchOptions")}</span>
+              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("services.searchOptionsHint")}
+                className="h-11 w-full rounded-full border border-line bg-page pl-9 pr-4 text-sm text-ink placeholder:text-ink-muted focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-brand-text/30" />
+            </label>
+            <label className="relative flex items-center sm:w-52">
+              <span className="sr-only">{t("services.sortLabel")}</span>
+              <SlidersHorizontal size={15} aria-hidden="true" className="pointer-events-none absolute left-3 text-ink-muted" />
+              <select value={sort} onChange={(e) => setSort(e.target.value)}
+                className="h-11 w-full appearance-none rounded-full border border-line bg-page pl-9 pr-8 text-sm text-ink focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-brand-text/30">
+                <option value="">{t("services.sortPopular")}</option>
+                <option value="low">{t("services.sortLow")}</option>
+                <option value="high">{t("services.sortHigh")}</option>
+              </select>
+              <ChevronDown size={15} aria-hidden="true" className="pointer-events-none absolute right-3 text-ink-muted" />
+            </label>
+          </div>
+          )}
+
+          {countries.length > 1 && (
+            <div role="group" aria-label={t("services.filterCountry")} className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:-mx-4 sm:flex-wrap sm:px-4">
+              <button type="button" aria-pressed={!activePlace} onClick={() => setPlace("")} className={chip(!activePlace)}>
+                <Globe2 size={13} aria-hidden="true" /> {t("services.allCountries")}
+              </button>
+              {countries.map((c) => (
+                <button key={c} type="button" aria-pressed={activePlace === c} onClick={() => setPlace(activePlace === c ? "" : c)} className={chip(activePlace === c)}>
+                  <span aria-hidden="true">{flagFor(c)}</span> {countryName(c)}
+                  <span className={`rounded-full px-1.5 text-[11px] ${activePlace === c ? "bg-white/20" : "bg-brand-soft text-brand-text"}`}>{n(perCountry.get(c))}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {showTools && (
+          <div role="group" aria-label={t("services.filterBudget")} className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:-mx-4 sm:flex-wrap sm:px-4">
+            {BUDGETS.map((b) => (
+              <button key={b || "any"} type="button" aria-pressed={budget === b} onClick={() => setBudget(b)} className={chip(budget === b)}>
+                {t(`services.budget.${b || "any"}`)}
+              </button>
+            ))}
+          </div>
+          )}
+
+          {filtering && (
+            <button type="button" onClick={clearAll} className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-brand-text hover:underline">
+              <X size={13} aria-hidden="true" /> {t("services.clearFilters")}
             </button>
-          ))}
+          )}
+        </div>
+      )}
+
+      {shown.length === 0 && (
+        <div className="mt-4 rounded-2xl border border-dashed border-line bg-surface p-6 text-center">
+          <p className="text-sm font-semibold text-ink">{t("services.noMatchTitle")}</p>
+          <p className="mt-1 text-sm text-ink-muted">{t("services.noMatchText")}</p>
+          <button type="button" onClick={clearAll} className="mt-3 inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm font-semibold text-ink hover:border-brand-text">
+            {t("services.clearFilters")}
+          </button>
         </div>
       )}
       <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -505,6 +599,23 @@ function ServiceOptions({ service, onAsk }) {
       </ul>
     </section>
   );
+}
+
+// Budget filters, by the lowest estimated cost. Options priced "Ask us" only show under "Any".
+const BUDGETS = ["", "free", "low", "mid", "high"];
+function inBudget(o, budget) {
+  const cost = o.costFrom ?? o.costTo;
+  if (cost == null) return false;
+  if (budget === "free") return cost === 0;
+  if (budget === "low") return cost > 0 && cost < 100000;
+  if (budget === "mid") return cost >= 100000 && cost < 500000;
+  return cost >= 500000;
+}
+// Sorting by price: options without a price go last either way.
+function priceOrder(o, sort) {
+  const cost = o.costFrom ?? o.costTo;
+  if (cost == null) return Number.MAX_SAFE_INTEGER;
+  return sort === "low" ? cost : -cost;
 }
 
 // "About ৳6,00,000 – ৳9,00,000", "From ৳60,000", "Free" or "Ask us".

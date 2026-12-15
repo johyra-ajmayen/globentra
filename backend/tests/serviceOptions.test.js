@@ -168,3 +168,53 @@ test("asking about an option: it is saved with the request and named in the admi
   const note = await Notification.findOne({ user: admin.user._id, type: "service-interest" }).lean();
   assert.match(note.message, /^MED-\d+ · Knee replacement in Chennai · For my father/);
 });
+
+test("the second set: honest, bilingual, no invented prices, added once without duplicates", async () => {
+  const { serviceOptionSchema } = await import("../src/validators/serviceValidators.js");
+  const { MORE_SERVICE_OPTIONS } = await import("../src/utils/serviceOptionsMore.js");
+  const BANGLA = /[ঀ-৿]/;
+  const starterTitles = new Set(seed.SAMPLE_SERVICE_OPTIONS.map((o) => o.title));
+  for (const o of MORE_SERVICE_OPTIONS) {
+    assert.equal(serviceOptionSchema.safeParse(o).success, true, o.title);
+    assert.equal(starterTitles.has(o.title), false, `${o.title}: not already in the starter set`);
+    assert.equal(o.costFrom ?? null, null, `${o.title}: no invented price`);
+    assert.ok(o.costNote, `${o.title}: says how the price is given`);
+    assert.equal(/partnership|our partners?|partner (hospital|agenc|compan|universit)|guarantee/i.test(JSON.stringify(o)), false, o.title);
+    for (const key of ["title", "summary", "costNote", "duration"]) assert.match(o.bn[key], BANGLA, `${o.title}: ${key}`);
+    assert.equal(o.bn.includes.length, o.includes.length, `${o.title}: as many included items`);
+    assert.equal(Boolean(o.bn.city), Boolean(o.city), `${o.title}: city`);
+  }
+  for (const kind of ["medical", "travel", "jobs", "academic", "relocation"]) {
+    assert.ok(MORE_SERVICE_OPTIONS.filter((o) => o.service === kind).length >= 4, kind);
+  }
+
+  // An admin already added one of them by hand: it is skipped, not duplicated or overwritten.
+  await ServiceOption.create({ ...knee, service: "travel", title: "Dubai city break", summary: "The admin's own words." });
+  const first = await seed.addMoreServiceOptions();
+  assert.deepEqual(first, { options: MORE_SERVICE_OPTIONS.length - 1, skipped: 1 });
+  assert.equal((await ServiceOption.findOne({ title: "Dubai city break" })).summary, "The admin's own words.");
+  assert.deepEqual(await seed.addMoreServiceOptions(), { options: 0, skipped: MORE_SERVICE_OPTIONS.length });
+
+  // Visitors see them, in Bangla too, priced "Ask us".
+  const travel = (await request(app).get("/api/services/options?service=travel")).body.options;
+  const sl = travel.find((o) => o.country === "Sri Lanka");
+  assert.equal(sl.costFrom, null);
+  assert.match(sl.bn.title, BANGLA);
+});
+
+test("places: countries with published options, counted by service", async () => {
+  await ServiceOption.create([
+    { ...knee },
+    { ...knee, title: "Eye surgery in Kolkata", city: "Kolkata" },
+    { ...knee, service: "travel", title: "Darjeeling trip", city: "Darjeeling" },
+    { ...knee, service: "travel", title: "Bangkok", country: "Thailand" },
+    { ...knee, service: "jobs", title: "Hidden", country: "Japan", status: "draft" },
+    { ...knee, service: "jobs", title: "Online CV help", country: "" },
+  ]);
+  const res = await request(app).get("/api/services/options/places");
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.places, [
+    { country: "India", total: 3, services: { medical: 2, travel: 1 } },
+    { country: "Thailand", total: 1, services: { travel: 1 } },
+  ]);
+});
