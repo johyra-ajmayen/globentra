@@ -1832,7 +1832,7 @@ const en = {
   "services.anyCountry": "Online or any country",
   "services.optionsShowing": "Showing {shown} of {total}",
   "services.searchOptions": "Search the options",
-  "services.searchOptionsHint": "Search: city, treatment, visa…",
+  "services.searchOptionsHint": "Search by city, country or keyword",
   "services.sortLabel": "Sort the options",
   "services.sortPopular": "Most popular first",
   "services.sortLow": "Lowest estimate first",

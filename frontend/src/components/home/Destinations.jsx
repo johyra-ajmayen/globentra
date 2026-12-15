@@ -114,22 +114,23 @@ export default function Destinations() {
           <p className="mt-3 leading-7 text-ink-muted">{t("dest.intro")}</p>
         </Reveal>
 
-        {/* One tap filters the countries by kind of opportunity */}
+        {/* One tap filters the countries: study and research kinds on one row, the services on
+            the next, so both are visible on a phone (each row scrolls sideways there). */}
         {kinds.length > 1 && (
-          <div role="group" aria-label={t("dest.filterLabel")} className="mt-8 -mx-6 overflow-x-auto px-6 pb-1">
-            <div className="flex w-max gap-2 md:mx-auto md:w-auto md:flex-wrap md:justify-center">
-              <KindChip active={kind === "all"} onClick={() => pick("all")} icon={LayoutGrid}
-                label={t("dest.allKinds")} count={n(tiles.reduce((sum, d) => sum + (d.total || 0), 0))} />
-              {kinds.map(({ type, count }, i) => (
-                <span key={type} className="contents">
-                  {/* A thin line between opportunities and services */}
-                  {SERVICE_KINDS.includes(type) && !SERVICE_KINDS.includes(kinds[i - 1]?.type) && (
-                    <span aria-hidden="true" className="mx-1 hidden w-px self-stretch bg-line md:block" />
-                  )}
-                  <KindChip active={kind === type} onClick={() => pick(type)} icon={iconOf(type)} label={label(type)} count={n(count)} />
-                </span>
-              ))}
-            </div>
+          <div role="group" aria-label={t("dest.filterLabel")} className="mt-8 space-y-2">
+            {[
+              [{ type: "all", count: tiles.reduce((sum, d) => sum + (d.total || 0), 0) }, ...kinds.filter((k) => !SERVICE_KINDS.includes(k.type))],
+              kinds.filter((k) => SERVICE_KINDS.includes(k.type)),
+            ].filter((row) => row.length).map((row) => (
+              <div key={row[0].type} className="-mx-6 overflow-x-auto px-6 pb-1 pr-16 [mask-image:linear-gradient(to_right,#000_80%,transparent)] md:pr-6 md:[mask-image:none]">
+                <div className="flex w-max gap-2 md:mx-auto md:w-auto md:flex-wrap md:justify-center">
+                  {row.map(({ type, count }) => (
+                    <KindChip key={type} active={kind === type} onClick={() => pick(type)}
+                      icon={type === "all" ? LayoutGrid : iconOf(type)} label={type === "all" ? t("dest.allKinds") : label(type)} count={n(count)} />
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         )}
 

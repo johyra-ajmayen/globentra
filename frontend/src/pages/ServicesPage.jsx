@@ -510,7 +510,7 @@ function ServiceOptions({ service, onAsk }) {
           )}
 
           {countries.length > 1 && (
-            <div role="group" aria-label={t("services.filterCountry")} className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:-mx-4 sm:flex-wrap sm:px-4">
+            <div role="group" aria-label={t("services.filterCountry")} className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 pr-12 [mask-image:linear-gradient(to_right,#000_80%,transparent)] sm:-mx-4 sm:flex-wrap sm:px-4 sm:[mask-image:none]">
               <button type="button" aria-pressed={!activePlace} onClick={() => setPlace("")} className={chip(!activePlace)}>
                 <Globe2 size={13} aria-hidden="true" /> {t("services.allCountries")}
               </button>
@@ -524,7 +524,7 @@ function ServiceOptions({ service, onAsk }) {
           )}
 
           {showTools && (
-          <div role="group" aria-label={t("services.filterBudget")} className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:-mx-4 sm:flex-wrap sm:px-4">
+          <div role="group" aria-label={t("services.filterBudget")} className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 pr-12 [mask-image:linear-gradient(to_right,#000_80%,transparent)] sm:-mx-4 sm:flex-wrap sm:px-4 sm:[mask-image:none]">
             {BUDGETS.map((b) => (
               <button key={b || "any"} type="button" aria-pressed={budget === b} onClick={() => setBudget(b)} className={chip(budget === b)}>
                 {t(`services.budget.${b || "any"}`)}

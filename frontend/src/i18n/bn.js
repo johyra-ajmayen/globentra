@@ -1907,7 +1907,7 @@ const bn = {
   "services.anyCountry": "অনলাইনে বা যেকোনো দেশ",
   "services.optionsShowing": "{total}টির মধ্যে {shown}টি দেখানো হচ্ছে",
   "services.searchOptions": "বিকল্পগুলোর মধ্যে খুঁজুন",
-  "services.searchOptionsHint": "খুঁজুন: শহর, চিকিৎসা, ভিসা…",
+  "services.searchOptionsHint": "শহর, দেশ বা কোনো শব্দ দিয়ে খুঁজুন",
   "services.sortLabel": "বিকল্পগুলো সাজান",
   "services.sortPopular": "জনপ্রিয়গুলো আগে",
   "services.sortLow": "কম খরচের হিসাব আগে",

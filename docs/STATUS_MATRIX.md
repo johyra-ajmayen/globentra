@@ -51,6 +51,8 @@ Chosen by dependency and presentation impact:
 - [x] 7a. Paying an accepted estimate through the existing orders (sandbox/SSLCommerz), with refunds shown on the enquiry.
 - [x] 7b. Private files on enquiry messages (customer and team), signed links, removed with the enquiry or the account.
 - [x] 7c. Universal account: "What do you need help with?" after sign-up (six services); the study profile only for Study abroad; a services-first dashboard; "Member" instead of "Applicant"; README rewritten for six services.
+- [x] 7e. Homepage destinations by kind (opportunity types and the five services) with counts; service pages filter options by search, country (also from a link), budget and sort.
+- [x] 7f. More real content: 16 fellowships, exchanges, courses, events and programmes as unverified drafts (`npm run import:opportunities -- <file>`); 21 more service options in English and Bangla, priced "Ask us" (`npm run services:sample -- --more`, done on the live site 15 December 2026).
 - [ ] 7d. Staff roles and the holiday calendar: waiting for owner decisions.
 
 ## Decisions that need the owner
@@ -58,4 +60,5 @@ Chosen by dependency and presentation impact:
 - Separate staff roles (for example a medical-team account that sees only medical cases).
 - The business calendar for "2 working days" (weekly days off and public holidays).
 - ~~Running the enquiry migration on the live database~~: done on 15 December 2026 (no older requests needed upgrading; the old one-request-per-email index was removed).
+- Reviewing and publishing the 16 imported drafts (Admin → Opportunities): six are marked "Needs verification" for Bangladesh eligibility.
 - Adding the presentation demo to the live database (`npm run demo:live -- --add`, needs `DEMO_PASSWORD`).

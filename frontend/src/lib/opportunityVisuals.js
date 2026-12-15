@@ -1,4 +1,4 @@
-import { GraduationCap, Landmark, Globe, Briefcase, Repeat, Laptop, Presentation } from "lucide-react";
+import { GraduationCap, Landmark, Globe, Microscope, Repeat, Laptop, Presentation } from "lucide-react";
 
 // How each kind of opportunity looks when it has no photo of its own:
 //  icon  the symbol shown on the admin thumbnail
@@ -9,7 +9,7 @@ export const typeVisuals = {
   scholarship: { icon: GraduationCap, tint: "bg-brand-soft" },
   university: { icon: Landmark, tint: "bg-warm/30" },
   destination: { icon: Globe, tint: "bg-lavender/20" },
-  fellowship: { icon: Briefcase, tint: "bg-brand-soft" },
+  fellowship: { icon: Microscope, tint: "bg-brand-soft" },
   exchange: { icon: Repeat, tint: "bg-lavender/20" },
   course: { icon: Laptop, tint: "bg-warm/30" },
   event: { icon: Presentation, tint: "bg-brand-soft" },

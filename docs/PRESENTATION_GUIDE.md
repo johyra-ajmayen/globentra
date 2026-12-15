@@ -65,10 +65,12 @@ password would be a way into the real site.
 
 1. **Homepage** (signed out). Point out the promise under the heading: free to ask, a reply
    within 2 working days, English or Bangla. Scroll to "What do you need help with?": six equal
-   services.
+   services. Further down, **Where will you go?** lists countries: tap **Medical** (second row of
+   filters) and then **India** to land on the medical page already filtered to India.
 2. Switch to **বাংলা** in the top bar, then back to English.
 3. Open **Medical treatment abroad**: what we help with, realistic options with estimated costs
-   (and what they include), the emergency warning ("call 999"), the FAQ.
+   (and what they include), the emergency warning ("call 999"), the FAQ. Show the option filters:
+   search, country, budget ("Under ৳1 lakh") and sort by estimate; "Clear filters" brings all back.
 4. In **Ask for free help**, fill in the form as a visitor with a made-up name and an
    `@example.com` email. Show the optional questions (who needs treatment, what kind). Send it:
    the confirmation shows the **reference number**.
