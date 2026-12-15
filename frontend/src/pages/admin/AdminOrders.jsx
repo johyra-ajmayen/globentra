@@ -5,6 +5,51 @@ import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { formatMoney, orderStatusLabels, orderStatusTone } from "../../lib/money";
 
+// "Test SSLCommerz connection": asks SSLCommerz to open a 10 BDT test page with the server's
+// settings and shows its answer (nothing is charged, no order is made).
+function GatewayTest() {
+  const [state, setState] = useState({ busy: false, result: null, error: "" });
+  async function run() {
+    setState({ busy: true, result: null, error: "" });
+    try {
+      setState({ busy: false, result: await api("/admin/payments/test-gateway", { method: "POST" }), error: "" });
+    } catch (err) {
+      setState({ busy: false, result: null, error: err.message });
+    }
+  }
+  const r = state.result;
+  return (
+    <section aria-label="SSLCommerz connection" className="mb-4 rounded-xl border border-line bg-surface p-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-ink">Payments go through <strong>SSLCommerz</strong>. If customers can't reach the payment page, test the connection.</p>
+        <button type="button" onClick={run} disabled={state.busy}
+          className="inline-flex min-h-10 items-center rounded-lg border border-line px-3 font-medium text-ink hover:border-brand-text disabled:opacity-50">
+          {state.busy ? "Testing…" : "Test SSLCommerz connection"}
+        </button>
+      </div>
+      {state.error && <p role="alert" className="mt-2 text-danger-text">{state.error}</p>}
+      {r && (
+        <div role="status" className="mt-3 space-y-1">
+          <p className={r.ok ? "font-semibold text-brand-text" : "font-semibold text-danger-text"}>
+            {r.ok ? "Connected: SSLCommerz opened a payment page with these settings." : `SSLCommerz refused: ${r.reason}`}
+          </p>
+          <p className="text-ink-muted">
+            Store: {r.settings.store === "live" ? "LIVE (real money)" : "test (sandbox)"} · Store ID {r.settings.storeIdSet ? "set" : "missing"} ·
+            Store password {r.settings.storePasswordSet ? "set" : "missing"} · Callback address: {r.settings.publicApiUrl || "missing"}
+          </p>
+          {!r.ok && (
+            <p className="text-ink-muted">
+              Most often: the store ID or password is wrong, or a test-store login is used with SSLCOMMERZ_LIVE=true (or a live
+              store without it). Use the <em>Store ID</em> and <em>Store Password (API/Secret Key)</em> from SSLCommerz&apos;s email, not
+              the merchant panel login.
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 const STATUS_FILTERS = ["", "pending", "paid", "failed", "cancelled", "refunded"];
 const fmtDate = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
@@ -58,6 +103,7 @@ export default function AdminOrders() {
 
   return (
     <div>
+      {data?.checkout === "sslcommerz" && <GatewayTest />}
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-ink">Orders &amp; payments</h1>

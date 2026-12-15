@@ -237,3 +237,22 @@ test("with real payments, a PAID request cannot be cancelled into a fake refund;
   assert.equal(ok.status, 200);
   assert.equal((await Order.findById(unpaid.order._id).lean()).status, "cancelled");
 });
+
+test("admin connection test shows SSLCommerz's answer, never the secrets; customers can't use it", async () => {
+  const admin = await createUser({ role: "admin" });
+  const student = await createUser();
+  let res = await request(app).post("/api/admin/payments/test-gateway").set("Authorization", admin.auth);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.ok, true);
+  assert.deepEqual(res.body.settings, { provider: "sslcommerz", store: "test", storeIdSet: true, storePasswordSet: true, publicApiUrl: "https://api.globentra.test" });
+  assert.equal(calls.sessions[0].total_amount, "10.00");
+  assert.equal(await Order.countDocuments(), 0, "no order is made");
+  assert.ok(!JSON.stringify(res.body).includes("test-password") && !JSON.stringify(res.body).includes("teststore"));
+
+  gateway.createSession = async () => ({ status: "FAILED", failedreason: "Store Credential Error Or Store is De-active" });
+  res = await request(app).post("/api/admin/payments/test-gateway").set("Authorization", admin.auth);
+  assert.equal(res.body.ok, false);
+  assert.equal(res.body.reason, "Store Credential Error Or Store is De-active");
+
+  assert.equal((await request(app).post("/api/admin/payments/test-gateway").set("Authorization", student.auth)).status, 403);
+});

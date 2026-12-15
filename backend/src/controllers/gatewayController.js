@@ -6,6 +6,7 @@ import { markOrderTarget, orderTargetExists, usesSslcommerz } from "../utils/pay
 import { gateway, SSLCOMMERZ_MAX_AMOUNT, SSLCOMMERZ_MIN_AMOUNT } from "../utils/sslcommerz.js";
 import { primaryClientUrl } from "../config/env.js";
 import { notify } from "../utils/notify.js";
+import { audit } from "../utils/audit.js";
 
 // ============================================================================
 // Real payments through SSLCommerz (Module 28).
@@ -216,5 +217,38 @@ export const recheckPayment = async (req, res) => {
   } catch (error) {
     console.error("Payment recheck error:", error.message);
     res.status(502).json({ message: "Could not reach the payment service. Please try again in a moment." });
+  }
+};
+
+// POST /api/admin/payments/test-gateway   (admin) "Test SSLCommerz connection"
+// Asks SSLCommerz to open a 10 BDT payment page with this server's settings and reports its
+// answer, so a wrong store ID/password or a test/live mix-up can be seen without the server logs.
+// Nothing is charged and no order is made: the page is opened only, never paid. Secrets are never
+// sent back, only whether they are set.
+export const testGateway = async (req, res) => {
+  const settings = {
+    provider: process.env.PAYMENT_PROVIDER || "sandbox",
+    store: process.env.SSLCOMMERZ_LIVE === "true" ? "live" : "test",
+    storeIdSet: Boolean(String(process.env.SSLCOMMERZ_STORE_ID || "").trim()),
+    storePasswordSet: Boolean(String(process.env.SSLCOMMERZ_STORE_PASSWORD || "").trim()),
+    publicApiUrl: publicApi(),
+  };
+  if (!usesSslcommerz()) {
+    return res.json({ ok: false, settings, reason: "PAYMENT_PROVIDER is not \"sslcommerz\", so the site uses the simulated checkout." });
+  }
+  try {
+    const back = `${publicApi()}/api/payments/sslcommerz/return?result=cancelled&order=000000000000000000000000`;
+    const session = await gateway.createSession({
+      total_amount: "10.00", currency: "BDT", tran_id: `GLBTEST${Date.now().toString(36)}`.slice(0, 30),
+      success_url: back, fail_url: back, cancel_url: back, ipn_url: `${publicApi()}/api/payments/sslcommerz/ipn`,
+      cus_name: "Connection test", cus_email: "test@example.com", cus_add1: "Dhaka", cus_city: "Dhaka", cus_postcode: "1000",
+      cus_country: "Bangladesh", cus_phone: "01700000000", shipping_method: "NO",
+      product_name: "Connection test", product_category: "Test", product_profile: "non-physical-goods",
+    });
+    const ok = session?.status === "SUCCESS" && /^https:\/\//.test(session.GatewayPageURL || "");
+    await audit(req, { action: "payments.gateway-test", targetType: "order", summary: `Tested the SSLCommerz connection (${settings.store} store): ${ok ? "OK" : "refused"}` });
+    res.json({ ok, settings, reason: ok ? "" : String(session?.failedreason || session?.status || "No answer from SSLCommerz").slice(0, 300) });
+  } catch (error) {
+    res.json({ ok: false, settings, reason: `Could not reach SSLCommerz: ${error.message}`.slice(0, 300) });
   }
 };
