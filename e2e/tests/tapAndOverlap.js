@@ -1,3 +1,4 @@
+// Shared by the two tap-and-overlap test files (phone and desktop).
 // Every button and link works when tapped ANYWHERE on it, and no text sits on top of other text,
 // in English and Bangla, on a phone and a desktop, on the public pages, the customer pages and
 // the admin pages. Added after Bangla text at the bottom of the homepage overlapped on phones.
@@ -218,8 +219,10 @@ async function checkAll(routes, who, { width, lang }) {
   return found;
 }
 
-for (const [width, lang] of [[390, "bn"], [390, "en"], [1280, "bn"], [1280, "en"]]) {
-  test(`taps land on the right control and no text overlaps (${width}px, ${lang})`, { timeout: 900000 }, async () => {
+// Called by tap-and-overlap-phone.test.js and tap-and-overlap-desktop.test.js: one screen width
+// per file, so each file stays inside the test runner's time limit for a file.
+export function tapTests(width) {
+  for (const lang of ["bn", "en"]) test(`taps land on the right control and no text overlaps (${width}px, ${lang})`, { timeout: 900000 }, async () => {
     const found = [
       ...(await checkAll(PUBLIC, null, { width, lang })),
       ...(await checkAll(STUDENT, student, { width, lang })),

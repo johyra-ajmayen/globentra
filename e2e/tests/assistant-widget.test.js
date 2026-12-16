@@ -107,6 +107,19 @@ test("phone: the chat head slides away while scrolling down and comes back when 
 
 test("phone: on an opportunity the chat head sits above the Apply bar", async () => {
   const { page, context } = await open(`/opportunities/${opportunityId}`, { width: 390, height: 844 });
+  // Measure once it is in place: on a slow computer it can still be sliding in (or briefly step
+  // aside while the page finishes loading). If it never settles, say what is under it.
+  await page.waitForFunction((sel) => {
+    const s = getComputedStyle(document.querySelector(sel));
+    return s.pointerEvents !== "none" && s.opacity === "1" && (s.translate === "none" || s.translate === "0px");
+  }, { timeout: 8000 }, HEAD).catch(async () => {
+    const under = await page.evaluate((sel) => {
+      const r = document.querySelector(sel).getBoundingClientRect();
+      return document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).slice(0, 5).map((e) => `${e.tagName} ${String(e.className).slice(0, 40)}`).join(" | ");
+    }, HEAD);
+    assert.fail(`the chat head stayed out of the way on an opportunity page; under it: ${under}`);
+  });
+  await new Promise((r) => setTimeout(r, 400)); // let the slide finish
   const gap = await page.evaluate((headSelector) => {
     const head = document.querySelector(headSelector).getBoundingClientRect();
     const bar = [...document.querySelectorAll("div.fixed.inset-x-0.bottom-0")][0].getBoundingClientRect();
