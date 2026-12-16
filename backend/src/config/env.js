@@ -72,21 +72,18 @@ export function validateEnv() {
     throw new Error('AI_EFFORT must be "low", "medium" or "high".');
   }
 
-  // Email (Module 32): Brevo or Mailjet need their API key(s) and a sender address verified there.
-  const email = process.env.EMAIL_PROVIDER || "mock";
-  const EMAIL_NEEDS = {
-    brevo: { label: "Brevo", keys: ["BREVO_API_KEY"] },
-    mailjet: { label: "Mailjet", keys: ["MAILJET_API_KEY", "MAILJET_SECRET_KEY"] },
-  };
-  if (email !== "mock" && !EMAIL_NEEDS[email]) {
-    throw new Error(`EMAIL_PROVIDER must be "mock", "brevo" or "mailjet" (it is "${email}").`);
+  // Email: "gmail" needs the three values from "npm run gmail:token" and the Gmail address.
+  // "brevo"/"mailjet" are no longer supported: the server starts in test mode and says so
+  // (see describeModes), so an old setting in Render cannot take the site down.
+  const email = String(process.env.EMAIL_PROVIDER || "mock").trim().toLowerCase();
+  if (!["mock", "gmail", "brevo", "mailjet"].includes(email)) {
+    throw new Error(`EMAIL_PROVIDER must be "mock" or "gmail" (it is "${email}").`);
   }
-  if (EMAIL_NEEDS[email]) {
-    const { label, keys } = EMAIL_NEEDS[email];
-    const missingEmail = [...keys, "EMAIL_FROM"].filter((name) => !String(process.env[name] || "").trim());
-    if (missingEmail.length) throw new Error(`EMAIL_PROVIDER=${email} needs: ${missingEmail.join(", ")}.`);
+  if (email === "gmail") {
+    const missingEmail = ["GMAIL_CLIENT_ID", "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN", "EMAIL_FROM"].filter((name) => !String(process.env[name] || "").trim());
+    if (missingEmail.length) throw new Error(`EMAIL_PROVIDER=gmail needs: ${missingEmail.join(", ")}. See docs/DEPLOYMENT.md step 9.`);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.EMAIL_FROM.trim())) {
-      throw new Error(`EMAIL_FROM must be the sender email address you verified in ${label}, e.g. support@yourdomain.com`);
+      throw new Error("EMAIL_FROM must be the Gmail address that sends the emails, e.g. globentra.team@gmail.com");
     }
   }
 
@@ -135,7 +132,9 @@ export const primaryClientUrl = () => clientOrigins()[0] || "http://localhost:51
 export function describeModes() {
   const payments = process.env.PAYMENT_PROVIDER || "sandbox";
   const ai = process.env.AI_PROVIDER || "mock";
-  const email = process.env.EMAIL_PROVIDER || "mock";
+  const configuredEmail = String(process.env.EMAIL_PROVIDER || "mock").trim().toLowerCase();
+  const retiredEmail = ["brevo", "mailjet"].includes(configuredEmail);
+  const email = retiredEmail ? "mock" : configuredEmail;
   const env = process.env.NODE_ENV || "development";
   const testStore = payments === "sslcommerz" && process.env.SSLCOMMERZ_LIVE !== "true";
   const simulated = [
@@ -149,6 +148,9 @@ export function describeModes() {
   const aiLabel = ai === "gemini" ? `gemini (${process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"})` : ai === "openai" ? `openai (${process.env.OPENAI_MODEL || "gpt-5.4-mini"})` : ai;
   const storage = (process.env.STORAGE_DRIVER || "local").toLowerCase();
   const lines = [`Environment: ${env} | Payments: ${paymentLabel} | AI guide: ${aiLabel} | Email: ${email} | Files: ${{ s3: "object storage (s3)", mongodb: "database (mongodb)" }[storage] || "local disk"}`];
+  if (retiredEmail) {
+    lines.push(`WARNING: EMAIL_PROVIDER=${configuredEmail} is no longer supported, so no emails are sent. Set EMAIL_PROVIDER=gmail (see docs/DEPLOYMENT.md step 9).`);
+  }
   if (env === "production" && simulated.length) {
     lines.push(`WARNING: ${simulated.join(", ")} still run in test/demo mode in production.`);
   }

@@ -9,7 +9,7 @@ import Order from "../models/order.js";
 import Application, { APPLICATION_STATUSES } from "../models/application.js";
 import { slugify, stripUndefined, text } from "../utils/requestHelpers.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
-import { devInboxEnabled, emailProvider, getMockOutbox, isMockEmail, REAL_EMAIL_PROVIDERS, sendEmail, senderEmail, senderName } from "../utils/email.js";
+import { devInboxEnabled, emailProvider, getMockOutbox, getRecentDeliveries, isMockEmail, REAL_EMAIL_PROVIDERS, retiredEmailProvider, sendEmail, senderEmail, senderName } from "../utils/email.js";
 import { getMockSmsOutbox, smsDevInboxEnabled, smsProvider } from "../utils/sms.js";
 import { categoryCreateSchema, categoryUpdateSchema } from "../validators/categoryValidators.js";
 import { audit, changedFields } from "../utils/audit.js";
@@ -330,15 +330,21 @@ export const listDevSms = (req, res) => {
 
 // ---------- EMAIL (Module 32) ----------
 
-// GET /api/admin/email/status: how emails leave the server (never the API key).
+// GET /api/admin/email/status: how emails leave the server (never the Gmail secrets).
 export const getEmailStatus = (req, res) => {
   const provider = emailProvider();
   const real = Boolean(REAL_EMAIL_PROVIDERS[provider]);
+  const retired = retiredEmailProvider();
   res.json({
     provider,
-    providerName: REAL_EMAIL_PROVIDERS[provider] || null, // "Brevo" or "Mailjet"
+    providerName: REAL_EMAIL_PROVIDERS[provider] || null, // "Gmail"
     real,
     from: real ? { name: senderName(), email: senderEmail() } : null,
+    dailyLimit: provider === "gmail" ? 500 : null, // about 500 a day on a personal Gmail account
+    // The real emails sent since the server last started: to, subject, type, time, accepted or the reason.
+    recent: real ? getRecentDeliveries() : [],
+    // A setting from before Gmail (EMAIL_PROVIDER=brevo or mailjet): nothing is being sent.
+    retiredProvider: retired,
     devInbox: devInboxEnabled(),
     smsInbox: smsDevInboxEnabled(), // admin phone codes (utils/sms.js)
     adminEmail: req.user.email,
@@ -358,7 +364,7 @@ export const sendTestEmail = async (req, res) => {
 
 This is a test email from GLOBENTRA. If you can read it, emails are working.
 
-Sent ${new Date().toUTCString()} using ${emailProvider()}.`,
+Sent ${new Date().toUTCString()} using ${REAL_EMAIL_PROVIDERS[emailProvider()] || "test mode"}.`,
     });
     res.json({
       message: isMockEmail()

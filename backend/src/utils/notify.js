@@ -44,7 +44,7 @@ export async function notify(userId, { type, title, message = "", link = "", ded
           to: user.email,
           toName: user.fullName,
           lang,
-          tag: type, // e.g. "payment-success", visible in Brevo's / Mailjet's logs
+          tag: type, // e.g. "payment-success", shown in Admin -> Email's list of sent emails
           subject: t("email.subject", { title: finalTitle }),
           text:
             `${t("email.hi", { name: user.fullName })}\n\n${finalMessage}\n\n` +

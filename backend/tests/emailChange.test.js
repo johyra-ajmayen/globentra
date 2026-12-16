@@ -123,14 +123,14 @@ test("an admin's change is audited, and waitlist sign-ups move to the new addres
 test("if the email cannot be sent, nothing is left waiting", async () => {
   const { user, auth, password } = await createUser();
   const email = await import("../src/utils/email.js");
-  process.env.EMAIL_PROVIDER = "brevo";
-  const realSend = email.brevo.send;
-  email.brevo.send = async () => { throw new Error("Brevo refused the email (401 unauthorized): Key not found"); };
+  process.env.EMAIL_PROVIDER = "gmail";
+  const realSend = email.gmail.send;
+  email.gmail.send = async () => { throw new Error("Google refused the Gmail sign-in (400 invalid_grant)."); };
   try {
     const res = await ask(auth, { newEmail: "fails@example.org", currentPassword: password });
     assert.equal(res.status, 503);
   } finally {
-    email.brevo.send = realSend;
+    email.gmail.send = realSend;
     delete process.env.EMAIL_PROVIDER;
   }
   assert.equal((await User.findById(user._id)).pendingEmail, undefined);

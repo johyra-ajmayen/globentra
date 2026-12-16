@@ -62,23 +62,23 @@ services:
       #   sync: false
       # - key: OPENAI_API_KEY
       #   sync: false
-      # Email: "mock" = test mode (nothing sent). For real emails (docs/DEPLOYMENT.md, step 9) change it
-      # to "brevo" HERE and remove the "#" from the three lines below; Render then asks for the values.
-      # For Mailjet instead: "mailjet", with MAILJET_API_KEY and MAILJET_SECRET_KEY instead of BREVO_API_KEY.
+      # Email: "mock" = test mode (nothing sent). For real emails from a Gmail account
+      # (docs/DEPLOYMENT.md, step 9) change it to "gmail" HERE and remove the "#" from the lines
+      # below; Render then asks for the values (from "npm run gmail:token").
       - key: EMAIL_PROVIDER
         value: mock
-      # - key: BREVO_API_KEY
-      #   sync: false
-      # - key: MAILJET_API_KEY
-      #   sync: false
-      # - key: MAILJET_SECRET_KEY
-      #   sync: false
-      # - key: EMAIL_FROM              # a sender address verified in Brevo, e.g. support@yourdomain.com
+      # - key: EMAIL_FROM              # the Gmail address that sends the emails
       #   sync: false
       # - key: EMAIL_FROM_NAME         # optional, e.g. GLOBENTRA
       #   sync: false
+      # - key: GMAIL_CLIENT_ID
+      #   sync: false
+      # - key: GMAIL_CLIENT_SECRET
+      #   sync: false
+      # - key: GMAIL_REFRESH_TOKEN
+      #   sync: false
       # Optional, for an online DEMO only: lets admins read test emails (including password-reset
-      # links) in Admin -> Email even in production. Remove it once Brevo or Mailjet is connected.
+      # links) in Admin -> Email even in production. Remove it once Gmail is connected.
       # - key: ALLOW_DEV_INBOX
       #   value: "1"
 

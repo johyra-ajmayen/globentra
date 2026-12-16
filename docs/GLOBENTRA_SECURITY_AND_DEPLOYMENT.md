@@ -182,15 +182,22 @@ Admins turn it on in **Profile & settings → Two-step sign-in** (`backend/src/u
   `NODE_ENV=production`, because it shows working links. Set `NODE_ENV=production` on real
   servers. For an online demo only, `ALLOW_DEV_INBOX=1` keeps it on in production (still
   admin-only, and the server prints a warning at start-up).
-- `EMAIL_PROVIDER=brevo` (Module 32) sends real emails through Brevo's HTTPS API
-  (`backend/src/utils/email.js`; not SMTP, which Render's free plan blocks). The API key is read
-  only there and never logged or returned; the server refuses to start without `BREVO_API_KEY`
-  and a valid `EMAIL_FROM`. Each email has a plain-text and an HTML version; the HTML is built
-  from the text with everything escaped, so nothing a user typed can add HTML. Replies go to
-  the contact email from Admin → Site & contact info. Registration and password reset still
-  answer normally if an email can't be sent (the reset answer never reveals whether an account
-  exists). Admins can send themselves a test email in Admin → Email and see Brevo's reason if
-  it is refused.
+- `EMAIL_PROVIDER=gmail` sends real emails from a Gmail account through Google's Gmail API over
+  HTTPS (`backend/src/utils/email.js`; not SMTP, which Render's free plan blocks). It uses OAuth:
+  `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and a `GMAIL_REFRESH_TOKEN` made once with
+  `npm run gmail:token` (a local sign-in on 127.0.0.1 with state and PKCE checks; the token is
+  printed in the owner's terminal only, never saved). The only permission is `gmail.send`: the
+  server cannot read the inbox. The secrets are read only in `email.js`, never logged or returned,
+  and the server refuses to start without them and a valid `EMAIL_FROM`. Header values have line
+  breaks removed, so nothing typed into a name or subject can add a header (e.g. a hidden Bcc).
+  Each email has a plain-text and an HTML version; the HTML is built from the text with everything
+  escaped, so nothing a user typed can add HTML. Replies go to the contact email from Admin → Site
+  & contact info. Registration and password reset still answer normally if an email can't be sent
+  (the reset answer never reveals whether an account exists). Admins can send themselves a test
+  email in Admin → Email, see Google's reason if it is refused, and see a "Recently sent" list
+  (address, subject, type, time, result; never the email text; in memory only). An old
+  `EMAIL_PROVIDER=brevo`/`mailjet` setting starts the server in test mode with a warning instead
+  of failing.
 
 ## Frontend Content-Security-Policy
 

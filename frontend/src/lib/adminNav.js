@@ -50,7 +50,7 @@ export const adminNav = [
   },
   {
     title: "Email",
-    // How emails are sent (Brevo, Mailjet or test mode), a test email, and the test inbox in test mode.
+    // How emails are sent (Gmail or test mode), a test email, recently sent emails, and the test inbox in test mode.
     items: [{ label: "Email", to: "/admin/dev-inbox", icon: Inbox }],
   },
 ];

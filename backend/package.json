@@ -28,7 +28,8 @@
     "community:sample": "node src/seed/communitySample.js",
     "services:sample": "node src/seed/serviceOptionsSample.js",
     "storage:copy-to-bucket": "node src/seed/copyFilesToBucket.js",
-    "migrate:enquiries": "node src/seed/migrateEnquiries.js"
+    "migrate:enquiries": "node src/seed/migrateEnquiries.js",
+    "gmail:token": "node src/seed/gmailToken.js"
   },
   "keywords": [],
   "author": "",

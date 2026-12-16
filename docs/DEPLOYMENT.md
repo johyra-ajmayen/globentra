@@ -118,7 +118,7 @@ The first address is used in links inside emails.
    every **published** opportunity, and updates by itself when you publish more.
 3. Paste one opportunity's link into the **URL inspection** box to see how Google reads it.
 
-**Email in the demo:** with mock email, nothing is sent. In production the Dev inbox is off. To demonstrate verification and password reset online, add `ALLOW_DEV_INBOX` = `1` in Render's environment. Admins can then read test emails in **Admin → Email**. Remove it once Brevo is connected (step 9).
+**Email in the demo:** with mock email, nothing is sent. In production the Dev inbox is off. To demonstrate verification and password reset online, add `ALLOW_DEV_INBOX` = `1` in Render's environment. Admins can then read test emails in **Admin → Email**. Remove it once Gmail is connected (step 9).
 
 ## Step 7: Keep uploads
 
@@ -214,62 +214,66 @@ A refund has two parts:
 Orders that SSLCommerz flags as risky show a red note in **Admin → Orders & payments**: check them in the
 merchant panel before starting work.
 
-## Step 9: Real emails with Brevo (or Mailjet)
+## Step 9: Real emails with Gmail
 
-Until now, GLOBENTRA's emails (verification, password reset, review updates, payment receipts, deadline
-reminders) only appear in **Admin → Email**. Brevo sends them for real. GLOBENTRA uses Brevo's **HTTPS API**,
-not SMTP, because Render's free plan blocks the SMTP ports.
+Until now, GLOBENTRA's emails (verification, password reset, enquiry updates, payment receipts, deadline
+reminders) only appear in **Admin → Email**. This step sends them for real, **from a Gmail account**. It is
+free, needs no own domain, and allows about **500 emails a day**: plenty for the practicum.
 
-1. **Create a Brevo account** at brevo.com. Check in your Brevo plan how many emails per day it allows.
-2. **Add your sender address** in Brevo's senders settings and verify it (Brevo emails you a link). Use an address
-   on your own domain (for example `support@yourdomain.com`): free addresses such as Gmail are often refused
-   or end up in spam. For the best delivery, also **authenticate your domain** in Brevo: it shows a few DNS records
-   to add at your domain provider.
-3. **Create an API key** in Brevo's "SMTP & API" settings (the API keys tab). Copy it once; keep it secret.
-4. **Allow Render to use the key:** in Brevo, open your name (top right) → **Security** → **Authorized IPs**, and make
-   sure **"Block unknown IP addresses" is turned off**. Render's free plan has no fixed address, so Brevo would
-   otherwise refuse every email.
-5. In `render.yaml`, change `EMAIL_PROVIDER` to `brevo` and remove the `#` from the three email lines under it, then
-   commit and push. In Render → **Environment**, fill in:
+GLOBENTRA uses Google's **Gmail API over HTTPS**, not SMTP with an app password, because Render's free plan
+blocks the SMTP ports: SMTP would work on your PC and then fail on the live site. Instead of a password, the
+Gmail API uses a one-time Google sign-in that gives a long-lived **refresh token**. GLOBENTRA asks only for
+permission to **send** email: it cannot read the inbox.
 
-   | Setting | Value |
-   |---|---|
-   | `BREVO_API_KEY` | the key from item 3 |
-   | `EMAIL_FROM` | the verified sender address from item 2 |
-   | `EMAIL_FROM_NAME` | `GLOBENTRA` (or another name people should see) |
+1. **Create a separate Gmail account for GLOBENTRA** (for example `globentra.team@gmail.com`), not your
+   personal one. Every email sent, including password-reset links, is kept in its **Sent** folder.
+2. **Turn on the Gmail API.** In [Google Cloud Console](https://console.cloud.google.com), open the same project
+   as "Sign in with Google" (or create one) → **APIs & Services** → **Library** → search **Gmail API** → **Enable**.
+3. **Consent screen** (**Google Auth Platform**, or **APIs & Services → OAuth consent screen** in the older menu):
+   - under **Data access**, add the scope `https://www.googleapis.com/auth/gmail.send`;
+   - under **Audience**, press **Publish app** so the status is **In production**. This matters: while it says
+     "Testing", Google cancels the refresh token after 7 days and emails stop.
+   Google does not need to review the app for your own account. When you sign in in item 5 it shows
+   "Google hasn't verified this app": that is expected, because it is your own app.
+4. **Create the OAuth client:** **Clients** (or **Credentials**) → **Create client** → type **Desktop app**,
+   name it `GLOBENTRA email`. Copy the **client ID** and **client secret**. (This is a new client; keep the
+   "Web application" one for Sign in with Google as it is.)
+5. **Get the refresh token on your PC:**
 
-   Remove `ALLOW_DEV_INBOX` if you added it.
-6. After the redeploy, the logs show `Email: brevo`. Open **Admin → Email** and press **Send me a test email**.
-   If Brevo refuses, the page shows Brevo's reason (see Troubleshooting).
-7. Fill in **Admin → Site & contact info**: its email becomes the "reply-to" address, so when someone answers an
-   email from GLOBENTRA, the reply reaches you. 
+   ```
+   cd backend
+   npm run gmail:token
+   ```
 
-### Or: Mailjet instead of Brevo (also free)
-
-Mailjet's free plan sends up to 6,000 emails a month (200 a day) and adds a small Mailjet logo to each email.
-It also uses an **HTTPS API**, so it works on Render's free plan. Use **either** Brevo **or** Mailjet, not both.
-
-1. **Create a Mailjet account** at mailjet.com (the free plan needs no card).
-2. **Add and verify your sender address**: Account settings → **Add a sender domain or address**. Mailjet emails
-   you a link. As with Brevo, an address on your own domain is delivered best; for that, also add the SPF and
-   DKIM records Mailjet shows under **Domains**.
-3. **Copy your API keys**: Account settings → **API key management**. You need both the **API key** and the
-   **Secret key**. Keep the secret key private; Mailjet shows it only once.
-4. In `render.yaml`, change `EMAIL_PROVIDER` to `mailjet` and remove the `#` from the `MAILJET_API_KEY`,
-   `MAILJET_SECRET_KEY`, `EMAIL_FROM` and `EMAIL_FROM_NAME` lines, then commit and push. In Render →
-   **Environment**, fill in:
+   Paste the client ID and secret when asked. Your browser opens Google's sign-in page: sign in with the
+   **GLOBENTRA Gmail**, choose **Advanced → Go to … (unsafe)** at the "unverified app" warning, and allow
+   **Send email on your behalf**. The terminal then prints the values for Render. The refresh token is
+   printed only there and saved nowhere: treat it like a password.
+6. **In Render → Environment**, add (and remove `ALLOW_DEV_INBOX` if you added it):
 
    | Setting | Value |
    |---|---|
-   | `MAILJET_API_KEY` | the API key from item 3 |
-   | `MAILJET_SECRET_KEY` | the secret key from item 3 |
-   | `EMAIL_FROM` | the verified sender address from item 2 |
+   | `EMAIL_PROVIDER` | `gmail` |
+   | `EMAIL_FROM` | the GLOBENTRA Gmail address from item 1 |
    | `EMAIL_FROM_NAME` | `GLOBENTRA` (or another name people should see) |
+   | `GMAIL_CLIENT_ID` | the client ID from item 4 |
+   | `GMAIL_CLIENT_SECRET` | the client secret from item 4 |
+   | `GMAIL_REFRESH_TOKEN` | the token from item 5 |
 
-   Remove `ALLOW_DEV_INBOX` if you added it.
-5. After the redeploy, the logs show `Email: mailjet`. Open **Admin → Email** and press **Send me a test email**.
-   If Mailjet refuses, the page shows Mailjet's reason (for example "The sender is not validated").
-6. Fill in **Admin → Site & contact info** for the reply-to address, as in item 7 above.
+   (Or change `EMAIL_PROVIDER` to `gmail` in `render.yaml` and remove the `#` from the Gmail lines under it.)
+7. After the redeploy, the logs show `Email: gmail`. Open **Admin → Email** and press **Send me a test email**.
+   It arrives in your admin inbox, and it is listed under **Recently sent**. If Google refuses, the page shows
+   Google's reason (see Troubleshooting).
+8. Fill in **Admin → Site & contact info**: its email becomes the "reply-to" address, so when someone answers an
+   email from GLOBENTRA, the reply reaches you.
+
+**Showing it in the presentation:** in **Admin → Email**, send a test email and open the inbox on your phone. Then
+use **Forgot password?** (or submit an enquiry) with a real address you can open, press **Refresh** under
+**Recently sent**, and show the email in that inbox. The Gmail account's **Sent** folder shows the same emails.
+**Recently sent** lists only who, what and when (never the text), and empties when the server restarts.
+
+Optional: put `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET` in your own `backend/.env` and `npm run gmail:token`
+uses them without asking. Never put real values in `.env.example` or commit them.
 
 ## Step 10: The live AI guide (Gemini, Claude or ChatGPT)
 
@@ -439,13 +443,14 @@ If the tests fail on GitHub, fix that before relying on the new version. Render 
 | Render logs: `MongoDB connection failed` | Wrong connection string, or Atlas blocks Render | Check the string and password; add `0.0.0.0/0` under Atlas **Network Access** |
 | Images or template downloads stopped working after a deploy | Free plan: uploads were wiped | Re-upload, or add the disk (step 7) |
 | A link like `/dashboard` gives a Vercel 404 | The Vercel project doesn't use `frontend` as its root | Set **Root Directory** to `frontend` and redeploy |
-| Password-reset emails never arrive | Mock email sends nothing | Expected in the demo; see the email note in step 6, or connect Brevo (step 9) |
-| Render logs: `EMAIL_PROVIDER=brevo needs: ...` | An email setting is missing | Add the named settings (step 9) |
-| Admin → Email → test email: "Brevo refused the email (401 …)" | Wrong API key, or Brevo is blocking Render's address | Paste the key again; turn off "Block unknown IP addresses" in Brevo (step 9) |
-| Test email refused, mentioning the sender, DNS or DMARC | The sender address or its domain is not verified in Brevo | Verify the sender / authenticate the domain in Brevo (step 9) |
-| Test email: "Mailjet refused the email (401): API key authentication…" | Wrong Mailjet API key or secret key | Paste both keys again in Render (step 9, Mailjet) |
-| Test email: "Mailjet refused the email (400): … sender …" | The sender address is not verified in Mailjet | Verify the sender in Mailjet (step 9, Mailjet) |
-| Test email "sent" but never arrives | Spam folder, or the domain is not authenticated | Check spam; authenticate your domain in Brevo |
+| Password-reset emails never arrive | Mock email sends nothing | Expected in the demo; see the email note in step 6, or connect Gmail (step 9) |
+| Render logs: `EMAIL_PROVIDER=gmail needs: ...` | A Gmail setting is missing | Add the named settings (step 9, item 6) |
+| Render logs / Admin → Email: `EMAIL_PROVIDER=brevo` (or `mailjet`) `is no longer supported` | An old email setting from before Gmail | Set `EMAIL_PROVIDER` to `gmail` and delete the old Brevo/Mailjet settings in Render (step 9) |
+| Test email: "Google refused the Gmail sign-in (400 invalid_grant)" | The permission expired (consent screen left in "Testing"), was removed, or the Gmail password was changed | Publish the consent screen (step 9, item 3), run `npm run gmail:token` again and replace `GMAIL_REFRESH_TOKEN` |
+| Test email: "… invalid_client" / "GMAIL_CLIENT_ID or GMAIL_CLIENT_SECRET is wrong" | Client ID or secret pasted wrongly | Paste both again from Google Cloud → Clients (step 9, item 4) |
+| Test email: "Gmail refused the email (403): … has not been used … or it is disabled" | The Gmail API is not turned on | Enable the Gmail API in the same Google Cloud project (step 9, item 2) |
+| Test email: "Gmail refused the email (403/429): … sending limit …" | More than about 500 emails in a day | Wait up to 24 hours |
+| Test email "sent" but never arrives | Spam folder, or a typo in the address | Check spam; check **Recently sent** for the exact address |
 | Render logs: `PAYMENT_PROVIDER=sandbox (simulated payments) is not allowed in production` | Sandbox payments need an explicit OK in production | For the demo, add `ALLOW_SANDBOX_PAYMENTS` = `true` in Render → Environment; for real payments, see step 8 |
 | Render logs: `PAYMENT_PROVIDER=sslcommerz needs: ...` | A payment setting is missing | Add the named settings (step 8) |
 | "The payment page could not be opened" | Wrong store id/password, or `SSLCOMMERZ_LIVE` doesn't match the store (test store with `true`, or live store with `false`) | Check the three settings in Render (step 8) |

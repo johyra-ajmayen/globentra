@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, FlaskConical, Inbox, Loader2, MessageSquareText, RefreshCw, Send } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FlaskConical, Inbox, Loader2, MessageSquareText, RefreshCw, Send, XCircle } from "lucide-react";
 import { api } from "../../lib/api";
 
 const fmt = (iso) =>
   new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
-// Admin -> Email (Module 32): how GLOBENTRA sends email, a "send me a test email" button, and,
-// in TEST mode only, the dev inbox: the emails GLOBENTRA "sent" without sending them, so password
+// Admin -> Email: how GLOBENTRA sends email (Gmail, or test mode), a "send me a test email" button,
+// with Gmail the list of emails really sent since the server started, and in TEST mode only, the dev inbox: the emails GLOBENTRA "sent" without sending them, so password
 // reset and verification can be demonstrated without an email service. The server only allows
 // the inbox in test mode and never in production, because these emails contain working links.
 export default function AdminDevInbox() {
   const [status, setStatus] = useState(null);
   const [statusError, setStatusError] = useState("");
+  const [statusKey, setStatusKey] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
   const [result, setResult] = useState({ key: -1, emails: [], error: "" });
   const [openId, setOpenId] = useState(null);
@@ -22,9 +23,10 @@ export default function AdminDevInbox() {
     let ignore = false;
     api("/admin/email/status")
       .then((data) => { if (!ignore) setStatus(data); })
+      .then(() => { if (!ignore) setStatusError(""); })
       .catch((err) => { if (!ignore) setStatusError(err.message); });
     return () => { ignore = true; };
-  }, []);
+  }, [statusKey]);
 
   const showInbox = Boolean(status?.devInbox);
   useEffect(() => {
@@ -48,6 +50,7 @@ export default function AdminDevInbox() {
       setTestResult({ tone: "error", text: err.message });
     }
     setTesting(false);
+    setStatusKey((k) => k + 1); // the "Recently sent" list now includes it
   }
 
   return (
@@ -66,9 +69,15 @@ export default function AdminDevInbox() {
           </h2>
           <p className="mt-1.5 text-sm leading-6 text-ink-muted">
             {status.real
-              ? <>From <strong className="text-ink">{status.from.name} &lt;{status.from.email}&gt;</strong>. Replies go to the email in Site &amp; contact info. Delivery details (sent, opened, bounced) are in your {status.providerName || "email service"} account.</>
-              : <>Emails are kept in the list below instead. To send real emails, follow step 9 of docs/DEPLOYMENT.md (Brevo or Mailjet).</>}
+              ? <>From <strong className="text-ink">{status.from.name} &lt;{status.from.email}&gt;</strong>. Replies go to the email in Site &amp; contact info. Every email sent is also in the &quot;Sent&quot; folder of that Gmail account{status.dailyLimit ? <>, which can send about {status.dailyLimit} emails a day</> : null}.</>
+              : <>Emails are kept in the list below instead. To send real emails, connect a Gmail account: step 9 of docs/DEPLOYMENT.md.</>}
           </p>
+          {status.retiredProvider && (
+            <p role="alert" className="mt-3 flex gap-2 rounded-lg border border-warm bg-warm/30 px-3 py-2 text-sm leading-6 text-ink">
+              <AlertTriangle size={16} className="mt-1 shrink-0" aria-hidden="true" />
+              <span>The server is still set to EMAIL_PROVIDER={status.retiredProvider}, which GLOBENTRA no longer uses, so no emails are being sent. Set EMAIL_PROVIDER=gmail in Render (step 9 of docs/DEPLOYMENT.md).</span>
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button type="button" onClick={sendTest} disabled={testing}
               className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
@@ -87,9 +96,11 @@ export default function AdminDevInbox() {
 
       {status && !status.real && !showInbox && (
         <p className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink-muted">
-          The test inbox is off on this server (production). Connect Brevo or Mailjet to send real emails.
+          The test inbox is off on this server (production). Connect a Gmail account to send real emails.
         </p>
       )}
+
+      {status?.real && <RecentlySent emails={status.recent || []} onRefresh={() => setStatusKey((k) => k + 1)} />}
 
       {showInbox && (
         <section aria-labelledby="dev-inbox">
@@ -153,6 +164,48 @@ export default function AdminDevInbox() {
 
       {status?.smsInbox && <SmsInbox />}
     </div>
+  );
+}
+
+// The real emails sent since the server started (newest 50): to, subject, type, time, and whether
+// Gmail accepted it (or its reason). Never the email text. Shows a teacher that emails really leave
+// the live site: e.g. reset a password, press Refresh, and the email appears here and in the inbox.
+function RecentlySent({ emails, onRefresh }) {
+  return (
+    <section aria-labelledby="recently-sent" className="mb-6">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="recently-sent" className="font-sans text-base font-semibold text-ink">Recently sent</h2>
+          <p className="text-sm text-ink-muted">Emails sent since the server last started (newest 50). The email text is not kept here.</p>
+        </div>
+        <button type="button" onClick={onRefresh} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-ink hover:bg-brand-soft">
+          <RefreshCw size={14} aria-hidden="true" /> Refresh
+        </button>
+      </div>
+      {emails.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-line bg-surface p-6 text-center text-sm text-ink-muted">
+          No emails sent since the server started. Send yourself a test email, or use &quot;Forgot password?&quot; with a real address.
+        </p>
+      ) : (
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          {emails.map((e) => (
+            <li key={e.id} className="flex gap-3 px-4 py-3">
+              {e.ok
+                ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-brand-text" aria-label="Sent" />
+                : <XCircle size={16} className="mt-0.5 shrink-0 text-danger-text" aria-label="Not sent" />}
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap justify-between gap-2">
+                  <span className="min-w-0 truncate text-sm font-medium text-ink">{e.subject}</span>
+                  <span className="text-xs tabular-nums text-ink-muted">{fmt(e.at)}</span>
+                </p>
+                <p className="truncate text-xs text-ink-muted">To {e.to}{e.type ? <> · {e.type}</> : null}</p>
+                {!e.ok && e.error && <p className="mt-1 break-words text-xs text-danger-text">{e.error}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
