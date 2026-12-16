@@ -42,7 +42,7 @@ describe("Destinations", () => {
     expect(germany).toHaveTextContent("3 Scholarships, 1 Fellowships, 1 Online courses");
   });
 
-  it("filters countries by kind with one tap and links to that list", async () => {
+  it("filters countries by kind with one tap; the country page opens on that kind", async () => {
     show({ countries: ["Germany", "Japan", "Atlantis"], destinations });
     await tile("Germany");
     const filters = screen.getByRole("group", { name: "Show countries with" });
@@ -52,7 +52,7 @@ describe("Destinations", () => {
     await userEvent.click(within(filters).getByRole("button", { name: /Exchange programs/ }));
     expect(within(filters).getByRole("button", { name: /Exchange programs/ })).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByRole("heading", { name: "Germany" })).toBeNull();
-    expect(await tile("Japan")).toHaveAttribute("href", "/opportunities?country=Japan&type=exchange");
+    expect(await tile("Japan")).toHaveAttribute("href", "/destinations/Japan?kind=exchange");
     expect(screen.getByRole("link", { name: /All Exchange programs/ })).toHaveAttribute("href", "/opportunities?type=exchange");
 
     await userEvent.click(within(filters).getByRole("button", { name: /Everything/ }));
@@ -69,20 +69,20 @@ describe("Destinations", () => {
     expect(screen.getByRole("button", { name: "Show fewer countries" })).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("adds treatment, travel and other services, and links to that service for the country", async () => {
+  it("adds treatment, travel and other services; every country opens its own page", async () => {
     show({ countries: ["Germany", "Japan", "Atlantis"], destinations }, [
       { country: "Thailand", total: 3, services: { medical: 1, travel: 2 } },
       { country: "Japan", total: 1, services: { jobs: 1 } },
     ]);
-    // A country with only service options leads to its biggest service
-    expect(await tile("Thailand")).toHaveAttribute("href", "/services/travel?country=Thailand");
+    // Every country opens its own page, also one with only service options
+    expect(await tile("Thailand")).toHaveAttribute("href", "/destinations/Thailand");
     expect(await tile("Japan")).toHaveAttribute("href", "/destinations/Japan"); // it has opportunities too
     expect(within(await tile("Japan")).getByText("4 options")).toBeInTheDocument();
 
     const filters = screen.getByRole("group", { name: "Show countries with" });
     await userEvent.click(within(filters).getByRole("button", { name: /Medical/ }));
     expect(screen.queryByRole("heading", { name: "Germany" })).toBeNull();
-    expect(await tile("Thailand")).toHaveAttribute("href", "/services/medical?country=Thailand");
+    expect(await tile("Thailand")).toHaveAttribute("href", "/destinations/Thailand?kind=medical");
     expect(screen.getByRole("link", { name: /All Medical/ })).toHaveAttribute("href", "/services/medical");
   });
 

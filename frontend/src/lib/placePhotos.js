@@ -14,6 +14,8 @@ const ALIASES = {
   czechia: "czech-republic",
   "hong kong sar": "hong-kong",
   "brunei darussalam": "brunei",
+  uae: "united-arab-emirates", "u.a.e.": "united-arab-emirates", emirates: "united-arab-emirates",
+  ceylon: "sri-lanka",
 };
 
 const slugOf = (name) =>
@@ -41,3 +43,6 @@ export function photoForOpportunity(item) {
 }
 
 export const photoBySlug = (slug) => PHOTOS[slug] || null;
+
+// The photo for a service (medical, travel, jobs, academic, relocation; study = a university).
+export const servicePhoto = (kind) => PHOTOS[kind === "study" ? "university" : kind] || null;

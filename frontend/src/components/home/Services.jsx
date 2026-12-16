@@ -1,7 +1,7 @@
 import { Link } from "react-router";
-import { ArrowRight, Clock, HandHeart, Languages } from "lucide-react";
+import { ArrowRight, Clock, GraduationCap, HandHeart, Languages } from "lucide-react";
 import Reveal from "../Reveal";
-import ServiceArt from "../../assets/illustrations/ServiceArt";
+import ServiceCover from "../services/ServiceCover";
 import { SERVICES } from "../../lib/services";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -9,9 +9,9 @@ import { useLanguage } from "../../context/LanguageContext";
 // (opportunities, applications, documents); the other five have /services/:kind with options and
 // "Ask for free help". Each card has its own 3D picture and colour.
 const CARDS = [
-  { kind: "study", to: "/opportunities", banner: "from-brand to-[#3B2D5E]", title: "services.studentsTitle", who: "services.studentsWho", text: "services.studentsText" },
-  ...SERVICES.map(({ kind, tone }) => ({
-    kind, to: `/services/${kind}`, banner: tone.banner, title: `services.${kind}.title`, who: `services.${kind}.who`, text: `services.${kind}.short`,
+  { kind: "study", icon: GraduationCap, to: "/opportunities", banner: "from-brand to-[#3B2D5E]", title: "services.studentsTitle", who: "services.studentsWho", text: "services.studentsText" },
+  ...SERVICES.map(({ kind, tone, icon }) => ({
+    kind, icon, to: `/services/${kind}`, banner: tone.banner, title: `services.${kind}.title`, who: `services.${kind}.who`, text: `services.${kind}.short`,
   })),
 ];
 
@@ -42,15 +42,15 @@ export default function Services() {
         </Reveal>
 
         <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {CARDS.map(({ kind, to, banner, title, who, text }, i) => (
+          {CARDS.map(({ kind, icon: Icon, to, banner, title, who, text }, i) => (
             <Reveal as="li" key={kind} delay={(i % 3) * 80}>
               <Link to={to}
                 className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-page shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-brand/10 motion-reduce:transform-none">
-                <div className={`relative h-40 overflow-hidden bg-linear-to-br ${banner}`}>
-                  <div aria-hidden="true" className="absolute -left-10 -top-12 h-36 w-36 rounded-full bg-white/10" />
-                  <div aria-hidden="true" className="absolute -bottom-16 right-10 h-32 w-32 rounded-full bg-black/10" />
-                  <ServiceArt kind={kind} className="absolute inset-x-0 bottom-0 mx-auto h-36 w-44 transition duration-500 group-hover:-translate-y-1 group-hover:scale-105" />
-                </div>
+                <ServiceCover kind={kind} banner={banner} className="h-44">
+                  <span aria-hidden="true" className="absolute bottom-4 left-4 flex h-11 w-11 items-center justify-center rounded-xl bg-white/90 text-[#282333] shadow">
+                    <Icon size={22} />
+                  </span>
+                </ServiceCover>
                 <div className="flex flex-1 flex-col p-5">
                   <h3 className="text-lg font-semibold text-ink group-hover:text-brand-text">{t(title)}</h3>
                   <p className="text-xs font-semibold text-brand-text">{t(who)}</p>

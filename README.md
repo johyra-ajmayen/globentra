@@ -28,7 +28,7 @@ Built with **React 19 + Vite + Tailwind CSS 4** (frontend) and **Node.js + Expre
 - **Deadlines in Bangladesh time:** each deadline has an exact time and time zone. Students see it in Bangladesh time, for example "1 Apr 2027, 3:59 am (Bangladesh time)", and hovering shows the provider's own wording. A listing closes at that exact moment.
 - **Add to calendar:** a calendar file (.ics) for Google Calendar, Outlook or Apple Calendar. The event ends when applications close, with reminders one week and one day before.
 - **Recommended for you** (`/recommendations`): open opportunities that fit the student's study profile, each with the reasons it fits (for example "Your CGPA 3.4 meets the 3.0 minimum").
-- **Country guides** (`/destinations/<country>`): what is open in each country by kind, degree and funding, what closes soon, plus a practical guide written by the team in English and Bangla.
+- **Country pages** (`/destinations/<country>`): everything GLOBENTRA has in a country, in one place: scholarships, fellowships and other listings, plus medical, travel, jobs, academic and relocation options with estimated costs. One tap filters by kind; each option links to its service page with that option chosen. Below them, a practical guide written by the team in English and Bangla.
 - **Saved** (`/saved`): bookmarked opportunities.
 
 **Applying**

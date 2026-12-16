@@ -2,6 +2,7 @@ import { SERVICE_KINDS } from "../models/serviceInterest.js";
 import ServiceOption from "../models/serviceOption.js";
 import { serviceOptionSchema, serviceOptionUpdateSchema } from "../validators/serviceValidators.js";
 import { audit } from "../utils/audit.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 // The enquiries themselves ("Ask for free help", My enquiries, Admin -> Service requests) are in
 // controllers/enquiryController.js.
@@ -16,11 +17,18 @@ const firstIssue = (result) => result.error.issues[0].message;
 // What visitors see of an option (no admin fields).
 const PUBLIC_OPTION_FIELDS = "service title country city summary includes costFrom costTo costNote duration tag bn";
 
-// ---------- GET /api/services/options?service=medical (public) ----------
+// ---------- GET /api/services/options?service=medical&country=India (public) ----------
+// service, country or both. Country alone = every service's options there (the country pages).
 export const listOptions = async (req, res) => {
   try {
-    if (!SERVICE_KINDS.includes(req.query.service)) return res.status(400).json({ message: "Choose a service." });
-    const options = await ServiceOption.find({ service: req.query.service, status: "published" })
+    const service = req.query.service;
+    const country = typeof req.query.country === "string" ? req.query.country.trim().slice(0, 80) : "";
+    if (service !== undefined && !SERVICE_KINDS.includes(service)) return res.status(400).json({ message: "Choose a service." });
+    if (!service && !country) return res.status(400).json({ message: "Choose a service." });
+    const filter = { status: "published" };
+    if (service) filter.service = service;
+    if (country) filter.country = new RegExp(`^${escapeRegex(country)}$`, "i");
+    const options = await ServiceOption.find(filter)
       .sort({ sortOrder: 1, createdAt: 1 }).select(PUBLIC_OPTION_FIELDS).lean();
     res.json({ options });
   } catch (error) {

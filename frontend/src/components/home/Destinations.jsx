@@ -10,6 +10,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { useHomepage } from "../../context/HomepageContext";
 import Landmark from "../../assets/illustrations/Landmark";
 import Reveal from "../Reveal";
+import KindChip from "../KindChip";
 
 // The order the kind filters appear in (only kinds that have listings are shown).
 const KIND_ORDER = ["scholarship", "university", "fellowship", "exchange", "course", "event", "destination"];
@@ -92,20 +93,12 @@ export default function Destinations() {
   const hidden = filtered.length - visible.length;
 
   const pick = (next) => { setKind(next); setShowAll(false); };
-  const tileLink = (d) => {
-    const place = encodeURIComponent(d.country);
-    if (isService) return `/services/${kind}?country=${place}`;
-    if (kind !== "all") return `/opportunities?country=${place}&type=${kind}`;
-    // "Everything": the country guide, or, for a country with only service options,
-    // the service with the most options there.
-    const hasOpportunities = Object.values(d.types || {}).some((c) => c > 0);
-    const topService = Object.entries(d.services || {}).sort((a, b) => b[1] - a[1])[0]?.[0];
-    return !hasOpportunities && topService ? `/services/${topService}?country=${place}` : `/destinations/${place}`;
-  };
+  // Every country opens its own page with everything there; a chosen kind opens that kind first.
+  const tileLink = (d) => `/destinations/${encodeURIComponent(d.country)}${kind === "all" ? "" : `?kind=${kind}`}`;
   const countText = (count) => t(count === 1 ? "dest.countOne" : "dest.countMany", { count: n(count) });
 
   return (
-    <section className="border-y border-line bg-surface py-12 md:py-16" aria-labelledby="dest-heading">
+    <section id="destinations" className="scroll-mt-20 border-y border-line bg-surface py-12 md:py-16" aria-labelledby="dest-heading">
       <div className="mx-auto max-w-7xl px-6">
 
         <Reveal className="mx-auto max-w-2xl text-center">
@@ -271,20 +264,3 @@ function countOf(d, kind) {
   return d.services?.[kind] || d.types?.[kind] || 0;
 }
 
-// A filter button: icon, kind name and how many listings it has.
-function KindChip({ active, onClick, icon: Icon, label, count }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-text focus-visible:ring-offset-2 ${
-        active ? "border-brand bg-brand text-white" : "border-line bg-raised text-ink hover:border-brand-text/60"
-      }`}
-    >
-      <Icon size={16} aria-hidden="true" />
-      {label}
-      <span className={`rounded-full px-2 py-0.5 text-xs ${active ? "bg-white/20" : "bg-brand-soft text-brand-text"}`}>{count}</span>
-    </button>
-  );
-}

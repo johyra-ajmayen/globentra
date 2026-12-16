@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Eye, Save, RotateCcw, Search, Plus, Trash2, GripVertical, Megaphone, Sparkles, MapPin, LayoutTemplate, ImageIcon } from "lucide-react";
+import { Eye, Save, RotateCcw, Plus, Trash2, Megaphone, MapPin, LayoutTemplate, ImageIcon } from "lucide-react";
 import { api, assetUrl } from "../../lib/api";
 import ImagePicker from "../../components/admin/ImagePicker";
-import OpportunityCard from "../../components/OpportunityCard";
-import { typeLabels } from "../../lib/opportunityOptions";
 
 // The shape of a fresh configuration. Matches the backend model / validator.
 const emptyForm = {
@@ -75,11 +73,6 @@ export default function AdminHomepage() {
   const [message, setMessage] = useState(""); // success message
   const [error, setError] = useState("");     // save error
 
-  // Data for pickers
-  const [published, setPublished] = useState([]); // published opportunities (selectable)
-  const [search, setSearch] = useState("");
-  const [searchResults, setSearchResults] = useState([]);
-  const [searching, setSearching] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -102,32 +95,6 @@ export default function AdminHomepage() {
 
   // First load of the configuration (deferred a tick to avoid a synchronous setState in the effect).
   useEffect(() => { Promise.resolve().then(load); }, [load]);
-
-  // Load a page of published opportunities for the featured picker.
-  useEffect(() => {
-    let ignore = false;
-    api("/admin/opportunities?status=published")
-      .then((data) => { if (!ignore) setPublished(data.opportunities || []); })
-      .catch(() => {});
-    return () => { ignore = true; };
-  }, []);
-
-  // Debounced search across ALL published opportunities (the picker only preloads one page).
-  useEffect(() => {
-    const term = search.trim();
-    if (!term) {
-      Promise.resolve().then(() => { setSearchResults([]); setSearching(false); });
-      return;
-    }
-    const timer = setTimeout(() => {
-      setSearching(true);
-      api(`/admin/opportunities?status=published&search=${encodeURIComponent(term)}`)
-        .then((data) => setSearchResults(data.opportunities || []))
-        .catch(() => setSearchResults([]))
-        .finally(() => setSearching(false));
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [search]);
 
   const set = (name, value) => {
     setForm((f) => ({ ...f, [name]: value }));
@@ -164,34 +131,6 @@ export default function AdminHomepage() {
     }
     setSaving(false);
   };
-
-  // ---- Featured opportunities helpers ----
-  const featuredIds = form.featuredOpportunityIds;
-  const featuredSet = useMemo(() => new Set(featuredIds), [featuredIds]);
-
-  // Resolve the currently featured ids to full records (from the preloaded page + search results).
-  const featuredRecords = useMemo(() => {
-    const pool = [...published, ...searchResults];
-    const seen = new Set();
-    return featuredIds
-      .map((id) => pool.find((o) => o._id === id))
-      .filter((o) => o && !seen.has(o._id) && seen.add(o._id));
-  }, [featuredIds, published, searchResults]);
-
-  const addFeatured = (id) => {
-    if (featuredSet.has(id) || featuredIds.length >= 6) return;
-    set("featuredOpportunityIds", [...featuredIds, id]);
-  };
-  const removeFeatured = (id) => set("featuredOpportunityIds", featuredIds.filter((x) => x !== id));
-  const moveFeatured = (index, dir) => {
-    const next = [...featuredIds];
-    const target = index + dir;
-    if (target < 0 || target >= next.length) return;
-    [next[index], next[target]] = [next[target], next[index]];
-    set("featuredOpportunityIds", next);
-  };
-
-  const pickerList = search.trim() ? searchResults : published;
 
   // ---- Featured destinations helpers ----
   const addDestination = () => {
@@ -284,69 +223,8 @@ export default function AdminHomepage() {
           </label>
         </Section>
 
-        {/* 3. FEATURED OPPORTUNITIES */}
-        <Section step={3} icon={Sparkles} title="Featured opportunities" description={`${featuredIds.length} of 6 selected — chosen from published opportunities`}>
-          {/* Current selection */}
-          {featuredIds.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-line bg-page p-5 text-center text-sm text-ink-muted">
-              No featured opportunities yet. Search and add some below, or leave empty to show the newest published.
-            </div>
-          ) : (
-            <ul className="space-y-2">
-              {featuredIds.map((id, index) => {
-                const rec = featuredRecords.find((r) => r._id === id);
-                return (
-                  <li key={id} className="flex items-center gap-2 rounded-lg border border-line bg-page px-3 py-2">
-                    <GripVertical size={16} className="shrink-0 text-ink-muted" aria-hidden="true" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-ink">{rec ? rec.title : "Loading…"}</p>
-                      {rec && <p className="truncate text-xs text-ink-muted">{[typeLabels[rec.type], rec.country].filter(Boolean).join(" · ")}</p>}
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button type="button" onClick={() => moveFeatured(index, -1)} disabled={index === 0} aria-label="Move up" className="rounded p-1 text-ink-muted hover:text-ink disabled:opacity-40">↑</button>
-                      <button type="button" onClick={() => moveFeatured(index, 1)} disabled={index === featuredIds.length - 1} aria-label="Move down" className="rounded p-1 text-ink-muted hover:text-ink disabled:opacity-40">↓</button>
-                      <button type="button" onClick={() => removeFeatured(id)} aria-label="Remove" className="rounded p-1 text-danger-text hover:bg-danger-bg"><Trash2 size={15} /></button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {/* Search + add */}
-          <div className="mt-2">
-            <div className="relative">
-              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search published opportunities to feature" className={`${inputClass} pl-9`} aria-label="Search opportunities" />
-            </div>
-            <div className="mt-2 max-h-64 space-y-1 overflow-auto rounded-lg border border-line">
-              {searching ? (
-                <p className="p-3 text-sm text-ink-muted">Searching…</p>
-              ) : pickerList.length === 0 ? (
-                <p className="p-3 text-sm text-ink-muted">{search.trim() ? "No matches." : "No published opportunities yet."}</p>
-              ) : (
-                pickerList.map((o) => {
-                  const added = featuredSet.has(o._id);
-                  return (
-                    <div key={o._id} className="flex items-center gap-2 px-3 py-2 hover:bg-page/60">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm text-ink">{o.title}</p>
-                        <p className="truncate text-xs text-ink-muted">{[typeLabels[o.type], o.country].filter(Boolean).join(" · ")}</p>
-                      </div>
-                      <button type="button" onClick={() => addFeatured(o._id)} disabled={added || featuredIds.length >= 6}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-brand-text transition hover:bg-brand-soft disabled:opacity-40">
-                        {added ? "Added" : <><Plus size={13} aria-hidden="true" /> Add</>}
-                      </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </Section>
-
-        {/* 4. FEATURED DESTINATIONS */}
-        <Section step={4} icon={MapPin} title="Featured destinations" description={`${form.featuredDestinations.length} of 8 selected — leave empty to use live countries`}>
+        {/* 3. FEATURED DESTINATIONS */}
+        <Section step={3} icon={MapPin} title="Featured destinations" description={`${form.featuredDestinations.length} of 8 selected — leave empty to use live countries`}>
           {form.featuredDestinations.length === 0 ? (
             <div className="rounded-lg border border-dashed border-line bg-page p-5 text-center text-sm text-ink-muted">
               No custom destinations. The homepage will show countries that have published opportunities.
@@ -370,8 +248,8 @@ export default function AdminHomepage() {
           </button>
         </Section>
 
-        {/* 5. HOW IT WORKS */}
-        <Section step={5} icon={LayoutTemplate} title="How it works" description={sectionDesc(form.howItWorksHeading, "Heading for the four-step section")}>
+        {/* 4. HOW IT WORKS */}
+        <Section step={4} icon={LayoutTemplate} title="How it works" description={sectionDesc(form.howItWorksHeading, "Heading for the four-step section")}>
           <Field id="howItWorksHeading" label="Heading">
             <input id="howItWorksHeading" value={form.howItWorksHeading} onChange={(e) => set("howItWorksHeading", e.target.value)} maxLength={200} className={inputClass} placeholder="From curious to applying, in four steps." />
           </Field>
@@ -410,17 +288,6 @@ export default function AdminHomepage() {
           {/* Announcement preview */}
           {form.announcementVisible && form.announcementText && (
             <div className="border-t border-line bg-brand px-4 py-2 text-center text-sm text-white">{form.announcementText}</div>
-          )}
-
-          {/* Featured opportunities preview */}
-          {featuredIds.length > 0 && (
-            <div className="border-t border-line p-5">
-              <p className="mb-3 text-sm font-semibold text-ink">Featured opportunities</p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {featuredRecords.map((o) => <OpportunityCard key={o._id} item={o} />)}
-              </div>
-              {featuredRecords.length === 0 && <p className="text-sm text-ink-muted">Selected opportunities will preview here once loaded.</p>}
-            </div>
           )}
 
           {/* How it works preview */}

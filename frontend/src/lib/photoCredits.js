@@ -402,5 +402,135 @@ export const PHOTOS = {
     "license": "CC0",
     "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
     "source": "https://commons.wikimedia.org/wiki/File:Ohio_University_Lecture_Hall.jpg"
+  },
+  "india": {
+    "src": "/images/places/india.webp",
+    "alt": "The Taj Mahal in Agra seen across its gardens",
+    "place": "Taj Mahal, Agra",
+    "title": "Taj Mahal, Agra, India edit2",
+    "author": "Yann; edited by King of Hearts",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Taj_Mahal,_Agra,_India_edit2.jpg"
+  },
+  "maldives": {
+    "src": "/images/places/maldives.webp",
+    "alt": "A jetty leading to water villas over a turquoise lagoon in the Maldives",
+    "place": "Thudufushi island, Maldives",
+    "title": "Diamonds Thudufushi Beach and Water Villas, May 2017 -09",
+    "author": "Martin Falbisoner",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Diamonds_Thudufushi_Beach_and_Water_Villas,_May_2017_-09.jpg"
+  },
+  "thailand": {
+    "src": "/images/places/thailand.webp",
+    "alt": "A temple hall with a tall golden spire at Wat Arun, Bangkok",
+    "place": "Wat Arun, Bangkok",
+    "title": "Templo Wat Arun, Bangkok, Tailandia, 2013-08-22, DD 30",
+    "author": "Diego Delso",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Templo_Wat_Arun,_Bangkok,_Tailandia,_2013-08-22,_DD_30.jpg"
+  },
+  "united-arab-emirates": {
+    "src": "/images/places/united-arab-emirates.webp",
+    "alt": "The Dubai skyline with the Burj Khalifa",
+    "place": "Dubai skyline",
+    "title": "Dubai Skyline mit Burj Khalifa (18241030269)",
+    "author": "Tim Reckmann from Hamm, Deutschland",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dubai_Skyline_mit_Burj_Khalifa_(18241030269).jpg"
+  },
+  "bangladesh": {
+    "src": "/images/places/bangladesh.webp",
+    "alt": "Lalbagh Fort in Old Dhaka",
+    "place": "Lalbagh Fort, Dhaka",
+    "title": "Lalbagh Fork",
+    "author": "Mushfiqur Rahman Abir",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Lalbagh_Fork.jpg"
+  },
+  "nepal": {
+    "src": "/images/places/nepal.webp",
+    "alt": "The white dome of Boudhanath Stupa in Kathmandu with prayer flags",
+    "place": "Boudhanath Stupa, Kathmandu",
+    "title": "Boudha Stupa 2018 04",
+    "author": "Nabin K. Sapkota",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Boudha_Stupa_2018_04.jpg"
+  },
+  "saudi-arabia": {
+    "src": "/images/places/saudi-arabia.webp",
+    "alt": "The Riyadh skyline at dusk with the Kingdom Centre",
+    "place": "Riyadh skyline",
+    "title": "Riyadh Skyline",
+    "author": "B.alotaby",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Riyadh_Skyline.jpg"
+  },
+  "sri-lanka": {
+    "src": "/images/places/sri-lanka.webp",
+    "alt": "Sigiriya rock fortress rising above its gardens",
+    "place": "Sigiriya, Sri Lanka",
+    "title": "Sigiriya",
+    "author": "Bernard Gagnon",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Sigiriya.jpg"
+  },
+  "medical": {
+    "src": "/images/places/medical.webp",
+    "alt": "The bright main reception of a modern hospital",
+    "place": "Royal Papworth Hospital, Cambridge",
+    "title": "Reception - Royal Papworth Hospital - geograph.org.uk - 8358110",
+    "author": "Mr Ignavy",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Reception_-_Royal_Papworth_Hospital_-_geograph.org.uk_-_8358110.jpg"
+  },
+  "travel": {
+    "src": "/images/places/travel.webp",
+    "alt": "The departure hall of Singapore Changi Airport, Terminal 4",
+    "place": "Changi Airport, Singapore",
+    "title": "Singapore Changi Airport Terminal 4 (165259)",
+    "author": "Moheen Reeyad",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Singapore_Changi_Airport_Terminal_4_(165259).jpg"
+  },
+  "jobs": {
+    "src": "/images/places/jobs.webp",
+    "alt": "A chef at work in an open restaurant kitchen",
+    "place": "A restaurant kitchen",
+    "title": "Kitchen service - geograph.org.uk - 7608737",
+    "author": "Anthony O'Neil",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kitchen_service_-_geograph.org.uk_-_7608737.jpg"
+  },
+  "academic": {
+    "src": "/images/places/academic.webp",
+    "alt": "Three researchers working with a microscope in a laboratory",
+    "place": "A research laboratory",
+    "title": "Researchers in laboratory",
+    "author": "Rhoda Baer (Photographer)",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Researchers_in_laboratory.jpg"
+  },
+  "relocation": {
+    "src": "/images/places/relocation.webp",
+    "alt": "A residential street with new family homes in Toronto",
+    "place": "Cole Street, Toronto",
+    "title": "Toronto Residential (Cole Street) Secteur résidentiel de Toronto (rue Cole) (38769037521)",
+    "author": "Municipal Affairs and Housing",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Toronto_Residential_(Cole_Street)_Secteur_r%C3%A9sidentiel_de_Toronto_(rue_Cole)_(38769037521).jpg"
   }
 };

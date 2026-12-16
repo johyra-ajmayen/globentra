@@ -26,7 +26,7 @@ const overview = {
 const showCountry = (name = "Germany") => renderWithRoutes(<CountryPage />, { route: `/destinations/${name}`, path: "/destinations/:country" });
 
 describe("Country guide on the country page", () => {
-  it("shows the guide above the listings: costs with rough taka, steps, paperwork and sources", async () => {
+  it("shows the guide with the listings: costs with rough taka, steps, paperwork and sources", async () => {
     fakeBackend({ "GET /opportunities/countries/Germany": { body: overview }, "GET /country-guides/Germany": { body: { guide } } });
     showCountry();
     expect(await screen.findByRole("heading", { name: "Study guide" })).toBeInTheDocument();
@@ -38,14 +38,14 @@ describe("Country guide on the country page", () => {
     expect(within(visa).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Get admitted", "Open a blocked account"]);
     expect(screen.getByRole("heading", { name: "Paperwork to prepare in Bangladesh" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Federal Foreign Office/ })).toHaveAttribute("href", "https://www.auswaertiges-amt.de/");
-    expect(screen.getByRole("heading", { name: "Opportunities in Germany" })).toBeInTheDocument(); // the listings follow
+    expect(screen.getByRole("heading", { name: "Study and research in Germany" })).toBeInTheDocument(); // the listings are there too
   });
 
   it("a guide still shows when the country has no listings yet", async () => {
     fakeBackend({ "GET /opportunities/countries/Japan": { status: 404, body: { message: "Country not found" } }, "GET /country-guides/Japan": { body: { guide: { ...guide, country: "Japan" } } } });
     showCountry("Japan");
     expect(await screen.findByRole("heading", { name: "Study guide" })).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("GLOBENTRA has no published opportunities in Japan yet.");
+    expect(screen.getByText("Nothing is listed in Japan yet.")).toBeInTheDocument();
   });
 
   it("in Bangla, translated parts are in Bangla and the rest is in English with a note", async () => {

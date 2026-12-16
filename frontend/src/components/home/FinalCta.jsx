@@ -5,13 +5,13 @@ import { useLanguage } from "../../context/LanguageContext";
 import Photo from "../Photo";
 import Reveal from "../Reveal";
 
-// Decorative floating academic symbols (hidden from screen readers and on small
-// screens to avoid clutter). Motion uses the shared .animate-float classes.
+// Decorative floating symbols (hidden from screen readers). Only on the right, and only on wide
+// screens: on the left they sat on top of the heading and buttons (longer in Bangla).
 const floaters = [
-  { icon: GraduationCap, className: "left-6 top-6 animate-float", delay: "0s" },
-  { icon: BookOpen, className: "right-8 top-10 animate-float-slow", delay: "1.2s" },
+  { icon: GraduationCap, className: "right-24 top-8 animate-float", delay: "0s" },
+  { icon: BookOpen, className: "right-8 top-16 animate-float-slow", delay: "1.2s" },
   { icon: MapPin, className: "right-6 bottom-8 animate-float", delay: "2s" },
-  { icon: Send, className: "left-10 bottom-10 animate-float-slow", delay: "0.6s" },
+  { icon: Send, className: "right-24 bottom-14 animate-float-slow", delay: "0.6s" },
 ];
 
 export default function FinalCta() {
@@ -42,7 +42,7 @@ export default function FinalCta() {
             key={i}
             aria-hidden="true"
             style={{ animationDelay: delay }}
-            className={`absolute hidden h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-white/80 backdrop-blur-sm sm:flex ${className}`}
+            className={`absolute hidden h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-white/80 backdrop-blur-sm lg:flex ${className}`}
           >
             <Icon size={20} />
           </span>

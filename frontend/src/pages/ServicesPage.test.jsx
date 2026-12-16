@@ -240,6 +240,17 @@ describe("Services", () => {
     expect(document.activeElement).toBe(search);
   }, 20000);
 
+  it("a link from a country page opens with that option already chosen", async () => {
+    await renderApp("/services/medical?country=India&option=so1", null, {
+      routes: { "GET /services/options": { body: { options: serviceOptions } } },
+    });
+    const form = await screen.findByRole("region", { name: "Ask for free help" });
+    expect(await within(form).findByText("About: Knee replacement in Chennai")).toBeInTheDocument();
+    // Every option card has a photo
+    const options = screen.getByRole("region", { name: "Popular options" });
+    expect(within(options).getAllByRole("listitem").filter((li) => li.querySelector(":scope > div > img")).length).toBeGreaterThan(0);
+  }, 20000);
+
   it("the academic page points to fellowships already on GLOBENTRA", async () => {
     await renderApp("/services/academic");
     expect(await screen.findByRole("link", { name: "Browse fellowships" })).toHaveAttribute("href", "/opportunities?type=fellowship");

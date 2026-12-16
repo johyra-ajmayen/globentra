@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import {
   ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Clock, Globe2, GraduationCap, HandHeart, Languages, Loader2,
-  Mail, MapPin, MessageCircle, Phone, Search, Send, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Tag, X,
+  Mail, MessageCircle, Phone, Search, Send, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Tag, X,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { setStructuredData } from "../lib/pageMeta";
 import ServiceArt from "../assets/illustrations/ServiceArt";
-import { ENQUIRY_DETAILS, SERVICES, formatTaka, localOption, serviceByKind } from "../lib/services";
+import OptionCard from "../components/services/OptionCard";
+import ServiceCover from "../components/services/ServiceCover";
+import { servicePhoto } from "../lib/placePhotos";
+import { ENQUIRY_DETAILS, SERVICES, localOption, serviceByKind } from "../lib/services";
 import { flagFor } from "../lib/countries";
 import { usePageTitle } from "../lib/usePageTitle";
 import { useAuth } from "../context/AuthContext";
@@ -107,11 +110,9 @@ function ServiceList() {
         <ul className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {/* Study abroad: has its own pages (opportunities, applications, documents) */}
           <li className="group animate-fade-in flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none">
-            <div className="relative flex h-40 items-end overflow-hidden bg-linear-to-br from-brand to-[#3B2D5E] p-4 text-white">
-              <div aria-hidden="true" className="absolute -left-8 -top-10 h-32 w-32 rounded-full bg-white/10" />
-              <ServiceArt kind="study" className="absolute -right-2 bottom-0 h-36 w-44 transition duration-500 group-hover:scale-105" />
-              <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur"><GraduationCap size={22} aria-hidden="true" /></span>
-            </div>
+            <ServiceCover kind="study" banner="from-brand to-[#3B2D5E]">
+              <span className="absolute bottom-4 left-4 flex h-10 w-10 items-center justify-center rounded-xl bg-white/90 text-[#282333] shadow"><GraduationCap size={22} aria-hidden="true" /></span>
+            </ServiceCover>
             <div className="flex flex-1 flex-col p-5">
               <h3 className="text-lg font-semibold text-ink">{t("services.studentsTitle")}</h3>
               <p className="text-xs font-semibold text-brand-text">{t("services.studentsWho")}</p>
@@ -124,11 +125,9 @@ function ServiceList() {
 
           {SERVICES.map(({ kind, icon: Icon, tone }) => (
             <li key={kind} className="group animate-fade-in flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none">
-              <div className={`relative flex h-40 items-end overflow-hidden bg-linear-to-br p-4 text-white ${tone.banner}`}>
-                <div aria-hidden="true" className="absolute -left-8 -top-10 h-32 w-32 rounded-full bg-white/10" />
-                <ServiceArt kind={kind} className="absolute -right-2 bottom-0 h-36 w-44 transition duration-500 group-hover:scale-105" />
-                <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur"><Icon size={22} aria-hidden="true" /></span>
-              </div>
+              <ServiceCover kind={kind} banner={tone.banner}>
+                <span className="absolute bottom-4 left-4 flex h-10 w-10 items-center justify-center rounded-xl bg-white/90 text-[#282333] shadow"><Icon size={22} aria-hidden="true" /></span>
+              </ServiceCover>
               <div className="flex flex-1 flex-col p-5">
                 <h3 className="text-lg font-semibold text-ink">{t(`services.${kind}.title`)}</h3>
                 <p className="text-xs font-semibold text-brand-text">{t(`services.${kind}.who`)}</p>
@@ -404,7 +403,7 @@ function serviceStructuredData({ kind, options, t, lang }) {
 // Shown only when there are options; if they can't load, the form below still works.
 function ServiceOptions({ service, onAsk }) {
   const { t, lang, n, country: countryName } = useLanguage();
-  const { kind, tone } = service;
+  const { kind } = service;
   const [result, setResult] = useState({ kind: "", options: [], error: false });
   // The country filter lives in the address (?country=India), so the homepage can link to it
   // and a shared link opens the same list. The other filters are only on this page.
@@ -435,6 +434,15 @@ function ServiceOptions({ service, onAsk }) {
     setStructuredData("ld-service", serviceStructuredData({ kind, options: loaded, t, lang }));
     return () => setStructuredData("ld-service", null);
   }, [kind, loaded, t, lang]);
+
+  // ?option=<id> (from a country page): that option is chosen once the list is here.
+  const wanted = params.get("option");
+  useEffect(() => {
+    if (!loaded || !wanted) return;
+    const o = loaded.find((x) => x._id === wanted);
+    setParams((p) => { const next = new URLSearchParams(p); next.delete("option"); return next; }, { replace: true, preventScrollReset: true });
+    if (o) onAsk(localOption(o, lang));
+  }, [loaded, wanted, lang, onAsk, setParams]);
 
   const loading = result.kind !== kind;
   if (loading) {
@@ -551,52 +559,7 @@ function ServiceOptions({ service, onAsk }) {
         </div>
       )}
       <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {shown.map((o) => (
-          <li key={o._id} className="animate-fade-in flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none">
-            {/* A soft tint of the service colour, so the cards stay calm next to each other */}
-            <div className={`relative flex items-start justify-between gap-2 border-b border-line/60 px-4 py-2.5 ${tone.tile}`}>
-              <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold">
-                {o.country ? <MapPin size={13} aria-hidden="true" /> : <Globe2 size={13} aria-hidden="true" />}
-                <span className="truncate">{o.country ? [o.city, countryName(o.country)].filter(Boolean).join(", ") : t("services.anyCountry")}</span>
-              </p>
-              {o.tag && <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-ink shadow-sm">{o.tag}</span>}
-            </div>
-            <div className="flex flex-1 flex-col p-4">
-              <h3 className="font-sans text-base font-semibold leading-snug text-ink">{o.title}</h3>
-              <p className="mt-1.5 text-sm leading-6 text-ink-muted">{o.summary}</p>
-              {o.includes?.length > 0 && (
-                <ul className="mt-3 space-y-1.5" aria-label={t("services.includes")}>
-                  {o.includes.slice(0, 4).map((item) => (
-                    <li key={item} className="flex items-start gap-2 text-sm text-ink">
-                      <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-brand-text" aria-hidden="true" /> {item}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className="mt-auto pt-4">
-                <div className="rounded-xl bg-page p-3 text-xs">
-                  <dl className="grid grid-cols-2 gap-2">
-                    <div className="min-w-0">
-                      <dt className="font-semibold uppercase tracking-wide text-ink-muted">{t("services.estimate")}</dt>
-                      <dd className="mt-0.5 text-sm font-bold text-ink">{costText(o, t, lang)}</dd>
-                    </div>
-                    {o.duration && (
-                      <div className="min-w-0">
-                        <dt className="font-semibold uppercase tracking-wide text-ink-muted">{t("services.duration")}</dt>
-                        <dd className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-ink"><Clock size={13} aria-hidden="true" /> {o.duration}</dd>
-                      </div>
-                    )}
-                  </dl>
-                  {o.costNote && <p className="mt-2 leading-5 text-ink-muted">{o.costNote}</p>}
-                </div>
-                <button type="button" onClick={() => onAsk(o)}
-                  className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover">
-                  <Send size={14} aria-hidden="true" /> {t("services.askAbout")}<span className="sr-only">: {o.title}</span>
-                </button>
-              </div>
-            </div>
-          </li>
-        ))}
+        {shown.map((o) => <OptionCard key={o._id} option={o} onAsk={onAsk} />)}
       </ul>
     </section>
   );
@@ -619,14 +582,6 @@ function priceOrder(o, sort) {
   return sort === "low" ? cost : -cost;
 }
 
-// "About ৳6,00,000 – ৳9,00,000", "From ৳60,000", "Free" or "Ask us".
-function costText(o, t, lang) {
-  if (o.costFrom === 0 && (o.costTo === 0 || o.costTo == null)) return t("services.costFree");
-  if (o.costFrom != null && o.costTo != null && o.costTo !== o.costFrom) return t("services.costRange", { from: formatTaka(lang, o.costFrom), to: formatTaka(lang, o.costTo) });
-  if (o.costFrom != null) return t("services.costFrom", { from: formatTaka(lang, o.costFrom) });
-  if (o.costTo != null) return t("services.costUpTo", { to: formatTaka(lang, o.costTo) });
-  return t("services.costAsk");
-}
 
 function ServiceDetail({ service }) {
   const { t } = useLanguage();
@@ -667,9 +622,14 @@ function ServiceDetail({ service }) {
       </Link>
 
       <header className={`relative mt-2 overflow-hidden rounded-3xl bg-linear-to-br p-6 text-white shadow-lg sm:p-10 ${tone.banner}`}>
-        <div aria-hidden="true" className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
-        <div aria-hidden="true" className="absolute -bottom-20 right-24 h-48 w-48 rounded-full bg-white/5" />
-        <ServiceArt kind={kind} className="absolute -bottom-2 right-2 hidden h-56 w-64 animate-float-slow md:block lg:right-10 lg:h-64 lg:w-72" />
+        {servicePhoto(kind) && (
+          <>
+            {/* Decorative photo of the service; the colour layer keeps the white text readable */}
+            <img src={servicePhoto(kind).src} alt="" width={1200} height={675} decoding="async"
+              className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+            <div aria-hidden="true" className={`absolute inset-0 bg-linear-to-br ${tone.banner} opacity-90 md:opacity-100 md:[mask-image:linear-gradient(to_right,#000_45%,rgba(0,0,0,0.35)_100%)]`} />
+          </>
+        )}
         <div className="relative max-w-2xl md:max-w-[55%]">
           <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-white/85">
             <Icon size={16} aria-hidden="true" /> {t(`services.${kind}.who`)}

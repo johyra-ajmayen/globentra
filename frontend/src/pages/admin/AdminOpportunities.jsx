@@ -606,7 +606,7 @@ export default function AdminOpportunities() {
                 <div className="flex items-start gap-3">
                   <OpportunityThumb item={o} size="h-14 w-14" />
                   <div className="min-w-0 flex-1">
-                    <Link to={`/admin/opportunities/${o._id}`} className="font-medium text-ink hover:text-brand-text hover:underline">
+                    <Link to={`/admin/opportunities/${o._id}`} className="block font-medium text-ink hover:text-brand-text hover:underline">
                       {o.title}
                     </Link>
                     <p className="text-xs text-ink-muted">

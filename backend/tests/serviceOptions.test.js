@@ -45,6 +45,25 @@ test("visitors see only published options of the chosen service, in order, witho
   assert.equal((await request(app).get("/api/services/options?service=spaceflight")).status, 400);
 });
 
+test("a country page gets every service's published options in that country", async () => {
+  await ServiceOption.create(knee);
+  await ServiceOption.create({ ...knee, service: "travel", title: "Kerala backwaters trip", country: "india" });
+  await ServiceOption.create({ ...knee, title: "Hidden in India", status: "draft" });
+  await ServiceOption.create({ ...knee, title: "Heart check-up in Bangkok", country: "Thailand" });
+  await ServiceOption.create({ ...knee, title: "Indiana clinic", country: "Indiana" }); // not a partial match
+
+  const res = await request(app).get("/api/services/options?country=India");
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.options.map((o) => o.title).sort(), ["Kerala backwaters trip", "Knee replacement in Chennai"]);
+  assert.ok(res.body.options.every((o) => o.service && o._id));
+  // Both: one service in one country.
+  const both = await request(app).get("/api/services/options?service=travel&country=India");
+  assert.deepEqual(both.body.options.map((o) => o.title), ["Kerala backwaters trip"]);
+  // Neither, or a regex trick, gives nothing extra.
+  assert.equal((await request(app).get("/api/services/options")).status, 400);
+  assert.equal((await request(app).get("/api/services/options?country=.*")).body.options.length, 0);
+});
+
 test("admins add, edit, hide and delete options; bad input is refused; every change is logged", async () => {
   let res = await asAdmin(request(app).post("/api/admin/service-options")).send(knee);
   assert.equal(res.status, 201, JSON.stringify(res.body));

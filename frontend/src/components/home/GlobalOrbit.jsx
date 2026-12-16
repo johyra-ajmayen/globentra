@@ -180,7 +180,7 @@ export default function GlobalOrbit() {
                 <p className="flex items-center gap-2 text-sm font-semibold text-ink">
                   <span aria-hidden="true">{flagFor(active)}</span> {country(active)}
                 </p>
-                <Link to={`/opportunities?country=${encodeURIComponent(active)}`} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand-text hover:underline">
+                <Link to={`/destinations/${encodeURIComponent(active)}`} className="mt-1 inline-flex min-h-10 items-center gap-1 text-xs font-medium text-brand-text hover:underline">
                   {t("orbit.destinations")} <ArrowRight size={12} aria-hidden="true" />
                 </Link>
               </div>

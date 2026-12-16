@@ -52,6 +52,7 @@ Chosen by dependency and presentation impact:
 - [x] 7b. Private files on enquiry messages (customer and team), signed links, removed with the enquiry or the account.
 - [x] 7c. Universal account: "What do you need help with?" after sign-up (six services); the study profile only for Study abroad; a services-first dashboard; "Member" instead of "Applicant"; README rewritten for six services.
 - [x] 7e. Homepage destinations by kind (opportunity types and the five services) with counts; service pages filter options by search, country (also from a link), budget and sort.
+- [x] 7g. Country pages (`/destinations/<country>`) hold everything in a country: study and research listings and the five services' options, with photos, one filter row and a free "Ask about this" link. The homepage lists countries; its separate opportunities section moved into them. Every page is checked in a real browser (`e2e/tests/tap-and-overlap.test.js`): buttons and links work wherever they are tapped and no text overlaps, in English and Bangla, on phones and desktops, admin pages included.
 - [x] 7f. More real content: 16 fellowships, exchanges, courses, events and programmes as unverified drafts (`npm run import:opportunities -- <file>`); 21 more service options in English and Bangla, priced "Ask us" (`npm run services:sample -- --more`, done on the live site 15 December 2026).
 - [ ] 7d. Staff roles and the holiday calendar: waiting for owner decisions.
 

@@ -5,7 +5,6 @@ import Reveal from "../components/Reveal";
 import Banner from "../components/home/Banner";
 import GlobalOrbit from "../components/home/GlobalOrbit";
 import TrustIntro from "../components/home/TrustIntro";
-import Opportunities from "../components/home/Opportunities";
 import Destinations from "../components/home/Destinations";
 import HowItWorks from "../components/home/HowItWorks";
 import AiGuidance from "../components/home/AiGuidance";
@@ -41,9 +40,7 @@ const Homepage = () => {
         <Reveal>
           <TrustIntro />
         </Reveal>
-        <Reveal>
-          <Opportunities />
-        </Reveal>
+        {/* Countries: each opens everything GLOBENTRA has there (pages/CountryPage.jsx) */}
         <Destinations />
         <HowItWorks />
         <AiGuidance />

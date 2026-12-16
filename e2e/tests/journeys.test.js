@@ -62,7 +62,10 @@ test("smoke: the homepage loads from the real build, with no errors or blocked r
   const { page, context, problems } = await openWindow();
   await page.goto(url("/"), { waitUntil: "networkidle0" });
   assert.equal(await page.title(), "GLOBENTRA — Your Gateway to Global Opportunities");
-  // The published opportunity comes from the real backend (through CORS and the security policy).
+  // The published opportunity comes from the real backend (through CORS and the security policy):
+  // its country is listed on the homepage, and tapping it shows the opportunity on that country's page.
+  const germany = await page.waitForSelector('a[href="/destinations/Germany"]');
+  await Promise.all([page.waitForFunction(() => location.pathname === "/destinations/Germany"), germany.click()]);
   await byText(page, "a", "DAAD Master Scholarship");
   assert.deepEqual(problems, []);
   await context.close();
