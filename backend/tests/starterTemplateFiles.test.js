@@ -25,3 +25,21 @@ test("missing starter files are written back; existing files are left alone", as
   // Running it again finds nothing missing.
   assert.equal(await restoreStarterTemplateFiles(), 0);
 });
+
+test("the library has templates for every service, each a valid record with a Word file", async () => {
+  const { DOCUMENT_TYPES, DOCUMENT_PURPOSES } = await import("../src/models/documentTemplate.js");
+  const purposes = new Set(TEMPLATES.map((t) => t.purpose));
+  // Study (scholarship, master's, PhD...), medical, travel, jobs, academic careers, relocation.
+  for (const p of ["scholarship", "medical", "travel", "job", "academic", "relocation"]) assert.ok(purposes.has(p), `no template for ${p}`);
+
+  const slugs = new Set();
+  for (const t of TEMPLATES) {
+    assert.ok(!slugs.has(t.slug), `duplicate slug ${t.slug}`);
+    slugs.add(t.slug);
+    assert.ok(DOCUMENT_TYPES.includes(t.documentType), `${t.slug}: unknown type ${t.documentType}`);
+    assert.ok(DOCUMENT_PURPOSES.includes(t.purpose), `${t.slug}: unknown purpose ${t.purpose}`);
+    assert.ok(t.title && t.description && t.guidelines.length && t.docx.sections.length, `${t.slug} is incomplete`);
+  }
+  // Orders are unique, so the list always shows in the same order.
+  assert.equal(new Set(TEMPLATES.map((t) => t.order)).size, TEMPLATES.length);
+});

@@ -1,4 +1,5 @@
 import { buildTemplateDocx } from "../utils/docxGenerator.js";
+import { SERVICE_TEMPLATES } from "./templateLibraryServices.js";
 
 // The starter template library (CV, SOP, LOR, ...): the records and the .docx files built from
 // them. Shared by "npm run seed:documents" (adds the records) and the server, which rebuilds any
@@ -844,6 +845,8 @@ export const TEMPLATES = [
       ],
     },
   },
+  // Medical treatment, travel, overseas jobs, academic careers and relocation
+  ...SERVICE_TEMPLATES,
 ];
 
 // The file of one starter template: its name and its bytes.

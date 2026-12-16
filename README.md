@@ -36,7 +36,7 @@ Built with **React 19 + Vite + Tailwind CSS 4** (frontend) and **Node.js + Expre
 - **Welcome step:** for people who choose Study abroad, a short, skippable study profile right after sign-up (degree level, background, CGPA, English test and score, preferred countries, funding and budget). It powers the recommendations.
 - **My Dashboard:** "Your next steps" (the 2–3 most urgent things to do now), saved deadlines, application progress, document requests and recommendations.
 - **My Applications** (`/applications`): track each application from planning to result, with deadlines (date, time and time zone), notes, a link and a checklist built from the opportunity's required documents.
-- **Free Templates** (`/document-templates`): tap a template to see its description, checklist and a preview, then download it (.docx).
+- **Free Templates** (`/document-templates`): 33 Word templates for all six services (study CVs and statements; a patient summary, hospital letter and medical travel checklist; travel itinerary, budget and visa letters; a skilled-worker CV and job-offer safety checklist; academic cover letter and teaching statement; family relocation checklist, cost-of-living budget, sponsorship letter and moving plan). Filter by purpose and type; tap one to see its description, checklist and a preview, then download it (.docx). `npm run seed:documents` adds any that are missing without changing existing ones.
 - **Document Studio** (`/document-studio`):
   - Request a document check, a correction or a full draft from the team.
   - Uploads are private. The team can ask a question and the student replies. Results can be viewed on screen (PDF and Word .docx) or downloaded.

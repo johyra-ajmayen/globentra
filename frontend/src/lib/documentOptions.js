@@ -9,6 +9,11 @@ export const documentTypeOptions = [
   { value: "research-proposal", label: "Research Proposal" },
   { value: "study-plan", label: "Study Plan" },
   { value: "personal-statement", label: "Personal Statement" },
+  { value: "teaching-statement", label: "Teaching Statement" },
+  { value: "summary", label: "Summary" },
+  { value: "checklist", label: "Checklist" },
+  { value: "plan", label: "Plan / Budget" },
+  { value: "letter", label: "Letter" },
   { value: "other", label: "Other Document" },
 ];
 
@@ -19,6 +24,10 @@ export const purposeOptions = [
   { value: "masters", label: "Master's Admission" },
   { value: "bachelor", label: "Undergraduate Admission" },
   { value: "fellowship", label: "Fellowship & Exchange" },
+  { value: "medical", label: "Medical Treatment" },
+  { value: "travel", label: "Travel & Tourism" },
+  { value: "academic", label: "Academic Careers" },
+  { value: "relocation", label: "Relocation & Family" },
   { value: "general", label: "General / Visa" },
 ];
 
@@ -69,6 +78,11 @@ export const defaultCategoryByType = {
   "research-proposal": "Research & Proposals",
   "study-plan": "Research & Proposals",
   "personal-statement": "Statements",
+  "teaching-statement": "Academic Careers",
+  summary: "Medical Treatment",
+  checklist: "Checklists",
+  plan: "Plans & Budgets",
+  letter: "Letters",
   other: "General",
 };
 

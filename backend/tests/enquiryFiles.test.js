@@ -57,7 +57,13 @@ test("a customer's reply can carry a private PDF that only they and admins can o
   assert.ok(!JSON.stringify(adminView.body).includes("/private/"));
   const adminLink = await request(app).get(`/api/admin/service-waitlist/${id}/files/${msg._id}/link`).set("Authorization", admin.auth);
   assert.equal(adminLink.status, 200);
-  assert.equal(await AuditLog.countDocuments({ action: "service-enquiry.file-opened" }), 1);
+  // The audit entry is saved in the background: give it a moment on a busy computer.
+  let opened = 0;
+  for (let i = 0; i < 40 && opened === 0; i += 1) {
+    opened = await AuditLog.countDocuments({ action: "service-enquiry.file-opened" });
+    if (!opened) await new Promise((r) => setTimeout(r, 50));
+  }
+  assert.equal(opened, 1);
   // Customers can't use the admin route.
   assert.equal((await request(app).get(`/api/admin/service-waitlist/${id}/files/${msg._id}/link`).set("Authorization", amina.auth)).status, 403);
 });

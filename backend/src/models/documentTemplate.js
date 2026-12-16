@@ -10,6 +10,11 @@ export const DOCUMENT_TYPES = [
   "research-proposal",
   "study-plan",
   "personal-statement",
+  "teaching-statement", // academic careers
+  "summary",            // e.g. a patient's medical summary
+  "checklist",          // documents and steps to prepare
+  "plan",               // itineraries, budgets, moving timelines
+  "letter",             // formal letters (enquiries, employer letters, sponsorship)
   "other",
 ];
 
@@ -21,6 +26,10 @@ export const DOCUMENT_PURPOSES = [
   "masters",
   "bachelor",
   "fellowship",
+  "medical",    // medical treatment abroad
+  "travel",     // travel and tourism
+  "academic",   // academic careers (teaching and research posts)
+  "relocation", // relocation and family
   "general",
 ];
 
