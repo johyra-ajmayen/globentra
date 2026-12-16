@@ -110,7 +110,7 @@ export default function CountryPage() {
           </>
         )}
         <div className={`relative mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-20 ${photo ? "text-white" : "text-ink"}`}>
-          <Link to="/#destinations" className={`inline-flex min-h-10 items-center gap-1.5 rounded-full text-sm font-medium hover:underline ${photo ? "text-white/90" : "text-brand-text"}`}>
+          <Link to="/destinations" className={`inline-flex min-h-10 items-center gap-1.5 rounded-full text-sm font-medium hover:underline ${photo ? "text-white/90" : "text-brand-text"}`}>
             <ArrowLeft size={15} aria-hidden="true" /> {t("country.backHome")}
           </Link>
           <p className={`mt-4 flex items-center gap-1.5 text-sm font-semibold uppercase tracking-widest ${photo ? "text-warm" : "text-brand-text"}`}>
@@ -187,7 +187,7 @@ export default function CountryPage() {
               <Link to="/services" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">
                 <Send size={15} aria-hidden="true" /> {t("country.askFree")}
               </Link>
-              <Link to="/#destinations" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-5 text-sm font-semibold text-ink hover:border-brand-text">
+              <Link to="/destinations" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-5 text-sm font-semibold text-ink hover:border-brand-text">
                 {t("country.otherCountries")}
               </Link>
             </div>

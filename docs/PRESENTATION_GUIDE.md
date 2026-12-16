@@ -69,6 +69,8 @@ password would be a way into the real site.
    country page shows everything there in one place (scholarships, fellowships and the help we
    offer: medical, travel, jobs and more), with one row of filters. Tap **Medical**, then
    **Ask about this** on an option: the medical page opens with that option already chosen.
+   Back on the homepage, the last tile **See every country** opens the full list, with a search
+   box (try "jap") and sorting.
 2. Switch to **বাংলা** in the top bar, then back to English.
 3. Open **Medical treatment abroad**: what we help with, realistic options with estimated costs
    (and what they include), the emergency warning ("call 999"), the FAQ. Show the option filters:

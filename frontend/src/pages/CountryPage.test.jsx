@@ -52,7 +52,7 @@ describe("Country page", () => {
     expect(help.querySelectorAll("img").length).toBe(2); // every option has a photo
 
     expect(screen.getByRole("link", { name: /1\s*Fully funded/ })).toHaveAttribute("href", "/opportunities?country=India&funding=fully-funded");
-    expect(screen.getByRole("link", { name: "All countries" })).toHaveAttribute("href", "/#destinations");
+    expect(screen.getByRole("link", { name: "All countries" })).toHaveAttribute("href", "/destinations");
     expect(fake.calls.some((c) => c.path === "/services/options" && /country=India/.test(c.url))).toBe(true);
   });
 

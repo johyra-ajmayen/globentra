@@ -45,7 +45,7 @@ before(async () => {
 after(stopStack);
 
 const PUBLIC = [
-  "/", "/services", "/services/medical", "/services/travel", "/destinations/Germany", "/destinations/India", "/destinations/Thailand",
+  "/", "/services", "/services/medical", "/services/travel", "/destinations", "/destinations/Germany", "/destinations/India", "/destinations/Thailand",
   "/opportunities", () => `/opportunities/${opportunityId}`, "/pricing", "/about", "/contact", "/guidance", "/cost-planner",
   "/community", "/document-templates", "/privacy", "/photo-credits", "/login", "/register",
 ];

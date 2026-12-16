@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router";
-import { ArrowRight, LayoutGrid, MapPin } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import { ArrowRight, LayoutGrid, MapPin, Search, X } from "lucide-react";
 import { api } from "../../lib/api";
 import { flagFor } from "../../lib/countries";
 import { countryPhoto } from "../../lib/placePhotos";
@@ -17,8 +17,8 @@ const KIND_ORDER = ["scholarship", "university", "fellowship", "exchange", "cour
 // The services with options by country (medical, travel, jobs, academic, relocation).
 const SERVICE_KINDS = SERVICES.map((s) => s.kind);
 const serviceIcon = Object.fromEntries(SERVICES.map((s) => [s.kind, s.icon]));
-// How many country tiles show before "Show all countries".
-const FIRST_TILES = 8;
+// How many country tiles the homepage shows; the last cell opens the full list (/destinations).
+const HOME_TILES = 7;
 
 // Where people can go, and what is open there.
 // The live backend says, for every country, how many published opportunities of
@@ -27,13 +27,19 @@ const FIRST_TILES = 8;
 // relocation). Visitors filter by kind with one tap; each tile shows its counts
 // and opens the matching list. When the admin has configured featured destinations
 // in the Homepage CMS, their labels and order are used for those countries.
-export default function Destinations() {
+// full: the countries page (/destinations): every country, a search box and sorting, and the
+// chosen kind kept in the address (?kind=) so it survives Back. Otherwise the homepage section:
+// the first few countries and a tile that opens the full page.
+export default function Destinations({ full = false }) {
   const { t, n, country } = useLanguage();
   const { content } = useHomepage();
   const [destinations, setDestinations] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [kind, setKind] = useState("all");
-  const [showAll, setShowAll] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [homeKind, setHomeKind] = useState("all");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("most"); // "most": most listings first; "az": by name
+  const kind = full ? params.get("kind") || "all" : homeKind;
 
   useEffect(() => {
     let ignore = false;
@@ -80,32 +86,78 @@ export default function Destinations() {
     }
     return [...KIND_ORDER, ...SERVICE_KINDS].filter((type) => totals[type] > 0).map((type) => ({ type, count: totals[type] }));
   }, [destinations]);
-  const isService = SERVICE_KINDS.includes(kind);
   const label = (type) => (SERVICE_KINDS.includes(type) ? t(`dest.svc.${type}`) : t(`types.${type}`));
   const iconOf = (type) => serviceIcon[type] || typeVisuals[type]?.icon || MapPin;
 
-  const filtered = kind === "all"
+  const byKind = kind === "all"
     ? tiles
     : tiles
         .filter((d) => countOf(d, kind) > 0)
         .sort((a, b) => countOf(b, kind) - countOf(a, kind) || a.country.localeCompare(b.country));
-  const visible = showAll ? filtered : filtered.slice(0, FIRST_TILES);
-  const hidden = filtered.length - visible.length;
+  // The search matches the English name, the name in the reader's language and the CMS label.
+  const term = query.trim().toLowerCase();
+  const searched = full && term
+    ? byKind.filter((d) => [d.country, country(d.country), d.label].some((v) => v && v.toLowerCase().includes(term)))
+    : byKind;
+  const nameOf = (d) => d.label || country(d.country);
+  // Country names sit right under the page title on the countries page (h1), under the section
+  // title (h2) on the homepage.
+  const TileHeading = full ? "h2" : "h3";
+  const filtered = full && sort === "az" ? [...searched].sort((a, b) => nameOf(a).localeCompare(nameOf(b))) : searched;
+  const visible = full ? filtered : filtered.slice(0, HOME_TILES);
 
-  const pick = (next) => { setKind(next); setShowAll(false); };
+  const pick = (next) => {
+    if (!full) { setHomeKind(next); return; }
+    setParams((q) => {
+      if (next === "all") q.delete("kind"); else q.set("kind", next);
+      return q;
+    }, { replace: true, preventScrollReset: true });
+  };
+  const fullListLink = `/destinations${kind === "all" ? "" : `?kind=${kind}`}`;
   // Every country opens its own page with everything there; a chosen kind opens that kind first.
   const tileLink = (d) => `/destinations/${encodeURIComponent(d.country)}${kind === "all" ? "" : `?kind=${kind}`}`;
   const countText = (count) => t(count === 1 ? "dest.countOne" : "dest.countMany", { count: n(count) });
 
   return (
-    <section id="destinations" className="scroll-mt-20 border-y border-line bg-surface py-12 md:py-16" aria-labelledby="dest-heading">
+    <section id={full ? undefined : "destinations"} className={full ? "bg-page py-10 md:py-14" : "scroll-mt-20 border-y border-line bg-surface py-12 md:py-16"} aria-labelledby="dest-heading">
       <div className="mx-auto max-w-7xl px-6">
 
         <Reveal className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("dest.eyebrow")}</p>
-          <h2 id="dest-heading" className="mt-3 text-3xl font-semibold text-ink md:text-4xl">{t("dest.heading")}</h2>
-          <p className="mt-3 leading-7 text-ink-muted">{t("dest.intro")}</p>
+          {full
+            ? <h1 id="dest-heading" className="mt-3 text-3xl font-semibold text-ink md:text-4xl">{t("dest.pageHeading")}</h1>
+            : <h2 id="dest-heading" className="mt-3 text-3xl font-semibold text-ink md:text-4xl">{t("dest.heading")}</h2>}
+          <p className="mt-3 leading-7 text-ink-muted">{full ? t("dest.pageIntro") : t("dest.intro")}</p>
         </Reveal>
+
+        {/* The countries page: search by name and sort */}
+        {full && (
+          <div className="mx-auto mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <label htmlFor="dest-search" className="block text-sm font-medium text-ink">{t("dest.searchLabel")}</label>
+              <div className="relative mt-1">
+                <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+                <input id="dest-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t("dest.searchPlaceholder")} autoComplete="off"
+                  className="min-h-11 w-full rounded-xl border border-line bg-surface pl-9 pr-10 text-sm text-ink placeholder:text-ink-muted focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-brand-text/30" />
+                {query && (
+                  <button type="button" onClick={() => setQuery("")} aria-label={t("dest.clearSearch")}
+                    className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-ink-muted hover:text-ink">
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+            <div>
+              <label htmlFor="dest-sort" className="block text-sm font-medium text-ink">{t("dest.sortLabel")}</label>
+              <select id="dest-sort" value={sort} onChange={(e) => setSort(e.target.value)}
+                className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-brand-text/30 sm:w-auto">
+                <option value="most">{t("dest.sortMost")}</option>
+                <option value="az">{t("dest.sortAz")}</option>
+              </select>
+            </div>
+          </div>
+        )}
 
         {/* One tap filters the countries: study and research kinds on one row, the services on
             the next, so both are visible on a phone (each row scrolls sideways there). */}
@@ -201,7 +253,7 @@ export default function Destinations() {
                               {kind === "all" ? countText(count) : `${n(count)} · ${label(kind)}`}
                             </p>
                           )}
-                          <h3 className={`mt-1 font-display text-lg font-semibold leading-tight sm:text-xl ${photo ? "text-white" : "text-ink"}`}>{d.label || country(name)}</h3>
+                          <TileHeading className={`mt-1 font-display text-lg font-semibold leading-tight sm:text-xl ${photo ? "text-white" : "text-ink"}`}>{d.label || country(name)}</TileHeading>
                           {/* Spelled out for screen readers: the icons above are decorative */}
                           {badges.length > 0 && (
                             <span className="sr-only">
@@ -219,19 +271,19 @@ export default function Destinations() {
                 );
               })}
 
-          {/* Always-present "all opportunities" tile, keeping the chosen kind */}
-          {!loading && (
+          {/* Homepage: the last cell opens the countries page, keeping the chosen kind */}
+          {!loading && !full && (
             <li>
               <Link
-                to={kind === "all" ? "/opportunities" : isService ? `/services/${kind}` : `/opportunities?type=${kind}`}
+                to={fullListLink}
                 className="group flex aspect-4/5 h-full flex-col justify-between rounded-2xl bg-brand p-4 text-white transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-text focus-visible:ring-offset-2 sm:p-5"
               >
                 <MapPin size={28} aria-hidden="true" className="text-warm" />
                 <div>
                   <h3 className="font-display text-lg font-semibold leading-tight sm:text-xl">
-                    {kind === "all" ? t("dest.allTitle") : t("dest.allOfKind", { kind: label(kind) })}
+                    {t("dest.allTitle")}
                   </h3>
-                  <p className="mt-1 text-sm text-white/90">{t("dest.allText")}</p>
+                  <p className="mt-1 text-sm text-white/90">{t("dest.allText", { count: n(filtered.length) })}</p>
                   <span className="mt-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 transition group-hover:translate-x-1">
                     <ArrowRight size={16} aria-hidden="true" />
                   </span>
@@ -241,16 +293,21 @@ export default function Destinations() {
           )}
         </ul>
 
-        {(hidden > 0 || (showAll && filtered.length > FIRST_TILES)) && (
-          <div className="mt-6 text-center">
-            <button
-              type="button"
-              onClick={() => setShowAll((v) => !v)}
-              aria-expanded={showAll}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-raised px-5 text-sm font-semibold text-ink transition hover:border-brand-text/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-text"
-            >
-              {showAll ? t("dest.showFewer") : t("dest.showAll", { count: n(filtered.length) })}
-            </button>
+        {/* The countries page: nothing matches the search */}
+        {full && !loading && filtered.length === 0 && (
+          <div role="status" className="mt-6 rounded-2xl border border-line bg-surface p-8 text-center">
+            <p className="font-semibold text-ink">{term ? t("dest.noMatch", { query: query.trim() }) : t("dest.noneOfKind")}</p>
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              {term && (
+                <button type="button" onClick={() => setQuery("")}
+                  className="inline-flex min-h-11 items-center rounded-full border border-line px-5 text-sm font-semibold text-ink hover:border-brand-text">
+                  {t("dest.clearSearch")}
+                </button>
+              )}
+              <Link to="/services" className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">
+                {t("country.askFree")}
+              </Link>
+            </div>
           </div>
         )}
       </div>

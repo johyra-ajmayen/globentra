@@ -18,6 +18,7 @@ const ContactPage = lazy(() => import("./pages/ContactPage"));
 const ServicesPage = lazy(() => import("./pages/ServicesPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const CountryPage = lazy(() => import("./pages/CountryPage"));
+const DestinationsPage = lazy(() => import("./pages/DestinationsPage"));
 const ReceiptPage = lazy(() => import("./pages/ReceiptPage"));
 const RecommendationsPage = lazy(() => import("./pages/RecommendationsPage"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
@@ -105,6 +106,7 @@ function App() {
           <Route path="/community/:id" element={<CommunityPostPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/destinations" element={<DestinationsPage />} />
           <Route path="/destinations/:country" element={<CountryPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/services" element={<ServicesPage />} />

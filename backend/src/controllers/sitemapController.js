@@ -10,6 +10,7 @@ import { primaryClientUrl } from "../config/env.js";
 const STATIC_PAGES = [
   { path: "/", priority: "1.0" },
   { path: "/opportunities", priority: "0.9" },
+  { path: "/destinations", priority: "0.8" },
   { path: "/document-templates", priority: "0.6" },
   { path: "/guidance", priority: "0.6" },
   { path: "/pricing", priority: "0.6" },

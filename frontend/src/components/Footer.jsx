@@ -11,7 +11,7 @@ const groups = [
     links: [
       { label: "footer.scholarships", to: "/opportunities?type=scholarship" },
       { label: "footer.universities", to: "/opportunities?type=university" },
-      { label: "footer.destinations", to: "/#destinations" }, // the countries on the homepage,
+      { label: "footer.destinations", to: "/destinations" }, // every country, with search and filters,
     ],
   },
   {
