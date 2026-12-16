@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import {
   ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Clock, Globe2, GraduationCap, HandHeart, Languages, Loader2,
@@ -636,6 +636,10 @@ function ServiceDetail({ service }) {
   // The option the person asked about: shown on the form and sent with the request.
   const [option, setOption] = useState({ kind, title: "", label: "" });
   const chosen = option.kind === kind ? option : { title: "", label: "" };
+  // The short wait before the message box gets focus (after the scroll). Cancelled when the page
+  // closes, and skipped if the person has already moved on to another field.
+  const focusTimer = useRef(null);
+  useEffect(() => () => clearTimeout(focusTimer.current), []);
   // o: the option in the reader's language; the request names it in English for the admin.
   function askAbout(o) {
     setOption({ kind, title: o.enTitle, label: o.title });
@@ -648,7 +652,13 @@ function ServiceDetail({ service }) {
     const beside = window.getComputedStyle(panel).position === "sticky";
     if (beside) panel.scrollTo?.({ top: 0, behavior });
     else panel.scrollIntoView({ behavior, block: "start" });
-    setTimeout(() => document.getElementById("sr-message")?.focus({ preventScroll: true }), beside ? 150 : 450);
+    const clicked = document.activeElement;
+    clearTimeout(focusTimer.current);
+    focusTimer.current = setTimeout(() => {
+      const now = document.activeElement;
+      if (now !== clicked && now !== document.body) return; // they are already typing somewhere else
+      document.getElementById("sr-message")?.focus({ preventScroll: true });
+    }, beside ? 150 : 450);
   }
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">

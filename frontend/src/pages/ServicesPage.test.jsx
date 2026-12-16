@@ -231,6 +231,13 @@ describe("Services", () => {
     expect(panel.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
     styleSpy.mockRestore();
     spy.mockRestore();
+
+    // Someone who moves on to another field before the short wait ends keeps their place.
+    await user.click(within(options).getAllByRole("button", { name: /^Ask about this:/ })[0]);
+    const search = document.getElementById("sr-name"); // e.g. they start with their name
+    search.focus();
+    await new Promise((r) => setTimeout(r, 600));
+    expect(document.activeElement).toBe(search);
   }, 20000);
 
   it("the academic page points to fellowships already on GLOBENTRA", async () => {
