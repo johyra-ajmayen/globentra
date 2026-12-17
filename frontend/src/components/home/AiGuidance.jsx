@@ -112,7 +112,7 @@ const AiGuidance = () => {
                 <p className="text-sm font-semibold text-ink">{t("ai.guideName")}</p>
                 <p className="text-xs text-ink-muted">{t("ai.example")}</p>
               </div>
-              <Sparkles size={16} className="ml-auto text-lavender" aria-hidden="true" />
+              <Sparkles size={16} className="ml-auto text-brand-text" aria-hidden="true" />
             </div>
 
             {/* Messages */}

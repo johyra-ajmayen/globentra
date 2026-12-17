@@ -17,10 +17,10 @@ import { useLanguage } from "../../context/LanguageContext";
 // supports (category for stored categories, degree for level shortcuts). "label" is a translation key.
 const CARDS = [
   { label: "orbit.scholarships", icon: GraduationCap, to: "/opportunities?category=scholarships", tint: "bg-brand-soft text-brand-text", T: "38s", delay: "0s" },
-  { label: "orbit.undergraduate", icon: BookOpen, to: "/opportunities?degree=bachelor", tint: "bg-warm/30 text-[#282333]", T: "46s", delay: "-8s" },
+  { label: "orbit.undergraduate", icon: BookOpen, to: "/opportunities?degree=bachelor", tint: "bg-warm/30 text-[#282333] dark:bg-warm/20 dark:text-warm", T: "46s", delay: "-8s" },
   { label: "orbit.masters", icon: Library, to: "/opportunities?degree=master", tint: "bg-lavender/20 text-brand-text", T: "54s", delay: "-16s" },
   { label: "orbit.phd", icon: Microscope, to: "/opportunities?degree=phd", tint: "bg-brand-soft text-brand-text", T: "42s", delay: "-24s" },
-  { label: "orbit.internships", icon: Briefcase, to: "/opportunities?category=fellowships-internships", tint: "bg-warm/30 text-[#282333]", T: "50s", delay: "-32s" },
+  { label: "orbit.internships", icon: Briefcase, to: "/opportunities?category=fellowships-internships", tint: "bg-warm/30 text-[#282333] dark:bg-warm/20 dark:text-warm", T: "50s", delay: "-32s" },
   { label: "orbit.exchange", icon: ArrowLeftRight, to: "/opportunities?category=exchange-programs", tint: "bg-lavender/20 text-brand-text", T: "58s", delay: "-40s" },
 ];
 

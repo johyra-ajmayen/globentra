@@ -1,11 +1,13 @@
 // Accessibility in a REAL browser (Module 26): the same WCAG 2.1 A/AA checks as the frontend
 // tests, plus COLOUR CONTRAST, which the simulated browser (jsdom) cannot measure.
-// Light and dark mode, public, student and admin pages.
+// Light and dark mode, public, student and admin pages. Also icons: axe checks text only, so an
+// icon in nearly the colour of its badge (e.g. light on white in dark mode) is caught separately.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import { startStack, stopStack, openWindow, url } from "../stack.js";
+import { findFaintIcons } from "../iconContrast.js";
 import { createUser, clearDatabase } from "../../backend/tests/helpers.js";
 
 const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -78,8 +80,12 @@ async function problemsOn(path, { who = null, dark = false } = {}) {
       nodes: v.nodes.slice(0, 4).map((n) => `${n.target.join(" ")} :: ${(n.any[0]?.message || n.failureSummary || "").replace(/\s+/g, " ").slice(0, 160)}`),
     }));
   }, TAGS);
+  const faintIcons = await page.evaluate(findFaintIcons);
   await context.close();
-  return violations.map((v) => `${v.id}: ${v.help}\n    ${v.nodes.join("\n    ")}`);
+  return [
+    ...violations.map((v) => `${v.id}: ${v.help}\n    ${v.nodes.join("\n    ")}`),
+    ...faintIcons.map((icon) => `icon-contrast: an icon is hard to see (below 3:1 against what is behind it)\n    ${icon}`),
+  ];
 }
 
 // A page whose address is known only once the test data exists; label: its name in the test list.
@@ -87,7 +93,7 @@ const dynamic = (label, make) => Object.assign(make, { label });
 
 const PAGES = [
   ["/", null], ["/opportunities", null], [dynamic("/opportunities/:id", () => `/opportunities/${opportunityId}`), null], ["/login", null], ["/register", null],
-  ["/document-templates", null], ["/guidance", null], ["/photo-credits", null], ["/pricing", null], ["/about", null], ["/destinations/Germany", null], ["/contact", null], ["/services", null], ["/services/jobs", null], ["/refund-policy", null], ["/community", null],
+  ["/document-templates", null], ["/guidance", null], ["/photo-credits", null], ["/pricing", null], ["/about", null], ["/destinations", null], ["/destinations/Germany", null], ["/contact", null], ["/services", null], ["/services/jobs", null], ["/refund-policy", null], ["/community", null],
   ["/dashboard", "student"], ["/applications", "student"], ["/document-studio", "student"], ["/alerts", "student"],
   ["/settings", "student"], ["/welcome", "student"], ["/recommendations", "student"], [dynamic("/applications/:id/after-offer", () => `/applications/${offerId}/after-offer`), "student"], ["/settings", "admin"], ["/assistant", "student"], ["/admin", "admin"], ["/admin/country-guides", "admin"],
   ["/community?tab=mine", "student"], ["/community/new?kind=story", "student"], ["/admin/community", "admin"],

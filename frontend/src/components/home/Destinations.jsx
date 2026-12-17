@@ -237,7 +237,7 @@ export default function Destinations({ full = false }) {
                               {badges.map(([type]) => {
                                 const Icon = iconOf(type);
                                 return (
-                                  <span key={type} className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${photo ? "bg-white/90 text-ink" : "bg-surface text-brand-text"} shadow-sm`}>
+                                  <span key={type} className={`inline-flex h-7 w-7 items-center justify-center rounded-full ${photo ? "bg-white/90 text-[#282333]" : "bg-surface text-brand-text"} shadow-sm`}>
                                     <Icon size={14} />
                                   </span>
                                 );
