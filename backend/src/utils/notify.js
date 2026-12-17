@@ -13,10 +13,11 @@ const appBase = () => primaryClientUrl();
 // so every error is caught and logged here.
 //
 // userId: who receives it
-// note:   { type, title, message, link (internal path), dedupeKey?, email? (true = also email) }
+// note:   { type, title, message, link (internal path), dedupeKey?, email? (true = also email),
+//           emailMessage? (text for the email instead of message, e.g. without private details) }
 // title and message are text, OR a function (t, lang) => text that writes them in the
 // recipient's language (Module 25). The notification is saved in that language.
-export async function notify(userId, { type, title, message = "", link = "", dedupeKey, email = false }) {
+export async function notify(userId, { type, title, message = "", link = "", dedupeKey, email = false, emailMessage }) {
   let user = null;
   try {
     user = await User.findById(userId).select("email fullName emailNotifications isActive language").lean();
@@ -47,7 +48,7 @@ export async function notify(userId, { type, title, message = "", link = "", ded
           tag: type, // e.g. "payment-success", shown in Admin -> Email's list of sent emails
           subject: t("email.subject", { title: finalTitle }),
           text:
-            `${t("email.hi", { name: user.fullName })}\n\n${finalMessage}\n\n` +
+            `${t("email.hi", { name: user.fullName })}\n\n${emailMessage === undefined ? finalMessage : write(emailMessage)}\n\n` +
             (link ? `${t("email.open", { link: `${appBase()}${link}` })}\n\n` : "") +
             t("email.optOut"),
         });
@@ -59,11 +60,14 @@ export async function notify(userId, { type, title, message = "", link = "", ded
   return true;
 }
 
-// The same notification for every active admin (in-app only: admins work in the dashboard).
-export async function notifyAdmins(note) {
+// The same notification for every active admin. In the dashboard always; by email only when
+// email: true (new enquiries, a customer's reply...), and only to admins who keep email
+// notifications on (Settings). Admin emails should use emailMessage, so private details (a
+// medical question, family plans) stay in the signed-in admin area instead of an inbox.
+export async function notifyAdmins(note, { email = false } = {}) {
   try {
     const admins = await User.find({ role: "admin", isActive: true }).select("_id").lean();
-    await Promise.all(admins.map((admin) => notify(admin._id, { ...note, email: false })));
+    await Promise.all(admins.map((admin) => notify(admin._id, { ...note, email })));
   } catch (error) {
     console.error("Admin notification error:", error.message);
   }

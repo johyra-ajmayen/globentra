@@ -232,8 +232,9 @@ export const requestService = async (req, res) => {
         ? t("admin.enquiry.reply.title", { name: entry.name, reference: entry.reference })
         : t("admin.serviceInterest.title", { name: entry.name, service: serviceName(entry.service, lang) })),
       message: `${entry.reference} · ${fields.option ? `${fields.option} · ` : ""}${fields.country ? `${fields.country} · ` : ""}${fields.message.slice(0, 120)}`,
+      emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
       link: `/admin/service-waitlist?case=${entry._id}`,
-    });
+    }, { email: true });
 
     // A short confirmation by email, with the reference. It repeats nothing the person typed
     // (not even the name), so the form cannot be used to send someone else a message.
@@ -342,8 +343,9 @@ export const replyToMyEnquiry = async (req, res) => {
       type: "service-interest",
       title: (t) => t("admin.enquiry.reply.title", { name: entry.name, reference: entry.reference }),
       message: parsed.data.body.slice(0, 160),
+      emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
       link: `/admin/service-waitlist?case=${entry._id}`,
-    });
+    }, { email: true });
     res.status(201).json({ enquiry: customerView(entry) });
   } catch (error) {
     await form?.discard();
@@ -389,8 +391,9 @@ export const decideMyQuote = async (req, res) => {
       type: "service-interest",
       title: (t) => t(accepted ? "admin.enquiry.accepted.title" : "admin.enquiry.declined.title", { name: entry.name, reference: entry.reference }),
       message: accepted ? entry.quote.title : parsed.data.reason.slice(0, 160),
+      emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
       link: `/admin/service-waitlist?case=${entry._id}`,
-    });
+    }, { email: true });
     res.json({ enquiry: customerView(entry) });
   } catch (error) {
     console.error("Quote decision error:", error.message);
@@ -412,8 +415,9 @@ export const cancelMyEnquiry = async (req, res) => {
     await notifyAdmins({
       type: "service-interest",
       title: (t) => t("admin.enquiry.cancelled.title", { name: entry.name, reference: entry.reference }),
+      emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
       link: `/admin/service-waitlist?case=${entry._id}`,
-    });
+    }, { email: true });
     res.json({ enquiry: customerView(entry) });
   } catch (error) {
     console.error("Cancel enquiry error:", error.message);

@@ -123,7 +123,7 @@ Messages, Consultations, Email.
 |---|---|
 | Payments | **Sandbox** unless SSLCommerz keys are set: success and fail buttons, no real money. Accepting an enquiry estimate charges nothing by itself; it creates an order the customer then pays. |
 | Files on enquiries | **Real** private storage (local folder, or S3/R2 when configured); opened only through short-lived links by the customer or an admin. |
-| Email | Real when Gmail is connected (`EMAIL_PROVIDER=gmail`, docs/DEPLOYMENT.md step 9): Admin → Email then says "Real emails are sent through Gmail" and lists **Recently sent** emails. Otherwise **mock** (emails appear in Admin → Email). |
+| Email | Real when Gmail is connected (`EMAIL_PROVIDER=gmail`, docs/DEPLOYMENT.md step 9): Admin → Email then says "Real emails are sent through Gmail" and lists **Recently sent** emails. Admins also get an email for each new enquiry, customer reply, estimate decision, cancellation and Contact-page message (who and which case, with a link; never what the customer wrote). Otherwise **mock** (emails appear in Admin → Email). |
 | AI guide | **Demo mode** (`AI_PROVIDER=mock`, answers from GLOBENTRA data only) unless a live provider key is set; the guide says which. |
 | Demo portal | The "Apply" form of the demo universities sends nothing anywhere. |
 | Enquiries, messages, notes, estimates, statuses | **Real**: stored in the database, with real notifications. |

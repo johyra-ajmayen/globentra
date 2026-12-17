@@ -70,8 +70,9 @@ export const sendContactMessage = async (req, res) => {
       type: "contact-message",
       title: (t) => t("admin.contact.title", { name: saved.name }),
       message: saved.subject,
+      emailMessage: (t) => t("admin.email.contact"),
       link: "/admin/messages",
-    });
+    }, { email: true });
     res.status(201).json(thanks);
   } catch (error) {
     console.error("Contact message error:", error.message);

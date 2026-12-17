@@ -62,7 +62,9 @@ test("anyone can ask for free help: saved with a reference, admins told, a confi
   assert.equal(again.status, "acknowledged");
   assert.deepEqual(again.messages.map((m) => [m.from, m.body]), [["customer", "Now we prefer Bangkok, please."]]);
   assert.equal(await Notification.countDocuments({ type: "service-interest" }), 2);
-  assert.equal(getMockOutbox().length, 0);
+  // No second confirmation for the customer; the admin gets the alert email (tests/adminEmailAlerts.test.js).
+  assert.equal(getMockOutbox().filter((m) => m.to === "rahim@test.local").length, 0);
+  assert.deepEqual(getMockOutbox().map((m) => m.to), [admin.user.email]);
 
   // Another service is a separate request, in Bangla here.
   clearMockOutbox();

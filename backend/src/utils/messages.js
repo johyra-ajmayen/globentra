@@ -40,6 +40,8 @@ const en = {
   // document requests (to admins)
   "admin.newRequest.title": "New {service} request",
   "admin.contact.title": "New message from {name}",
+  "admin.email.case": "Enquiry {reference} ({service}). For privacy, the details are not copied into this email: open the case to read them and reply. We aim to answer within 2 working days.",
+  "admin.email.contact": "A new message arrived through the contact form. For privacy, it is not copied into this email: open it in the admin area to read and answer it.",
   "admin.serviceInterest.title": "{name} asked for help: {service}",
   // confirmation to someone who asked for help with a service (serviceController.js)
   "service.request.subject": "GLOBENTRA: we received your request ({service})",
@@ -199,6 +201,8 @@ const bn = {
 
   "admin.newRequest.title": "নতুন অনুরোধ: {service}",
   "admin.contact.title": "{name}-এর নতুন বার্তা",
+  "admin.email.case": "অনুরোধ {reference} ({service})। গোপনীয়তার জন্য বিস্তারিত এই ইমেইলে দেওয়া হয়নি: পড়তে ও উত্তর দিতে কেসটি খুলুন। আমাদের লক্ষ্য ২ কার্যদিবসের মধ্যে উত্তর দেওয়া।",
+  "admin.email.contact": "যোগাযোগ ফর্ম থেকে একটি নতুন বার্তা এসেছে। গোপনীয়তার জন্য এটি এই ইমেইলে দেওয়া হয়নি: পড়তে ও উত্তর দিতে অ্যাডমিন অংশে খুলুন।",
   "admin.serviceInterest.title": "{name} সাহায্য চেয়েছেন: {service}",
   "service.request.subject": "GLOBENTRA: আপনার অনুরোধ পেয়েছি ({service})",
   "service.request.body": "হ্যালো,\n\n{service} বিষয়ে GLOBENTRA-র কাছে সাহায্য চাওয়ার জন্য ধন্যবাদ। আমাদের দলের একজন আপনার অনুরোধ পড়ে ২ কর্মদিবসের মধ্যে {contact}-এ উত্তর দেবেন।\n\nজিজ্ঞেস করা বিনামূল্যে। পরে টাকা লাগে এমন কোনো সাহায্য দরকার হলে আমরা আগে খরচ জানাব, সিদ্ধান্ত আপনার।\n\nআপনি এই অনুরোধ না পাঠিয়ে থাকলে ইমেইলটি উপেক্ষা করুন।",
