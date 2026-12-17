@@ -85,7 +85,9 @@ export default function GoogleSignInButton({ onCredential, mode = "signin" }) {
         <span className="h-px flex-1 bg-line" />
       </div>
       {!ready && <p className="text-center text-xs text-ink-muted" role="status">{t("auth.googleLoading")}</p>}
-      <div ref={box} className="flex min-h-[44px] justify-center" data-testid="google-signin" />
+      {/* color-scheme "normal": in dark mode the page is "dark", and a frame whose page differs
+          gets a white background from the browser. Google draws its own dark button. */}
+      <div ref={box} className="flex min-h-[44px] justify-center [color-scheme:normal]" data-testid="google-signin" />
     </div>
   );
 }
