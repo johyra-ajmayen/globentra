@@ -197,6 +197,8 @@ const bn = {
   "auth.email": "ইমেইল",
   "auth.password": "পাসওয়ার্ড",
   "auth.forgot": "পাসওয়ার্ড ভুলে গেছেন?",
+  "auth.forgotHelp": "পাসওয়ার্ড মনে নেই? নতুন পাসওয়ার্ড দেওয়ার একটি লিংক আমরা আপনার ইমেইলে পাঠাতে পারি।",
+  "auth.forgotReset": "নতুন পাসওয়ার্ড দিন",
   "auth.newPasswordPlaceholder": "কমপক্ষে ৮ অক্ষর",
   "auth.passwordPlaceholder": "আপনার পাসওয়ার্ড",
   "auth.show": "দেখান",

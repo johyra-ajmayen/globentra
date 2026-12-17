@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { KeyRound, Loader2, MailCheck } from "lucide-react";
 import { api } from "../lib/api";
 import RecoveryCard from "../components/RecoveryCard";
@@ -10,7 +10,9 @@ const inputClass =
 
 export default function ForgotPasswordPage() {
   const { t, lang } = useLanguage();
-  const [email, setEmail] = useState("");
+  const location = useLocation();
+  // The email typed on the sign-in page, if the person came from there.
+  const [email, setEmail] = useState(() => String(location.state?.email || ""));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [sentMessage, setSentMessage] = useState("");

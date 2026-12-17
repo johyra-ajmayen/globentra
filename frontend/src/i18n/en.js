@@ -210,6 +210,8 @@ const en = {
   "auth.email": "Email",
   "auth.password": "Password",
   "auth.forgot": "Forgot password?",
+  "auth.forgotHelp": "Forgot your password? We can email you a link to choose a new one.",
+  "auth.forgotReset": "Reset my password",
   "auth.newPasswordPlaceholder": "At least 8 characters",
   "auth.passwordPlaceholder": "Your password",
   "auth.show": "Show",

@@ -23,6 +23,7 @@ export default function AuthPage({ initialMode = "login" }) {
   const [form, setForm] = useState({ fullName: "", email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");              // message shown above the button
+  const [signInFailed, setSignInFailed] = useState(false); // offers "reset your password" under the error
   const [submitting, setSubmitting] = useState(false); // true while waiting for the server
   const [challenge, setChallenge] = useState(""); // two-step sign-in: password OK, code needed
 
@@ -48,6 +49,7 @@ export default function AuthPage({ initialMode = "login" }) {
   const handleSubmit = async (e) => {
     e.preventDefault(); // stops the browser from reloading the page
     setError("");
+    setSignInFailed(false);
 
     // Quick friendly checks (the backend checks again, this is only for convenience)
     if (isRegister && form.fullName.trim().length < 2) return setError(t("auth.err.name"));
@@ -68,6 +70,7 @@ export default function AuthPage({ initialMode = "login" }) {
       finish(user);
     } catch (err) {
       setError(err.message); // e.g. "Invalid email or password"
+      if (!isRegister) setSignInFailed(true);
     } finally {
       setSubmitting(false); // runs whether it worked or failed
     }
@@ -193,7 +196,8 @@ export default function AuthPage({ initialMode = "login" }) {
                   {t("auth.password")}
                 </label>
                 {!isRegister && (
-                  <Link to="/forgot-password" className="text-xs font-medium text-brand-text hover:underline">
+                  // The typed email goes along, so it does not have to be typed again.
+                  <Link to="/forgot-password" state={{ email: form.email }} className="-my-1 py-1 text-sm font-medium text-brand-text hover:underline">
                     {t("auth.forgot")}
                   </Link>
                 )}
@@ -235,6 +239,14 @@ export default function AuthPage({ initialMode = "login" }) {
             {error && (
               <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">
                 {error}
+              </p>
+            )}
+            {error && signInFailed && !isRegister && (
+              <p className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink-muted">
+                {t("auth.forgotHelp")}{" "}
+                <Link to="/forgot-password" state={{ email: form.email }} className="font-semibold text-brand-text hover:underline">
+                  {t("auth.forgotReset")}
+                </Link>
               </p>
             )}
 
