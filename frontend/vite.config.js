@@ -23,16 +23,21 @@ function contentSecurityPolicy(apiUrl) {
   }
   const withApi = (...sources) => [...sources, apiOrigin].filter(Boolean).join(' ')
 
+  // "Sign in with Google" (components/GoogleSignInButton.jsx): Google's script, its button (drawn
+  // in a frame), its stylesheet and its calls. Only these exact Google addresses are allowed,
+  // as Google's documentation lists them; everything else stays limited to our own site.
+  const GOOGLE_SIGN_IN = 'https://accounts.google.com/gsi/'
   return [
     "default-src 'self'",
-    "script-src 'self'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    `script-src 'self' ${GOOGLE_SIGN_IN}client`,
+    `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com ${GOOGLE_SIGN_IN}style`,
     "font-src 'self' https://fonts.gstatic.com data:",
     `img-src ${withApi("'self'", 'data:', 'blob:')}`,
-    `connect-src ${withApi("'self'")}`,
+    `connect-src ${withApi("'self'", GOOGLE_SIGN_IN)}`,
     // Viewing a private PDF on screen: the file is fetched with the login token and shown from a
-    // blob: address in a frame (components/FileViewer.jsx). No other frames are allowed.
-    "frame-src blob:",
+    // blob: address in a frame (components/FileViewer.jsx). The only other frame allowed is
+    // Google's sign-in button.
+    `frame-src blob: ${GOOGLE_SIGN_IN}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

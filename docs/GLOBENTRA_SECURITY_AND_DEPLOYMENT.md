@@ -204,11 +204,15 @@ Admins turn it on in **Profile & settings → Two-step sign-in** (`backend/src/u
 `npm run build` adds a Content-Security-Policy `<meta>` tag to `dist/index.html`
 (`frontend/vite.config.js`):
 
-- Scripts may come only from the site itself. There are no inline scripts: the theme setter
-  is `public/theme-init.js`.
-- Styles may come from the site, Google Fonts' stylesheet, and inline style attributes.
+- Scripts may come only from the site itself, plus Google's sign-in script
+  (`https://accounts.google.com/gsi/client`, for "Sign in with Google"). There are no inline
+  scripts: the theme setter is `public/theme-init.js`.
+- Styles may come from the site, Google Fonts' stylesheet, Google's sign-in stylesheet
+  (`https://accounts.google.com/gsi/style`), and inline style attributes.
 - Images and API calls may come from the site and the backend origin taken from `VITE_API_URL`.
-- Frames only from `blob:` addresses (the on-screen PDF viewer), `object-src 'none'`, `base-uri 'self'`
+- API calls may also go to `https://accounts.google.com/gsi/` (Google sign-in).
+- Frames only from `blob:` addresses (the on-screen PDF viewer) and Google's sign-in button
+  (`https://accounts.google.com/gsi/`), `object-src 'none'`, `base-uri 'self'`
   and `form-action 'self'`.
 
 **Set `VITE_API_URL` to the real API address before building**, because the policy uses it.
