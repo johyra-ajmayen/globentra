@@ -242,7 +242,8 @@ test("journey: a medical enquiry gets a reference, a team reply and an estimate,
   assert.equal(after.quote.status, "accepted");
   assert.equal(after.quote.paymentStatus, "paid");
   assert.equal(after.status, "in-progress");
-  assert.deepEqual(after.messages.map((m) => m.from), ["team", "customer"]);
+  // The automatic acknowledgement, the team's reply, the customer's answer.
+  assert.deepEqual(after.messages.map((m) => [m.from, Boolean(m.auto)]), [["team", true], ["team", false], ["customer", false]]);
   await page.goto(url(`/enquiries/${entry.reference}`), { waitUntil: "networkidle0" });
   await byText(page, "p", "Paid. Thank you!");
   assert.deepEqual(student.problems, []);
