@@ -218,6 +218,22 @@ export async function addLiveDemo({ password }) {
   return { students: LIVE_STUDENTS.map((key) => DEMO_PEOPLE[key].email), opportunities: Object.keys(opps).length, applications: applications.length };
 }
 
+// Only the 4 students, for a site that already has the fictional listings (published or not).
+// Their applications and saved items point at those listings; the listings are only read, never
+// changed. Refuses if the students are there already or a listing they need is missing.
+export async function addLiveStudents({ password }) {
+  if (!password || password.length < 8) throw new Error("The demo password must be at least 8 characters");
+  if (await User.exists({ email: { $in: studentEmails() } })) throw new Error("The students are already on this site.");
+  const found = await Opportunity.find({ officialLink: DEMO_LINK_MATCH }).lean();
+  const opps = {};
+  for (const o of found) opps[o.officialLink.split("/").pop()] = o;
+  const missing = ["rheinwald", "northbridge", "eastmoor", "kitamura", "scmu"].filter((key) => !opps[key]);
+  if (missing.length) throw new Error(`These listings are missing: ${missing.join(", ")}. Use --add instead.`);
+  const people = await createDemoPeople(password, LIVE_STUDENTS);
+  const applications = await createDemoActivity(people, opps);
+  return { students: studentEmails(), applications: applications.length };
+}
+
 // Publishes or hides (back to draft) ONLY the fictional listings.
 export async function setLiveDemoPublished(published) {
   const result = await Opportunity.updateMany({ officialLink: DEMO_LINK_MATCH }, { $set: { status: published ? "published" : "draft" } });

@@ -29,6 +29,7 @@ npm run demo:live                      # shows what is there now
 npm run demo:live -- --add             # demo students + fictional listings (hidden) + demo customers with enquiries + the staff member
 npm run demo:live -- --add-enquiries   # only the demo customers, if the students are there already
 npm run demo:live -- --add-staff       # only the staff member, if the rest is there already
+npm run demo:live -- --add-students    # only the 4 students, using the listings already there (not changed)
 npm run demo:live -- --publish         # just before presenting: show the fictional listings
 ```
 

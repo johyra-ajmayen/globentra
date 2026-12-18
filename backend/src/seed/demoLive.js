@@ -9,6 +9,8 @@
 //   npm run demo:live -- --add-enquiries -> only the 5 demo customers, one per service,
 //                                           each with a service enquiry at a different stage (also
 //                                           part of --add; use this when the students are there already)
+//   npm run demo:live -- --add-students  -> only the 4 students, using the listings already there
+//                                           (the listings are not changed)
 //   npm run demo:live -- --add-staff     -> only the staff member (medical and travel requests; also
 //                                           part of --add)
 //   npm run demo:live -- --remove        -> removes the demo students, the demo customers with their
@@ -24,7 +26,7 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 import {
-  addDemoEnquiries, addDemoStaff, addLiveDemo, demoEnquiryStatus, demoStaffStatus, liveDemoStatus, removeDemoEnquiries, removeDemoStaff,
+  addDemoEnquiries, addDemoStaff, addLiveDemo, addLiveStudents, demoEnquiryStatus, demoStaffStatus, liveDemoStatus, removeDemoEnquiries, removeDemoStaff,
   removeLiveDemo, setLiveDemoPublished,
 } from "../utils/demoSeed.js";
 
@@ -49,7 +51,11 @@ async function main() {
   const args = process.argv.slice(2);
   await mongoose.connect(process.env.MONGODB_URI);
   try {
-    if (args.includes("--add-staff")) {
+    if (args.includes("--add-students")) {
+      const result = await addLiveStudents({ password: demoPassword() });
+      console.log(`Added ${result.applications} applications. Students (password: your DEMO_PASSWORD):`);
+      for (const email of result.students) console.log(`  ${email}`);
+    } else if (args.includes("--add-staff")) {
       printStaff(await addDemoStaff({ password: demoPassword() }));
     } else if (args.includes("--add-enquiries")) {
       printEnquiries(await addDemoEnquiries({ password: demoPassword() }));

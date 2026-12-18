@@ -130,3 +130,22 @@ test("only the portal listings are found: a real listing whose link ends in /app
   await removeLiveDemo();
   assert.deepEqual((await Opportunity.find().lean()).map((o) => o.title), ["Real listing"]);
 });
+
+test("--add-students: only the students, linked to the listings already there, which stay exactly as they were", async () => {
+  const { addLiveStudents } = await import("../src/utils/demoSeed.js");
+  const password = "a-long-demo-password";
+  await assert.rejects(addLiveStudents({ password }), /missing/); // no listings yet
+  await addLiveDemo({ password });
+  await setLiveDemoPublished(true);
+  const { removeUserAndData } = await import("../src/utils/accountDeletion.js");
+  const { default: User } = await import("../src/models/user.js");
+  for (const u of await User.find({ email: { $in: Object.values(DEMO_PEOPLE).map((p) => p.email) } })) await removeUserAndData(u._id);
+  const before = JSON.stringify(await Opportunity.find().sort({ _id: 1 }).lean());
+
+  const result = await addLiveStudents({ password });
+  assert.equal(result.students.length, 4);
+  assert.equal(result.applications, 6);
+  assert.equal(JSON.stringify(await Opportunity.find().sort({ _id: 1 }).lean()), before); // listings untouched
+  assert.equal((await liveDemoStatus()).published, 6);
+  await assert.rejects(addLiveStudents({ password }), /already/);
+});
