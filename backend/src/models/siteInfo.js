@@ -15,6 +15,13 @@ const siteInfoSchema = new mongoose.Schema(
     tradeLicense: { type: String, trim: true, default: "" },   // optional registration / trade licence number
     facebookUrl: { type: String, trim: true, default: "" },
     linkedinUrl: { type: String, trim: true, default: "" },
+    // Public holidays whose date changes every year (Eid, Puja, Ashura...), from the government's
+    // yearly list. Not working days for the reply target (utils/workingDays.js). Fixed-date
+    // holidays such as Victory Day are built in and need not be added.
+    holidays: {
+      type: [{ _id: false, date: { type: String, required: true }, name: { type: String, trim: true, default: "" } }],
+      default: [],
+    },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }

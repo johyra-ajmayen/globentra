@@ -5,6 +5,7 @@ import { contactMessageSchema, contactStatusSchema, siteInfoSchema } from "../va
 import { audit, changedFields } from "../utils/audit.js";
 import { notifyAdmins } from "../utils/notify.js";
 import { normalizeLanguage } from "../utils/messages.js";
+import { FIXED_HOLIDAYS, WEEKLY_DAYS_OFF, clearHolidayCache } from "../utils/workingDays.js";
 
 // Site & contact info, and the Contact page's messages (Module 31).
 
@@ -13,6 +14,13 @@ const publicView = (doc) => {
   const info = Object.fromEntries(PUBLIC_SITE_FIELDS.map((field) => [field, doc?.[field] || ""]));
   return { info, complete: isSiteInfoComplete(info), updatedAt: doc?.updatedAt || null };
 };
+
+// The business calendar for the reply target (admin only): the holidays an admin added, sorted,
+// and the built-in rules, so the page can show them.
+const calendarView = (doc) => ({
+  holidays: [...(doc?.holidays || [])].sort((a, b) => a.date.localeCompare(b.date)),
+  calendar: { weeklyDaysOff: WEEKLY_DAYS_OFF, fixedHolidays: FIXED_HOLIDAYS },
+});
 
 // ---------- GET /api/site-info (public) ----------
 export const getSiteInfo = async (req, res) => {
@@ -30,7 +38,7 @@ export const getSiteInfo = async (req, res) => {
 export const getAdminSiteInfo = async (req, res) => {
   try {
     const doc = await SiteInfo.findOne({ key: "main" }).lean();
-    res.json(publicView(doc));
+    res.json({ ...publicView(doc), ...calendarView(doc) });
   } catch (error) {
     console.error("Admin site info error:", error.message);
     res.status(500).json({ message: "Could not load the contact details" });
@@ -47,8 +55,9 @@ export const updateSiteInfo = async (req, res) => {
       { $set: { ...parsed.data, updatedBy: req.user._id } },
       { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
     ).lean();
+    clearHolidayCache();
     await audit(req, { action: "site.update", targetType: "site", targetId: "main", summary: "Updated site & contact info", details: { changed: changedFields(parsed.data) } });
-    res.json({ message: "Contact details saved.", ...publicView(doc) });
+    res.json({ message: "Contact details saved.", ...publicView(doc), ...calendarView(doc) });
   } catch (error) {
     console.error("Update site info error:", error.message);
     res.status(500).json({ message: "Could not save the contact details" });

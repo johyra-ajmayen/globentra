@@ -43,6 +43,35 @@ describe("Site & contact info", () => {
   });
 });
 
+describe("Working days and holidays", () => {
+  it("shows the built-in calendar, adds and removes holidays, and sends only filled-in rows", async () => {
+    const user = userEvent.setup();
+    const fake = fakeBackend({
+      "GET /admin/site-info": { body: {
+        info: EMPTY, complete: false,
+        holidays: [{ date: "2027-03-10", name: "Eid-ul-Fitr" }],
+        calendar: { weeklyDaysOff: [5, 6], fixedHolidays: [{ monthDay: "12-16", name: "Victory Day" }] },
+      } },
+      "PUT /admin/site-info": ({ body }) => ({ body: { message: "Contact details saved.", info: body, complete: false, holidays: body.holidays } }),
+    });
+    renderWithRoutes(<AdminSiteInfo />);
+    expect(await screen.findByText(/Friday and Saturday/)).toBeInTheDocument();
+    expect(screen.getByText(/Victory Day \(16 Dec\)/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Holiday 1 date")).toHaveValue("2027-03-10");
+
+    await user.click(screen.getByRole("button", { name: "Add a holiday" }));
+    await user.type(screen.getByLabelText("Holiday 2 date"), "2027-03-11");
+    await user.type(screen.getByLabelText("Holiday 2 name"), "Eid-ul-Fitr (2nd day)");
+    await user.click(screen.getByRole("button", { name: "Add a holiday" })); // left empty: not sent
+    await user.click(screen.getByRole("button", { name: "Remove holiday 1 (Eid-ul-Fitr)" }));
+    await user.click(screen.getByRole("button", { name: "Save details" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Contact details saved.");
+    const sent = fake.calls.find((c) => c.method === "PUT").body;
+    expect(sent.holidays).toEqual([{ date: "2027-03-11", name: "Eid-ul-Fitr (2nd day)" }]);
+  });
+});
+
 describe("Messages", () => {
   const message = {
     _id: "m1", name: "Amina Rahman", email: "amina@example.org", subject: "SOP review time",

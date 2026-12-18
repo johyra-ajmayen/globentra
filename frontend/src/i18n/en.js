@@ -1761,7 +1761,7 @@ const en = {
   "services.faqFreeQ": "Does it cost anything to ask?",
   "services.faqFreeA": "No. Asking and our first advice are free. If you later want paid help (for example a booking or a translation), we tell you the price first and you decide.",
   "services.faqReplyQ": "How and when will you reply?",
-  "services.faqReplyA": "Within 2 working days (Sunday to Thursday), the way you choose: email, a phone call or WhatsApp. If you chose email, please also check your spam folder.",
+  "services.faqReplyA": "Within 2 working days (Sunday to Thursday, not counting public holidays), the way you choose: email, a phone call or WhatsApp. If you chose email, please also check your spam folder.",
   "services.formTitle": "Ask for free help",
   "services.formIntro": "Tell us what you need. It takes about a minute.",
   "services.message": "What do you need?",

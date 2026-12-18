@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import ServiceInterest, {
   DETAIL_KEYS, ENQUIRY_STATUSES, FINAL_STATUSES, FIRST_ENQUIRY_NUMBER, MAX_ENQUIRY_MESSAGES, MAX_ENQUIRY_NOTES,
-  REFERENCE_PREFIX, REPLY_TARGET_HOURS, SERVICE_KINDS, statusOf,
+  REFERENCE_PREFIX, SERVICE_KINDS, statusOf,
 } from "../models/serviceInterest.js";
 import User from "../models/user.js";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
@@ -17,6 +17,7 @@ import { formatNumber, normalizeLanguage, translator } from "../utils/messages.j
 import { notify, notifyAdmins } from "../utils/notify.js";
 import { sendEmail } from "../utils/email.js";
 import { audit } from "../utils/audit.js";
+import { loadHolidays, overdueCutoff, replyDueAt as dueAfter } from "../utils/workingDays.js";
 import { primaryClientUrl } from "../config/env.js";
 
 // ============================================================================
@@ -93,9 +94,11 @@ function cleanDetails(service, details) {
   return kept.length ? Object.fromEntries(kept) : undefined;
 }
 
-const replyDueAt = (entry) => new Date(new Date(entry.createdAt).getTime() + REPLY_TARGET_HOURS * HOUR);
-const isOverdue = (entry, now = Date.now()) =>
-  !entry.firstReplyAt && !FINAL_STATUSES.includes(statusOf(entry)) && replyDueAt(entry).getTime() < now;
+// The first reply is due by the end of the 2nd working day (Sun-Thu, not public holidays) after the
+// enquiry arrived: see utils/workingDays.js. `holidays` = the holidays an admin added.
+const replyDueAt = (entry, holidays) => dueAfter(entry.createdAt, holidays);
+const isOverdue = (entry, holidays, now = Date.now()) =>
+  !entry.firstReplyAt && !FINAL_STATUSES.includes(statusOf(entry)) && replyDueAt(entry, holidays).getTime() < now;
 const needsCustomer = (entry) => statusOf(entry) === "waiting-customer" || entry.quote?.status === "proposed";
 
 // What the browser may know about an attached file: never its stored path.
@@ -119,7 +122,7 @@ async function sendFileLink(res, entry, messageId) {
 }
 
 // What a customer sees of their enquiry: no internal notes, no reasons, no admin names.
-function customerView(entry) {
+function customerView(entry, holidays) {
   return {
     reference: entry.reference,
     service: entry.service,
@@ -132,7 +135,7 @@ function customerView(entry) {
     messages: (entry.messages || []).map((m) => ({ _id: m._id, from: m.from, body: m.body, createdAt: m.createdAt, attachment: fileInfo(m.attachment) })),
     nextStep: entry.nextStep,
     quote: entry.quote && entry.quote.status !== "withdrawn" ? entry.quote : null,
-    replyDueAt: replyDueAt(entry),
+    replyDueAt: replyDueAt(entry, holidays),
     firstReplyAt: entry.firstReplyAt,
     needsAction: needsCustomer(entry),
     createdAt: entry.createdAt,
@@ -275,11 +278,12 @@ export const listMyEnquiries = async (req, res) => {
   try {
     await linkVisitorEnquiries(req.user);
     const entries = await ServiceInterest.find({ user: req.user._id }).sort({ lastActivityAt: -1 }).limit(100).lean();
+    const holidays = await loadHolidays();
     // Enquiries sent with this email that wait for the email to be verified before they show.
     const waiting = req.user.emailVerified ? 0 : await ServiceInterest.countDocuments({ user: null, email: req.user.email });
     res.json({
       enquiries: entries.map((e) => {
-        const view = customerView(e);
+        const view = customerView(e, holidays);
         return {
           reference: view.reference, service: view.service, status: view.status, option: view.option,
           message: view.message.slice(0, 160), nextStep: view.nextStep, needsAction: view.needsAction,
@@ -306,7 +310,7 @@ export const getMyEnquiry = async (req, res) => {
   try {
     const entry = await findMine(req);
     if (!entry) return res.status(404).json({ message: "Enquiry not found" });
-    res.json({ enquiry: customerView(entry) });
+    res.json({ enquiry: customerView(entry, await loadHolidays()) });
   } catch (error) {
     console.error("Get my enquiry error:", error.message);
     res.status(500).json({ message: "Could not load the enquiry" });
@@ -346,7 +350,7 @@ export const replyToMyEnquiry = async (req, res) => {
       emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
       link: `/admin/service-waitlist?case=${entry._id}`,
     }, { email: true });
-    res.status(201).json({ enquiry: customerView(entry) });
+    res.status(201).json({ enquiry: customerView(entry, await loadHolidays()) });
   } catch (error) {
     await form?.discard();
     if (error.status === 400) return res.status(400).json({ message: error.message });
@@ -394,7 +398,7 @@ export const decideMyQuote = async (req, res) => {
       emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
       link: `/admin/service-waitlist?case=${entry._id}`,
     }, { email: true });
-    res.json({ enquiry: customerView(entry) });
+    res.json({ enquiry: customerView(entry, await loadHolidays()) });
   } catch (error) {
     console.error("Quote decision error:", error.message);
     res.status(500).json({ message: "Could not save your decision" });
@@ -418,7 +422,7 @@ export const cancelMyEnquiry = async (req, res) => {
       emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
       link: `/admin/service-waitlist?case=${entry._id}`,
     }, { email: true });
-    res.json({ enquiry: customerView(entry) });
+    res.json({ enquiry: customerView(entry, await loadHolidays()) });
   } catch (error) {
     console.error("Cancel enquiry error:", error.message);
     res.status(500).json({ message: "Could not cancel the enquiry" });
@@ -433,10 +437,11 @@ export const cancelMyEnquiry = async (req, res) => {
 // for the customer, and the open ones per service (same rules as the Service requests filters).
 export async function enquiryStats(now = new Date()) {
   const open = { status: { $nin: FINAL_STATUSES } };
+  const cutoff = overdueCutoff(now, await loadHolidays());
   const [openCount, newCount, overdue, waiting, byService] = await Promise.all([
     ServiceInterest.countDocuments(open),
     ServiceInterest.countDocuments({ status: "new" }),
-    ServiceInterest.countDocuments({ ...open, firstReplyAt: null, createdAt: { $lt: new Date(now.getTime() - REPLY_TARGET_HOURS * HOUR) } }),
+    ServiceInterest.countDocuments({ ...open, firstReplyAt: null, createdAt: { $lt: cutoff } }),
     ServiceInterest.countDocuments({ ...open, $or: [{ status: "waiting-customer" }, { "quote.status": "proposed" }] }),
     ServiceInterest.aggregate([{ $match: open }, { $group: { _id: "$service", count: { $sum: 1 } } }]),
   ]);
@@ -450,6 +455,7 @@ const ADMIN_VIEWS = ["open", "overdue", "waiting", "closed", "all"];
 // ---------- GET /api/admin/service-waitlist?service=&view=&status=&q=&page= ----------
 export const adminListWaitlist = async (req, res) => {
   try {
+    const holidays = await loadHolidays();
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = 25;
     const filter = {};
@@ -466,7 +472,7 @@ export const adminListWaitlist = async (req, res) => {
     }
     if (view === "overdue") {
       filter.firstReplyAt = null;
-      filter.createdAt = { $lt: new Date(Date.now() - REPLY_TARGET_HOURS * HOUR) };
+      filter.createdAt = { $lt: overdueCutoff(new Date(), holidays) };
     }
     // Search by reference, name or email (as plain text, never as a pattern).
     const q = String(req.query.q || "").trim().slice(0, 100);
@@ -489,7 +495,7 @@ export const adminListWaitlist = async (req, res) => {
     for (const row of byService) counts[row._id] = { total: row.total, new: row.new, open: row.open };
     const now = Date.now();
     res.json({
-      entries: entries.map((e) => ({ ...e, status: statusOf(e), overdue: isOverdue(e, now), replyDueAt: replyDueAt(e), needsCustomer: needsCustomer(e), messageCount: e.messages?.length || 0, messages: undefined })),
+      entries: entries.map((e) => ({ ...e, status: statusOf(e), overdue: isOverdue(e, holidays, now), replyDueAt: replyDueAt(e, holidays), needsCustomer: needsCustomer(e), messageCount: e.messages?.length || 0, messages: undefined })),
       total, page, pages: Math.max(1, Math.ceil(total / limit)), counts,
     });
   } catch (error) {
@@ -503,9 +509,10 @@ async function adminCase(entry) {
   await entry.populate([{ path: "assignedTo", select: "fullName email" }, { path: "user", select: "fullName email emailVerified" }, { path: "messages.author", select: "fullName" }]);
   const admins = await User.find({ role: "admin", isActive: true }).select("fullName").sort({ fullName: 1 }).lean();
   const plain = entry.toObject();
+  const holidays = await loadHolidays();
   plain.messages = (plain.messages || []).map((m) => ({ ...m, attachment: fileInfo(m.attachment) }));
   return {
-    enquiry: { ...plain, status: statusOf(entry), overdue: isOverdue(entry), replyDueAt: replyDueAt(entry), details: entry.details ? Object.fromEntries(entry.details) : {} },
+    enquiry: { ...plain, status: statusOf(entry), overdue: isOverdue(entry, holidays), replyDueAt: replyDueAt(entry, holidays), details: entry.details ? Object.fromEntries(entry.details) : {} },
     admins,
   };
 }

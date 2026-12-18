@@ -16,6 +16,12 @@ export const siteInfoSchema = z.object({
   tradeLicense: text(80, "Licence number"),
   facebookUrl: webLink("Facebook link"),
   linkedinUrl: webLink("LinkedIn link"),
+  // Left out = keep the saved list (older admin pages do not send it).
+  holidays: z.array(z.object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Please give each holiday a date")
+      .refine((v) => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)), "Please give each holiday a real date"),
+    name: z.string().trim().max(80, "A holiday name is too long").default(""),
+  }).strict()).max(60, "At most 60 holidays").optional(),
 }).strict();
 
 // The Contact page form. "website" is a hidden trap field: people never see it, bots fill it in.

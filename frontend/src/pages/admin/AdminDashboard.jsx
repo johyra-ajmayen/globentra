@@ -9,7 +9,7 @@ import { formatMoney } from "../../lib/money";
 import { SERVICES, SERVICE_ADMIN_NAMES } from "../../lib/services";
 
 // The reply target, as the dashboard says it (counted in hours until the business calendar is set).
-const REPLY_TARGET_LABEL = "2 days";
+const REPLY_TARGET_LABEL = "2 working days";
 import { api, assetUrl } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import Badge from "../../components/Badge";

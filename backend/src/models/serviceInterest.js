@@ -43,9 +43,8 @@ export const CONTACT_WAYS = ["email", "phone", "whatsapp"];
 export const QUOTE_STATUSES = ["proposed", "accepted", "declined", "withdrawn"];
 export const MAX_ENQUIRY_MESSAGES = 60;
 export const MAX_ENQUIRY_NOTES = 60;
-// The team aims to reply within 2 working days. Until the business calendar (weekly days off and
-// public holidays) is confirmed, "overdue" is counted as 2 calendar days without a team reply.
-export const REPLY_TARGET_HOURS = 48;
+// The team aims to reply within 2 working days (Sunday to Thursday, not public holidays):
+// see utils/workingDays.js for when a reply is due and when an enquiry counts as overdue.
 
 // The short service-specific questions on each service's form (all optional).
 export const DETAIL_KEYS = {

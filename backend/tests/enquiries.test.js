@@ -199,7 +199,7 @@ test("a visitor (no account) gets the team's messages by email, with how to foll
 });
 
 test("admin lists: views, search, overdue, assignment to admins only", async () => {
-  const old = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+  const old = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000); // past 2 working days, whatever today is
   await ServiceInterest.create({ reference: "JOB-1001", number: 1001, service: "jobs", name: "Rafiq", email: "rafiq@test.local", createdAt: old, lastActivityAt: old });
   await ServiceInterest.create({ reference: "JOB-1002", number: 1002, service: "jobs", name: "Mitu", email: "mitu@test.local", status: "waiting-customer", firstReplyAt: new Date() });
   await ServiceInterest.create({ reference: "JOB-1003", number: 1003, service: "jobs", name: "Sumi", email: "sumi@test.local", status: "closed" });

@@ -114,7 +114,7 @@ test("enquiry numbers: open, new, past the reply target, waiting for the custome
   const base = { name: "Customer", email: "c@example.com", message: "Please help me with this request." };
   let n = 1001;
   const add = (fields) => ServiceInterest.create({ ...base, number: n, reference: `X-${n++}`, ...fields });
-  await add({ service: "medical", status: "new", createdAt: ago(3) });                    // new and overdue
+  await add({ service: "medical", status: "new", createdAt: ago(8) });                    // new and overdue
   await add({ service: "medical", status: "new" });                                       // new, still in time
   await add({ service: "travel", status: "awaiting-decision", firstReplyAt: ago(1), quote: { title: "Plan", amount: 6000, status: "proposed" } });
   await add({ service: "jobs", status: "waiting-customer", firstReplyAt: ago(1), createdAt: ago(5) });
