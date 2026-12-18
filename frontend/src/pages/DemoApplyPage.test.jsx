@@ -51,7 +51,7 @@ async function fillAndSubmit(user) {
 describe("DemoApplyPage", () => {
   it("a signed-in student: the whole form, then 'Applied' and a new Submitted application in My Applications", async () => {
     const user = userEvent.setup();
-    const fake = await renderApp(`/demo-apply/rheinwald?opportunity=${ID}`, student, {
+    const fake = await renderApp(`/apply/rheinwald?opportunity=${ID}`, student, {
       routes: {
         "GET /applications": { body: { applications: [], counts: {}, total: 0 } },
         "POST /applications": {
@@ -142,6 +142,10 @@ describe("DemoApplyPage", () => {
     expect(demoReference("KIT", () => 0.5)).toMatch(/^KIT-\d{4}-55000$/);
     expect(applyHref({ _id: ID, officialLink: "https://globentra.vercel.app/demo-apply/kitamura" }))
       .toBe(`https://globentra.vercel.app/demo-apply/kitamura?opportunity=${ID}`);
+    expect(applyHref({ _id: ID, officialLink: "https://globentra.vercel.app/apply/kitamura" }))
+      .toBe(`https://globentra.vercel.app/apply/kitamura?opportunity=${ID}`);
+    // A real university's link that happens to end in /apply/online is left alone.
+    expect(applyHref({ _id: ID, officialLink: "https://www.uni.example/apply/online" })).toBe("https://www.uni.example/apply/online");
     expect(applyHref({ _id: ID, officialLink: "https://www.daad.de/example" })).toBe("https://www.daad.de/example"); // real links unchanged
   });
 });

@@ -26,10 +26,10 @@ test("the demo reads like real data but stays findable: demo-portal links, examp
   }
   for (const o of await Opportunity.find().lean()) {
     assert.doesNotMatch(`${o.description} ${o.aboutOrganization}`, /fictional|demo/i); // reads like a real listing
-    assert.match(o.officialLink, /^https:\/\/demo-site\.example\/demo-apply\/[a-z]+$/);
+    assert.match(o.officialLink, /^https:\/\/demo-site\.example\/apply\/[a-z]+$/);
     assert.equal(o.status, "draft");
   }
-  assert.ok(await Application.exists({ link: "https://demo-site.example/demo-apply/rheinwald" }));
+  assert.ok(await Application.exists({ link: "https://demo-site.example/apply/rheinwald" }));
   for (const person of Object.values(DEMO_PEOPLE)) assert.match(person.email, /@example\.com$/);
   const statuses = (await Application.find().lean()).map((x) => x.status);
   for (const st of ["planning", "preparing", "submitted", "interview", "offer"]) assert.ok(statuses.includes(st), st);
@@ -56,7 +56,7 @@ test("the live-site demo: added hidden, published and hidden on request, removed
 
   assert.equal(await setLiveDemoPublished(true), 6);
   assert.equal((await request(app).get("/api/opportunities")).body.total, 7);
-  const fake = (await Opportunity.findOne({ officialLink: /\/demo-apply\/rheinwald$/ }))._id;
+  const fake = (await Opportunity.findOne({ officialLink: /\/apply\/rheinwald$/ }))._id;
   const tracked = await request(app).post("/api/applications").set("Authorization", realStudent.auth).send({ opportunityId: String(fake) });
   assert.equal(tracked.status, 201);
   await setLiveDemoPublished(false);
@@ -103,4 +103,30 @@ test("the demo staff member: added once, signs in to the team area only after tw
   assert.equal(await User.exists({ email: DEMO_STAFF.email }), null);
   assert.ok(await User.exists({ _id: real.user._id, role: "staff" }));
   assert.equal(await removeDemoStaff(), 0);
+});
+
+test("with SEED_INBOX, every account gets an alias of GLOBENTRA's own inbox, so no email reaches a stranger", async () => {
+  const { seedEmail } = await import("../src/utils/demoSeed.js");
+  const before = process.env.SEED_INBOX;
+  try {
+    process.env.SEED_INBOX = "Team.Mail@gmail.com";
+    assert.equal(seedEmail("shirin.akter"), "team.mail+shirin.akter@gmail.com");
+    process.env.SEED_INBOX = "not an address";
+    assert.equal(seedEmail("shirin.akter"), "shirin.akter@example.com");
+    delete process.env.SEED_INBOX;
+    assert.equal(seedEmail("shirin.akter"), "shirin.akter@example.com");
+  } finally {
+    if (before === undefined) delete process.env.SEED_INBOX; else process.env.SEED_INBOX = before;
+  }
+});
+
+test("only the portal listings are found: a real listing whose link ends in /apply/online is never touched", async () => {
+  await Opportunity.create({ title: "Old portal listing", type: "scholarship", country: "Germany", description: "x", officialLink: "https://globentra.vercel.app/demo-apply/rheinwald", status: "draft" });
+  await Opportunity.create({ title: "New portal listing", type: "scholarship", country: "Japan", description: "x", officialLink: "https://globentra.vercel.app/apply/kitamura", status: "draft" });
+  await Opportunity.create({ title: "Real listing", type: "scholarship", country: "UK", description: "x", officialLink: "https://www.university.ac.uk/apply/online", status: "published" });
+  const status = await liveDemoStatus();
+  assert.equal(status.drafts, 2);
+  assert.equal(status.published, 0);
+  await removeLiveDemo();
+  assert.deepEqual((await Opportunity.find().lean()).map((o) => o.title), ["Real listing"]);
 });

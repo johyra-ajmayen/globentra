@@ -93,7 +93,8 @@ function App() {
         <Route path="/login" element={<AuthPage initialMode="login" />} />
         <Route path="/register" element={<AuthPage initialMode="register" />} />
         {/* The pretend university portal of the fictional demo listings (its own look, no navbar) */}
-        <Route path="/demo-apply/:key" element={<DemoApplyPage />} />
+        <Route path="/apply/:key" element={<DemoApplyPage />} />
+        <Route path="/demo-apply/:key" element={<DemoApplyPage />} /> {/* the older address */}
 
         {/* Public pages that share the navbar + footer frame */}
         <Route element={<PublicLayout />}>

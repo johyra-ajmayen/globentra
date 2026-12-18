@@ -2,11 +2,11 @@
 // The logic lives in src/utils/demoSeed.js (tested in tests/demoSeed.test.js).
 //
 //   npm run demo:live                    -> shows what is there now
-//   npm run demo:live -- --add           -> adds 4 demo students (example.com) with applications at
+//   npm run demo:live -- --add           -> adds 4 demo students with applications at
 //                                           every stage, and 6 FICTIONAL listings as DRAFTS (hidden)
 //   npm run demo:live -- --publish       -> shows the fictional listings to everyone (for the demo)
 //   npm run demo:live -- --unpublish     -> hides them again (back to drafts)
-//   npm run demo:live -- --add-enquiries -> only the 5 demo customers (example.com), one per service,
+//   npm run demo:live -- --add-enquiries -> only the 5 demo customers, one per service,
 //                                           each with a service enquiry at a different stage (also
 //                                           part of --add; use this when the students are there already)
 //   npm run demo:live -- --add-staff     -> only the staff member (medical and travel requests; also
@@ -14,8 +14,11 @@
 //   npm run demo:live -- --remove        -> removes the demo students, the demo customers with their
 //                                           enquiries, the staff member and the fictional listings
 //
-// Fictional listings are recognised by their links (https://example.com/demo/...), demo students
-// by their example.com emails. Nothing else on the site is changed.
+// Fictional listings are recognised by their portal links (/apply/<key>), the accounts by their
+// emails. Nothing else on the site is changed.
+// SEED_INBOX: GLOBENTRA's own mailbox (e.g. the Gmail the site sends from). The accounts then get
+// aliases of it ("team+shirin.akter@gmail.com"), so their emails land in that inbox. Use the same
+// value for --add and --remove. DEMO_SITE_URL: the live website, when running on a laptop.
 // Demo password: DEMO_PASSWORD (required for --add). There is no built-in default, because the
 // code is public: a default written here would let anyone sign in to the demo accounts.
 import "dotenv/config";

@@ -4,8 +4,8 @@ How to demonstrate GLOBENTRA honestly: what to prepare, which accounts to use, t
 click-through for the customer and the admin, and how to clean up afterwards.
 
 The demo data reads like real data: there are no "demo" or "sample" labels on screen. The people
-are made up and use `example.com` emails (a domain reserved for examples, so no email reaches a
-real person); the universities and scholarships are made up too. A hidden flag lets `--remove`
+are made up. Their emails are aliases of the GLOBENTRA Gmail (`globentra.team+name@gmail.com`),
+so every email the site sends them arrives in that one inbox and none reaches a stranger; the universities and scholarships are made up too. A hidden flag lets `--remove`
 find and delete exactly these records. No real patient, job or visa facts are used.
 
 ## 1. Before the day
@@ -19,7 +19,10 @@ find and delete exactly these records. No real patient, job or visa facts are us
   - `DEMO_SITE_URL`: only when your `CLIENT_URL` is `localhost`, so the demo "Apply" links point
     at the live site (e.g. `https://globentra.vercel.app`).
 
-**Add the demo** (from the `backend` folder):
+**Add the demo** (from the `backend` folder). `SEED_INBOX` is the Gmail the accounts are aliases of;
+`DEMO_SITE_URL` is the live website the university portals live on. Use the same `SEED_INBOX` for
+`--remove` later. On Windows PowerShell, set them first:
+`$env:SEED_INBOX="globentra.team@gmail.com"; $env:DEMO_SITE_URL="https://globentra.vercel.app"`.
 
 ```bash
 npm run demo:live                      # shows what is there now
@@ -44,22 +47,22 @@ All use the password in your `DEMO_PASSWORD`.
 
 | Account | Shows |
 |---|---|
-| `nusrat.jahan@example.com` | An offer (with after-offer checklists), an interview and a submitted application |
-| `tanvir.ahmed@example.com` | Applications being prepared and planned, saved listings |
-| `rakib.hasan@example.com` | A new student, in Bangla: track, Apply on the demo portal, "Did you apply?" |
-| `farhana.islam@example.com` | An alumna with an earlier offer |
+| `globentra.team+nusrat.jahan@gmail.com` | An offer (with after-offer checklists), an interview and a submitted application |
+| `globentra.team+tanvir.ahmed@gmail.com` | Applications being prepared and planned, saved listings |
+| `globentra.team+rakib.hasan@gmail.com` | A new student, in Bangla: track, Apply on the demo portal, "Did you apply?" |
+| `globentra.team+farhana.islam@gmail.com` | An alumna with an earlier offer |
 
 **The other five services (customers)**: one enquiry each, at a different stage.
 
 | Account | From | Service and stage | What to show |
 |---|---|---|---|
-| `shirin.akter@example.com` | Dhaka | **Medical**: knee replacement for her father; **waiting for her reply** (the team asked for an X-ray summary) | The customer replies; the case goes back to "Under review" |
-| `mahmudul.karim@example.com` | Chattogram | **Travel**: family holiday to Malaysia; **waiting for his decision** on a ৳6,000 sample estimate | The customer accepts; the case becomes "In progress" |
-| `jamal.uddin@example.com` | Cumilla | **Jobs**: an agent asks ৳3 lakh for a Dubai job; **new**, in Bangla, no reply yet | The admin sends the first reply (the "reply within 2 days" target) |
-| `sabrina.rahman@example.com` | Rajshahi | **Academic**: postdoc in Germany; quote **accepted**, **in progress** | The full history: messages, a fixed quote, acceptance |
-| `kamrul.hossain@example.com` | Sylhet | **Relocation**: wife and daughter joining him in Canada; **completed** with a document checklist | A finished case, with an honest "guidance, not legal advice" note |
+| `globentra.team+shirin.akter@gmail.com` | Dhaka | **Medical**: knee replacement for her father; **waiting for her reply** (the team asked for an X-ray summary) | The customer replies; the case goes back to "Under review" |
+| `globentra.team+mahmudul.karim@gmail.com` | Chattogram | **Travel**: family holiday to Malaysia; **waiting for his decision** on a ৳6,000 sample estimate | The customer accepts; the case becomes "In progress" |
+| `globentra.team+jamal.uddin@gmail.com` | Cumilla | **Jobs**: an agent asks ৳3 lakh for a Dubai job; **new**, in Bangla, no reply yet | The admin sends the first reply (the "reply within 2 days" target) |
+| `globentra.team+sabrina.rahman@gmail.com` | Rajshahi | **Academic**: postdoc in Germany; quote **accepted**, **in progress** | The full history: messages, a fixed quote, acceptance |
+| `globentra.team+kamrul.hossain@gmail.com` | Sylhet | **Relocation**: wife and daughter joining him in Canada; **completed** with a document checklist | A finished case, with an honest "guidance, not legal advice" note |
 
-**Staff (team member)**: `mehnaz.chowdhury@example.com` handles **medical and travel** requests
+**Staff (team member)**: `globentra.team+mehnaz.chowdhury@gmail.com` handles **medical and travel** requests
 only. On her first sign-in the site asks her to turn on two-step sign-in: scan the QR code with an
 authenticator app on your phone before the presentation (once). After that she signs in with the
 password and a code, and sees only Service requests for Medical treatment and Travel.
@@ -82,9 +85,9 @@ password would be a way into the real site.
    (and what they include), the emergency warning ("call 999"), the FAQ. Show the option filters:
    search, country, budget ("Under ৳1 lakh") and sort by estimate; "Clear filters" brings all back.
 4. In **Ask for free help**, fill in the form as a visitor with a made-up name and an
-   `@example.com` email. Show the optional questions (who needs treatment, what kind). Send it:
+   email you can open (or another `globentra.team+…@gmail.com` alias). Show the optional questions (who needs treatment, what kind). Send it:
    the confirmation shows the **reference number**.
-5. **Sign in** as `mahmudul.karim@example.com`. The dashboard shows **Your enquiries**; open
+5. **Sign in** as `globentra.team+mahmudul.karim@gmail.com`. The dashboard shows **Your enquiries**; open
    **My enquiries**: the travel enquiry says **"Your reply is needed"**.
 6. Open it: the next step, the **estimate** in taka with what is and isn't included and the
    note on what the price covers, the team's messages, the progress on the right.
@@ -94,7 +97,7 @@ password would be a way into the real site.
    the accepted amount (the server takes it from the estimate, never from the browser). Pay with
    the sandbox "success" button; the enquiry then shows **Paid** and the receipt is under
    Orders & Payments.
-8. Sign out, sign in as `shirin.akter@example.com` and show the medical case waiting for her
+8. Sign out, sign in as `globentra.team+shirin.akter@gmail.com` and show the medical case waiting for her
    reply, and the **notification** bell.
 
 ## 4. Admin story (about 6 minutes)
@@ -116,7 +119,7 @@ password would be a way into the real site.
 6. Open the **travel** enquiry: the customer's reply and acceptance from the customer story are
    there (the same record on both sides).
 7. **Activity log** (Admin → Activity log): the admin actions, without the message texts.
-8. Optional: sign in as `jamal.uddin@example.com` on a phone to show the message arriving in
+8. Optional: sign in as `globentra.team+jamal.uddin@gmail.com` on a phone to show the message arriving in
    Bangla, as a notification and on My enquiries.
 9. **Least privilege** (about 1 minute): Admin → Users shows Mehnaz as "staff · Medical treatment,
    Travel" (the **Staff access** button changes her services). Sign in as her in a private window:
@@ -144,11 +147,11 @@ Messages, Consultations, Email.
 
 ```bash
 npm run demo:live -- --unpublish   # hide the fictional listings again
-npm run demo:live -- --remove      # remove the demo students, customers, their enquiries and the fictional listings
+npm run demo:live -- --remove      # (with the same SEED_INBOX) remove the demo students, customers, their enquiries and the fictional listings
 npm run demo:live                  # check: everything at 0
 ```
 
-`--remove` only removes the demo accounts (`example.com` emails listed in `src/utils/demoSeed.js`, including the staff member)
+`--remove` only removes the demo accounts (the emails listed in `src/utils/demoSeed.js`, including the staff member)
 and enquiries with the hidden demo flag. Real users and real enquiries are never touched. The enquiry you
 sent as a visitor in step 4 of the customer story is not a demo record: delete it in
 Admin → Service requests if you don't want to keep it.

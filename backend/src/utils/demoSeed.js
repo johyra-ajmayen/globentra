@@ -1,15 +1,26 @@
 // Demo data for presentations, on the LIVE site (Phase 4; the owner's choice). The command line
 // is src/seed/demoLive.js (npm run demo:live). Tested in tests/demoSeed.test.js.
 //
-// Everything is made up: universities, scholarships, people. The emails use example.com, a
-// domain reserved for examples, so no email can ever reach a real person. The fictional listings
-// are added as DRAFTS (hidden), published only when the owner asks, and say they are fictional.
+// Everything is made up: universities, scholarships, people. The listings are added as DRAFTS
+// (hidden) and published only when the owner asks.
+//
+// Emails: with SEED_INBOX set to GLOBENTRA's own mailbox (e.g. team@gmail.com), each account gets
+// an alias of it ("team+shirin.akter@gmail.com"), so every email the site sends them lands in
+// that one inbox and never reaches a stranger. Without it, they use example.com (a domain reserved
+// for examples: tests and local runs). Never use made-up addresses at real email providers: they
+// may belong to real people.
 import User from "../models/user.js";
 import Opportunity from "../models/opportunity.js";
 import Application from "../models/application.js";
 import SavedOpportunity from "../models/savedOpportunity.js";
 import Notification from "../models/notification.js";
 import { zonedToUtc } from "./timeZones.js";
+
+export function seedEmail(name) {
+  const inbox = String(process.env.SEED_INBOX || "").trim().toLowerCase();
+  const match = inbox.match(/^([a-z0-9._-]+)@([a-z0-9.-]+\.[a-z]{2,})$/);
+  return match ? `${match[1]}+${name}@${match[2]}` : `${name}@example.com`;
+}
 import { primaryClientUrl } from "../config/env.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -87,19 +98,19 @@ export const DEMO_OPPORTUNITIES = [
 
 export const DEMO_PEOPLE = {
   nusrat: {
-    fullName: "Nusrat Jahan", email: "nusrat.jahan@example.com",
+    fullName: "Nusrat Jahan", email: seedEmail("nusrat.jahan"),
     studyProfile: { currentLevel: "bachelor-done", backgroundSubject: "Computer Science and Engineering", degree: "master", fields: ["Computer Science", "Data Science"], countries: ["Germany", "United Kingdom"], englishTest: "ielts", englishScore: 7, ieltsScore: 7, cgpa: 3.62, cgpaScale: 4, funding: "fully-funded", budgetBdt: 800000 },
   },
   tanvir: {
-    fullName: "Tanvir Ahmed", email: "tanvir.ahmed@example.com",
+    fullName: "Tanvir Ahmed", email: seedEmail("tanvir.ahmed"),
     studyProfile: { currentLevel: "master-student", backgroundSubject: "Civil Engineering", degree: "phd", fields: ["Civil Engineering", "Environmental Science"], countries: ["Canada", "Australia"], englishTest: "ielts", englishScore: 7.5, ieltsScore: 7.5, cgpa: 3.45, cgpaScale: 4, funding: "partially-funded", budgetBdt: 1500000 },
   },
   farhana: {
-    fullName: "Farhana Islam", email: "farhana.islam@example.com", alumniOf: "Germany",
+    fullName: "Farhana Islam", email: seedEmail("farhana.islam"), alumniOf: "Germany",
     studyProfile: { currentLevel: "master-done", backgroundSubject: "Electrical Engineering", degree: "phd", fields: ["Electrical Engineering"], countries: ["Germany"], englishTest: "ielts", englishScore: 7, ieltsScore: 7, cgpa: 3.7, cgpaScale: 4, funding: "fully-funded" },
   },
   rakib: {
-    fullName: "Rakib Hasan", email: "rakib.hasan@example.com", language: "bn",
+    fullName: "Rakib Hasan", email: seedEmail("rakib.hasan"), language: "bn",
     studyProfile: { currentLevel: "bachelor-student", backgroundSubject: "Electrical and Electronic Engineering", degree: "master", fields: ["Electrical Engineering", "Computer Science"], countries: ["Germany", "Japan"], englishTest: "ielts", englishScore: 6.5, ieltsScore: 6.5, cgpa: 3.35, cgpaScale: 4, funding: "fully-funded", budgetBdt: 600000 },
   },
 };
@@ -121,7 +132,7 @@ async function createDemoPeople(password, keys) {
 }
 
 // The fictional opportunities, verified, with a clear "fictional" note. "Apply" opens the site's
-// own demonstration portal (/demo-apply/<key>), a pretend university form that sends nothing.
+// own demonstration portal (/apply/<key>), a pretend university form that sends nothing.
 async function createDemoOpportunities(createdBy, status) {
   const opps = {};
   for (const o of DEMO_OPPORTUNITIES) {
@@ -173,15 +184,17 @@ async function createDemoActivity(people, opps) {
 }
 
 // ---------- the demo on the LIVE site (the owner's choice, for presentations) ----------
-// Demo students (example.com) and the fictional listings, added as DRAFTS so the public sees
+// Demo students and the fictional listings, added as DRAFTS so the public sees
 // nothing until the owner publishes them for a presentation. No community posts (those would be
 // public), no fake admin (the owner uses their own), no other data is touched.
 
 // DEMO_SITE_URL (optional) is the website the demo portal lives on, e.g. https://globentra.vercel.app
 // when the command runs on a laptop whose CLIENT_URL is localhost.
-const demoLink = () => `${(process.env.DEMO_SITE_URL || primaryClientUrl()).trim().replace(/\/+$/, "")}/demo-apply/`;
-// Finds the fictional listings: the portal links, and the example.com links of the first version.
-const DEMO_LINK_MATCH = /(^https:\/\/example\.com\/demo\/|\/demo-apply\/[a-z]+$)/;
+const demoLink = () => `${(process.env.DEMO_SITE_URL || primaryClientUrl()).trim().replace(/\/+$/, "")}/apply/`;
+// Finds the fictional listings: the portal links (/apply/<key>; /demo-apply/<key> before), and the
+// example.com links of the first version.
+// Only these exact portal keys, so a real listing whose link ends in "/apply/online" never matches.
+const DEMO_LINK_MATCH = /(^https:\/\/example\.com\/demo\/|\/(demo-)?apply\/(rheinwald|northbridge|eastmoor|kitamura|scmu|selatan)$)/;
 const LIVE_STUDENTS = ["nusrat", "tanvir", "farhana", "rakib"];
 const studentEmails = () => LIVE_STUDENTS.map((key) => DEMO_PEOPLE[key].email);
 
@@ -233,11 +246,11 @@ const TEAM = "GLOBENTRA team";
 const QUOTE_NOTE = "This price is for our help only. Anything paid to others (hospitals, hotels, airlines, embassies) is separate and paid directly to them.";
 
 export const DEMO_CUSTOMERS = {
-  shirin: { fullName: "Shirin Akter", email: "shirin.akter@example.com", district: "Dhaka" },
-  mahmud: { fullName: "Mahmudul Karim", email: "mahmudul.karim@example.com", district: "Chattogram" },
-  jamal: { fullName: "Jamal Uddin", email: "jamal.uddin@example.com", district: "Cumilla", language: "bn" },
-  sabrina: { fullName: "Dr Sabrina Rahman", email: "sabrina.rahman@example.com", district: "Rajshahi" },
-  kamrul: { fullName: "Kamrul Hossain", email: "kamrul.hossain@example.com", district: "Sylhet" },
+  shirin: { fullName: "Shirin Akter", email: seedEmail("shirin.akter"), district: "Dhaka" },
+  mahmud: { fullName: "Mahmudul Karim", email: seedEmail("mahmudul.karim"), district: "Chattogram" },
+  jamal: { fullName: "Jamal Uddin", email: seedEmail("jamal.uddin"), district: "Cumilla", language: "bn" },
+  sabrina: { fullName: "Dr Sabrina Rahman", email: seedEmail("sabrina.rahman"), district: "Rajshahi" },
+  kamrul: { fullName: "Kamrul Hossain", email: seedEmail("kamrul.hossain"), district: "Sylhet" },
 };
 
 // The story of each enquiry: what the customer asked, then the steps the team took.
@@ -387,7 +400,7 @@ export async function removeDemoEnquiries() {
 // Handles medical and travel requests only (Admin -> Users shows "staff · Medical treatment,
 // Travel"). Like every team account, the first sign-in asks them to turn on two-step sign-in with
 // an authenticator app; there is no way around it, so the demo account is as safe as a real one.
-export const DEMO_STAFF = { fullName: "Mehnaz Chowdhury", email: "mehnaz.chowdhury@example.com", staffServices: ["medical", "travel"] };
+export const DEMO_STAFF = { fullName: "Mehnaz Chowdhury", email: seedEmail("mehnaz.chowdhury"), staffServices: ["medical", "travel"] };
 
 export async function addDemoStaff({ password }) {
   if (await User.exists({ email: DEMO_STAFF.email })) return { added: false, email: DEMO_STAFF.email };

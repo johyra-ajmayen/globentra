@@ -1,5 +1,5 @@
 // The pretend "university application portals" behind the fictional demo listings (backend:
-// src/utils/demoSeed.js links each listing to /demo-apply/<key>). They let the owner show the
+// src/utils/demoSeed.js links each listing to /apply/<key>). They let the owner show the
 // whole journey in a presentation: Apply -> fill in the form -> "Applied" in My Applications.
 // All universities are fictional; the form's details and files are never sent anywhere.
 export const DEMO_PORTALS = {
@@ -95,8 +95,11 @@ export function demoReference(code, random = Math.random) {
 
 // The Apply link of a listing. A demo-portal link also carries the listing's id, so the portal
 // can mark it as applied in My Applications; every other link is left exactly as it is.
+// The portal's address: /apply/<key> (/demo-apply/<key> before), for these portals only.
+const PORTAL_LINK = new RegExp(`/(demo-)?apply/(${Object.keys(DEMO_PORTALS).join("|")})$`);
+
 export function applyHref(opportunity) {
   const link = opportunity.officialLink || "";
-  if (!/\/demo-apply\/[a-z]+$/.test(link)) return link;
+  if (!PORTAL_LINK.test(link)) return link;
   return `${link}?opportunity=${encodeURIComponent(opportunity._id)}`;
 }
