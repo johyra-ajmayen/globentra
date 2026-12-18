@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Menu, X, ShieldCheck, LogOut, Moon, Sun } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { publicLinks, userLinkGroups } from "../lib/navLinks";
+import { ASK_FOR_HELP, publicLinks, userLinkGroups } from "../lib/navLinks";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
 import NotificationBell from "./NotificationBell";
@@ -63,22 +63,28 @@ const NavBar = () => {
             {/* Only shown when signed in (the bell hides itself for visitors) */}
             {!loading && user && <NotificationBell />}
 
-            {/* Login area: large screens only */}
-            <div className="hidden items-center gap-4 whitespace-nowrap min-[1120px]:flex">
+            {/* Login area: large screens only. The free enquiry is the main button (asking is
+                free and needs no account); admins work in the admin area instead. Creating an account is
+                on the sign-in page ("Create Account") and in the phone menu. */}
+            <div className="hidden items-center gap-3 whitespace-nowrap min-[1120px]:flex xl:gap-4">
               {loading ? (
                 <div className="h-9 w-32 animate-pulse rounded-full bg-line" />
               ) : user ? (
-                <UserMenu user={user} onLogout={handleLogout} />
+                <>
+                  {user.role !== "admin" && (
+                    <Link to={ASK_FOR_HELP} className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover">
+                      {t("nav.askFree")}
+                    </Link>
+                  )}
+                  <UserMenu user={user} onLogout={handleLogout} />
+                </>
               ) : (
                 <>
                   <Link to="/login" className="text-sm font-medium text-brand-text hover:underline">
                     {t("nav.signIn")}
                   </Link>
-                  <Link
-                    to="/register"
-                    className="rounded-full bg-brand px-5 py-2 text-sm font-medium text-white transition hover:bg-brand-hover"
-                  >
-                    {t("nav.getStarted")}
+                  <Link to={ASK_FOR_HELP} className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover">
+                    {t("nav.askFree")}
                   </Link>
                 </>
               )}
@@ -102,6 +108,12 @@ const NavBar = () => {
           // Inside the pinned top bar: it scrolls by itself when taller than the screen, so the last
           // links (Profile & Settings, Log out) can always be reached.
           <div id="mobile-menu" className="mt-3 max-h-[calc(100dvh-5rem)] space-y-1 overflow-y-auto overscroll-contain border-t border-line pb-2 pt-3 text-sm min-[1120px]:hidden">
+            {user?.role !== "admin" && (
+              <Link to={ASK_FOR_HELP} onClick={closeMenu}
+                className="mb-2 flex min-h-11 items-center justify-center rounded-full bg-brand px-4 py-2 font-medium text-white hover:bg-brand-hover">
+                {t("nav.askFree")}
+              </Link>
+            )}
             {publicLinks.map((link) => (
               <NavItem key={link.key} link={link} onClick={closeMenu} className="flex min-h-11 items-center rounded-lg px-3 py-2 text-ink hover:bg-brand-soft" />
             ))}

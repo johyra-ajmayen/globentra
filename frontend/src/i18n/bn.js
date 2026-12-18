@@ -10,6 +10,7 @@ const bn = {
   "nav.templates": "ফ্রি টেমপ্লেট",
   "nav.signIn": "সাইন ইন",
   "nav.getStarted": "শুরু করুন",
+  "nav.askFree": "ফ্রি সাহায্য",
   "nav.openMenu": "মেনু খুলুন",
   "nav.closeMenu": "মেনু বন্ধ করুন",
   "nav.signedInAs": "{name} হিসেবে সাইন ইন করা আছে",

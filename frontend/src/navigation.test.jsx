@@ -105,3 +105,30 @@ describe("menus (Phase 1, task 9)", () => {
     expect(screen.getByText(/Only need a template\? Free Templates are open to everyone\./)).toBeInTheDocument();
   }, 20000);
 });
+
+describe("the top bar's free-help button", () => {
+  it("visitors see Services first and a Free help button to the enquiry form, also first in the phone menu", async () => {
+    const user = userEvent.setup();
+    await renderApp("/opportunities", null);
+    let nav = screen.getByRole("navigation", { name: "Main" });
+    const links = within(nav).getAllByRole("link").map((a) => a.textContent.trim());
+    expect(links.indexOf("Services")).toBeLessThan(links.indexOf("Explore Opportunities")); // all six services before study
+    expect(within(nav).getByRole("link", { name: "Free help" })).toHaveAttribute("href", "/services#ask");
+
+    // On phones it is the first thing in the menu.
+    await user.click(within(nav).getByRole("button", { name: "Open menu" }));
+    const menu = document.getElementById("mobile-menu");
+    expect(within(menu).getAllByRole("link")[0]).toHaveTextContent("Free help");
+  }, 20000);
+
+  it("a signed-in member has it too", async () => {
+    await renderApp("/dashboard", student);
+    expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Free help" })).toHaveAttribute("href", "/services#ask");
+  }, 20000);
+
+  it("an admin does not see it", async () => {
+    await renderApp("/settings", admin);
+    await waitFor(() => expect(document.title).toBe("Profile & settings · GLOBENTRA"));
+    expect(within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", { name: "Free help" })).not.toBeInTheDocument();
+  }, 20000);
+});

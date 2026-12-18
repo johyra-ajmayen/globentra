@@ -4,6 +4,9 @@ import { Inbox, LayoutDashboard, ListChecks, Bookmark, FileText, CreditCard, Set
 // The AI assistant has ONE entry point: the chat head on every page, which also opens the full
 // /assistant page (Phase 1, task 9). There is no separate top-bar or menu link for it.
 export const publicLinks = [
+  // The six services (medical, travel, jobs, academic, relocation and study) come first: GLOBENTRA
+  // is for every journey abroad, not only studying.
+  { label: "Services", key: "nav.services", to: "/services" },
   { label: "Explore Opportunities", key: "nav.explore", to: "/opportunities" },
   // Free downloads for everyone. Paid help with documents (reviews, corrections, writing) is the
   // Document Studio, in the user menu; the two are named differently on purpose.
@@ -12,9 +15,10 @@ export const publicLinks = [
   { label: "Pricing", key: "nav.pricing", to: "/pricing" },
   // Success stories and alumni Q&A, checked by admins (Phase 3, task 15).
   { label: "Community", key: "nav.community", to: "/community" },
-  // Services beyond study abroad: medical, travel, jobs, academic, relocation (Phase 6, upcoming).
-  { label: "Services", key: "nav.services", to: "/services" },
 ];
+
+// The free enquiry form (pages/ServicesPage.jsx, section "ask"): the top bar's main button.
+export const ASK_FOR_HELP = "/services#ask";
 
 // Links for a logged-in user (user menu and the phone menu), in labelled groups.
 export const userLinkGroups = [

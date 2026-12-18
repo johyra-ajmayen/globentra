@@ -11,6 +11,7 @@ const en = {
   "nav.templates": "Free Templates",
   "nav.signIn": "Sign In",
   "nav.getStarted": "Get Started",
+  "nav.askFree": "Free help",
   "nav.openMenu": "Open menu",
   "nav.closeMenu": "Close menu",
   "nav.signedInAs": "Signed in as {name}",
