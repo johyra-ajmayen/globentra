@@ -24,7 +24,8 @@ let mongo;
 // Starts the in-memory database and loads the real Express app.
 // Returns everything a test file needs.
 export async function startTestApp() {
-  mongo = await MongoMemoryServer.create();
+  // 60 s to start: on a busy PC with little free memory the default 10 s is not always enough.
+  mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } });
   const uri = mongo.getUri();
   // Extra guard: refuse to run against anything that is not the local in-memory server.
   if (!/^mongodb:\/\/127\.0\.0\.1:\d+\//.test(uri)) throw new Error(`Refusing to test against ${uri}`);

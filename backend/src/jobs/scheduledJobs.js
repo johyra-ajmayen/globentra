@@ -3,6 +3,7 @@ import { cleanupOrphanPrivateUploads } from "../utils/fileUsage.js";
 import { sendDeadlineReminders } from "../utils/notify.js";
 import { sendConsultationReminders } from "../utils/consultationNotices.js";
 import { runDailyCheck } from "../utils/dailyCheck.js";
+import { sendEnquiryReminders } from "../utils/enquiryReminders.js";
 
 // ============================================================================
 // The scheduled jobs (Phase 0), in ONE place. They are started by:
@@ -33,6 +34,7 @@ export async function runScheduledJobs(now = new Date()) {
   await step("unusedUploadsRemoved", () => cleanupOrphanPrivateUploads());
   await step("remindersSent", () => sendDeadlineReminders(now));
   await step("consultationReminders", () => sendConsultationReminders(now));
+  await step("enquiryReminders", () => sendEnquiryReminders(now));
   // null = it already ran in the last 23 hours (nothing to do)
   await step("dailyCheck", () => runDailyCheck(now));
 
@@ -50,7 +52,8 @@ export function describeJobResult(r) {
       : `daily check: ${r.dailyCheck.checked} link(s) checked, ${r.dailyCheck.newlyBroken} newly broken, ${r.dailyCheck.archived} archived`;
   const count = (v) => (v?.error ? "FAILED" : v);
   return `Scheduled jobs: ${count(r.remindersSent)} reminder(s) sent, ${count(r.unusedUploadsRemoved)} unused upload(s) removed, ${daily}` +
-    (r.consultationReminders !== undefined ? `, ${count(r.consultationReminders)} consultation reminder(s)` : "");
+    (r.consultationReminders !== undefined ? `, ${count(r.consultationReminders)} consultation reminder(s)` : "") +
+    (r.enquiryReminders !== undefined ? `, ${count(r.enquiryReminders)} enquiry reminder(s)` : "");
 }
 
 export const hadFailure = (r) => Object.values(r).some((v) => v && typeof v === "object" && "error" in v);

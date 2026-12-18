@@ -2,7 +2,7 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { listOptionPlaces, listOptions } from "../controllers/serviceController.js";
 import {
-  cancelMyEnquiry, decideMyQuote, getMyEnquiry, listMyEnquiries, myEnquiryFileLink, replyToMyEnquiry, requestService,
+  cancelMyEnquiry, decideMyQuote, updateMyChecklist, getMyEnquiry, listMyEnquiries, myEnquiryFileLink, replyToMyEnquiry, requestService,
 } from "../controllers/enquiryController.js";
 import { optionalUser, protect } from "../middleware/authMiddleware.js";
 
@@ -42,5 +42,6 @@ router.post("/enquiries/:reference/messages", protect, caseLimiter, replyToMyEnq
 router.get("/enquiries/:reference/files/:messageId/link", protect, myEnquiryFileLink);
 router.post("/enquiries/:reference/quote", protect, caseLimiter, decideMyQuote);
 router.post("/enquiries/:reference/cancel", protect, caseLimiter, cancelMyEnquiry);
+router.patch("/enquiries/:reference/checklist", protect, caseLimiter, updateMyChecklist);
 
 export default router;

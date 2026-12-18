@@ -139,7 +139,8 @@ test("the full case: question, reply, private note, estimate, decision, completi
   assert.deepEqual(mine.timeline.map((h) => h.status), ["new", "waiting-customer", "under-review", "awaiting-decision", "in-progress", "completed"]);
   assert.equal(mine.nextStep, "Your appointment letter is in your email. Bring all reports.");
   assert.equal(JSON.stringify(mine).includes("Appointment confirmed by the hospital"), false);
-  assert.equal(mine.messages.length, 2);
+  assert.equal(mine.messages.length, 3); // the automatic acknowledgement, the question, the reply
+  assert.equal(mine.messages.filter((m) => m.auto).length, 1);
 
   // Closed: no more replies; a new request for the same service is a NEW enquiry.
   assert.equal((await request(app).post("/api/services/enquiries/MED-1001/messages").set("Authorization", amina.auth).send({ body: "One more thing" })).status, 400);
@@ -231,7 +232,7 @@ test("my data export has my enquiries and messages, without the team's notes", a
   await entry.save();
   const data = JSON.parse((await request(app).get("/api/account/export").set("Authorization", amina.auth)).text);
   assert.equal(data.serviceWaitlists[0].reference, "TRV-1001");
-  assert.equal(data.serviceWaitlists[0].messages[0].body, "Here are three ideas.");
+  assert.equal(data.serviceWaitlists[0].messages.at(-1).body, "Here are three ideas."); // after the automatic acknowledgement
   assert.equal(JSON.stringify(data).includes("price sensitive"), false);
 });
 

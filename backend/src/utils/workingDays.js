@@ -35,14 +35,29 @@ export function isWorkingDay(day, holidays = new Set()) {
   return !WEEKLY_DAYS_OFF.includes(weekday) && !FIXED.has(day.slice(5)) && !holidays.has(day);
 }
 
-// The moment the first reply to an enquiry sent at `createdAt` is due.
-export function replyDueAt(createdAt, holidays = new Set()) {
-  let day = dhakaDay(createdAt);
-  for (let counted = 0, guard = 0; counted < REPLY_TARGET_WORKING_DAYS && guard < 120; guard++) {
+// The end (23:59:59.999, Bangladesh time) of the n-th working day after the day of `from`.
+export function endOfWorkingDays(from, n, holidays = new Set()) {
+  let day = dhakaDay(from);
+  for (let counted = 0, guard = 0; counted < n && guard < 400; guard++) {
     day = shift(day, 1);
     if (isWorkingDay(day, holidays)) counted++;
   }
-  return new Date(startOf(shift(day, 1)) - 1); // 23:59:59.999 that day
+  return new Date(startOf(shift(day, 1)) - 1);
+}
+
+// The moment the first reply to an enquiry sent at `createdAt` is due.
+export const replyDueAt = (createdAt, holidays = new Set()) => endOfWorkingDays(createdAt, REPLY_TARGET_WORKING_DAYS, holidays);
+
+// Whole working days from `from` to `to` (0 on the same day or earlier).
+export function workingDaysBetween(from, to, holidays = new Set()) {
+  let day = dhakaDay(from);
+  const last = dhakaDay(to);
+  let count = 0;
+  for (let guard = 0; day < last && guard < 400; guard++) {
+    day = shift(day, 1);
+    if (isWorkingDay(day, holidays)) count++;
+  }
+  return count;
 }
 
 // For database queries: enquiries created BEFORE the returned moment are past their reply target

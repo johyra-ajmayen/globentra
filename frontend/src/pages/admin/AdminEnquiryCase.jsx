@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { ArrowLeft, Lock, Mail, MessageCircle, Paperclip, Phone, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, CircleDot, Lock, Mail, MessageCircle, MinusCircle, Paperclip, Phone, Send, Trash2, XCircle } from "lucide-react";
 import { api } from "../../lib/api";
 import { downloadProtectedFile } from "../../lib/downloadFile";
 import { ATTACHMENT_ACCEPT, attachmentProblem, fileSizeLabel, sendForm } from "../../lib/support";
@@ -8,6 +8,12 @@ import { useAuth } from "../../context/AuthContext";
 import { isStaff } from "../../lib/roles";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { ENQUIRY_STATUS_ADMIN, ENQUIRY_DETAIL_ADMIN, FINAL_ENQUIRY_STATUSES, SERVICE_ADMIN_NAMES } from "../../lib/services";
+import { fillQuickReply, quickRepliesFor } from "../../lib/quickReplies";
+import en from "../../i18n/en";
+
+// The customer's journey as the team sees it (same steps as on "My enquiries").
+const STEP_NAMES = { received: "Request received", reply: "First reply", options: "Options and costs sent", decision: "Customer decides", work: "Work in progress", done: "Finished" };
+const STEP_ICONS = { done: CheckCircle2, current: CircleDot, skipped: MinusCircle, upcoming: Circle };
 
 // One service enquiry ("case") for an admin: who asked and what, the conversation with the
 // customer, private notes (only the team sees them), status with a reason, the next step the
@@ -188,7 +194,7 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
               <ol className="space-y-3">
                 {enquiry.messages.map((m) => (
                   <li key={m._id} className={`rounded-lg p-3 text-sm ${m.from === "team" ? "ml-6 bg-brand-soft" : "mr-6 bg-page"}`}>
-                    <p className="text-xs text-ink-muted">{m.from === "team" ? `Team${m.author?.fullName ? ` (${m.author.fullName})` : ""}` : enquiry.name} · {when(m.createdAt)}</p>
+                    <p className="text-xs text-ink-muted">{m.from === "team" ? (m.auto ? "Automatic acknowledgement (sent by the system)" : `Team${m.author?.fullName ? ` (${m.author.fullName})` : ""}`) : enquiry.name} · {when(m.createdAt)}</p>
                     <p className="mt-1 whitespace-pre-line break-words text-ink">{m.body}</p>
                     {m.attachment && <CaseFile caseId={id} message={m} />}
                   </li>
@@ -205,6 +211,20 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
                 act("message", path, reply.file ? () => sendForm(path, { ...fields, askCustomer: String(fields.askCustomer) }, reply.file) : { method: "POST", body: fields },
                   () => { setReply({ body: "", askCustomer: false, file: null }); setFileKey((k) => k + 1); setSaved("Message sent to the customer."); });
               }}>
+                <div>
+                  <label htmlFor="case-quick" className="block text-sm font-medium text-ink">Ready replies</label>
+                  <select id="case-quick" value="" aria-describedby="case-quick-hint" className={inputClass}
+                    onChange={(e) => {
+                      const chosen = quickRepliesFor(enquiry.service).find((r) => r.key === e.target.value);
+                      if (!chosen) return;
+                      const text = fillQuickReply(chosen, { name: enquiry.name, reference: enquiry.reference, language: enquiry.language });
+                      setReply({ ...reply, body: text, askCustomer: chosen.ask });
+                    }}>
+                    <option value="">Choose a ready reply…</option>
+                    {quickRepliesFor(enquiry.service).map((r) => <option key={r.key} value={r.key}>{r.label}{r.ask ? " (asks the customer)" : ""}</option>)}
+                  </select>
+                  <p id="case-quick-hint" className="mt-1 text-xs text-ink-muted">Fills the message in {enquiry.language === "bn" ? "Bangla" : "English"}, the customer's language. Read and edit it before sending.</p>
+                </div>
                 <label htmlFor="case-reply" className="block text-sm font-medium text-ink">Message to the customer</label>
                 <textarea id="case-reply" value={reply.body} onChange={(e) => setReply({ ...reply, body: e.target.value })} required minLength={2} maxLength={2000} rows={4} className={inputClass} />
                 <label className="flex items-start gap-2 text-sm text-ink">
@@ -286,6 +306,45 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
         </div>
 
         <div className="space-y-5">
+          {enquiry.journey && (
+            <Section title="Customer's journey" hint="What the customer sees on “My enquiries”. Future dates are targets in working days.">
+              <ol className="space-y-2 text-sm">
+                {enquiry.journey.steps.map((s) => {
+                  const stopped = enquiry.journey.cancelled && s.key === "done";
+                  const Icon = stopped ? XCircle : STEP_ICONS[s.state] || Circle;
+                  return (
+                    <li key={s.key} aria-current={s.state === "current" ? "step" : undefined} className="flex items-start gap-2">
+                      <Icon size={16} aria-hidden="true" className={`mt-0.5 shrink-0 ${s.state === "done" ? "text-success-text" : s.state === "current" ? "text-brand-text" : "text-ink-muted"}`} />
+                      <span className={s.state === "upcoming" || s.state === "skipped" ? "text-ink-muted" : "text-ink"}>
+                        {stopped ? "Cancelled" : STEP_NAMES[s.key]}
+                        <span className="block text-xs text-ink-muted">
+                          {s.at ? when(s.at) : s.state === "skipped" ? "Skipped" : s.expected ? `Target: ${when(s.expected)}` : s.state === "current" ? "Now" : ""}
+                        </span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </Section>
+          )}
+
+          {en[`services.${enquiry.service}.ready1`] && (
+            <Section title="Customer's checklist" hint="What the customer has ticked as ready from the service's “Get ready” list.">
+              <p className="text-sm font-medium text-ink">{(enquiry.checklistDone || []).length} of 5 ready</p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {[1, 2, 3, 4, 5].map((n) => {
+                  const ready = (enquiry.checklistDone || []).includes(n);
+                  return (
+                    <li key={n} className="flex items-start gap-2">
+                      {ready ? <CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-success-text" /> : <Circle size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-ink-muted" />}
+                      <span className={ready ? "text-ink" : "text-ink-muted"}>{en[`services.${enquiry.service}.ready${n}`]}<span className="sr-only">{ready ? " (ready)" : " (not yet)"}</span></span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Section>
+          )}
+
           <Section title="Status and next step" hint="The customer sees the status and the next step, never the reason.">
             <form className="space-y-3" onSubmit={saveUpdate}>
               <div>

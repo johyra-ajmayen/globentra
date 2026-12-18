@@ -74,6 +74,7 @@ const attachmentSchema = new mongoose.Schema(
 const messageSchema = new mongoose.Schema(
   {
     from: { type: String, enum: ["customer", "team"], required: true },
+    auto: { type: Boolean, default: false }, // sent by the site itself (the first acknowledgement, reminders)
     author: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     body: { type: String, trim: true, required: true },
     attachment: { type: attachmentSchema, default: null },
@@ -151,6 +152,8 @@ const serviceInterestSchema = new mongoose.Schema(
     firstReplyAt: { type: Date, default: null },     // the team's first message (for the reply target)
     lastActivityAt: { type: Date, default: Date.now },
     closedAt: { type: Date, default: null },
+    // The items of the service's "Get ready" list (1-5) the customer has ticked on the enquiry.
+    checklistDone: { type: [Number], default: [] },
     demo: { type: Boolean, default: false },          // fictional, from "npm run demo:live"
     // Kept from the waitlist: when and by whom it was first marked as replied.
     contactedAt: { type: Date, default: null },

@@ -13,12 +13,13 @@ import {
   enquiryMessageSchema, enquiryNoteSchema, enquiryQuoteSchema, enquiryUpdateSchema, quoteDecisionSchema,
   serviceInterestSchema, teamMessageSchema,
 } from "../validators/serviceValidators.js";
-import { formatNumber, normalizeLanguage, translator } from "../utils/messages.js";
+import { formatDay, formatNumber, normalizeLanguage, translator } from "../utils/messages.js";
 import { notify, notifyAdmins } from "../utils/notify.js";
 import { sendEmail } from "../utils/email.js";
 import { audit } from "../utils/audit.js";
 import { isTeam } from "../middleware/authMiddleware.js";
 import { loadHolidays, overdueCutoff, replyDueAt as dueAfter } from "../utils/workingDays.js";
+import { buildJourney, CHECKLIST_ITEMS } from "../utils/enquiryJourney.js";
 import { primaryClientUrl } from "../config/env.js";
 
 // ============================================================================
@@ -133,7 +134,9 @@ function customerView(entry, holidays) {
     details: entry.details ? Object.fromEntries(entry.details instanceof Map ? entry.details : Object.entries(entry.details)) : {},
     language: entry.language,
     timeline: (entry.history || []).map((h) => ({ status: h.status === "contacted" ? "acknowledged" : h.status, at: h.at })),
-    messages: (entry.messages || []).map((m) => ({ _id: m._id, from: m.from, body: m.body, createdAt: m.createdAt, attachment: fileInfo(m.attachment) })),
+    messages: (entry.messages || []).map((m) => ({ _id: m._id, from: m.from, auto: Boolean(m.auto), body: m.body, createdAt: m.createdAt, attachment: fileInfo(m.attachment) })),
+    journey: buildJourney(entry, holidays),
+    checklistDone: entry.checklistDone || [],
     nextStep: entry.nextStep,
     quote: entry.quote && entry.quote.status !== "withdrawn" ? entry.quote : null,
     replyDueAt: replyDueAt(entry, holidays),
@@ -175,6 +178,18 @@ async function cancelUnpaidOrders(entry) {
 
 const statusTitle = (entry, status) => (t) =>
   t("enquiry.update.title", { reference: entry.reference, status: t(`enquiry.status.${status}`) });
+
+// The site's own first message on a new enquiry, in the customer's language: the reference, when a
+// person will reply, and what to get ready. Marked auto, so it never counts as the team's reply.
+async function acknowledge(entry, language) {
+  const t = translator(language);
+  const holidays = await loadHolidays();
+  entry.messages.push({
+    from: "team", auto: true,
+    body: t("enquiry.auto.ack", { reference: entry.reference, service: serviceName(entry.service, language), date: formatDay(dueAfter(entry.createdAt, holidays), language) }),
+  });
+  await entry.save();
+}
 
 // ---------- POST /api/services/interest (anyone; signed-in people get it on their account) ----------
 export const requestService = async (req, res) => {
@@ -229,6 +244,8 @@ export const requestService = async (req, res) => {
         await entry.save();
       }
     }
+    // A new enquiry (not one added to): the site answers at once (failing that, the request stays saved).
+    if (!added) await acknowledge(entry, language).catch((error) => console.error("Acknowledgement error:", error.message));
 
     await notifyAdmins({
       type: "service-interest",
@@ -305,6 +322,28 @@ async function findMine(req) {
   await linkVisitorEnquiries(req.user);
   return ServiceInterest.findOne({ reference: String(req.params.reference || "").toUpperCase(), user: req.user._id });
 }
+
+// ---------- PATCH /api/services/enquiries/:reference/checklist  { item: 1-5, done } ----------
+// The customer ticks what they have ready from the service's "Get ready" list. The team sees it.
+export const updateMyChecklist = async (req, res) => {
+  try {
+    const item = Number(req.body?.item);
+    const done = req.body?.done;
+    if (!Number.isInteger(item) || item < 1 || item > CHECKLIST_ITEMS || typeof done !== "boolean") {
+      return res.status(400).json({ message: "Choose an item from the list" });
+    }
+    const entry = await findMine(req);
+    if (!entry) return res.status(404).json({ message: "Enquiry not found" });
+    const set = new Set(entry.checklistDone || []);
+    if (done) set.add(item); else set.delete(item);
+    entry.checklistDone = [...set].sort((a, b) => a - b);
+    await entry.save();
+    res.json({ checklistDone: entry.checklistDone });
+  } catch (error) {
+    console.error("Checklist error:", error.message);
+    res.status(500).json({ message: "Could not save the list" });
+  }
+};
 
 // ---------- GET /api/services/enquiries/:reference ----------
 export const getMyEnquiry = async (req, res) => {
@@ -519,7 +558,7 @@ async function adminCase(entry) {
   const holidays = await loadHolidays();
   plain.messages = (plain.messages || []).map((m) => ({ ...m, attachment: fileInfo(m.attachment) }));
   return {
-    enquiry: { ...plain, status: statusOf(entry), overdue: isOverdue(entry, holidays), replyDueAt: replyDueAt(entry, holidays), details: entry.details ? Object.fromEntries(entry.details) : {} },
+    enquiry: { ...plain, journey: buildJourney(entry, holidays), status: statusOf(entry), overdue: isOverdue(entry, holidays), replyDueAt: replyDueAt(entry, holidays), details: entry.details ? Object.fromEntries(entry.details) : {} },
     admins,
   };
 }

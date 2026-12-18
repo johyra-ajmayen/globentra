@@ -26,6 +26,28 @@ describe("My enquiries", () => {
     expect(screen.getByText(/will appear here once you verify your email/)).toBeInTheDocument();
   }, 20000);
 
+  it("shows my journey step by step, labels the automatic message, and saves my checklist", async () => {
+    const fake = await renderApp("/enquiries/TRV-1002", student, { routes: {
+      "PATCH /services/enquiries/TRV-1002/checklist": { body: { checklistDone: [1, 2] } },
+    } });
+    const journey = screen.getByRole("region", { name: "Your journey" });
+    const steps = within(journey).getAllByRole("listitem");
+    expect(steps).toHaveLength(6);
+    expect(steps[0]).toHaveTextContent("Request received");
+    expect(steps[3]).toHaveTextContent("You decide");
+    expect(steps[3]).toHaveAttribute("aria-current", "step");
+    expect(journey).toHaveTextContent("not promises");
+
+    expect(screen.getByText("GLOBENTRA (automatic message)", { exact: false })).toBeInTheDocument();
+
+    const list = screen.getByRole("region", { name: "Get ready" });
+    expect(within(list).getByRole("checkbox", { name: "Your travel dates, even roughly" })).toBeChecked();
+    expect(list).toHaveTextContent("1 of 5 ready");
+    await userEvent.click(within(list).getByRole("checkbox", { name: "Passports valid for at least 6 more months" }));
+    expect(sent(fake, "PATCH", "/services/enquiries/TRV-1002/checklist")[0].body).toEqual({ item: 1, done: true });
+    expect(await within(list).findByText("2 of 5 ready")).toBeInTheDocument();
+  }, 20000);
+
   it("shows one enquiry: next step, estimate, messages, progress and what I said", async () => {
     await renderApp("/enquiries/TRV-1002", student);
     expect(screen.getByRole("heading", { level: 1, name: "TRV-1002" })).toBeInTheDocument();

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Circle, CreditCard, Inbox, Loader2, MessageSquare, Paperclip, Send } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Circle, CircleDot, CreditCard, Inbox, ListChecks, Loader2, MessageSquare, MinusCircle, Paperclip, Route, Send, XCircle } from "lucide-react";
 import { api } from "../lib/api";
 import { downloadProtectedFile } from "../lib/downloadFile";
 import { ATTACHMENT_ACCEPT, attachmentProblem, fileSizeLabel, sendForm } from "../lib/support";
@@ -21,6 +21,8 @@ const dhaka = (lang, iso, withTime = false) => new Date(iso).toLocaleString(lang
   ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
 });
 const card = "rounded-2xl border border-line bg-surface p-5";
+// Services whose page has a "Get ready" list (services.<kind>.ready1..5).
+const SERVICE_CHECKLISTS = { medical: 1, travel: 1, jobs: 1, academic: 1, relocation: 1 };
 const statusTone = (status) => (FINAL_ENQUIRY_STATUSES.includes(status) ? "muted" : "brand");
 
 function ServiceIcon({ kind }) {
@@ -249,6 +251,87 @@ function Estimate({ enquiry, onChange }) {
   );
 }
 
+// Where the enquiry is, step by step: done steps with their date, the current one, and the target
+// dates of the next ones (backend utils/enquiryJourney.js works them out in working days).
+function Journey({ enquiry }) {
+  const { t, lang } = useLanguage();
+  const { steps, cancelled } = enquiry.journey;
+  return (
+    <section aria-labelledby="enq-journey" className={card}>
+      <h2 id="enq-journey" className="flex items-center gap-2 text-base font-semibold text-ink">
+        <Route size={17} aria-hidden="true" className="text-brand-text" /> {t("enq.journey")}
+      </h2>
+      <ol className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {steps.map((s, i) => {
+          const stopped = cancelled && s.key === "done";
+          const Icon = stopped ? XCircle : s.state === "done" ? CheckCircle2 : s.state === "current" ? CircleDot : s.state === "skipped" ? MinusCircle : Circle;
+          const tone = stopped ? "text-danger-text" : s.state === "done" ? "text-success-text" : s.state === "current" ? "text-brand-text" : "text-ink-muted";
+          return (
+            <li key={s.key} aria-current={s.state === "current" ? "step" : undefined}
+              className={`flex gap-2.5 rounded-xl p-2.5 sm:flex-col sm:gap-1.5 ${s.state === "current" ? "bg-brand-soft ring-1 ring-brand/40" : ""}`}>
+              <Icon size={20} aria-hidden="true" className={`shrink-0 ${tone}`} />
+              <div className="min-w-0">
+                <p className={`text-sm font-medium ${s.state === "upcoming" || s.state === "skipped" ? "text-ink-muted" : "text-ink"}`}>
+                  <span className="sr-only">{i + 1}. </span>{t(stopped ? "enq.step.cancelled" : `enq.step.${s.key}`)}
+                </p>
+                <p className="text-xs text-ink-muted">
+                  {s.at ? dhaka(lang, s.at)
+                    : s.state === "skipped" ? t("enq.step.skipped")
+                    : s.expected ? t("enq.step.expected", { date: dhaka(lang, s.expected) })
+                    : s.state === "current" ? t("enq.step.now") : ""}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-3 text-xs text-ink-muted">{t("enq.journeyHint")}</p>
+    </section>
+  );
+}
+
+// The service's "Get ready" list (the same one as on its service page): the customer ticks what
+// they already have, and the team sees it on the case.
+const CHECKLIST_ITEMS = [1, 2, 3, 4, 5];
+function Checklist({ enquiry, final }) {
+  const { t } = useLanguage();
+  const [done, setDone] = useState(enquiry.checklistDone || []);
+  const [error, setError] = useState("");
+  async function toggle(item, on) {
+    const before = done;
+    setDone(on ? [...done, item].sort() : done.filter((n) => n !== item));
+    setError("");
+    try {
+      const data = await api(`/services/enquiries/${enquiry.reference}/checklist`, { method: "PATCH", body: { item, done: on } });
+      setDone(data.checklistDone);
+    } catch (err) {
+      setDone(before);
+      setError(err.message);
+    }
+  }
+  return (
+    <section aria-labelledby="enq-checklist" className={card}>
+      <h2 id="enq-checklist" className="flex items-center gap-2 text-base font-semibold text-ink">
+        <ListChecks size={17} aria-hidden="true" className="text-brand-text" /> {t("enq.checklist")}
+      </h2>
+      <p className="mt-1 text-xs text-ink-muted">{t("enq.checklistHint")}</p>
+      <ul className="mt-3 space-y-1">
+        {CHECKLIST_ITEMS.map((n) => (
+          <li key={n}>
+            <label className="flex min-h-10 cursor-pointer items-start gap-2.5 rounded-lg px-1 py-1.5 text-sm text-ink hover:bg-page">
+              <input type="checkbox" checked={done.includes(n)} disabled={final} onChange={(e) => toggle(n, e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-brand" />
+              <span className={done.includes(n) ? "text-ink-muted line-through" : ""}>{t(`services.${enquiry.service}.ready${n}`)}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p role="status" className="mt-2 text-xs font-medium text-ink-muted">{t("enq.checklistCount", { done: done.length, total: CHECKLIST_ITEMS.length })}</p>
+      {error && <p role="alert" className="mt-2 rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger-text">{error}</p>}
+    </section>
+  );
+}
+
 function EnquiryDetail({ reference }) {
   const { t, lang } = useLanguage();
   const [state, setState] = useState({ ref: "", enquiry: null, error: "" });
@@ -338,7 +421,9 @@ function EnquiryDetail({ reference }) {
         <p className="mt-4 text-sm text-ink-muted">{t("enq.replyDue", { date: dhaka(lang, enquiry.replyDueAt, true) })}</p>
       )}
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {enquiry.journey && <div className="mt-6"><Journey enquiry={enquiry} /></div>}
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-5">
           {enquiry.nextStep && (
             <section aria-labelledby="enq-next" className="rounded-2xl border border-brand/40 bg-brand-soft p-5">
@@ -359,7 +444,7 @@ function EnquiryDetail({ reference }) {
               <ol className="mt-3 space-y-3">
                 {enquiry.messages.map((m) => (
                   <li key={m._id} className={`rounded-xl p-3 text-sm ${m.from === "team" ? "mr-6 bg-brand-soft" : "ml-6 bg-page"}`}>
-                    <p className="text-xs font-medium text-ink-muted">{m.from === "team" ? t("enq.team") : t("enq.you")} · {dhaka(lang, m.createdAt, true)}</p>
+                    <p className="text-xs font-medium text-ink-muted">{m.from === "team" ? t(m.auto ? "enq.autoMessage" : "enq.team") : t("enq.you")} · {dhaka(lang, m.createdAt, true)}</p>
                     <p className="mt-1 whitespace-pre-line break-words text-ink">{m.body}</p>
                     <MessageFile reference={enquiry.reference} message={m} />
                   </li>
@@ -394,6 +479,8 @@ function EnquiryDetail({ reference }) {
         </div>
 
         <div className="space-y-5">
+          {enquiry.service in SERVICE_CHECKLISTS && <Checklist key={enquiry.reference} enquiry={enquiry} final={final} />}
+
           <section aria-labelledby="enq-progress" className={card}>
             <h2 id="enq-progress" className="text-base font-semibold text-ink">{t("enq.progress")}</h2>
             <ol className="mt-3 space-y-3">

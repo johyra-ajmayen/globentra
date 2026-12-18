@@ -60,7 +60,9 @@ test("anyone can ask for free help: saved with a reference, admins told, a confi
   const again = await ServiceInterest.findOne().lean();
   assert.equal(again.country, "Thailand");
   assert.equal(again.status, "acknowledged");
-  assert.deepEqual(again.messages.map((m) => [m.from, m.body]), [["customer", "Now we prefer Bangkok, please."]]);
+  // The automatic acknowledgement from the first request, then the new message (no second acknowledgement).
+  assert.deepEqual(again.messages.map((m) => [m.from, m.auto]), [["team", true], ["customer", false]]);
+  assert.equal(again.messages[1].body, "Now we prefer Bangkok, please.");
   assert.equal(await Notification.countDocuments({ type: "service-interest" }), 2);
   // No second confirmation for the customer; the admin gets the alert email (tests/adminEmailAlerts.test.js).
   assert.equal(getMockOutbox().filter((m) => m.to === "rahim@test.local").length, 0);

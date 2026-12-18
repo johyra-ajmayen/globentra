@@ -69,6 +69,42 @@ describe("Admin service requests", () => {
     expect(await screen.findByText("Message sent to the customer.")).toBeInTheDocument();
   }, 20000);
 
+  it("a ready reply fills the message in the customer's language; journey and checklist are shown", async () => {
+    const user = userEvent.setup();
+    const bangla = {
+      ...enquiryCase, language: "bn", checklistDone: [1, 3],
+      journey: { cancelled: false, steps: [
+        { key: "received", state: "done", at: "2026-12-01T04:00:00Z", expected: null },
+        { key: "reply", state: "current", at: null, expected: "2026-12-03T17:59:59Z" },
+        { key: "options", state: "upcoming", at: null, expected: "2026-12-10T17:59:59Z" },
+        { key: "decision", state: "upcoming", at: null, expected: null },
+        { key: "work", state: "upcoming", at: null, expected: null },
+        { key: "done", state: "upcoming", at: null, expected: null },
+      ] },
+    };
+    const fake = await renderApp("/admin/service-waitlist?case=wl1", admin, {
+      routes: {
+        "GET /admin/service-waitlist/wl1": { body: { enquiry: bangla, admins: [] } },
+        "POST /admin/service-waitlist/wl1/messages": caseAnswer({ status: "waiting-customer" }),
+      },
+    });
+    const journey = await screen.findByRole("region", { name: "Customer's journey" });
+    expect(within(journey).getAllByRole("listitem")[1]).toHaveAttribute("aria-current", "step");
+    expect(journey).toHaveTextContent("Target:");
+    const checklist = screen.getByRole("region", { name: "Customer's checklist" });
+    expect(checklist).toHaveTextContent("2 of 5 ready");
+    expect(checklist).toHaveTextContent("Recent medical reports and test results (ready)");
+
+    await user.selectOptions(screen.getByLabelText("Ready replies"), "medical-reports");
+    const box = screen.getByLabelText("Message to the customer");
+    expect(box.value).toMatch(/^আসসালামু আলাইকুম Rahim, /); // Bangla, with the first name
+    expect(screen.getByRole("checkbox", { name: /asks the customer for information/ })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    const body = sent(fake, "POST", "/admin/service-waitlist/wl1/messages")[0].body;
+    expect(body.askCustomer).toBe(true);
+    expect(body.body).toContain("মেডিকেল রিপোর্ট");
+  }, 20000);
+
   it("asks the customer a question, adds a note, changes the status with a reason", async () => {
     const user = userEvent.setup();
     const fake = await renderApp("/admin/service-waitlist?case=wl1", admin, {

@@ -80,7 +80,7 @@ test("a reply without a file still works as plain JSON; a fake file is refused a
   const word = await request(app).post(`/api/services/enquiries/${reference}/messages`).set("Authorization", amina.auth)
     .field("body", "Word file").attach("file", Buffer.from("x"), { filename: "notes.exe", contentType: "application/octet-stream" });
   assert.equal(word.status, 400);
-  assert.equal((await ServiceInterest.findOne({ reference })).messages.length, 1);
+  assert.equal((await ServiceInterest.findOne({ reference })).messages.length, 2); // the automatic acknowledgement and "Any news?": the refused files added nothing
 });
 
 test("a file sent to someone else's enquiry is refused and deleted again", async () => {
