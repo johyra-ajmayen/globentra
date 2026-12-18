@@ -15,7 +15,7 @@ import {
   confirmEmailChange,
   cancelEmailChange,
 } from "../controllers/authController.js";
-import { protect, adminOnly, adminRole } from "../middleware/authMiddleware.js";
+import { protect, adminOnly, teamRole } from "../middleware/authMiddleware.js";
 import { sendEmailChangeSmsCode, startPhoneVerification, verifyPhone } from "../controllers/phoneController.js";
 import { getGoogleConfig, googleSignIn } from "../controllers/googleAuthController.js";
 import { disableTwoFactor, enableTwoFactor, renewRecoveryCodes, startSetup, verifySignIn } from "../controllers/twoFactorController.js";
@@ -139,9 +139,10 @@ const twoFactorLimiter = rateLimit({
   message: { message: "Too many wrong codes. Please try again in 15 minutes." },
 });
 router.post("/2fa/verify", twoFactorLimiter, verifySignIn);
-router.post("/2fa/setup", protect, adminRole, startSetup); // adminRole: an admin without it must be able to set it up
-router.post("/2fa/enable", protect, adminRole, twoFactorLimiter, enableTwoFactor);
-router.post("/2fa/disable", protect, adminOnly, twoFactorLimiter, disableTwoFactor);
-router.post("/2fa/recovery-codes", protect, adminOnly, twoFactorLimiter, renewRecoveryCodes);
+// teamRole = admins and staff: someone without it must be able to set it up.
+router.post("/2fa/setup", protect, teamRole, startSetup);
+router.post("/2fa/enable", protect, teamRole, twoFactorLimiter, enableTwoFactor);
+router.post("/2fa/disable", protect, teamRole, twoFactorLimiter, disableTwoFactor);
+router.post("/2fa/recovery-codes", protect, teamRole, twoFactorLimiter, renewRecoveryCodes);
 
 export default router;

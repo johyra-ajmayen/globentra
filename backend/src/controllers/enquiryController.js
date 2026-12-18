@@ -17,6 +17,7 @@ import { formatNumber, normalizeLanguage, translator } from "../utils/messages.j
 import { notify, notifyAdmins } from "../utils/notify.js";
 import { sendEmail } from "../utils/email.js";
 import { audit } from "../utils/audit.js";
+import { isTeam } from "../middleware/authMiddleware.js";
 import { loadHolidays, overdueCutoff, replyDueAt as dueAfter } from "../utils/workingDays.js";
 import { primaryClientUrl } from "../config/env.js";
 
@@ -186,7 +187,7 @@ export const requestService = async (req, res) => {
 
     const language = normalizeLanguage(req.body?.language);
     const details = cleanDetails(fields.service, rawDetails);
-    const user = req.user?.role === "admin" ? null : req.user || null; // admins testing the form stay visitors
+    const user = isTeam(req.user) ? null : req.user || null; // admins and staff testing the form stay visitors
 
     // Still an open enquiry for this service and email? The new text is added to it as a message,
     // so the person and the team keep one conversation.
@@ -237,7 +238,7 @@ export const requestService = async (req, res) => {
       message: `${entry.reference} · ${fields.option ? `${fields.option} · ` : ""}${fields.country ? `${fields.country} · ` : ""}${fields.message.slice(0, 120)}`,
       emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
       link: `/admin/service-waitlist?case=${entry._id}`,
-    }, { email: true });
+    }, { email: true, service: entry.service });
 
     // A short confirmation by email, with the reference. It repeats nothing the person typed
     // (not even the name), so the form cannot be used to send someone else a message.
@@ -349,7 +350,7 @@ export const replyToMyEnquiry = async (req, res) => {
       message: parsed.data.body.slice(0, 160),
       emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
       link: `/admin/service-waitlist?case=${entry._id}`,
-    }, { email: true });
+    }, { email: true, service: entry.service });
     res.status(201).json({ enquiry: customerView(entry, await loadHolidays()) });
   } catch (error) {
     await form?.discard();
@@ -397,7 +398,7 @@ export const decideMyQuote = async (req, res) => {
       message: accepted ? entry.quote.title : parsed.data.reason.slice(0, 160),
       emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
       link: `/admin/service-waitlist?case=${entry._id}`,
-    }, { email: true });
+    }, { email: true, service: entry.service });
     res.json({ enquiry: customerView(entry, await loadHolidays()) });
   } catch (error) {
     console.error("Quote decision error:", error.message);
@@ -421,7 +422,7 @@ export const cancelMyEnquiry = async (req, res) => {
       title: (t) => t("admin.enquiry.cancelled.title", { name: entry.name, reference: entry.reference }),
       emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
       link: `/admin/service-waitlist?case=${entry._id}`,
-    }, { email: true });
+    }, { email: true, service: entry.service });
     res.json({ enquiry: customerView(entry, await loadHolidays()) });
   } catch (error) {
     console.error("Cancel enquiry error:", error.message);
@@ -459,7 +460,10 @@ export const adminListWaitlist = async (req, res) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = 25;
     const filter = {};
-    if (SERVICE_KINDS.includes(req.query.service)) filter.service = req.query.service;
+    // Staff see only their services (req.serviceScope); admins see all (null).
+    const scope = req.serviceScope;
+    const visible = scope ? SERVICE_KINDS.filter((s) => scope.includes(s)) : SERVICE_KINDS;
+    filter.service = visible.includes(req.query.service) ? req.query.service : { $in: visible };
     const view = ADMIN_VIEWS.includes(req.query.view) ? req.query.view : "all";
     if (ENQUIRY_STATUSES.includes(req.query.status)) {
       filter.status = req.query.status === "acknowledged" ? { $in: ["acknowledged", "contacted"] } : req.query.status;
@@ -484,14 +488,14 @@ export const adminListWaitlist = async (req, res) => {
       ServiceInterest.find(filter).sort({ lastActivityAt: -1, createdAt: -1 }).skip((page - 1) * limit).limit(limit)
         .select("-notes -history").populate("assignedTo", "fullName").populate("contactedBy", "fullName").lean(),
       ServiceInterest.countDocuments(filter),
-      ServiceInterest.aggregate([{ $group: {
+      ServiceInterest.aggregate([{ $match: { service: { $in: visible } } }, { $group: {
         _id: "$service",
         total: { $sum: 1 },
         new: { $sum: { $cond: [{ $eq: ["$status", "new"] }, 1, 0] } },
         open: { $sum: { $cond: [{ $in: ["$status", FINAL_STATUSES] }, 0, 1] } },
       } }]),
     ]);
-    const counts = Object.fromEntries(SERVICE_KINDS.map((s) => [s, { total: 0, new: 0, open: 0 }]));
+    const counts = Object.fromEntries(visible.map((s) => [s, { total: 0, new: 0, open: 0 }]));
     for (const row of byService) counts[row._id] = { total: row.total, new: row.new, open: row.open };
     const now = Date.now();
     res.json({
@@ -504,10 +508,13 @@ export const adminListWaitlist = async (req, res) => {
   }
 };
 
-// The whole case for an admin, with the admins it can be assigned to.
+// Who may handle a case: every active admin, and active staff members of its service.
+const handlersOf = (service) => ({ isActive: true, $or: [{ role: "admin" }, { role: "staff", staffServices: service }] });
+
+// The whole case for the team, with the people it can be assigned to ("admins": admins and staff).
 async function adminCase(entry) {
   await entry.populate([{ path: "assignedTo", select: "fullName email" }, { path: "user", select: "fullName email emailVerified" }, { path: "messages.author", select: "fullName" }]);
-  const admins = await User.find({ role: "admin", isActive: true }).select("fullName").sort({ fullName: 1 }).lean();
+  const admins = await User.find(handlersOf(entry.service)).select("fullName role").sort({ fullName: 1 }).lean();
   const plain = entry.toObject();
   const holidays = await loadHolidays();
   plain.messages = (plain.messages || []).map((m) => ({ ...m, attachment: fileInfo(m.attachment) }));
@@ -520,7 +527,10 @@ async function adminCase(entry) {
 async function findCase(req, res) {
   try {
     const entry = await ServiceInterest.findById(req.params.id);
-    if (!entry) { res.status(404).json({ message: "Request not found" }); return null; }
+    // A staff member asking for another service's case gets "not found", the same as a wrong id.
+    if (!entry || (req.serviceScope && !req.serviceScope.includes(entry.service))) {
+      res.status(404).json({ message: "Request not found" }); return null;
+    }
     return await ensureReference(entry);
   } catch (error) {
     if (error.name === "CastError") { res.status(404).json({ message: "Request not found" }); return null; }
@@ -554,8 +564,8 @@ export const adminUpdateInterest = async (req, res) => {
 
     if (assignedTo !== undefined) {
       if (assignedTo) {
-        const admin = await User.exists({ _id: assignedTo, role: "admin", isActive: true });
-        if (!admin) return res.status(400).json({ message: "Choose an active admin" });
+        const handler = await User.exists({ _id: assignedTo, ...handlersOf(entry.service) });
+        if (!handler) return res.status(400).json({ message: "Choose an active admin or a staff member of this service" });
       }
       if (String(entry.assignedTo || "") !== String(assignedTo || "")) {
         entry.assignedTo = assignedTo || null;

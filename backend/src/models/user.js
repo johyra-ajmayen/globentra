@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { LANGUAGES } from "../utils/messages.js";
+import { SERVICE_KINDS } from "./serviceInterest.js";
 
 // Study profile choices (Phase 1). "" = not answered.
 // hsc: finished or finishing HSC / A levels; bachelor-student / bachelor-done; master-student /
@@ -31,8 +32,11 @@ const userSchema = new mongoose.Schema(
       select: false, // password is NOT returned in queries unless we ask for it
     },
 
-    // Only two roles exist in GLOBENTRA
-    role: { type: String, enum: ["applicant", "admin"], default: "applicant" },
+    // "applicant" = a customer (any service, not only students); "admin" = the whole admin area;
+    // "staff" = a team member who sees ONLY the service enquiries of the services in staffServices
+    // (e.g. the medical team). Only an admin can make someone staff (Admin -> Users).
+    role: { type: String, enum: ["applicant", "admin", "staff"], default: "applicant" },
+    staffServices: { type: [{ type: String, enum: SERVICE_KINDS }], default: undefined },
 
     // Lets an admin block an account later without deleting it
     isActive: { type: Boolean, default: true },

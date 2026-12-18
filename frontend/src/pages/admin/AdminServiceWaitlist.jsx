@@ -4,12 +4,14 @@ import { ChevronRight, Mail, MessageSquare, Phone, Search } from "lucide-react";
 import { api } from "../../lib/api";
 import Badge from "../../components/Badge";
 import AdminEnquiryCase from "./AdminEnquiryCase";
+import { useAuth } from "../../context/AuthContext";
+import { isStaff } from "../../lib/roles";
 import { ENQUIRY_STATUS_ADMIN, FINAL_ENQUIRY_STATUSES, SERVICE_ADMIN_NAMES, SERVICES } from "../../lib/services";
 
 // Admin -> Service requests: enquiries about medical treatment, travel, overseas jobs, academic
 // careers and relocation, asked on /services/:kind. Each one is a case with a reference
 // ("MED-1001"); "?case=<id>" opens it (AdminEnquiryCase). The team aims to reply within
-// 2 days; "Overdue" lists open requests nobody has replied to in time.
+// 2 working days; staff members see only the services an admin gave them; "Overdue" lists open requests nobody has replied to in time.
 // (The address and API still say "service-waitlist", from when these services were upcoming.)
 
 const VIEWS = [
@@ -23,9 +25,12 @@ const WAYS = { email: "Email", phone: "Phone call", whatsapp: "WhatsApp" };
 const when = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
 
 export default function AdminServiceWaitlist() {
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const caseId = params.get("case");
-  const service = SERVICES.some((s) => s.kind === params.get("service")) ? params.get("service") : "medical";
+  // Staff: only their services (the server shows them nothing else either).
+  const services = isStaff(user) ? SERVICES.filter((s) => (user.staffServices || []).includes(s.kind)) : SERVICES;
+  const service = services.some((s) => s.kind === params.get("service")) ? params.get("service") : services[0]?.kind || "medical";
   const view = VIEWS.some((v) => v.id === params.get("view")) ? params.get("view") : "open";
   const q = params.get("q") || "";
   const page = Math.max(1, Number(params.get("page")) || 1);
@@ -64,13 +69,13 @@ export default function AdminServiceWaitlist() {
         <h1 className="text-2xl font-bold text-ink">Service requests</h1>
         <p className="mt-1 text-sm text-ink-muted">
           Free enquiries from the service pages. Open one to reply, ask for information, keep private notes, send an estimate and update its status.
-          The aim is a first reply within 2 days.
+          The aim is a first reply within 2 working days (Sunday to Thursday, not public holidays).
         </p>
       </header>
 
       {/* One tab per service, with how many requests are open and how many are new */}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Service">
-        {SERVICES.map(({ kind, icon: Icon }) => {
+        {services.map(({ kind, icon: Icon }) => {
           const counts = data?.counts?.[kind];
           return (
             <button key={kind} type="button" aria-pressed={service === kind} onClick={() => go({ service: kind })}

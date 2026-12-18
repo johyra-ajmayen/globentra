@@ -73,9 +73,27 @@ export const adminOnly = (req, res, next) => {
   next();
 };
 
-// Use AFTER protect. The admin ROLE only, two-step sign-in or not: just for setting it up.
-export const adminRole = (req, res, next) => {
-  if (req.user.role !== "admin") {
+// The team: admins, and staff members limited to some services. Staff see customers' private
+// enquiries (medical questions, family plans), so they need two-step sign-in too.
+export const isTeam = (user) => user?.role === "admin" || user?.role === "staff";
+
+// Use AFTER protect, for the service-enquiry (case) routes. Sets req.serviceScope: null for an
+// admin (every service), or the staff member's services. The controllers only ever show or
+// change enquiries inside that scope.
+export const teamOnly = (req, res, next) => {
+  if (!isTeam(req.user)) {
+    return res.status(403).json({ message: "Admin access only" });
+  }
+  if (!req.user.twoFactor?.enabled) {
+    return res.status(403).json({ message: "Turn on two-step sign-in to use the admin area.", code: "TWO_FACTOR_SETUP_REQUIRED" });
+  }
+  req.serviceScope = req.user.role === "staff" ? [...(req.user.staffServices || [])] : null;
+  next();
+};
+
+// Use AFTER protect. Admin or staff, two-step sign-in or not: for setting it up and managing it.
+export const teamRole = (req, res, next) => {
+  if (!isTeam(req.user)) {
     return res.status(403).json({ message: "Admin access only" });
   }
   next();

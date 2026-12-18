@@ -9,8 +9,10 @@
 //   npm run demo:live -- --add-enquiries -> only the 5 demo customers (example.com), one per service,
 //                                           each with a service enquiry at a different stage (also
 //                                           part of --add; use this when the students are there already)
+//   npm run demo:live -- --add-staff     -> only the staff member (medical and travel requests; also
+//                                           part of --add)
 //   npm run demo:live -- --remove        -> removes the demo students, the demo customers with their
-//                                           enquiries, and the fictional listings
+//                                           enquiries, the staff member and the fictional listings
 //
 // Fictional listings are recognised by their links (https://example.com/demo/...), demo students
 // by their example.com emails. Nothing else on the site is changed.
@@ -19,13 +21,19 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 import {
-  addDemoEnquiries, addLiveDemo, demoEnquiryStatus, liveDemoStatus, removeDemoEnquiries, removeLiveDemo, setLiveDemoPublished,
+  addDemoEnquiries, addDemoStaff, addLiveDemo, demoEnquiryStatus, demoStaffStatus, liveDemoStatus, removeDemoEnquiries, removeDemoStaff,
+  removeLiveDemo, setLiveDemoPublished,
 } from "../utils/demoSeed.js";
 
 const demoPassword = () => {
   const password = process.env.DEMO_PASSWORD;
   if (!password || password.length < 12) throw new Error("Set DEMO_PASSWORD in backend/.env (at least 12 characters) before adding the demo.");
   return password;
+};
+const printStaff = (result) => {
+  if (!result.added) { console.log(`The staff member ${result.email} is already on this site.`); return; }
+  console.log(`Added the staff member ${result.email} (medical and travel requests; password: your DEMO_PASSWORD).`);
+  console.log("  The first sign-in asks them to turn on two-step sign-in with an authenticator app.");
 };
 const printEnquiries = (result) => {
   if (!result.customers.length) { console.log("The demo customers are already on this site."); return; }
@@ -38,7 +46,9 @@ async function main() {
   const args = process.argv.slice(2);
   await mongoose.connect(process.env.MONGODB_URI);
   try {
-    if (args.includes("--add-enquiries")) {
+    if (args.includes("--add-staff")) {
+      printStaff(await addDemoStaff({ password: demoPassword() }));
+    } else if (args.includes("--add-enquiries")) {
       printEnquiries(await addDemoEnquiries({ password: demoPassword() }));
     } else if (args.includes("--add")) {
       const password = demoPassword();
@@ -47,6 +57,7 @@ async function main() {
       console.log("Demo students (password: your DEMO_PASSWORD):");
       for (const email of result.students) console.log(`  ${email}`);
       printEnquiries(await addDemoEnquiries({ password }));
+      printStaff(await addDemoStaff({ password }));
       console.log("\nBefore the presentation: npm run demo:live -- --publish");
     } else if (args.includes("--publish")) {
       console.log(`Published ${await setLiveDemoPublished(true)} fictional listings: everyone can see them now.`);
@@ -58,11 +69,12 @@ async function main() {
       console.log(`Removed ${result.students} demo students and ${result.opportunities} fictional listings.`);
       const enquiries = await removeDemoEnquiries();
       console.log(`Removed ${enquiries.customers} demo customers and ${enquiries.enquiries} demo enquiries.`);
+      console.log(`Removed ${await removeDemoStaff()} staff member.`);
     }
     const s = await liveDemoStatus();
     const e = await demoEnquiryStatus();
     console.log(`\nNow on this site: ${s.students} demo students, ${s.published} fictional listings PUBLIC, ${s.drafts} hidden,`);
-    console.log(`  ${e.customers} demo customers and ${e.enquiries} demo enquiries.`);
+    console.log(`  ${e.customers} demo customers, ${e.enquiries} demo enquiries and ${await demoStaffStatus()} staff member.`);
   } finally {
     await mongoose.disconnect();
   }

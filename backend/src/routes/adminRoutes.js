@@ -4,7 +4,7 @@ import {
 } from "../controllers/communityController.js";
 import { rateLimit } from "express-rate-limit";
 import { checkOneLink, checkLinkBatch } from "../controllers/linkCheckController.js";
-import { getStats, getUsers, toggleUserStatus, listCategories, createCategory, updateCategory, deleteCategory, listDevEmails, listDevSms, listActivity, getEmailStatus, sendTestEmail } from "../controllers/adminController.js";
+import { getStats, getUsers, toggleUserStatus, setStaffAccess, listCategories, createCategory, updateCategory, deleteCategory, listDevEmails, listDevSms, listActivity, getEmailStatus, sendTestEmail } from "../controllers/adminController.js";
 import {
   listAdminOpportunities,
   getAdminFacets,
@@ -13,7 +13,7 @@ import {
   updateOpportunity,
   deleteOpportunity,
 } from "../controllers/opportunityController.js";
-import { protect, adminOnly } from "../middleware/authMiddleware.js";
+import { protect, adminOnly, teamOnly } from "../middleware/authMiddleware.js";
 import { deleteContactMessage, getAdminSiteInfo, listContactMessages, updateContactMessage, updateSiteInfo } from "../controllers/siteController.js";
 import { adminCreateSlots, adminDeleteSlot, adminList as adminConsultations, adminUpdate as adminUpdateConsultation } from "../controllers/consultationController.js";
 import { adminAddQuestion, adminDeleteQuestion, adminListQuestions, adminUpdateQuestion } from "../controllers/interviewController.js";
@@ -62,7 +62,21 @@ import { listAdminGuides, getAdminGuide, createGuide, updateGuide, deleteGuide }
 
 const router = express.Router();
 
-// Every route in this file needs: logged in (protect) AND admin (adminOnly)
+// Service enquiries (cases) are open to the team: admins, and staff members for their own services
+// only (teamOnly sets req.serviceScope; the controllers check it on every request). Defined
+// BEFORE the line below, so these routes do not need the admin role. Paths say "waitlist" from
+// when the services were upcoming.
+const team = [protect, teamOnly];
+router.get("/service-waitlist", ...team, adminListWaitlist);
+router.get("/service-waitlist/:id", ...team, adminGetEnquiry);
+router.patch("/service-waitlist/:id", ...team, adminUpdateInterest);           // status (with a reason), next step, who handles it
+router.post("/service-waitlist/:id/messages", ...team, adminSendMessage);      // a message the customer sees (+ optional file)
+router.get("/service-waitlist/:id/files/:messageId/link", ...team, adminEnquiryFileLink); // a file sent with a message
+router.post("/service-waitlist/:id/notes", ...team, adminAddNote);             // a note only the team sees
+router.put("/service-waitlist/:id/quote", ...team, adminSetQuote);             // send an estimate/quote in taka
+router.delete("/service-waitlist/:id/quote", ...team, adminWithdrawQuote);
+
+// Every other route in this file needs: logged in (protect) AND admin (adminOnly)
 router.use(protect, adminOnly);
 
 const perAdmin = (req) => `admin-${req.user._id}`;
@@ -79,6 +93,7 @@ router.get("/stats", getStats);
 router.get("/users", getUsers);
 router.patch("/users/:id/status", toggleUserStatus);
 router.patch("/users/:id/alumni", setAlumni); // community alumni badge (task 15)
+router.patch("/users/:id/staff", setStaffAccess); // make a member staff for some services, or a member again
 
 // Community (task 15): the review queue
 router.get("/community", listForReview);
@@ -188,15 +203,7 @@ router.get("/support", adminListTickets);
 router.get("/support/:id", adminGetTicket);
 router.post("/support/:id/messages", adminReplyTicket);
 router.patch("/support/:id", adminSetTicketStatus);
-// Services (Phase 6): requests for help (paths say "waitlist" from when they were upcoming) and options
-router.get("/service-waitlist", adminListWaitlist);
-router.get("/service-waitlist/:id", adminGetEnquiry);
-router.patch("/service-waitlist/:id", adminUpdateInterest);           // status (with a reason), next step, assigned admin
-router.post("/service-waitlist/:id/messages", adminSendMessage);      // a message the customer sees (+ optional file)
-router.get("/service-waitlist/:id/files/:messageId/link", adminEnquiryFileLink); // a file sent with a message
-router.post("/service-waitlist/:id/notes", adminAddNote);             // a note only admins see
-router.put("/service-waitlist/:id/quote", adminSetQuote);             // send an estimate/quote in taka
-router.delete("/service-waitlist/:id/quote", adminWithdrawQuote);
+// Services (Phase 6): deleting a request (admins only; the team routes are at the top) and options
 router.delete("/service-waitlist/:id", adminDeleteInterest);
 router.get("/service-options", adminListOptions);
 router.post("/service-options", adminCreateOption);

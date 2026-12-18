@@ -152,8 +152,8 @@ function App() {
           </Route>
         </Route>
 
-        {/* Admin area */}
-        <Route element={<RequireAuth role="admin" />}>
+        {/* Admin area (staff: only Service requests, see AdminLayout) */}
+        <Route element={<RequireAuth role="team" />}>
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
             <Route path="users" element={<AdminUsers />} />

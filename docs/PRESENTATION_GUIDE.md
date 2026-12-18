@@ -23,8 +23,9 @@ find and delete exactly these records. No real patient, job or visa facts are us
 
 ```bash
 npm run demo:live                      # shows what is there now
-npm run demo:live -- --add             # demo students + fictional listings (hidden) + demo customers with enquiries
+npm run demo:live -- --add             # demo students + fictional listings (hidden) + demo customers with enquiries + the staff member
 npm run demo:live -- --add-enquiries   # only the demo customers, if the students are there already
+npm run demo:live -- --add-staff       # only the staff member, if the rest is there already
 npm run demo:live -- --publish         # just before presenting: show the fictional listings
 ```
 
@@ -57,6 +58,11 @@ All use the password in your `DEMO_PASSWORD`.
 | `jamal.uddin@example.com` | Cumilla | **Jobs**: an agent asks ৳3 lakh for a Dubai job; **new**, in Bangla, no reply yet | The admin sends the first reply (the "reply within 2 days" target) |
 | `sabrina.rahman@example.com` | Rajshahi | **Academic**: postdoc in Germany; quote **accepted**, **in progress** | The full history: messages, a fixed quote, acceptance |
 | `kamrul.hossain@example.com` | Sylhet | **Relocation**: wife and daughter joining him in Canada; **completed** with a document checklist | A finished case, with an honest "guidance, not legal advice" note |
+
+**Staff (team member)**: `mehnaz.chowdhury@example.com` handles **medical and travel** requests
+only. On her first sign-in the site asks her to turn on two-step sign-in: scan the QR code with an
+authenticator app on your phone before the presentation (once). After that she signs in with the
+password and a code, and sees only Service requests for Medical treatment and Travel.
 
 **Admin**: your own admin account. There is no demo admin, on purpose: a demo admin with a known
 password would be a way into the real site.
@@ -112,6 +118,11 @@ password would be a way into the real site.
 7. **Activity log** (Admin → Activity log): the admin actions, without the message texts.
 8. Optional: sign in as `jamal.uddin@example.com` on a phone to show the message arriving in
    Bangla, as a notification and on My enquiries.
+9. **Least privilege** (about 1 minute): Admin → Users shows Mehnaz as "staff · Medical treatment,
+   Travel" (the **Staff access** button changes her services). Sign in as her in a private window:
+   she lands on Service requests with only the Medical and Travel tabs, can reply, add notes and
+   send an estimate, but cannot delete a request, and any other admin address sends her back. Try
+   opening the jobs case's address as her: "Request not found" (the server checks every request).
 
 Other admin areas you can show: opportunities (including the demo listings), Service options (the
 options and estimated prices per service), Document Templates, Pricing and Orders & Payments (sandbox payments),
@@ -137,17 +148,19 @@ npm run demo:live -- --remove      # remove the demo students, customers, their 
 npm run demo:live                  # check: everything at 0
 ```
 
-`--remove` only removes the demo accounts (`example.com` emails listed in `src/utils/demoSeed.js`)
+`--remove` only removes the demo accounts (`example.com` emails listed in `src/utils/demoSeed.js`, including the staff member)
 and enquiries with the hidden demo flag. Real users and real enquiries are never touched. The enquiry you
 sent as a visitor in step 4 of the customer story is not a demo record: delete it in
 Admin → Service requests if you don't want to keep it.
 
 ## 7. Known limits (honest answers for questions)
 
-- The **2-working-day target** is counted as 48 hours. Bangladesh holidays and the weekend are
-  not counted separately yet: that needs the owner's business calendar.
-- There are **no separate staff roles** (medical team, travel team…): every admin sees every
-  enquiry. Roles with least-privilege access are planned work.
+- The **2-working-day target** counts Sunday to Thursday (Bangladesh time), without the fixed
+  national holidays (Shaheed Day, Independence Day, Pohela Boishakh, May Day, Victory Day,
+  Christmas). Holidays that move every year (Eid, Puja and others) count only once an admin adds
+  them in Admin → Site & contact info, from the government's yearly list.
+- **Staff** see only the enquiries of their services; they cannot see orders, documents, users or
+  anything else. Study applications are not part of staff access (admins handle those).
 - Files on enquiries: one picture or PDF (max 5 MB) per message. A visitor without an account
   can't attach files: they sign in first, so private files always belong to an account.
 - If a customer cancels an enquiry after paying, the payment is not returned automatically: the

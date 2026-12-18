@@ -77,3 +77,30 @@ test("listings from the first demo version (example.com links) are still found a
   assert.deepEqual(await removeLiveDemo(), { students: 0, opportunities: 1 });
   assert.equal(await Opportunity.countDocuments(), 1);
 });
+
+test("the demo staff member: added once, signs in to the team area only after two-step sign-in, removed safely", async () => {
+  const { DEMO_STAFF, addDemoStaff, demoStaffStatus, removeDemoStaff } = await import("../src/utils/demoSeed.js");
+  const { default: User } = await import("../src/models/user.js");
+  const password = "a-long-demo-password";
+  assert.equal((await addDemoStaff({ password })).added, true);
+  assert.equal((await addDemoStaff({ password })).added, false); // never twice
+  const staff = await User.findOne({ email: DEMO_STAFF.email });
+  assert.equal(staff.role, "staff");
+  assert.deepEqual([...staff.staffServices], ["medical", "travel"]);
+  assert.equal(await demoStaffStatus(), 1);
+
+  // Signing in works, but the team area needs two-step sign-in first.
+  const login = await request(app).post("/api/auth/login").send({ email: DEMO_STAFF.email, password });
+  assert.equal(login.status, 200);
+  const list = await request(app).get("/api/admin/service-waitlist").set("Authorization", `Bearer ${login.body.token}`);
+  assert.equal(list.status, 403);
+  assert.equal(list.body.code, "TWO_FACTOR_SETUP_REQUIRED");
+
+  // A real account with the same kind of role is never removed: only the demo email.
+  const real = await createUser({ twoFactor: true });
+  await User.updateOne({ _id: real.user._id }, { $set: { role: "staff", staffServices: ["jobs"] } });
+  assert.equal(await removeDemoStaff(), 1);
+  assert.equal(await User.exists({ email: DEMO_STAFF.email }), null);
+  assert.ok(await User.exists({ _id: real.user._id, role: "staff" }));
+  assert.equal(await removeDemoStaff(), 0);
+});

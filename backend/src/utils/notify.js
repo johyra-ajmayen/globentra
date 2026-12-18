@@ -64,9 +64,11 @@ export async function notify(userId, { type, title, message = "", link = "", ded
 // email: true (new enquiries, a customer's reply...), and only to admins who keep email
 // notifications on (Settings). Admin emails should use emailMessage, so private details (a
 // medical question, family plans) stay in the signed-in admin area instead of an inbox.
-export async function notifyAdmins(note, { email = false } = {}) {
+// With `service` (an enquiry's service), staff members who handle that service get it too.
+export async function notifyAdmins(note, { email = false, service = null } = {}) {
   try {
-    const admins = await User.find({ role: "admin", isActive: true }).select("_id").lean();
+    const who = service ? { $or: [{ role: "admin" }, { role: "staff", staffServices: service }] } : { role: "admin" };
+    const admins = await User.find({ ...who, isActive: true }).select("_id").lean();
     await Promise.all(admins.map((admin) => notify(admin._id, { ...note, email })));
   } catch (error) {
     console.error("Admin notification error:", error.message);

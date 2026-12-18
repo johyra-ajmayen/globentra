@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ChevronDown, ShieldCheck, LogOut } from "lucide-react";
 import { userLinkGroups } from "../lib/navLinks";
+import { isStaff, isTeam, teamHome } from "../lib/roles";
 import { useLanguage } from "../context/LanguageContext";
 
 // Style shared by every row in the dropdown
@@ -59,10 +60,10 @@ export default function UserMenu({ user, onLogout }) {
           </div>
           <div className="my-1 border-t border-line" />
 
-          {/* Admin shortcut, only for admins */}
-          {user.role === "admin" && (
-            <Link to="/admin" onClick={() => setOpen(false)} role="menuitem" className={itemClass}>
-              <ShieldCheck size={16} /> {t("nav.adminDashboard")}
+          {/* Shortcut to the admin area (admins) or the team's service requests (staff) */}
+          {isTeam(user) && (
+            <Link to={teamHome(user)} onClick={() => setOpen(false)} role="menuitem" className={itemClass}>
+              <ShieldCheck size={16} /> {t(isStaff(user) ? "nav.teamArea" : "nav.adminDashboard")}
             </Link>
           )}
 

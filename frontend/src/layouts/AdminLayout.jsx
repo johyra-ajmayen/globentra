@@ -1,8 +1,9 @@
 import { Suspense, useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { Menu, X, Home, LogOut, Settings } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { adminNav } from "../lib/adminNav";
+import { isStaff, STAFF_HOME } from "../lib/roles";
 import ThemeToggle from "../components/ThemeToggle";
 import BrandLoader from "../components/BrandLoader";
 import SkipLink from "../components/SkipLink";
@@ -19,6 +20,12 @@ function SidebarContent({ onNavigate }) {
     navigate("/");
   };
 
+  // Staff see one page: the service requests of their services.
+  const staff = isStaff(user);
+  const nav = staff
+    ? adminNav.flatMap((g) => g.items).filter((item) => item.to === STAFF_HOME).map((item) => ({ title: "Team", items: [item] }))
+    : adminNav;
+
   return (
     <div className="flex h-full flex-col">
       {/* Brand + Admin label */}
@@ -26,11 +33,11 @@ function SidebarContent({ onNavigate }) {
           (side by side they spilled over the page heading on laptop screens). */}
       <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
         <span className="flex min-w-0 flex-col items-start gap-1">
-          <Link to="/admin" onClick={onNavigate} className="font-display text-xl font-semibold text-brand-text">
+          <Link to={staff ? STAFF_HOME : "/admin"} onClick={onNavigate} className="font-display text-xl font-semibold text-brand-text">
             <Logo markClassName="h-8 w-8" />
           </Link>
           <span className="rounded bg-brand-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand-text">
-            Admin
+            {staff ? "Team" : "Admin"}
           </span>
         </span>
         {/* Opens towards the page content (to the right of the sidebar) */}
@@ -39,7 +46,7 @@ function SidebarContent({ onNavigate }) {
 
       {/* Navigation groups */}
       <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4" aria-label="Admin">
-        {adminNav.map((group) => (
+        {nav.map((group) => (
           <div key={group.title}>
             <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
               {group.title}
@@ -92,6 +99,8 @@ function SidebarContent({ onNavigate }) {
 }
 
 export default function AdminLayout() {
+  const { user } = useAuth();
+  const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false); // phone menu
 
   // Pressing Escape closes the phone menu
@@ -100,6 +109,9 @@ export default function AdminLayout() {
     document.addEventListener("keydown", onEscape);
     return () => document.removeEventListener("keydown", onEscape);
   }, []);
+
+  // Staff opening any other admin page go to their service requests (the server refuses the rest too).
+  if (isStaff(user) && !location.pathname.startsWith(STAFF_HOME)) return <Navigate to={STAFF_HOME} replace />;
 
   return (
     <div className="min-h-screen bg-page">

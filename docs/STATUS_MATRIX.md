@@ -14,14 +14,14 @@ Legend: ✅ in place · 🟡 partly in place · ❌ missing
 | Study abroad | ✅ Opportunities, filters, Bangladesh-time deadlines, saved, alerts, recommendations, applications with checklists, Document Studio, interview practice, cost planner, consultations, demo university portal. | 16 imported drafts are unpublished (owner review). | Owner: review and publish in Admin → Opportunities. |
 | Medical, travel, jobs, academic, relocation | ✅ Service pages with options, estimated BDT costs, filters, service-specific questions, free enquiry with a reference, case tracking, messages, private files, estimates to accept or decline, payment of an accepted estimate. | No real vacancies, hospitals or employers are listed (on purpose: nothing is invented). | Add verified options only, with sources and dates. |
 | Customer account/dashboard | ✅ "What do you need help with?" after sign-up; services-first dashboard; My enquiries; notifications; settings, data export and deletion; Sign in with Google; Forgot password from the sign-in page. | None known. | — |
-| Enquiry/case management | ✅ References, full status list with history, customer messages, private internal notes, next step, estimate with decision, assignment, overdue against the reply target, notifications, audit log. | Working days ignore public holidays (owner decision). | Owner: business calendar. |
-| Staff/admin workflows | 🟡 Admin case page, filters, overdue list; admins are emailed about new enquiries, replies, estimate decisions, cancellations and Contact messages (no private details in the email). | Only two roles (member, admin); no team-limited staff accounts. | Owner decision on staff roles. |
+| Enquiry/case management | ✅ References, full status list with history, customer messages, private internal notes, next step, estimate with decision, assignment, notifications, audit log; overdue counted in working days (Sun–Thu, minus national holidays and the holidays an admin adds). | — | Admin: add each year's moving holidays (Eid, Puja…) in Site & contact info. |
+| Staff/admin workflows | ✅ Admin case page, filters, overdue list; staff accounts limited to chosen services (server-checked, two-step sign-in required), set in Admin → Users; the team is emailed about new enquiries, replies, estimate decisions and cancellations of their services (no private details in the email). | — | — |
 | AI assistant | ✅ Demo and live modes, clearly labelled; all six services; emergency, job-fraud and legal-limit rules; grounded in published listings and FAQs. | — | — |
 | Pricing/orders/payments | ✅ Price list, orders, receipts, refunds; sandbox and SSLCommerz; accepted enquiry estimates can be paid. | — | — |
 | Email | ✅ Real email from a Gmail account through the Gmail API (works on Render's free plan); Admin → Email shows the sender, a test button and the recently sent emails. | About 500 emails a day (Gmail limit). | — |
 | English/Bangla localization | ✅ All customer pages, emails and notifications; tests check that every key exists in both. | — | Keep the rule: every customer text in `en.js` and `bn.js`. |
-| Bangladesh-specific content | ✅ Asia/Dhaka times, taka with lakh grouping, +880 numbers, BOESL/BMET, Bangla service options. | Holiday calendar (owner). | Owner: business calendar. |
-| Demo data and presentation journeys | 🟡 `demo:live` with students and five service scenarios; `docs/PRESENTATION_GUIDE.md`. | Not yet added to the live database. | Owner: `npm run demo:live -- --add` with `DEMO_PASSWORD` set. |
+| Bangladesh-specific content | ✅ Asia/Dhaka times, taka with lakh grouping, +880 numbers, BOESL/BMET, Bangla service options, Sunday–Thursday working week with Bangladesh holidays. | — | — |
+| Demo data and presentation journeys | ✅ `demo:live` with students, five service scenarios and a staff member; `docs/PRESENTATION_GUIDE.md`. | — | Publish the fictional listings just before presenting; unpublish after. |
 | Security/privacy/accessibility | ✅ Server-side role checks, private files with signed links, rate limits, CSP (only Google's sign-in addresses added), two-step admin sign-in; axe and icon-contrast checks in a real browser on every listed page, light and dark. | — | — |
 | Tests/deployment/documentation | ✅ Backend (node:test), frontend (Vitest), e2e (real browser), CI on every push; Vercel + Render + Atlas; README, deployment, security and presentation guides. | — | — |
 
@@ -59,12 +59,12 @@ Chosen by dependency and presentation impact:
 - [x] 7g. Country pages (`/destinations/<country>`) hold everything in a country: study and research listings and the five services' options, with photos, one filter row and a free "Ask about this" link. The homepage lists countries; its separate opportunities section moved into them. Every page is checked in a real browser (`e2e/tests/tap-and-overlap-phone.test.js` and `-desktop.test.js`): buttons and links work wherever they are tapped and no text overlaps, in English and Bangla, on phones and desktops, admin pages included.
 - [x] 7f. More real content: 16 fellowships, exchanges, courses, events and programmes as unverified drafts (`npm run import:opportunities -- <file>`); 21 more service options in English and Bangla, priced "Ask us" (`npm run services:sample -- --more`, done on the live site 15 December 2026).
 - [x] 8. Real email through Gmail (Brevo/Mailjet removed); admin email alerts; Sign in with Google live; Forgot password on the sign-in page; dark-mode icon fixes with an icon-contrast browser check; "Free help" in the top bar.
-- [ ] 7d. Staff roles and the holiday calendar: waiting for owner decisions.
+- [x] 7d. Staff roles (team members limited to chosen services) and the Bangladesh working-day calendar.
 
 ## Decisions that need the owner
 
-- Separate staff roles (for example a medical-team account that sees only medical cases).
-- The business calendar for "2 working days" (weekly days off and public holidays).
+- ~~Separate staff roles~~: decided 19 December 2026: staff accounts limited to chosen services.
+- ~~The business calendar for "2 working days"~~: decided 19 December 2026: Sunday to Thursday, minus Bangladesh public holidays.
 - ~~Running the enquiry migration on the live database~~: done on 15 December 2026 (no older requests needed upgrading; the old one-request-per-email index was removed).
 - Reviewing and publishing the 16 imported drafts (Admin → Opportunities): six are marked "Needs verification" for Bangladesh eligibility.
 - Adding the presentation demo to the live database (`npm run demo:live -- --add`, needs `DEMO_PASSWORD`).

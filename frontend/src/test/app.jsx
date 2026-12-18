@@ -249,7 +249,7 @@ export const aiSettings = {
   status: { mode: "openai", demo: false, live: true, provider: "openai", model: "gpt-5.4-mini", busy: false, available: true },
 };
 
-const adminRoutes = {
+export const adminRoutes = {
   "GET /admin/service-waitlist": { body: { entries: [waitlistEntry], total: 1, page: 1, pages: 1, counts: { medical: { total: 1, new: 1, open: 1 }, travel: { total: 0, new: 0, open: 0 }, jobs: { total: 2, new: 0, open: 2 }, academic: { total: 0, new: 0, open: 0 }, relocation: { total: 0, new: 0, open: 0 } } } },
   "GET /admin/service-waitlist/wl1": { body: { enquiry: enquiryCase, admins: [{ _id: "a1", fullName: "Rahim Admin" }] } },
   "GET /admin/service-options": { body: { options: [{ ...serviceOptions[0], status: "published", sortOrder: 0, sample: true }, { ...serviceOptions[1], status: "draft", sortOrder: 1 }], counts: { medical: { total: 2, published: 1 }, travel: { total: 0, published: 0 }, jobs: { total: 5, published: 5 }, academic: { total: 0, published: 0 }, relocation: { total: 0, published: 0 } } } },

@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { enquiryStats } from "./enquiryController.js";
 import User from "../models/user.js";
+import ServiceInterest, { SERVICE_KINDS } from "../models/serviceInterest.js";
+import { z } from "zod";
 import Opportunity from "../models/opportunity.js";
 import Category from "../models/category.js";
 import DocumentTemplate from "../models/documentTemplate.js";
@@ -164,6 +166,11 @@ export const getStats = async (req, res) => {
   }
 };
 
+const staffAccessSchema = z.object({
+  staff: z.boolean(),
+  services: z.array(z.enum(SERVICE_KINDS, { error: "Choose services from the list" })).max(SERVICE_KINDS.length).optional(),
+}).strict().refine((v) => !v.staff || (v.services && v.services.length > 0), "Choose at least one service for a staff member");
+
 // GET /api/admin/users?search=ali&page=1  -> user list with search and pages
 export const getUsers = async (req, res) => {
   try {
@@ -209,6 +216,45 @@ export const toggleUserStatus = async (req, res) => {
     res.json({ user });
   } catch (error) {
     console.error("Status error:", error.message);
+    res.status(500).json({ message: "Could not update the user" });
+  }
+};
+
+// PATCH /api/admin/users/:id/staff  { staff: true, services: ["medical"] } or { staff: false }
+// Makes a customer account a staff account that sees ONLY the enquiries of those services (and
+// nothing else in the admin area), changes the services, or makes it a customer account again.
+// Admin accounts are not changed here. Staff need two-step sign-in before the team area opens.
+export const setStaffAccess = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid user id" });
+    const parsed = staffAccessSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    if (user.role === "admin") return res.status(400).json({ message: "Admin accounts already see every service" });
+
+    const { staff, services = [] } = parsed.data;
+    const before = user.role === "staff" ? [...(user.staffServices || [])] : null;
+    if (staff) {
+      user.role = "staff";
+      user.staffServices = [...new Set(services)];
+      // Cases of services they no longer handle go back to "not assigned".
+      await ServiceInterest.updateMany({ assignedTo: user._id, service: { $nin: user.staffServices } }, { $set: { assignedTo: null } });
+    } else {
+      user.role = "applicant";
+      user.staffServices = undefined;
+      // Cases they were handling go back to "not assigned", so nobody waits on them.
+      await ServiceInterest.updateMany({ assignedTo: user._id }, { $set: { assignedTo: null } });
+    }
+    await user.save();
+    await audit(req, {
+      action: staff ? "user.staff" : "user.staff.remove", targetType: "user", targetId: user._id,
+      summary: staff ? `Made ${user.email} staff for: ${user.staffServices.join(", ")}` : `Made ${user.email} a customer account again`,
+      details: { before, after: staff ? user.staffServices : null },
+    });
+    res.json({ user });
+  } catch (error) {
+    console.error("Staff access error:", error.message);
     res.status(500).json({ message: "Could not update the user" });
   }
 };

@@ -7,6 +7,7 @@ import ProfileForm from "../components/settings/ProfileForm";
 import StudyProfileForm from "../components/settings/StudyProfileForm";
 import ServiceInterestsForm from "../components/settings/ServiceInterestsForm";
 import { wantsStudy } from "../lib/services";
+import { isTeam } from "../lib/roles";
 import TwoFactorSettings from "../components/settings/TwoFactorSettings";
 import PasswordForm from "../components/settings/PasswordForm";
 import EmailForm from "../components/settings/EmailForm";
@@ -49,6 +50,7 @@ export default function SettingsPage() {
   ];
 
   const isAdmin = user.role === "admin";
+  const team = isTeam(user); // admins and staff need two-step sign-in
   // The sections, in order; the quick links at the top jump to them.
   const sections = [
     { id: "profile", icon: UserRound, title: t("settings.profile") },
@@ -57,7 +59,7 @@ export default function SettingsPage() {
     ...(wantsStudy(user) ? [{ id: "study-profile", icon: GraduationCap, title: t("settings.studyProfile") }] : []),
     { id: "change-email", icon: Mail, title: t("settings.email") },
     { id: "password", icon: KeyRound, title: t("settings.password") },
-    ...(isAdmin ? [{ id: "two-step", icon: ShieldCheck, title: t("tfs.title") }] : []),
+    ...(team ? [{ id: "two-step", icon: ShieldCheck, title: t("tfs.title") }] : []),
     ...(isAdmin ? [{ id: "admin-phone", icon: Smartphone, title: t("phone.title") }] : []),
     { id: "notifications", icon: Bell, title: t("settings.notifications") },
     { id: "your-data", icon: Database, title: t("settings.data") },
@@ -80,7 +82,7 @@ export default function SettingsPage() {
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-3xl font-semibold md:text-4xl">{t("settings.title")}</h1>
               <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold text-white">
-                {isAdmin ? t("settings.admin") : t("settings.applicant")}
+                {isAdmin ? t("settings.admin") : user.role === "staff" ? t("settings.staff") : t("settings.applicant")}
               </span>
             </div>
             <p className="mt-1 break-words text-sm font-medium text-white/90">{user.fullName} · {user.email}</p>
@@ -131,8 +133,8 @@ export default function SettingsPage() {
           <PasswordForm />
         </Section>
 
-        {/* Feature 2: two-step sign-in for admins ("/settings#two-step") */}
-        {isAdmin && (
+        {/* Feature 2: two-step sign-in for admins and staff ("/settings#two-step") */}
+        {team && (
           <Section id="two-step" icon={icon("two-step")} title={t("tfs.title")} description={t("tfs.description")}>
             <TwoFactorSettings />
           </Section>

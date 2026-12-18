@@ -25,6 +25,7 @@ export const publicUser = (user) => ({
   fullName: user.fullName,
   email: user.email,
   role: user.role,
+  ...(user.role === "staff" && { staffServices: user.staffServices || [] }),
   emailVerified: Boolean(user.emailVerified),
   language: user.language || "en",
   serviceInterests: user.serviceInterests || [],

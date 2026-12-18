@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { GraduationCap, MailCheck, MailQuestion, Search, X } from "lucide-react";
+import { GraduationCap, MailCheck, MailQuestion, Search, UserCog, X } from "lucide-react";
 import { api } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import AlumniDialog from "../../components/admin/AlumniDialog";
+import StaffDialog from "../../components/admin/StaffDialog";
+import { SERVICE_ADMIN_NAMES } from "../../lib/services";
 
 // "2026-11-17T..." -> "17 Nov 2026"
 const formatDate = (iso) =>
@@ -29,6 +31,26 @@ function AlumniButton({ u, onClick }) {
       className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-ink hover:bg-brand-soft"
     >
       <GraduationCap size={12} aria-hidden="true" /> {u.alumniOf ? `Alumni · ${u.alumniOf}` : "Alumni"}
+    </button>
+  );
+}
+
+// The role, and for staff the services they handle.
+function RoleBadge({ u }) {
+  if (u.role !== "staff") return <Badge tone={u.role === "admin" ? "brand" : "muted"}>{u.role === "applicant" ? "member" : u.role}</Badge>;
+  return <Badge tone="brand">staff · {(u.staffServices || []).map((k) => SERVICE_ADMIN_NAMES[k] || k).join(", ")}</Badge>;
+}
+
+// Staff access (members and staff; admins already see everything).
+function StaffButton({ u, onClick }) {
+  if (u.role === "admin") return null;
+  return (
+    <button
+      onClick={() => onClick(u)}
+      aria-label={u.role === "staff" ? `Change the staff access of ${u.fullName}` : `Make ${u.fullName} a staff member`}
+      className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-ink hover:bg-brand-soft"
+    >
+      <UserCog size={12} aria-hidden="true" /> {u.role === "staff" ? "Staff access" : "Make staff"}
     </button>
   );
 }
@@ -65,6 +87,7 @@ export default function AdminUsers() {
   const [busy, setBusy] = useState(false);    // true while the status change is saving
   const [notice, setNotice] = useState("");   // success message
   const [alumniTarget, setAlumniTarget] = useState(null); // the user whose alumni badge is being edited
+  const [staffTarget, setStaffTarget] = useState(null);   // the user whose staff access is being edited
 
   // DEBOUNCE: wait 350ms after the last keystroke before searching,
   // so we don't call the server on every single letter.
@@ -127,6 +150,14 @@ export default function AdminUsers() {
     setData((d) => ({ ...d, users: d.users.map((u) => (u._id === updated._id ? { ...u, alumniOf: updated.alumniOf } : u)) }));
     setNotice(updated.alumniOf ? `${updated.fullName} now has the alumni badge (${updated.alumniOf}).` : `The alumni badge of ${updated.fullName} was removed.`);
     setAlumniTarget(null);
+  };
+
+  const handleStaffSaved = (updated) => {
+    setData((d) => ({ ...d, users: d.users.map((u) => (u._id === updated._id ? { ...u, role: updated.role, staffServices: updated.staffServices } : u)) }));
+    setNotice(updated.role === "staff"
+      ? `${updated.fullName} is now staff for: ${(updated.staffServices || []).map((k) => SERVICE_ADMIN_NAMES[k] || k).join(", ")}.`
+      : `${updated.fullName} is a member account again.`);
+    setStaffTarget(null);
   };
 
   const { users } = data;
@@ -224,7 +255,7 @@ export default function AdminUsers() {
                       <p className="font-medium text-ink">{u.fullName}</p>
                       <p className="text-xs text-ink-muted">{u.email}</p>
                     </td>
-                    <td className="px-4 py-3"><Badge tone={u.role === "admin" ? "brand" : "muted"}>{u.role}</Badge></td>
+                    <td className="px-4 py-3"><RoleBadge u={u} /></td>
                     <td className="px-4 py-3">
                       <span className="flex flex-wrap gap-1.5">
                         <Badge tone={u.isActive ? "muted" : "danger"}>{u.isActive ? "Active" : "Deactivated"}</Badge>
@@ -235,6 +266,7 @@ export default function AdminUsers() {
                     <td className="px-4 py-3 text-right">
                       <span className="inline-flex flex-wrap items-center justify-end gap-2">
                         <AlumniButton u={u} onClick={setAlumniTarget} />
+                        <StaffButton u={u} onClick={setStaffTarget} />
                         <ActionButton u={u} isMe={u._id === me?._id} onClick={setTarget} />
                       </span>
                     </td>
@@ -256,10 +288,11 @@ export default function AdminUsers() {
                   <ActionButton u={u} isMe={u._id === me?._id} onClick={setTarget} />
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <Badge tone={u.role === "admin" ? "brand" : "muted"}>{u.role}</Badge>
+                  <RoleBadge u={u} />
                   <Badge tone={u.isActive ? "muted" : "danger"}>{u.isActive ? "Active" : "Deactivated"}</Badge>
                   <VerifiedBadge verified={u.emailVerified} />
                   <AlumniButton u={u} onClick={setAlumniTarget} />
+                  <StaffButton u={u} onClick={setStaffTarget} />
                   <span className="text-xs text-ink-muted">Joined {formatDate(u.createdAt)}</span>
                 </div>
               </li>
@@ -289,6 +322,7 @@ export default function AdminUsers() {
         </div>
       )}
 
+      <StaffDialog key={staffTarget?._id || "staff-closed"} user={staffTarget} onSaved={handleStaffSaved} onClose={() => setStaffTarget(null)} />
       <AlumniDialog key={alumniTarget?._id || "closed"} user={alumniTarget} onSaved={handleAlumniSaved} onClose={() => setAlumniTarget(null)} />
 
       {/* The confirm popup. It shows when "target" is a user. */}

@@ -382,3 +382,29 @@ export async function removeDemoEnquiries() {
   const { deletedCount } = await ServiceInterest.deleteMany({ demo: true });
   return { customers: users.length, enquiries: deletedCount };
 }
+
+// ---------- a staff member, for the "team" part of the presentation ----------
+// Handles medical and travel requests only (Admin -> Users shows "staff · Medical treatment,
+// Travel"). Like every team account, the first sign-in asks them to turn on two-step sign-in with
+// an authenticator app; there is no way around it, so the demo account is as safe as a real one.
+export const DEMO_STAFF = { fullName: "Mehnaz Chowdhury", email: "mehnaz.chowdhury@example.com", staffServices: ["medical", "travel"] };
+
+export async function addDemoStaff({ password }) {
+  if (await User.exists({ email: DEMO_STAFF.email })) return { added: false, email: DEMO_STAFF.email };
+  await User.create({ ...DEMO_STAFF, password, role: "staff", emailVerified: true, language: "en" });
+  return { added: true, email: DEMO_STAFF.email };
+}
+
+export const demoStaffStatus = async () => User.countDocuments({ email: DEMO_STAFF.email, role: "staff" });
+
+// Removes the staff account (cases it was handling become "not assigned"). Only the demo email,
+// and only while it is a staff account: a real account is never touched.
+export async function removeDemoStaff() {
+  const { default: ServiceInterest } = await import("../models/serviceInterest.js");
+  const { removeUserAndData } = await import("./accountDeletion.js");
+  const staff = await User.findOne({ email: DEMO_STAFF.email, role: "staff" }).select("_id").lean();
+  if (!staff) return 0;
+  await ServiceInterest.updateMany({ assignedTo: staff._id }, { $set: { assignedTo: null } });
+  await removeUserAndData(staff._id);
+  return 1;
+}

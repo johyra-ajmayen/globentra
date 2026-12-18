@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { Menu, X, ShieldCheck, LogOut, Moon, Sun } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { ASK_FOR_HELP, publicLinks, userLinkGroups } from "../lib/navLinks";
+import { isStaff, isTeam, teamHome } from "../lib/roles";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
 import NotificationBell from "./NotificationBell";
@@ -71,7 +72,7 @@ const NavBar = () => {
                 <div className="h-9 w-32 animate-pulse rounded-full bg-line" />
               ) : user ? (
                 <>
-                  {user.role !== "admin" && (
+                  {!isTeam(user) && (
                     <Link to={ASK_FOR_HELP} className="rounded-full bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-hover">
                       {t("nav.askFree")}
                     </Link>
@@ -108,7 +109,7 @@ const NavBar = () => {
           // Inside the pinned top bar: it scrolls by itself when taller than the screen, so the last
           // links (Profile & Settings, Log out) can always be reached.
           <div id="mobile-menu" className="mt-3 max-h-[calc(100dvh-5rem)] space-y-1 overflow-y-auto overscroll-contain border-t border-line pb-2 pt-3 text-sm min-[1120px]:hidden">
-            {user?.role !== "admin" && (
+            {!isTeam(user) && (
               <Link to={ASK_FOR_HELP} onClick={closeMenu}
                 className="mb-2 flex min-h-11 items-center justify-center rounded-full bg-brand px-4 py-2 font-medium text-white hover:bg-brand-hover">
                 {t("nav.askFree")}
@@ -129,10 +130,10 @@ const NavBar = () => {
             {user ? (
               <>
                 <p className="px-3 py-1 text-xs text-ink-muted">{t("nav.signedInAs", { name: user.fullName })}</p>
-                {user.role === "admin" && (
-                  <Link to="/admin" onClick={closeMenu}
+                {isTeam(user) && (
+                  <Link to={teamHome(user)} onClick={closeMenu}
                     className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-ink hover:bg-brand-soft">
-                    <ShieldCheck size={16} /> {t("nav.adminDashboard")}
+                    <ShieldCheck size={16} /> {t(isStaff(user) ? "nav.teamArea" : "nav.adminDashboard")}
                   </Link>
                 )}
                 {userLinkGroups.map((group) => (

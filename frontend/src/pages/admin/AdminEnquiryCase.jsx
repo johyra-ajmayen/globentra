@@ -4,11 +4,13 @@ import { api } from "../../lib/api";
 import { downloadProtectedFile } from "../../lib/downloadFile";
 import { ATTACHMENT_ACCEPT, attachmentProblem, fileSizeLabel, sendForm } from "../../lib/support";
 import Badge from "../../components/Badge";
+import { useAuth } from "../../context/AuthContext";
+import { isStaff } from "../../lib/roles";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { ENQUIRY_STATUS_ADMIN, ENQUIRY_DETAIL_ADMIN, FINAL_ENQUIRY_STATUSES, SERVICE_ADMIN_NAMES } from "../../lib/services";
 
 // One service enquiry ("case") for an admin: who asked and what, the conversation with the
-// customer, private notes (only admins see them), status with a reason, the next step the
+// customer, private notes (only the team sees them), status with a reason, the next step the
 // customer sees, who handles it, and an estimate in taka the customer accepts or declines.
 // Backend: controllers/enquiryController.js. Admin pages stay in English.
 
@@ -55,6 +57,8 @@ function Section({ title, hint, children }) {
 }
 
 export default function AdminEnquiryCase({ id, onBack, onChanged }) {
+  const { user } = useAuth();
+  const canDelete = !isStaff(user); // deleting a request is for admins only (the server checks too)
   const [state, setState] = useState({ id: "", data: null, error: "" });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -211,7 +215,7 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
                   <label htmlFor="case-file" className="block text-sm font-medium text-ink">Attach a picture or PDF (optional, max 5 MB)</label>
                   <input key={fileKey} id="case-file" type="file" accept={ATTACHMENT_ACCEPT} onChange={(e) => setReply({ ...reply, file: e.target.files?.[0] || null })}
                     className="mt-1 block w-full text-sm text-ink-muted file:mr-3 file:min-h-10 file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:text-ink" />
-                  <p className="mt-1 text-xs text-ink-muted">For example a checklist or a proposal. Only this customer and admins can open it.</p>
+                  <p className="mt-1 text-xs text-ink-muted">For example a checklist or a proposal. Only this customer and the team can open it.</p>
                 </div>
                 <button type="submit" disabled={busy === "message"} className={primary}><Send size={15} aria-hidden="true" /> Send message</button>
               </form>
@@ -292,7 +296,7 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
               </div>
               {form.status !== enquiry.status && (
                 <div>
-                  <label htmlFor="case-reason" className="block text-sm font-medium text-ink">Reason (only admins see it)</label>
+                  <label htmlFor="case-reason" className="block text-sm font-medium text-ink">Reason (only the team sees it)</label>
                   <input id="case-reason" value={form.reason} onChange={(e) => setUpdate({ ...form, reason: e.target.value })} maxLength={300} className={inputClass} />
                 </div>
               )}
@@ -304,14 +308,14 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
                 <label htmlFor="case-assigned" className="block text-sm font-medium text-ink">Handled by</label>
                 <select id="case-assigned" value={form.assignedTo} onChange={(e) => setUpdate({ ...form, assignedTo: e.target.value })} className={inputClass}>
                   <option value="">Nobody yet</option>
-                  {data.admins.map((a) => <option key={a._id} value={a._id}>{a.fullName}</option>)}
+                  {data.admins.map((a) => <option key={a._id} value={a._id}>{a.fullName}{a.role === "staff" ? " (staff)" : ""}</option>)}
                 </select>
               </div>
               <button type="submit" disabled={busy === "update"} className={primary}>Save</button>
             </form>
           </Section>
 
-          <Section title="Internal notes" hint="Only admins see these. Never sent to the customer.">
+          <Section title="Internal notes" hint="Only the team sees these. Never sent to the customer.">
             {enquiry.notes.length === 0 ? <p className="text-sm text-ink-muted">No notes yet.</p> : (
               <ul className="space-y-2">
                 {enquiry.notes.map((n) => (
@@ -344,9 +348,11 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
             </ol>
           </Section>
 
-          <button type="button" onClick={() => setDeleting(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm text-danger-text hover:border-danger-text">
-            <Trash2 size={15} aria-hidden="true" /> Delete this request
-          </button>
+          {canDelete && (
+            <button type="button" onClick={() => setDeleting(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm text-danger-text hover:border-danger-text">
+              <Trash2 size={15} aria-hidden="true" /> Delete this request
+            </button>
+          )}
         </div>
       </div>
 

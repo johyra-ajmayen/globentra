@@ -90,7 +90,7 @@ describe("Admin service requests", () => {
     expect(sent(fake, "POST", "/admin/service-waitlist/wl1/notes")[0].body).toEqual({ body: "Budget about 8 lakh" });
 
     await user.selectOptions(screen.getByLabelText("Status"), "under-review");
-    await user.type(screen.getByLabelText("Reason (only admins see it)"), "Report received by WhatsApp");
+    await user.type(screen.getByLabelText("Reason (only the team sees it)"), "Report received by WhatsApp");
     await user.type(screen.getByLabelText("Next step for the customer"), "We are checking hospitals.");
     await user.selectOptions(screen.getByLabelText("Handled by"), "a1");
     await user.click(screen.getByRole("button", { name: "Save" }));

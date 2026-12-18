@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
 import { LogoMark } from "../components/Logo";
 import LanguageToggle from "../components/LanguageToggle";
+import { isTeam, teamHome } from "../lib/roles";
 import { useLanguage } from "../context/LanguageContext";
 
 // One shared style for all input boxes, using our colour roles (works in light and dark)
@@ -43,7 +44,7 @@ export default function AuthPage({ initialMode = "login" }) {
 
   // Admins go to the admin area. Everyone else returns to where they came from,
   // or to their own dashboard.
-  const finish = (user) => navigate(user.role === "admin" ? "/admin" : from ? `${from.pathname}${from.search}` : "/dashboard");
+  const finish = (user) => navigate(isTeam(user) ? teamHome(user) : from ? `${from.pathname}${from.search}` : "/dashboard");
 
   // Runs when the user clicks the submit button
   const handleSubmit = async (e) => {

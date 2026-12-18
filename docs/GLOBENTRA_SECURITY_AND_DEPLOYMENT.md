@@ -167,6 +167,23 @@ Admins turn it on in **Profile & settings → Two-step sign-in** (`backend/src/u
 - Turning it on signs out every other device; turning it off needs the password and a code.
 - Turning it on, off and new recovery codes are recorded in the activity log.
 
+## Staff accounts (least privilege)
+
+Besides customers ("applicant") and admins there is a **staff** role, given in Admin → Users
+(`PATCH /api/admin/users/:id/staff`, admins only, recorded in the activity log). A staff member
+handles the service enquiries of the services an admin chose (for example medical and travel):
+
+- Only the enquiry routes accept staff (`teamOnly` in `middleware/authMiddleware.js`); every
+  other admin route still needs the admin role, so staff cannot see users, orders, documents,
+  payments, settings or the activity log.
+- Every enquiry request is checked against the staff member's services on the server: a list shows
+  only those services, and another service's case answers "not found" (the same as a wrong id),
+  for reading, messages, notes, files, status and estimates. Deleting a request is admin-only.
+- Staff need **two-step sign-in** before the team area opens, like admins: they can read private
+  medical questions and family plans.
+- Alerts about an enquiry go to the admins and the staff of that service only.
+- Removing staff access (or a service) un-assigns the cases they were handling.
+
 ## Password reset and email verification (mock email)
 
 - **Forgot password** gives the same answer whether or not the email exists. The link works
