@@ -240,6 +240,57 @@ describe("Services", () => {
     expect(document.activeElement).toBe(search);
   }, 20000);
 
+  it("a package at one fixed price: honest one-by-one total, chosen onto the form, sent with the request", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/services/travel", student, {
+      routes: { "POST /services/interest": { status: 201, body: { message: "Thank you!", reference: "TRV-1003", added: false, signedIn: true, packaged: true } } },
+    });
+    const packages = await screen.findByRole("region", { name: "Packages at one fixed price" });
+    const card = within(packages).getByRole("article", { name: "Complete trip planner" });
+    expect(card).toHaveTextContent("৳3,000");
+    expect(card).toHaveTextContent("fixed price");
+    expect(card).toHaveTextContent("৳3,700 if bought one by one");
+    expect(card).toHaveTextContent("Day-by-day itinerary");
+    expect(card).toHaveTextContent("Not included");
+    expect(card).toHaveTextContent("Visa fees, flights and hotels");
+
+    await user.click(within(card).getByRole("button", { name: "Choose the package Complete trip planner" }));
+    const form = screen.getByRole("region", { name: "Ask for free help" });
+    expect(within(form).getByText(/Package: Complete trip planner, ৳3,000 fixed price/)).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: /is chosen/ })).toHaveAttribute("aria-pressed", "true");
+
+    await user.type(within(form).getByLabelText("What do you need?"), "A family trip to Malaysia in March");
+    await user.click(within(form).getByRole("button", { name: "Send my request" }));
+    expect(sent(fake, "POST", "/services/interest")[0].body.package).toBe("pk1");
+    expect(await screen.findByText(/Your package is on My enquiries, waiting for your decision/)).toBeInTheDocument();
+  }, 20000);
+
+  it("a package can be removed from the form, and a visitor is told to sign in to accept it", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/services/travel", null, {
+      routes: { "POST /services/interest": { status: 201, body: { message: "Thank you!", reference: "TRV-1004", added: false, signedIn: false } } },
+    });
+    const packages = await screen.findByRole("region", { name: "Packages at one fixed price" });
+    await user.click(within(packages).getByRole("button", { name: "Choose the package Complete trip planner" }));
+    const form = screen.getByRole("region", { name: "Ask for free help" });
+    expect(within(form).getByText(/To accept and pay, sign in or create an account/)).toBeInTheDocument();
+    await user.click(within(form).getByRole("button", { name: "Remove the package “Complete trip planner” from your request" }));
+    expect(within(form).queryByText(/Package: Complete trip planner/)).not.toBeInTheDocument();
+    await user.type(within(form).getByLabelText("Your name"), "Rahim Uddin");
+    await user.type(within(form).getByLabelText("Your email"), "rahim@test.local");
+    await user.type(within(form).getByLabelText("What do you need?"), "Ideas for a trip to Nepal in April");
+    await user.click(within(form).getByRole("button", { name: "Send my request" }));
+    expect(await screen.findByText(/Your reference is TRV-1004/)).toBeInTheDocument();
+    expect(sent(fake, "POST", "/services/interest")[0].body.package).toBeUndefined();
+  }, 20000);
+
+  it("a package from the Pricing page link is chosen on arrival; in Bangla it shows its Bangla text", async () => {
+    await renderApp("/services/travel?package=pk1", null, { lang: "bn" });
+    const form = await screen.findByRole("region", { name: "বিনামূল্যে সাহায্য চান" });
+    expect(await within(form).findByText(/সম্পূর্ণ ভ্রমণ পরিকল্পনা/)).toBeInTheDocument();
+    expect(screen.getByText("দিনভিত্তিক ভ্রমণসূচি")).toBeInTheDocument();
+  }, 20000);
+
   it("a link from a country page opens with that option already chosen", async () => {
     await renderApp("/services/medical?country=India&option=so1", null, {
       routes: { "GET /services/options": { body: { options: serviceOptions } } },

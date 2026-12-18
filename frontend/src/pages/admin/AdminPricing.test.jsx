@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderApp, admin } from "../../test/app";
+import { renderApp, admin, servicePackage } from "../../test/app";
 
 const sent = (fake, method, path) => fake.calls.filter((c) => c.method === method && c.path === path);
 const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString();
@@ -38,6 +38,46 @@ describe("Admin pricing offers", () => {
     expect(body.startsAt).toBe("2027-02-28T18:00:00.000Z");
     expect(body.endsAt).toBe("2027-03-10T17:59:59.000Z");
   });
+
+  it("lists service packages, edits a price, hides one and adds one with its Bangla version", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/admin/pricing", admin, {
+      routes: {
+        "PATCH /admin/service-packages/pk1": { body: { package: { ...servicePackage, price: 2800 } } },
+        "PATCH /admin/service-packages/pk2": { body: { package: { ...servicePackage, _id: "pk2", status: "published" } } },
+        "POST /admin/service-packages": { status: 201, body: { package: { ...servicePackage, _id: "pk3", title: "Weekend in Sylhet" } } },
+      },
+    });
+    const section = await screen.findByRole("region", { name: "Service packages" });
+    expect(section).toHaveTextContent("Complete trip planner · ৳3,000");
+    expect(section).toHaveTextContent("৳3,700 one by one");
+    expect(within(section).getByText("Hidden")).toBeInTheDocument();
+
+    await user.click(within(section).getByRole("button", { name: "Edit Complete trip planner" }));
+    const price = within(section).getByLabelText("Package price (taka)");
+    await user.clear(price);
+    await user.type(price, "2800");
+    await user.click(within(section).getByRole("button", { name: "Save package" }));
+    const edit = sent(fake, "PATCH", "/admin/service-packages/pk1")[0].body;
+    expect(edit.price).toBe(2800);
+    expect(edit.parts[0]).toEqual({ name: "Day-by-day itinerary", price: 1200 });
+    expect(edit.bn.parts).toHaveLength(4);
+    expect(await within(section).findByText(/Quotes already sent keep their price/)).toBeInTheDocument();
+
+    await user.click(within(section).getByRole("button", { name: "Publish Safe job application pack" }));
+    expect(sent(fake, "PATCH", "/admin/service-packages/pk2")[0].body).toEqual({ status: "published" });
+
+    await user.click(within(section).getByRole("button", { name: "Add a package" }));
+    await user.selectOptions(within(section).getByLabelText("Service"), "travel");
+    await user.type(within(section).getByLabelText("Package price (taka)"), "1500");
+    await user.type(within(section).getByLabelText("Title"), "Weekend in Sylhet");
+    await user.type(within(section).getByLabelText("Summary"), "A two-day plan with transport and a hotel shortlist.");
+    await user.type(within(section).getByLabelText("What the package includes"), "Two-day plan | 800{enter}Hotel shortlist");
+    await user.click(within(section).getByRole("button", { name: "Save package" }));
+    const created = sent(fake, "POST", "/admin/service-packages")[0].body;
+    expect(created).toMatchObject({ service: "travel", price: 1500, title: "Weekend in Sylhet", status: "published" });
+    expect(created.parts).toEqual([{ name: "Two-day plan", price: 800 }, { name: "Hotel shortlist", price: null }]);
+  }, 20000);
 
   it("lists offers with their state and deletes one after confirming", async () => {
     const user = userEvent.setup();

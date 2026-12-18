@@ -144,6 +144,13 @@ export const myEnquiry = {
   replyDueAt: "2026-12-03T04:00:00Z", firstReplyAt: "2026-12-02T05:00:00Z", needsAction: true, demo: false,
   createdAt: "2026-12-01T04:00:00Z", lastActivityAt: "2026-12-02T05:00:00Z",
 };
+export const servicePackage = {
+  _id: "pk1", service: "travel", title: "Complete trip planner", price: 3000, separateTotal: 3700, sortOrder: 1, status: "published",
+  summary: "A day-by-day plan, flight and hotel options and a visa document check.", duration: "About 3 working days", tag: "Popular with families",
+  parts: [{ name: "Day-by-day itinerary", price: 1200 }, { name: "Flight and hotel options", price: 1000 }, { name: "Visa document check", price: 1200 }, { name: "Insurance guidance", price: 300 }],
+  excludes: ["Visa fees, flights and hotels"],
+  bn: { title: "সম্পূর্ণ ভ্রমণ পরিকল্পনা", summary: "দিনভিত্তিক পরিকল্পনা।", parts: ["দিনভিত্তিক ভ্রমণসূচি", "বিমান ও হোটেলের বিকল্প", "ভিসার কাগজপত্র যাচাই", "বিমা পরামর্শ"], excludes: ["ভিসা ফি, বিমান ভাড়া ও হোটেল"], duration: "প্রায় ৩ কর্মদিবস", tag: "" },
+};
 const myEnquirySummary = {
   reference: "TRV-1002", service: "travel", status: "awaiting-decision", option: "", message: myEnquiry.message, nextStep: myEnquiry.nextStep, needsAction: true,
   quote: { status: "proposed", amount: 8000, title: "Bangkok family itinerary" }, demo: false, createdAt: myEnquiry.createdAt, lastActivityAt: myEnquiry.lastActivityAt,
@@ -163,6 +170,7 @@ const commonRoutes = {
   "GET /documents": { body: { documents: [template] } },
   "GET /guidance": { body: { entries: [{ _id: "g1", title: "Can I apply without GRE?", body: "Many programmes don't need it.", kind: "faq", category: "Admissions", order: 1, updatedAt: now }] } },
   "GET /auth/email-status": { body: { mode: "mock", devInbox: true } },
+  "GET /services/packages": { body: { packages: [servicePackage] } },
   "GET /assistant/status": { body: { mode: "mock", demo: true, available: true } },
   "GET /site-info": { body: { info: siteInfo, complete: true } },
   "GET /pricing": { body: { prices: [{ serviceType: "check", amount: 500, urgentSurcharge: 0, currency: "BDT" }], testMode: true } },
@@ -297,6 +305,7 @@ export const adminRoutes = {
   "GET /admin/offers": { body: { offers: [] } },
   "GET /admin/pricing": { body: { services: [{ serviceType: "check", price: { serviceType: "check", title: "Document Check", amount: 500, urgentSurcharge: 0, currency: "BDT", isActive: true } }, { serviceType: "correction", price: null }, { serviceType: "make", price: null }], testMode: true } },
   "GET /admin/activity": { body: { entries: [{ _id: "e1", action: "price.update", targetType: "price", summary: "Changed the Document Check price: free → BDT 500", actorName: "Rahim Admin", actorEmail: "admin@test.local", createdAt: now, details: { amountAfter: 500 } }], total: 1, page: 1, pages: 1 } },
+  "GET /admin/service-packages": { body: { packages: [servicePackage, { ...servicePackage, _id: "pk2", service: "jobs", title: "Safe job application pack", status: "draft", bn: {} }] } },
   "GET /admin/dev/emails": { body: { emails: [{ id: "m1", to: "amina@test.local", subject: "Verify your GLOBENTRA email", text: "Hello", sentAt: now }], mode: "mock" } },
   "GET /admin/documents": { body: { documents: [template], total: 1, page: 1, pages: 1, categories: ["CV & Resume"], summary: { totalAll: 1, active: 1, hidden: 0, byType: { cv: 1 }, byPurpose: { scholarship: 1 } } } },
   "GET /admin/document-requests": { body: { requests: [docRequest], total: 1, page: 1, pages: 1, counts: { total: 1, pending: 0, inReview: 0, needsInfo: 1, completed: 0, byService: { check: 1, correction: 0, make: 0 } } } },

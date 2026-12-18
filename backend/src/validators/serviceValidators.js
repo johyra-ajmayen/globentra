@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CONTACT_WAYS, DETAIL_KEYS, ENQUIRY_STATUSES, SERVICE_KINDS } from "../models/serviceInterest.js";
 import { OPTION_STATUSES } from "../models/serviceOption.js";
+import { PACKAGE_STATUSES } from "../models/servicePackage.js";
 
 const ALL_DETAIL_KEYS = [...new Set(Object.values(DETAIL_KEYS).flat())];
 
@@ -18,6 +19,7 @@ export const serviceInterestSchema = z.object({
   option: z.string().trim().max(150, "Option name is too long").optional().default(""), // the option asked about, if any
   message: z.string().trim().min(10, "Please tell us in a few words what you need (at least 10 characters)").max(1000, "Message is too long (max 1,000 characters)"),
   website: z.string().max(200).optional(), // hidden trap field: people leave it empty, bots fill it in
+  package: z.string().regex(/^[a-f\d]{24}$/i, "Choose a package from the list.").optional(), // a service package chosen on the page
 }).refine((d) => d.contactBy === "email" || d.phone.replace(/\D/g, "").length >= 6, {
   message: "Please enter your phone number so we can call or WhatsApp you.",
   path: ["phone"],
@@ -98,3 +100,33 @@ export const serviceOptionSchema = z.object(optionFields).refine(costsInOrder, c
 export const serviceOptionUpdateSchema = z.object(Object.fromEntries(
   Object.entries(optionFields).map(([key, rule]) => [key, (rule instanceof z.ZodDefault ? rule.unwrap() : rule).optional()])
 )).refine(costsInOrder, costsIssue);
+
+// Admin -> Pricing -> Service packages. An edit may send only some fields.
+const taka = z.number().int("Use whole taka").min(0, "A price can't be negative").max(10000000, "That price is too high");
+const packageFields = {
+  service: z.enum(SERVICE_KINDS, { message: "Choose a service." }),
+  title: z.string().trim().min(3, "Please enter a title").max(80, "Title is too long (max 80 characters)"),
+  summary: z.string().trim().min(10, "Please write a short summary (at least 10 characters)").max(300, "Summary is too long (max 300 characters)"),
+  parts: z.array(z.object({
+    name: z.string().trim().min(1, "A part of the package is empty").max(140, "Each part can have up to 140 characters"),
+    price: z.union([taka, z.null()]).optional().default(null),
+  })).min(1, "List at least one thing the package includes").max(8, "Up to 8 parts"),
+  excludes: z.array(z.string().trim().min(1, "A 'not included' item is empty").max(140, "Each 'not included' item can have up to 140 characters")).max(6, "Up to 6 'not included' items").optional().default([]),
+  price: taka,
+  duration: z.string().trim().max(60, "Duration is too long").optional().default(""),
+  tag: z.string().trim().max(30, "Label is too long (max 30 characters)").optional().default(""),
+  status: z.enum(PACKAGE_STATUSES).optional().default("published"),
+  sortOrder: z.number().int().min(0).max(9999).optional().default(0),
+  bn: z.object({
+    title: z.string().trim().max(100, "Bangla title is too long").optional().default(""),
+    summary: z.string().trim().max(420, "Bangla summary is too long").optional().default(""),
+    parts: z.array(z.string().trim().max(200, "Each Bangla part can have up to 200 characters")).max(8).optional().default([]),
+    excludes: z.array(z.string().trim().max(200, "Each Bangla 'not included' item can have up to 200 characters")).max(6).optional().default([]),
+    duration: z.string().trim().max(80, "Bangla duration is too long").optional().default(""),
+    tag: z.string().trim().max(30, "Bangla label is too long").optional().default(""),
+  }).optional().default({}),
+};
+export const servicePackageSchema = z.object(packageFields);
+export const servicePackageUpdateSchema = z.object(Object.fromEntries(
+  Object.entries(packageFields).map(([key, rule]) => [key, (rule instanceof z.ZodDefault ? rule.unwrap() : rule).optional()])
+));

@@ -12,6 +12,7 @@ export const AUDIT_TARGETS = [
   "support", // Phase 5: support tickets
   "service-interest", // Phase 6: requests for help with a service
   "service-option",   // Phase 6: options of a service (Admin -> Service options)
+  "service-package",  // service packages at one fixed price (Admin -> Pricing)
 ];
 
 const ONE_YEAR = 365 * 24 * 60 * 60;

@@ -4,6 +4,7 @@ import { screen, within } from "@testing-library/react";
 import PricingPage from "./PricingPage";
 import OrdersPage from "./OrdersPage";
 import { fakeBackend, renderWithRoutes } from "../test/utils";
+import { servicePackage } from "../test/app";
 
 describe("PricingPage", () => {
   it("shows each service's price, the urgent surcharge, and Free for unpriced services", async () => {
@@ -24,6 +25,19 @@ describe("PricingPage", () => {
     const methods = within(screen.getByRole("list", { name: "Ways to pay" })).getAllByRole("listitem").map((li) => li.textContent);
     expect(methods).toEqual(expect.arrayContaining(["bKash", "Nagad", "Rocket", "Visa", "Mastercard", "Internet banking"]));
     expect(screen.getByRole("link", { name: /Request this service: Make One/ })).toHaveAttribute("href", "/document-studio?service=make");
+  });
+
+  it("shows the service packages with their fixed price, each leading to its service page", async () => {
+    fakeBackend({
+      "GET /pricing": { body: { prices: [], testMode: false } },
+      "GET /services/packages": { body: { packages: [servicePackage] } },
+    });
+    renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
+    const section = await screen.findByRole("region", { name: "Packages for travel, treatment, jobs and moving abroad" });
+    const card = within(section).getByRole("article", { name: "Complete trip planner" });
+    expect(card).toHaveTextContent("Travel and tourism");
+    expect(card).toHaveTextContent("৳3,000");
+    expect(within(card).getByRole("link", { name: "Choose the package Complete trip planner" })).toHaveAttribute("href", "/services/travel?package=pk1#ask");
   });
 
   it("explains a loading problem and can try again", async () => {

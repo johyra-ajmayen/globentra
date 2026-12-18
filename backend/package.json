@@ -27,6 +27,7 @@
     "demo:live": "node src/seed/demoLive.js",
     "community:sample": "node src/seed/communitySample.js",
     "services:sample": "node src/seed/serviceOptionsSample.js",
+    "packages": "node src/seed/servicePackages.js",
     "storage:copy-to-bucket": "node src/seed/copyFilesToBucket.js",
     "migrate:enquiries": "node src/seed/migrateEnquiries.js",
     "gmail:token": "node src/seed/gmailToken.js"

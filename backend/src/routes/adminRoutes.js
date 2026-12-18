@@ -18,7 +18,7 @@ import { deleteContactMessage, getAdminSiteInfo, listContactMessages, updateCont
 import { adminCreateSlots, adminDeleteSlot, adminList as adminConsultations, adminUpdate as adminUpdateConsultation } from "../controllers/consultationController.js";
 import { adminAddQuestion, adminDeleteQuestion, adminListQuestions, adminUpdateQuestion } from "../controllers/interviewController.js";
 import { getAiSettings, testAiChat, updateAiSettings } from "../controllers/aiSettingsController.js";
-import { adminCreateOption, adminDeleteOption, adminListOptions, adminUpdateOption } from "../controllers/serviceController.js";
+import { adminCreateOption, adminCreatePackage, adminDeleteOption, adminDeletePackage, adminListOptions, adminListPackages, adminUpdateOption, adminUpdatePackage } from "../controllers/serviceController.js";
 import { adminAddNote, adminDeleteInterest, adminGetEnquiry, adminListWaitlist, adminSendMessage, adminEnquiryFileLink, adminSetQuote, adminUpdateInterest, adminWithdrawQuote } from "../controllers/enquiryController.js";
 import { adminGetTicket, adminListTickets, adminReply as adminReplyTicket, adminSetStatus as adminSetTicketStatus } from "../controllers/supportController.js";
 import {
@@ -205,6 +205,10 @@ router.post("/support/:id/messages", adminReplyTicket);
 router.patch("/support/:id", adminSetTicketStatus);
 // Services (Phase 6): deleting a request (admins only; the team routes are at the top) and options
 router.delete("/service-waitlist/:id", adminDeleteInterest);
+router.get("/service-packages", adminListPackages);
+router.post("/service-packages", adminCreatePackage);
+router.patch("/service-packages/:id", adminUpdatePackage);
+router.delete("/service-packages/:id", adminDeletePackage);
 router.get("/service-options", adminListOptions);
 router.post("/service-options", adminCreateOption);
 router.patch("/service-options/:id", adminUpdateOption);

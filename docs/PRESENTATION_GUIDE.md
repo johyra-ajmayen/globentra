@@ -37,6 +37,14 @@ The made-up listings are public while published (and search engines may pick the
 no longer say they are made up. Publish them just before presenting and run `--unpublish` right
 after, so no real student mistakes them for real scholarships.
 
+**Add the service packages** (once; they stay on the site as normal offers, and you can change
+every price in Admin → Pricing):
+
+```bash
+npm run packages              # shows what is there now
+npm run packages -- --add     # the five starting packages, one per service (skips any already there)
+```
+
 The demo enquiries get the next free references (for example `MED-1001` to `REL-1005`); the
 command prints them.
 
@@ -71,7 +79,51 @@ password and a code, and sees only Service requests for Medical treatment and Tr
 **Admin**: your own admin account. There is no demo admin, on purpose: a demo admin with a known
 password would be a way into the real site.
 
-## 3. Customer story (about 6 minutes)
+## 3. What the site does on its own (say this once, early)
+
+When anyone asks for help, the site moves the request forward without waiting for a person:
+
+1. **At once**: a reference (e.g. `TRV-1006`), a confirmation email, and an **automatic message**
+   on the enquiry saying by which date a person will reply (2 working days, Bangladesh time). It is
+   labelled "automatic" and does not count as the team's reply.
+2. **The journey**: every enquiry shows six steps (request received → first reply → options and
+   costs → you decide → we work on it → finished), with the date of each done step and the
+   **target date** of the next ones, counted in working days.
+3. **Get ready**: the service's checklist (passports, reports, CV…) on the enquiry. The customer
+   ticks what they have; the team sees the same ticks on the case.
+4. **Reminders** (the scheduled jobs): when the team has asked something or sent a price and the
+   customer has not answered for 3 working days, the customer gets one reminder (bell + email).
+   When an enquiry passes the 2-working-day target without a reply, the admins and the staff of
+   that service get one alert.
+5. **Ready replies** for the team: on a case, "Ready replies" fills in a well-written message for
+   that service in the customer's language (English or Bangla), which the team reads and sends.
+6. **Packages**: a customer who wants a price now chooses a package on the service page. It
+   arrives on the enquiry as a **fixed-price quote**: accept → pay (sandbox) → the team works.
+
+What is NOT automatic, on purpose: replies about a person's case, estimates for custom help, and
+status changes are written by a person. The site never pretends a person answered.
+
+## 4. Every service, end to end (about 1 to 2 minutes each)
+
+Use a second browser window (or a private window) for the admin, so you can show both sides of the
+same record.
+
+| Service | Customer side | Team side | Ends with |
+|---|---|---|---|
+| **Study** | Sign in as Rakib (Bangla). Explore → a listing → **Track** → **Apply** on the portal → "Did you apply?" → Yes. Show the checklist and deadline on My applications. Then Nusrat: offer stage with after-offer checklist. | Admin → Opportunities: the listing; Dashboard numbers. | Nusrat's offer, with next steps |
+| **Medical** | As a visitor on Medical, choose the **Treatment trip planning** package (৳4,500), then send the form. Show the reference, then sign in as Shirin: her X-ray request waits for her reply; reply with a PDF. | Open her case: journey, checklist ticks, the PDF (private link). **Ready replies → Ask for medical reports** (or answer). Send an estimate of hospital options. | Shirin accepts, pays (sandbox), status "In progress" |
+| **Travel** | Sign in as Mahmudul: his journey is at "You decide". Accept the ৳6,000 estimate → **Pay** → Paid. | His acceptance appears on the case; the history shows who did what. | "In progress", then set **Completed** with a next step |
+| **Jobs** | Sign in as Jamal (Bangla): the automatic message and the journey with the reply target. | Ready reply **Ask for CV and job wishes** (filled in Bangla) + an internal note about the ৳3 lakh agent. Status → Waiting for customer. | Jamal sees the question, the bell and an email |
+| **Academic** | Sign in as Sabrina: a fixed quote accepted, work in progress; tick her checklist. | The case shows her ticks; send an update with a file. | Set **Completed** |
+| **Relocation** | Sign in as Kamrul: a finished case with a document checklist and an honest "guidance, not legal advice" note. Show **Family move starter pack** on the Relocation page and on **Pricing**. | History of the finished case. | Closed; a new enquiry would start a new case |
+
+The **reminders** are sent by the scheduled jobs: every hour while the server is awake, and by the
+GitHub "Scheduled jobs" workflow (GitHub → Actions → Scheduled jobs → **Run workflow** runs it now).
+A reminder needs 3 working days of waiting, so in a live demo show one that is already due, or
+explain it with the test `backend/tests/enquiryAutomation.test.js`. Each reminder is sent once per
+wait, so running the jobs twice is safe.
+
+## 5. Customer story (about 6 minutes)
 
 1. **Homepage** (signed out). Point out the promise under the heading: free to ask, a reply
    within 2 working days, English or Bangla. Scroll to "What do you need help with?": six equal
@@ -101,7 +153,7 @@ password would be a way into the real site.
 8. Sign out, sign in as `globentra.team+shirin.akter@gmail.com` and show the medical case waiting for her
    reply, and the **notification** bell.
 
-## 4. Admin story (about 6 minutes)
+## 6. Admin story (about 6 minutes)
 
 1. **Sign in** with your admin account and the code from your authenticator app (two-step
    sign-in is required for admins).
@@ -132,7 +184,7 @@ Other admin areas you can show: opportunities (including the demo listings), Ser
 options and estimated prices per service), Document Templates, Pricing and Orders & Payments (sandbox payments),
 Messages, Consultations, Email.
 
-## 5. What is simulated and what is real
+## 7. What is simulated and what is real
 
 | Part | In the demo |
 |---|---|
@@ -142,9 +194,11 @@ Messages, Consultations, Email.
 | AI guide | **Demo mode** (`AI_PROVIDER=mock`, answers from GLOBENTRA data only) unless a live provider key is set; the guide says which. |
 | Demo portal | The "Apply" form of the demo universities sends nothing anywhere. |
 | Enquiries, messages, notes, estimates, statuses | **Real**: stored in the database, with real notifications. |
+| Automatic acknowledgement, journey dates, reminders | **Real**: made by the site from the enquiry and the working-day calendar; clearly labelled automatic. |
+| Service packages | **Real** offers at the prices in Admin → Pricing (starting prices you can change). Choosing one creates a fixed-price quote; paying it is sandbox unless SSLCommerz is live. |
 | Hospitals, employers, visa rules | Not claimed. The demo cases give general guidance and point to official sources. |
 
-## 6. After the presentation
+## 8. After the presentation
 
 ```bash
 npm run demo:live -- --unpublish   # hide the fictional listings again
@@ -157,7 +211,7 @@ and enquiries with the hidden demo flag. Real users and real enquiries are never
 sent as a visitor in step 4 of the customer story is not a demo record: delete it in
 Admin → Service requests if you don't want to keep it.
 
-## 7. Known limits (honest answers for questions)
+## 9. Known limits (honest answers for questions)
 
 - The **2-working-day target** counts Sunday to Thursday (Bangladesh time), without the fixed
   national holidays (Shaheed Day, Independence Day, Pohela Boishakh, May Day, Victory Day,

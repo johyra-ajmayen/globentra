@@ -5,6 +5,7 @@ import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { formatMoney } from "../../lib/money";
 import { serviceTypeLabels } from "../../lib/documentOptions";
+import AdminServicePackages from "./AdminServicePackages";
 
 const inputClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
@@ -379,6 +380,7 @@ export default function AdminPricing() {
       )}
 
       <OffersSection />
+      <AdminServicePackages />
     </div>
   );
 }

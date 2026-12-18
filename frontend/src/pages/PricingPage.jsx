@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { BadgePercent, CalendarClock, Check, FileSearch, FileText, PenLine, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { api } from "../lib/api";
+import PackageCard from "../components/services/PackageCard";
+import { localPackage } from "../lib/services";
 import { formatMoney } from "../lib/money";
 import { bestOffer, daysLeft, discountFor } from "../lib/offers";
 import { useLanguage } from "../context/LanguageContext";
@@ -56,6 +58,34 @@ function OfferBanner({ offer, now }) {
         </p>
       </div>
     </li>
+  );
+}
+
+// The service packages (medical, travel, jobs, academic, relocation) at their fixed prices. Each
+// card leads to its service page with the package chosen on the request form.
+function ServicePackagesSection() {
+  const { t, lang } = useLanguage();
+  const [packages, setPackages] = useState(null);
+  useEffect(() => {
+    let ignore = false;
+    api("/services/packages")
+      .then((d) => { if (!ignore) setPackages(d.packages || []); })
+      .catch(() => { if (!ignore) setPackages([]); });
+    return () => { ignore = true; };
+  }, []);
+  if (!packages?.length) return null;
+  return (
+    <section aria-labelledby="packages-heading" className="mt-14">
+      <div className="mx-auto max-w-2xl text-center">
+        <h2 id="packages-heading" className="text-2xl font-semibold text-ink md:text-3xl">{t("pricing.packagesTitle")}</h2>
+        <p className="mt-2 leading-7 text-ink-muted">{t("pricing.packagesIntro")}</p>
+      </div>
+      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {packages.map((p) => (
+          <PackageCard key={p._id} pkg={localPackage(p, lang)} showService chooseTo={`/services/${p.service}?package=${p._id}#ask`} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -182,6 +212,8 @@ export default function PricingPage() {
           })}
         </ul>
       )}
+
+      <ServicePackagesSection />
 
       <div className="mx-auto mt-12 grid max-w-4xl gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-line bg-surface p-5">

@@ -2,15 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import {
   ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Clock, Globe2, GraduationCap, HandHeart, Languages, Loader2,
-  Mail, MessageCircle, Phone, Search, Send, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Tag, X,
+  Mail, MessageCircle, PackageCheck, Phone, Search, Send, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Tag, X,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { setStructuredData } from "../lib/pageMeta";
 import ServiceArt from "../assets/illustrations/ServiceArt";
 import OptionCard from "../components/services/OptionCard";
+import PackageCard from "../components/services/PackageCard";
 import ServiceCover from "../components/services/ServiceCover";
 import { servicePhoto } from "../lib/placePhotos";
-import { ENQUIRY_DETAILS, SERVICES, localOption, serviceByKind } from "../lib/services";
+import { ENQUIRY_DETAILS, SERVICES, formatTaka, localOption, localPackage, serviceByKind } from "../lib/services";
 import { flagFor } from "../lib/countries";
 import { usePageTitle } from "../lib/usePageTitle";
 import { useAuth } from "../context/AuthContext";
@@ -169,7 +170,9 @@ const WAYS = [
 
 // option: the title of the option the person chose ("Ask about this"), or "". onClearOption
 // removes it.
-function RequestForm({ kind, option = "", optionLabel = option, onClearOption }) {
+// pkg: the service package chosen on the page ({ id, title, price }), or none. onClearPackage
+// removes it. The server turns it into a fixed-price quote on the enquiry.
+function RequestForm({ kind, option = "", optionLabel = option, onClearOption, pkg = null, onClearPackage }) {
   const { t, lang } = useLanguage();
   const user = useAuth()?.user; // filled in for signed-in people (the page is public)
   const [form, setForm] = useState({ name: user?.fullName || "", email: user?.email || "", phone: "", contactBy: "email", country: "", message: "", website: "" });
@@ -186,16 +189,16 @@ function RequestForm({ kind, option = "", optionLabel = option, onClearOption })
       const answers = Object.fromEntries(Object.entries(details).map(([k, v]) => [k, v.trim()]).filter(([k, v]) => v && detailKeys.includes(k)));
       const result = await api("/services/interest", {
         method: "POST",
-        body: { ...form, option, service: kind, language: lang, ...(Object.keys(answers).length ? { details: answers } : {}) },
+        body: { ...form, option, service: kind, language: lang, ...(Object.keys(answers).length ? { details: answers } : {}), ...(pkg?.id ? { package: pkg.id } : {}) },
       });
-      setState({ sending: false, error: "", done: { email: form.email.trim(), way: form.contactBy, reference: result?.reference || "", added: Boolean(result?.added), signedIn: Boolean(result?.signedIn) } });
+      setState({ sending: false, error: "", done: { email: form.email.trim(), way: form.contactBy, reference: result?.reference || "", added: Boolean(result?.added), signedIn: Boolean(result?.signedIn), packaged: Boolean(result?.packaged) } });
     } catch (err) {
       setState({ sending: false, error: err.message, done: null });
     }
   }
 
   if (state.done) {
-    const { reference, added, signedIn } = state.done;
+    const { reference, added, signedIn, packaged } = state.done;
     return (
       <div role="status" className="animate-fade-in mt-4 text-center">
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-soft text-brand-text">
@@ -207,6 +210,12 @@ function RequestForm({ kind, option = "", optionLabel = option, onClearOption })
         </p>
         {reference && !added && (
           <p className="mt-3 rounded-xl bg-brand-soft px-3 py-2 text-sm font-medium text-brand-text">{t("services.doneRef", { reference })}</p>
+        )}
+        {packaged && (
+          <p className="mt-3 flex items-start gap-2 rounded-xl border border-brand/30 px-3 py-2 text-left text-sm text-ink">
+            <PackageCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-brand-text" />
+            {signedIn ? t("services.donePackage") : t("services.donePackageVisitor", { email: state.done.email })}
+          </p>
         )}
         {reference && !signedIn && <p className="mt-3 text-xs leading-5 text-ink-muted">{t("services.followVisitor", { email: state.done.email })}</p>}
         <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -234,6 +243,19 @@ function RequestForm({ kind, option = "", optionLabel = option, onClearOption })
             <X size={14} aria-hidden="true" />
           </button>
         </p>
+      )}
+      {pkg?.id && (
+        <div className="animate-fade-in rounded-xl border border-brand/30 bg-brand-soft px-3 py-2 text-sm text-ink">
+          <p className="flex items-start gap-2">
+            <PackageCheck size={15} className="mt-0.5 shrink-0 text-brand-text" aria-hidden="true" />
+            <span className="min-w-0 flex-1">{t("services.packageOnForm", { title: pkg.title, price: formatTaka(lang, pkg.price) })}</span>
+            <button type="button" onClick={onClearPackage} aria-label={t("services.removePackage", { title: pkg.title })}
+              className="-m-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-white/60 hover:text-ink">
+              <X size={14} aria-hidden="true" />
+            </button>
+          </p>
+          {!user && <p className="mt-1 pl-6 text-xs text-ink-muted">{t("services.packageVisitor")}</p>}
+        </div>
       )}
       <div>
         <label htmlFor="sr-message" className={labelCls}>{t("services.message")}</label>
@@ -567,6 +589,42 @@ function ServiceOptions({ service, onAsk }) {
 
 // Budget filters, by the lowest estimated cost. Options priced "Ask us" only show under "Any".
 const BUDGETS = ["", "free", "low", "mid", "high"];
+// The service's packages (one fixed price for a set of help). Choosing one puts it on the form;
+// ?package=<id> (from the Pricing page) chooses it once the list is here. Nothing is shown when
+// the service has no published package, or the list could not load (asking stays possible).
+function ServicePackages({ kind, chosenId, onChoose }) {
+  const { t, lang } = useLanguage();
+  const [result, setResult] = useState({ kind: "", packages: [] });
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    let ignore = false;
+    api(`/services/packages?service=${kind}`)
+      .then((d) => { if (!ignore) setResult({ kind, packages: d.packages || [] }); })
+      .catch(() => { if (!ignore) setResult({ kind, packages: [] }); });
+    return () => { ignore = true; };
+  }, [kind]);
+  const loaded = result.kind === kind ? result.packages : null;
+  const wanted = params.get("package");
+  useEffect(() => {
+    if (!loaded || !wanted) return;
+    const p = loaded.find((x) => x._id === wanted);
+    setParams((prev) => { const next = new URLSearchParams(prev); next.delete("package"); return next; }, { replace: true, preventScrollReset: true });
+    if (p) onChoose(localPackage(p, lang), { keep: true }); // from a link: always chosen, never toggled off
+  }, [loaded, wanted, lang, onChoose, setParams]);
+  if (!loaded?.length) return null;
+  return (
+    <section aria-labelledby="svc-packages">
+      <h2 id="svc-packages" className="text-xl font-semibold text-ink">{t("services.packagesTitle")}</h2>
+      <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-muted">{t("services.packagesIntro")}</p>
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {loaded.map((p) => (
+          <PackageCard key={p._id} pkg={localPackage(p, lang)} chosen={p._id === chosenId} onChoose={onChoose} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function inBudget(o, budget) {
   const cost = o.costFrom ?? o.costTo;
   if (cost == null) return false;
@@ -595,9 +653,26 @@ function ServiceDetail({ service }) {
   // closes, and skipped if the person has already moved on to another field.
   const focusTimer = useRef(null);
   useEffect(() => () => clearTimeout(focusTimer.current), []);
+  // The package chosen on the page, if any (sent with the request as its id).
+  const [pkg, setPkg] = useState({ kind, id: "", title: "", price: 0 });
+  const chosenPkg = pkg.kind === kind && pkg.id ? pkg : null;
+  // p: the package in the reader's language. Choosing the chosen one again removes it (not when
+  // it comes from a link: keep).
+  function choosePackage(p, { keep = false } = {}) {
+    if (pkg.kind === kind && pkg.id === p._id) {
+      if (!keep) setPkg({ kind, id: "", title: "", price: 0 });
+      return;
+    }
+    setPkg({ kind, id: p._id, title: p.title, price: p.price });
+    goToForm();
+  }
   // o: the option in the reader's language; the request names it in English for the admin.
   function askAbout(o) {
     setOption({ kind, title: o.enTitle, label: o.title });
+    goToForm();
+  }
+  // Brings the form into view and puts the cursor in the message box.
+  function goToForm() {
     const panel = document.getElementById("ask");
     if (!panel) return;
     const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "auto" : "smooth";
@@ -671,6 +746,7 @@ function ServiceDetail({ service }) {
           </section>
 
           <ServiceOptions service={service} onAsk={askAbout} />
+          <ServicePackages kind={kind} chosenId={chosenPkg?.id || ""} onChoose={choosePackage} />
           <HowItWorks id="svc-how" />
           <ReadyChecklist kind={kind} count={ready} />
 
@@ -692,7 +768,8 @@ function ServiceDetail({ service }) {
           </h2>
           <p className="mt-1 text-sm text-ink-muted">{t("services.formIntro")}</p>
           {/* Starts again when the sign-in finishes loading, so the name and email are filled in. */}
-          <RequestForm key={`${kind}|${user?.email || ""}`} kind={kind} option={chosen.title} optionLabel={chosen.label} onClearOption={() => setOption({ kind, title: "", label: "" })} />
+          <RequestForm key={`${kind}|${user?.email || ""}`} kind={kind} option={chosen.title} optionLabel={chosen.label} onClearOption={() => setOption({ kind, title: "", label: "" })}
+            pkg={chosenPkg} onClearPackage={() => setPkg({ kind, id: "", title: "", price: 0 })} />
         </section>
       </div>
     </div>

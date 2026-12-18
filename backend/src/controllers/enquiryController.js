@@ -4,6 +4,7 @@ import ServiceInterest, {
   REFERENCE_PREFIX, SERVICE_KINDS, statusOf,
 } from "../models/serviceInterest.js";
 import User from "../models/user.js";
+import ServicePackage from "../models/servicePackage.js";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
 import { createOrderForEnquiry } from "../utils/payments.js";
 import { mimeForPath, receiveOptionalAttachment } from "../middleware/uploadMiddleware.js";
@@ -191,14 +192,45 @@ async function acknowledge(entry, language) {
   await entry.save();
 }
 
+// A chosen package as a quote on the enquiry: its title, fixed price, parts and exclusions in the
+// customer's language, valid 14 days. The enquiry keeps this copy, so editing or deleting the package
+// later changes nothing here. An estimate already waiting for a decision (or accepted) is kept.
+const PACKAGE_QUOTE_DAYS = 14;
+async function attachPackage(entry, pkg, language) {
+  if (["proposed", "accepted"].includes(entry.quote?.status)) return false;
+  const bn = language === "bn";
+  const parts = bn && pkg.bn?.parts?.length === pkg.parts.length && pkg.bn.parts.every(Boolean) ? pkg.bn.parts : pkg.parts.map((p) => p.name);
+  const excludes = bn && pkg.bn?.excludes?.length === pkg.excludes.length && pkg.bn.excludes.every(Boolean) ? pkg.bn.excludes : pkg.excludes;
+  const until = new Date(Date.now() + PACKAGE_QUOTE_DAYS * 24 * HOUR);
+  const day = until.toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }); // YYYY-MM-DD in Bangladesh
+  entry.quote = {
+    title: (bn && pkg.bn?.title) || pkg.title, amount: pkg.price, currency: "BDT", kind: "quote",
+    includes: parts, excludes, note: translator(language)("enquiry.package.note"),
+    validUntil: new Date(`${day}T23:59:59+06:00`), status: "proposed", sentAt: new Date(), decidedAt: null, declineReason: "",
+  };
+  setStatus(entry, "awaiting-decision", { byName: "Customer", reason: `Chose the package "${pkg.title}" (৳${pkg.price})` });
+  entry.lastActivityAt = new Date();
+  entry.markModified("quote");
+  await entry.save();
+  return true;
+}
+
 // ---------- POST /api/services/interest (anyone; signed-in people get it on their account) ----------
 export const requestService = async (req, res) => {
   try {
     const parsed = serviceInterestSchema.safeParse(req.body ?? {});
     if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
-    const { website, details: rawDetails, ...fields } = parsed.data;
+    const { website, details: rawDetails, package: packageId, ...fields } = parsed.data;
     // The hidden trap field was filled in: a bot. Answer as usual, but keep nothing.
     if (website) return res.status(201).json({ message: THANKS });
+
+    // A package chosen on the service page: it must still be published, for this service.
+    let pkg = null;
+    if (packageId) {
+      pkg = await ServicePackage.findOne({ _id: packageId, service: fields.service, status: "published" }).lean();
+      if (!pkg) return res.status(400).json({ message: "This package is no longer available. Please choose another one, or just ask." });
+      if (!fields.option) fields.option = pkg.title;
+    }
 
     const language = normalizeLanguage(req.body?.language);
     const details = cleanDetails(fields.service, rawDetails);
@@ -246,6 +278,8 @@ export const requestService = async (req, res) => {
     }
     // A new enquiry (not one added to): the site answers at once (failing that, the request stays saved).
     if (!added) await acknowledge(entry, language).catch((error) => console.error("Acknowledgement error:", error.message));
+    // The package becomes a quote at its fixed price, for the customer to accept on "My enquiries".
+    const packaged = pkg ? await attachPackage(entry, pkg, language).catch((error) => { console.error("Package quote error:", error.message); return false; }) : false;
 
     await notifyAdmins({
       type: "service-interest",
@@ -274,7 +308,7 @@ export const requestService = async (req, res) => {
         console.error("Service request email error:", error.message); // the request itself is saved
       }
     }
-    res.status(201).json({ message: THANKS, reference: entry.reference, added, signedIn: Boolean(user) });
+    res.status(201).json({ message: THANKS, reference: entry.reference, added, signedIn: Boolean(user), packaged });
   } catch (error) {
     console.error("Service request error:", error.message);
     res.status(500).json({ message: "Something went wrong. Please try again in a moment." });

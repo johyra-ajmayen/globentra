@@ -1,6 +1,7 @@
 import { SERVICE_KINDS } from "../models/serviceInterest.js";
 import ServiceOption from "../models/serviceOption.js";
-import { serviceOptionSchema, serviceOptionUpdateSchema } from "../validators/serviceValidators.js";
+import ServicePackage, { separateTotal } from "../models/servicePackage.js";
+import { serviceOptionSchema, serviceOptionUpdateSchema, servicePackageSchema, servicePackageUpdateSchema } from "../validators/serviceValidators.js";
 import { audit } from "../utils/audit.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 
@@ -122,5 +123,90 @@ export const adminDeleteOption = async (req, res) => {
     if (error.name === "CastError") return res.status(404).json({ message: "Option not found" });
     console.error("Delete service option error:", error.message);
     res.status(500).json({ message: "Could not delete the option" });
+  }
+};
+
+// ============================================================================
+// Service packages (one fixed price for a bundle of GLOBENTRA's help): the public list and
+// Admin -> Pricing -> Service packages. Choosing one on the request form is in
+// enquiryController.js (requestService).
+// ============================================================================
+
+const PUBLIC_PACKAGE_FIELDS = "service title summary parts excludes price duration tag bn sortOrder";
+const withTotal = (p) => ({ ...p, separateTotal: separateTotal(p) });
+
+// ---------- GET /api/services/packages?service=travel (public; no service = all of them) ----------
+export const listPackages = async (req, res) => {
+  try {
+    const service = req.query.service;
+    if (service !== undefined && !SERVICE_KINDS.includes(service)) return res.status(400).json({ message: "Choose a service." });
+    const packages = await ServicePackage.find({ status: "published", ...(service ? { service } : {}) })
+      .sort({ service: 1, sortOrder: 1, createdAt: 1 }).select(PUBLIC_PACKAGE_FIELDS).lean();
+    res.json({ packages: packages.map(withTotal) });
+  } catch (error) {
+    console.error("List service packages error:", error.message);
+    res.status(500).json({ message: "Could not load the packages" });
+  }
+};
+
+// ---------- GET /api/admin/service-packages ----------
+export const adminListPackages = async (req, res) => {
+  try {
+    const packages = await ServicePackage.find({}).sort({ service: 1, sortOrder: 1, createdAt: 1 }).lean();
+    res.json({ packages: packages.map(withTotal) });
+  } catch (error) {
+    console.error("Admin list service packages error:", error.message);
+    res.status(500).json({ message: "Could not load the packages" });
+  }
+};
+
+// ---------- POST /api/admin/service-packages ----------
+export const adminCreatePackage = async (req, res) => {
+  try {
+    const parsed = servicePackageSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const pkg = await ServicePackage.create({ ...parsed.data, createdBy: req.user._id });
+    await audit(req, { action: "service-package.created", targetType: "service-package", targetId: pkg._id, summary: `Added the ${pkg.service} package "${pkg.title}" at ৳${pkg.price}` });
+    res.status(201).json({ package: withTotal(pkg.toObject()) });
+  } catch (error) {
+    console.error("Create service package error:", error.message);
+    res.status(500).json({ message: "Could not save the package" });
+  }
+};
+
+// ---------- PATCH /api/admin/service-packages/:id ----------
+export const adminUpdatePackage = async (req, res) => {
+  try {
+    const pkg = await ServicePackage.findById(req.params.id);
+    if (!pkg) return res.status(404).json({ message: "Package not found" });
+    const parsed = servicePackageUpdateSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const before = pkg.price;
+    for (const [key, value] of Object.entries(parsed.data)) if (value !== undefined) pkg[key] = value;
+    await pkg.save();
+    await audit(req, {
+      action: "service-package.updated", targetType: "service-package", targetId: pkg._id,
+      summary: `Edited the ${pkg.service} package "${pkg.title}"${before !== pkg.price ? `: price ৳${before} → ৳${pkg.price}` : ""}`,
+    });
+    res.json({ package: withTotal(pkg.toObject()) });
+  } catch (error) {
+    if (error.name === "CastError") return res.status(404).json({ message: "Package not found" });
+    console.error("Update service package error:", error.message);
+    res.status(500).json({ message: "Could not save the package" });
+  }
+};
+
+// ---------- DELETE /api/admin/service-packages/:id ----------
+// Enquiries that chose it keep their own copy of the quote (title, price), so nothing breaks.
+export const adminDeletePackage = async (req, res) => {
+  try {
+    const pkg = await ServicePackage.findByIdAndDelete(req.params.id);
+    if (!pkg) return res.status(404).json({ message: "Package not found" });
+    await audit(req, { action: "service-package.deleted", targetType: "service-package", targetId: pkg._id, summary: `Deleted the ${pkg.service} package "${pkg.title}"` });
+    res.json({ message: "Deleted" });
+  } catch (error) {
+    if (error.name === "CastError") return res.status(404).json({ message: "Package not found" });
+    console.error("Delete service package error:", error.message);
+    res.status(500).json({ message: "Could not delete the package" });
   }
 };

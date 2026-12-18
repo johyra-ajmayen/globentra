@@ -33,15 +33,18 @@ export function buildJourney(entry, holidays) {
     { key: "work", at: reached("in-progress") },
     { key: "done", at: final ? entry.closedAt || reached(status) || entry.lastActivityAt : null },
   ];
-  // The current step: the first one not done yet (none once the enquiry is finished).
-  let current = final ? -1 : steps.findIndex((s) => !s.at);
-  // Work can start without an estimate (a free answer): earlier steps then count as skipped.
-  if (!final && steps[4].at) current = 5;
+  // The current step: the first one not done after the last one done (none once the enquiry is
+  // finished). Steps left behind were skipped (work can start without an estimate, after a free
+  // answer), except the team's first reply: with a package the price comes first, and a person
+  // still replies, so that step stays upcoming with its target date.
+  const lastDone = steps.reduce((last, s, i) => (s.at ? i : last), -1);
+  const current = final ? -1 : steps.findIndex((s, i) => !s.at && i > lastDone);
+  const skipped = (s, i) => final || (current >= 0 && i < current && s.key !== "reply");
   return {
     cancelled: status === "cancelled",
     steps: steps.map((s, i) => ({
       key: s.key,
-      state: s.at ? "done" : i === current ? "current" : (final || (current >= 0 && i < current)) ? "skipped" : "upcoming",
+      state: s.at ? "done" : i === current ? "current" : skipped(s, i) ? "skipped" : "upcoming",
       at: s.at || null,
       expected: s.at ? null : s.expected || null,
     })),

@@ -48,6 +48,20 @@ export function localOption(option, lang) {
   return local;
 }
 
+// A service package in the reader's language: its Bangla text where the admin wrote one (parts and
+// exclusions only when every one of them is translated, so the lists never mix). partNames: the
+// parts as text; enTitle: the English title.
+export function localPackage(pkg, lang) {
+  const local = { ...pkg, enTitle: pkg.title, partNames: (pkg.parts || []).map((p) => p.name) };
+  const bn = pkg.bn;
+  if (lang !== "bn" || !bn) return local;
+  for (const key of ["title", "summary", "duration", "tag"]) if (bn[key]) local[key] = bn[key];
+  const full = (list, english) => Array.isArray(list) && list.length === english.length && list.every(Boolean);
+  if (full(bn.parts, local.partNames)) local.partNames = bn.parts;
+  if (full(bn.excludes, pkg.excludes || [])) local.excludes = bn.excludes;
+  return local;
+}
+
 // Service enquiries (cases): statuses in the order a case usually moves, and the admin's English
 // names for them (customers see i18n "enquiry.status.*"). Same list as backend
 // models/serviceInterest.js ENQUIRY_STATUSES.
