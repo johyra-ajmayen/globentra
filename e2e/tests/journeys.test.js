@@ -147,7 +147,7 @@ test("journey: a visitor signs up from an opportunity, saves it and tracks the a
 
   await page.goto(url("/applications"), { waitUntil: "networkidle0" });
   await byText(page, "h3", "DAAD Master Scholarship");
-  assert.match(await textOf(page), /0\/2 ready/);
+  assert.doesNotMatch(await textOf(page), /\d+\/\d+ ready/); // the checklist count was removed from the cards
   assert.deepEqual(student.problems, []);
 });
 
