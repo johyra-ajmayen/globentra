@@ -15,7 +15,7 @@ describe("student tools in Bangla (Module 24)", () => {
     const user = userEvent.setup();
     await renderApp("/applications", student, { lang: "bn" });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("সব আবেদন, এক জায়গায়।");
-    expect(screen.getByText("১/২ প্রস্তুত")).toBeInTheDocument();
+    expect(screen.queryByText(/প্রস্তুত$/)).not.toBeInTheDocument(); // no "x/y ready" count on the card
     const status = screen.getByLabelText("DAAD Master Scholarship: অবস্থা");
     expect(within(status).getByRole("option", { name: "প্রস্তুতি চলছে" })).toHaveValue("preparing"); // value unchanged
     await user.click(screen.getByRole("button", { name: "বিস্তারিত দেখুন" }));

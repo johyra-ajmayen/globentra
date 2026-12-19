@@ -21,7 +21,7 @@ describe("ApplicationsPage", () => {
     await screen.findByRole("heading", { name: "Due soon" });
     const titles = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(titles).toEqual(["Due soon", "Due later", "Waiting for answer", "Offer received"]);
-    expect(screen.getByText("1/2 ready")).toBeInTheDocument();
+    expect(screen.queryByText(/ready$/)).not.toBeInTheDocument();
   });
 
   it("changing the status saves straight away", async () => {
@@ -48,7 +48,7 @@ describe("ApplicationsPage", () => {
     await waitFor(() => expect(fake.calls.find((c) => c.method === "PATCH")?.body.checklist).toEqual([
       { label: "CV", done: true }, { label: "SOP", done: false }, { label: "Passport copy", done: false },
     ]));
-    expect(await screen.findByText("1/3 ready")).toBeInTheDocument();
+    expect(await screen.findByText("Passport copy")).toBeInTheDocument();
   });
 
   it("the status filter shows only matching applications", async () => {

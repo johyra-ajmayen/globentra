@@ -198,7 +198,7 @@ function AddApplicationDialog({ open, onClose, onCreated }) {
 
 function ApplicationCard({ application, onChanged, onDelete }) {
   const lang = useLanguage();
-  const { t, n, country, date } = lang;
+  const { t, country, date } = lang;
   const [open, setOpen] = useState(false);
   const [statusSaving, setStatusSaving] = useState(false);
   const [error, setError] = useState("");
@@ -217,7 +217,6 @@ function ApplicationCard({ application, onChanged, onDelete }) {
   const [autoNote, setAutoNote] = useState(""); // "Moved to Preparing" after the first tick
 
   const checklist = application.checklist || [];
-  const done = checklist.filter((c) => c.done).length;
   const deadline = deadlineInfo(application.deadline, lang, application.deadlineTimeZone);
   const isFinal = FINAL_APPLICATION_STATUSES.includes(application.status);
 
@@ -311,15 +310,6 @@ function ApplicationCard({ application, onChanged, onDelete }) {
           <div className="max-w-md">
             <ProgressSteps status={application.status} />
           </div>
-
-          {checklist.length > 0 && (
-            <div className="mt-3 flex max-w-xs items-center gap-2">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line" role="presentation">
-                <div className="h-full rounded-full bg-linear-to-r from-lavender to-brand transition-all duration-500" style={{ width: `${(done / checklist.length) * 100}%` }} />
-              </div>
-              <span className="text-xs tabular-nums text-ink-muted">{t("apps.ready", { done: n(done), total: n(checklist.length) })}</span>
-            </div>
-          )}
 
           {autoNote && (
             <p role="status" className="animate-pop-in mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-medium text-brand-text">

@@ -424,7 +424,7 @@ function OpportunityRow({ item, showSave = false }) {
 // One tracked application row: status, deadline and how many documents are ready.
 function ApplicationRow({ app }) {
   const lang = useLanguage();
-  const { t, n, country } = lang;
+  const { t, country } = lang;
   const deadline = deadlineInfo(app.deadline, lang, app.deadlineTimeZone);
   return (
     <li className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
@@ -435,14 +435,8 @@ function ApplicationRow({ app }) {
         <Link to="/applications" className="block truncate text-sm font-medium text-ink hover:text-brand-text">{app.title}</Link>
         <p className="truncate text-xs text-ink-muted">
           {t(`appStatus.${app.status}`)}
-          {app.checklistTotal > 0 && ` · ${t("dash.docsReady", { done: n(app.checklistDone), total: n(app.checklistTotal) })}`}
           {app.country && ` · ${country(app.country)}`}
         </p>
-        {app.checklistTotal > 0 && (
-          <span aria-hidden="true" className="mt-1.5 block h-1.5 w-full max-w-56 overflow-hidden rounded-full bg-line">
-            <span className="block h-full rounded-full bg-brand" style={{ width: `${Math.round((app.checklistDone / app.checklistTotal) * 100)}%` }} />
-          </span>
-        )}
       </div>
       <Badge tone={deadline.tone || applicationStatusTone[app.status]} title={deadline.title}>{deadline.label}</Badge>
     </li>
