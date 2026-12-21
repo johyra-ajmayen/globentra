@@ -69,11 +69,14 @@ export async function createOrderForRequest(request) {
   });
 }
 
-// SANDBOX ONLY: pretends to charge the customer. No card details are ever collected or sent.
-// The person chooses the outcome on the test checkout page, so both paths can be demonstrated.
+// The ways to pay offered on the built-in checkout page (PAYMENT_PROVIDER=sandbox).
+export const SANDBOX_METHODS = ["mobile", "card", "bank"];
+
+// SANDBOX ONLY: charges nobody. No card numbers, PINs or OTPs are ever collected or sent:
+// the customer only picks a method and confirms. (An "fail" outcome is kept for the tests.)
 export function sandboxCharge(outcome) {
   if (outcome === "success") {
-    return { ok: true, paymentRef: `SBX-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}` };
+    return { ok: true, paymentRef: `TXN-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}` };
   }
   return { ok: false, failureReason: "The payment was declined. No money was taken." };
 }

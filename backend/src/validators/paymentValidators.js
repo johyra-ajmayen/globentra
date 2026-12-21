@@ -36,6 +36,17 @@ export const offerSchema = z
 // User: the result chosen on the sandbox checkout page. Nothing else (no card data) is accepted.
 export const sandboxPaySchema = z.object({
   outcome: z.enum(["success", "fail"], { error: "Choose a test outcome" }),
+  method: z.enum(["mobile", "card", "bank"], { error: "Choose a way to pay" }).optional(),
+});
+
+// User: ask for a refund of a paid order.
+export const refundRequestSchema = z.object({
+  reason: z.string().trim().min(5, "Please tell us briefly why (at least 5 characters)").max(500, "Reason is too long (max 500 characters)"),
+});
+
+// Admin: decline a refund request (the reason is shown to the customer).
+export const refundDeclineSchema = z.object({
+  reason: z.string().trim().min(5, "Please give the customer a reason (at least 5 characters)").max(500, "Reason is too long (max 500 characters)"),
 });
 
 // User: billing details SSLCommerz requires to open its payment page (Module 28). They are sent

@@ -23,3 +23,12 @@ export const orderStatusTone = {
 };
 
 export const PAYABLE_ORDER_STATUSES = ["pending", "failed"];
+
+// "mobile" -> "Mobile banking" (GLOBENTRA's own checkout). Other names, e.g. SSLCommerz's
+// "BKASH-BKash", are shown as they are.
+export function methodName(t, method) {
+  if (!method) return "";
+  const key = `pay.method.${method}`;
+  const name = t(key);
+  return name === key ? method : name;
+}

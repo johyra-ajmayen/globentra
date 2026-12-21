@@ -6,6 +6,7 @@ import { markOrderTarget, orderTargetExists, usesSslcommerz } from "../utils/pay
 import { gateway, SSLCOMMERZ_MAX_AMOUNT, SSLCOMMERZ_MIN_AMOUNT } from "../utils/sslcommerz.js";
 import { primaryClientUrl } from "../config/env.js";
 import { notify } from "../utils/notify.js";
+import { receiptEmailText } from "../utils/receipt.js";
 import { audit } from "../utils/audit.js";
 
 // ============================================================================
@@ -77,7 +78,8 @@ export async function confirmGatewayPayment(confirmation, { source }) {
         amount: money(updated.amount, updated.currency), item: updated.itemTitle,
         ref: updated.paymentRef,
       }),
-      link: `/checkout/${updated._id}`,
+      emailMessage: receiptEmailText(updated),
+      link: `/orders/${updated._id}/receipt`,
       email: true,
     });
   }

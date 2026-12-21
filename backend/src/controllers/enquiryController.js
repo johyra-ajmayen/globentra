@@ -153,7 +153,7 @@ function customerView(entry, holidays) {
 async function tellCustomer(entry, { title, message, emailText }) {
   const link = `/enquiries/${entry.reference}`;
   if (entry.user) {
-    await notify(entry.user, { type: "service-enquiry", title, message, link, email: true });
+    await notify(entry.user, { type: "service-enquiry", title, message, link, email: true, emailMessage: emailText });
     return;
   }
   try {
@@ -703,7 +703,13 @@ export const adminSendMessage = async (req, res) => {
     if (!entry.contactedAt) { entry.contactedAt = new Date(); entry.contactedBy = req.user._id; }
     entry.lastActivityAt = new Date();
     await entry.save();
-    await tellCustomer(entry, {
+    // With a file attached, the email says the document is ready (and names the file).
+    const file = form.attachment?.fileName;
+    await tellCustomer(entry, file ? {
+      title: (t) => t("enquiry.file.title", { reference: entry.reference }),
+      message: (t) => t("enquiry.file.message", { reference: entry.reference, file }),
+      emailText: (t) => t("enquiry.email.file", { reference: entry.reference, file, body }),
+    } : {
       title: (t) => t("enquiry.message.title", { reference: entry.reference }),
       message: body.length > 300 ? `${body.slice(0, 300)}…` : body,
       emailText: (t) => t("enquiry.email.message", { reference: entry.reference, body }),

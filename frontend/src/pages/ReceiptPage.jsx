@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ArrowLeft, Download } from "lucide-react";
 import { api } from "../lib/api";
-import { formatMoney } from "../lib/money";
+import { formatMoney, methodName } from "../lib/money";
 import { useSiteInfo } from "../lib/siteInfo";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -121,7 +121,7 @@ export default function ReceiptPage() {
           <dl className="mt-8 grid gap-x-6 gap-y-2 rounded-xl bg-page p-4 text-sm sm:grid-cols-2 print:bg-transparent print:p-0">
             <div><dt className="text-ink-muted">{t("receipt.status")}</dt><dd className="font-medium">{order.status === "refunded" ? t("receipt.refunded", { date: date(order.refundedAt) }) : t("receipt.paid")}</dd></div>
             <div><dt className="text-ink-muted">{t("receipt.reference")}</dt><dd className="break-all font-mono">{order.paymentRef || "—"}</dd></div>
-            {order.paymentMethod && <div><dt className="text-ink-muted">{t("receipt.method")}</dt><dd className="font-medium">{order.paymentMethod}</dd></div>}
+            {order.paymentMethod && <div><dt className="text-ink-muted">{t("receipt.method")}</dt><dd className="font-medium">{methodName(t, order.paymentMethod)}</dd></div>}
             <div><dt className="text-ink-muted">{t("receipt.orderDate")}</dt><dd className="font-medium">{date(order.createdAt)}</dd></div>
           </dl>
 

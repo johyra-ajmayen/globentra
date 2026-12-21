@@ -61,6 +61,15 @@ const orderSchema = new mongoose.Schema(
     refundedAt: { type: Date, default: null },
     cancelledAt: { type: Date, default: null },
     refundReason: { type: String, trim: true, default: "" },
+    // The customer's refund request: "requested" until an admin refunds (-> "approved") or
+    // declines it (-> "declined", with a reason the customer sees). "" = never asked.
+    refundRequest: {
+      status: { type: String, enum: ["", "requested", "approved", "declined"], default: "" },
+      reason: { type: String, trim: true, default: "" },
+      requestedAt: { type: Date, default: null },
+      decidedAt: { type: Date, default: null },
+      declineReason: { type: String, trim: true, default: "" },
+    },
   },
   {
     timestamps: true,

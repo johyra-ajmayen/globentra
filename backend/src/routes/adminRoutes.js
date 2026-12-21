@@ -50,6 +50,7 @@ import {
   deleteOffer,
   listAdminOrders,
   refundOrder,
+  declineRefund,
 } from "../controllers/paymentController.js";
 import { testGateway } from "../controllers/gatewayController.js";
 import {
@@ -150,6 +151,7 @@ router.put("/offers/:id", updateOffer);
 router.delete("/offers/:id", deleteOffer);
 router.get("/orders", listAdminOrders);
 router.post("/orders/:id/refund", refundOrder);
+router.post("/orders/:id/refund-decline", declineRefund);
 router.post("/payments/test-gateway", testGateway); // asks SSLCommerz to open a test page; nothing is charged
 
 // Activity log: read-only on purpose (there are no routes to edit or delete entries)

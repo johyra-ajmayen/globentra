@@ -147,9 +147,13 @@ wait, so running the jobs twice is safe.
 7. Write a short reply and send it; you can attach a picture or PDF to it (stored privately: only
    the customer and admins can open it). Then **Accept** the estimate and confirm. The status
    becomes **In progress** and a **Pay ৳6,000** button appears: it opens the checkout for exactly
-   the accepted amount (the server takes it from the estimate, never from the browser). Pay with
-   the sandbox "success" button; the enquiry then shows **Paid** and the receipt is under
-   Orders & Payments.
+   the accepted amount (the server takes it from the estimate, never from the browser). Pick a way to
+   pay on the **Secure payment** panel and press **Pay ৳6,000**; after a short "processing" step
+   it shows **Payment successful** and **View receipt**. The enquiry then shows **Paid**, an
+   itemised receipt arrives by email, and the receipt is also under Orders & Payments.
+   Below a paid order, **Request a refund** sends the request to the team (Admin → Orders &
+   Payments → **Refund requests**: Approve refund or Decline with a reason; the customer gets an
+   email either way).
 8. Sign out, sign in as `globentra.team+shirin.akter@gmail.com` and show the medical case waiting for her
    reply, and the **notification** bell.
 
@@ -188,7 +192,7 @@ Messages, Consultations, Email.
 
 | Part | In the demo |
 |---|---|
-| Payments | **Sandbox** unless SSLCommerz keys are set: success and fail buttons, no real money. Accepting an enquiry estimate charges nothing by itself; it creates an order the customer then pays. |
+| Payments | **Simulated** with `PAYMENT_PROVIDER=sandbox` (+ `ALLOW_SANDBOX_PAYMENTS=true` on Render): GLOBENTRA's own "Secure payment" panel. The customer picks mobile banking, card or internet banking and confirms; **no money moves**, nothing is sent to bKash, a bank or SSLCommerz, and no card number, PIN or OTP is ever asked for. Receipts, refund requests, refunds and their emails are real records. The panel carries no "test" label on purpose: say it is simulated if asked. Why not SSLCommerz on the live site: since mid-December 2026 SSLCommerz's test server (sandbox.sslcommerz.com) only accepts connections from Bangladesh, so Render (Singapore) cannot reach it; the SSLCommerz code still works when the backend runs on a computer in Bangladesh (one real SSLCommerz test payment was confirmed on 9 Dec 2026). Accepting an enquiry estimate charges nothing by itself; it creates an order the customer then pays. |
 | Files on enquiries | **Real** private storage (local folder, or S3/R2 when configured); opened only through short-lived links by the customer or an admin. |
 | Email | Real when Gmail is connected (`EMAIL_PROVIDER=gmail`, docs/DEPLOYMENT.md step 9): Admin → Email then says "Real emails are sent through Gmail" and lists **Recently sent** emails. Admins also get an email for each new enquiry, customer reply, estimate decision, cancellation and Contact-page message (who and which case, with a link; never what the customer wrote). Otherwise **mock** (emails appear in Admin → Email). |
 | AI guide | **Demo mode** (`AI_PROVIDER=mock`, answers from GLOBENTRA data only) unless a live provider key is set; the guide says which. |
@@ -222,4 +226,4 @@ Admin → Service requests if you don't want to keep it.
 - Files on enquiries: one picture or PDF (max 5 MB) per message. A visitor without an account
   can't attach files: they sign in first, so private files always belong to an account.
 - If a customer cancels an enquiry after paying, the payment is not returned automatically: the
-  admin refunds it in Orders & Payments.
+  customer can press **Request a refund** on the order, or the admin refunds it in Orders & Payments.

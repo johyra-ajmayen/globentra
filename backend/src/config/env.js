@@ -155,7 +155,7 @@ export function describeModes() {
     lines.push(`WARNING: ${simulated.join(", ")} still run in test/demo mode in production.`);
   }
   if (env === "production" && payments === "sandbox" && process.env.ALLOW_SANDBOX_PAYMENTS === "true") {
-    lines.push("WARNING: ALLOW_SANDBOX_PAYMENTS=true: checkout is simulated (no real money); the site shows a \"Demo payments\" banner.");
+    lines.push("WARNING: ALLOW_SANDBOX_PAYMENTS=true: checkout is GLOBENTRA's own payment page; no money moves and no payment provider is contacted.");
   }
   if (env === "production" && email === "mock" && process.env.ALLOW_DEV_INBOX === "1") {
     lines.push("WARNING: ALLOW_DEV_INBOX=1: admins can read password-reset links in Admin -> Email (demo use only).");

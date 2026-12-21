@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Search, X } from "lucide-react";
 import { api } from "../../lib/api";
 import Badge from "../../components/Badge";
@@ -50,11 +51,16 @@ function GatewayTest() {
   );
 }
 
-const STATUS_FILTERS = ["", "pending", "paid", "failed", "cancelled", "refunded"];
+const STATUS_FILTERS = ["", "refund-requested", "pending", "paid", "failed", "cancelled", "refunded"];
+const FILTER_LABELS = { ...orderStatusLabels, "refund-requested": "Refund requests" };
+const ORDER_STATUS_KEYS = Object.keys(orderStatusLabels);
+// The ways to pay on GLOBENTRA's own checkout page; SSLCommerz's names (e.g. "BKASH-BKash") show as they are.
+const METHOD_NAMES = { mobile: "Mobile banking", card: "Card", bank: "Internet banking" };
 const fmtDate = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export default function AdminOrders() {
-  const [status, setStatus] = useState("");
+  const [searchParams] = useSearchParams();
+  const [status, setStatus] = useState(() => (STATUS_FILTERS.includes(searchParams.get("status")) ? searchParams.get("status") : ""));
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(""); // the search actually sent (after a short pause in typing)
   const [page, setPage] = useState(1);
@@ -65,6 +71,8 @@ export default function AdminOrders() {
   const [refunding, setRefunding] = useState(false);
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
+  // Declining a refund request: which order, and the reason the customer will read.
+  const [declining, setDeclining] = useState({ id: null, reason: "", busy: false });
 
   // Wait until typing pauses before searching (fewer requests to the server).
   useEffect(() => {
@@ -91,7 +99,8 @@ export default function AdminOrders() {
     setActionError("");
     setRefunding(true);
     try {
-      const res = await api(`/admin/orders/${refundTarget._id}/refund`, { method: "POST", body: { reason: "Refunded by admin" } });
+      const reason = refundTarget.refundRequest?.status === "requested" ? "Refund request approved" : "Refunded by admin";
+      const res = await api(`/admin/orders/${refundTarget._id}/refund`, { method: "POST", body: { reason } });
       setNotice(res.message);
       setReloadKey((k) => k + 1);
     } catch (err) {
@@ -99,6 +108,21 @@ export default function AdminOrders() {
     }
     setRefunding(false);
     setRefundTarget(null);
+  }
+
+  async function sendDecline(e) {
+    e.preventDefault();
+    setActionError("");
+    setDeclining((d) => ({ ...d, busy: true }));
+    try {
+      const res = await api(`/admin/orders/${declining.id}/refund-decline`, { method: "POST", body: { reason: declining.reason } });
+      setNotice(res.message);
+      setDeclining({ id: null, reason: "", busy: false });
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setActionError(err.message);
+      setDeclining((d) => ({ ...d, busy: false }));
+    }
   }
 
   return (
@@ -145,8 +169,8 @@ export default function AdminOrders() {
               status === s ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-brand-text"
             }`}
           >
-            {s ? orderStatusLabels[s] : "All"}
-            {data?.counts && <span className="ml-1 tabular-nums">({s ? data.counts[s] : Object.values(data.counts).reduce((a, b) => a + b, 0)})</span>}
+            {s ? FILTER_LABELS[s] : "All"}
+            {data?.counts && <span className="ml-1 tabular-nums">({s ? data.counts[s] ?? 0 : ORDER_STATUS_KEYS.reduce((a, k) => a + (data.counts[k] || 0), 0)})</span>}
           </button>
         ))}
       </div>
@@ -181,7 +205,7 @@ export default function AdminOrders() {
                 <p className="truncate text-xs text-ink-muted">
                   {order.user?.fullName || "Deleted user"}{order.user?.email ? ` (${order.user.email})` : ""} · {fmtDate(order.createdAt)}
                   {order.paymentRef && <> · <span className="font-mono">{order.paymentRef}</span></>}
-                  {order.paymentMethod && ` · ${order.paymentMethod}`}
+                  {order.paymentMethod && ` · ${METHOD_NAMES[order.paymentMethod] || order.paymentMethod}`}
                   {order.riskLevel === 1 && <> · <strong className="text-danger-text">flagged as risky by SSLCommerz, check before starting work</strong></>}
                   {order.enquiry?.reference && ` · enquiry ${order.enquiry.reference}`}
                   {!order.documentRequest && !order.enquiry && " · request deleted"}
@@ -190,10 +214,31 @@ export default function AdminOrders() {
               <span className="text-sm font-semibold tabular-nums text-ink">{formatMoney(order.amount, order.currency)}</span>
               <Badge tone={orderStatusTone[order.status]}>{orderStatusLabels[order.status]}</Badge>
               <span className="w-20 text-right">
-                {order.status === "paid" && (
+                {order.status === "paid" && order.refundRequest?.status !== "requested" && (
                   <button onClick={() => setRefundTarget(order)} className="text-sm font-medium text-danger-text hover:underline">Refund</button>
                 )}
               </span>
+              {order.status === "paid" && order.refundRequest?.status === "requested" && (
+                <div className="basis-full rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink">
+                  <p><strong>Refund requested</strong> {order.refundRequest.requestedAt && `on ${fmtDate(order.refundRequest.requestedAt)}`}: “{order.refundRequest.reason}”</p>
+                  {declining.id === order._id ? (
+                    <form onSubmit={sendDecline} className="mt-2 flex flex-wrap items-end gap-2">
+                      <label className="min-w-0 flex-1 basis-64">
+                        <span className="text-xs font-medium text-ink-muted">Reason the customer will read</span>
+                        <input value={declining.reason} onChange={(e) => setDeclining((d) => ({ ...d, reason: e.target.value }))} required minLength={5} maxLength={500}
+                          className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand-text focus:ring-2 focus:ring-lavender/40" />
+                      </label>
+                      <button type="submit" disabled={declining.busy} className="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">{declining.busy ? "Sending…" : "Send decline"}</button>
+                      <button type="button" onClick={() => setDeclining({ id: null, reason: "", busy: false })} className="rounded-lg border border-line px-3 py-2 text-sm text-ink">Cancel</button>
+                    </form>
+                  ) : (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => setRefundTarget(order)} className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">Approve refund</button>
+                      <button type="button" onClick={() => setDeclining({ id: order._id, reason: "", busy: false })} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:border-brand-text">Decline</button>
+                    </div>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>

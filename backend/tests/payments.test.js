@@ -1,4 +1,4 @@
-// Pricing, orders and the SANDBOX checkout (test mode: no real money, no card data).
+﻿// Pricing, orders and the SANDBOX checkout (test mode: no real money, no card data).
 import { test, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
@@ -86,7 +86,7 @@ test("sandbox checkout: a failed attempt can be retried, success marks order and
   const ok = await pay(a, orderId, "success");
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
   assert.equal(ok.body.order.status, "paid");
-  assert.match(ok.body.order.paymentRef, /^SBX-/);
+  assert.match(ok.body.order.paymentRef, /^TXN-/);
   assert.ok(ok.body.order.paidAt);
   assert.equal(ok.body.order.attempts, 2);
 

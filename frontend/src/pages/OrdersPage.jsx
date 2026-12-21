@@ -128,6 +128,7 @@ export default function OrdersPage() {
                       )}
                     </span>
                     <Badge tone={orderStatusTone[order.status]}>{t(`orderStatus.${order.status}`)}</Badge>
+                    {order.status === "paid" && order.refundRequest?.status === "requested" && <Badge tone="warm">{t("refundReq.badge")}</Badge>}
                     {payable ? (
                       <Link to={`/checkout/${order._id}`} className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
                         {t("dash.payNow")}

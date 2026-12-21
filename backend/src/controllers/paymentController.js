@@ -4,11 +4,12 @@ import Offer, { runningOffers } from "../models/offer.js";
 import Order, { ORDER_STATUSES, PAYABLE_STATUSES } from "../models/order.js";
 import { SERVICE_TYPES } from "../models/documentRequest.js";
 import User from "../models/user.js";
-import { offerSchema, refundSchema, sandboxPaySchema, servicePriceSchema } from "../validators/paymentValidators.js";
+import { offerSchema, refundDeclineSchema, refundRequestSchema, refundSchema, sandboxPaySchema, servicePriceSchema } from "../validators/paymentValidators.js";
 import { checkoutKind, isSandbox, isTestMoney, markOrderTarget, orderTargetExists, sandboxCharge } from "../utils/payments.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { text } from "../utils/requestHelpers.js";
-import { notify } from "../utils/notify.js";
+import { notify, notifyAdmins } from "../utils/notify.js";
+import { receiptEmailText, refundEmailText } from "../utils/receipt.js";
 import { audit } from "../utils/audit.js";
 
 // "BDT 1,500" (whole units, same format as the website)
@@ -93,7 +94,7 @@ export const payMyOrder = async (req, res) => {
     // Atomic update: only changes the order if it is STILL payable. Two clicks at once can never
     // both succeed, and an order can never be "paid" twice.
     const update = charge.ok
-      ? { $set: { status: "paid", paymentRef: charge.paymentRef, paidAt: new Date(), failureReason: "" }, $inc: { attempts: 1 } }
+      ? { $set: { status: "paid", paymentRef: charge.paymentRef, paymentMethod: parsed.data.method || "", paidAt: new Date(), failureReason: "" }, $inc: { attempts: 1 } }
       : { $set: { status: "failed", failureReason: charge.failureReason }, $inc: { attempts: 1 } };
     const updated = await Order.findOneAndUpdate(
       { _id: order._id, status: { $in: PAYABLE_STATUSES } },
@@ -111,8 +112,9 @@ export const payMyOrder = async (req, res) => {
           amount: money(updated.amount, updated.currency), item: updated.itemTitle,
           ref: updated.paymentRef,
         }),
-        link: `/checkout/${updated._id}`,
+        link: `/orders/${updated._id}/receipt`,
         email: true,
+        emailMessage: receiptEmailText(updated),
       });
     }
 
@@ -248,25 +250,28 @@ export const listAdminOrders = async (req, res) => {
 
     const filter = {};
     if (ORDER_STATUSES.includes(status)) filter.status = status;
+    if (status === "refund-requested") Object.assign(filter, { status: "paid", "refundRequest.status": "requested" });
     if (search) {
       const pattern = { $regex: escapeRegex(search), $options: "i" };
       const users = await User.find({ $or: [{ fullName: pattern }, { email: pattern }] }).select("_id").lean();
       filter.$or = [{ itemTitle: pattern }, { paymentRef: pattern }, ...(users.length ? [{ user: { $in: users.map((u) => u._id) } }] : [])];
     }
 
-    const [orders, total, statusCounts, revenue] = await Promise.all([
+    const [orders, total, statusCounts, refundRequests, revenue] = await Promise.all([
       Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
         .populate("user", "fullName email")
         .populate("documentRequest", "title status")
         .populate("enquiry", "reference service"),
       Order.countDocuments(filter),
       Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
+      Order.countDocuments({ status: "paid", "refundRequest.status": "requested" }),
       // Money actually kept: paid orders only (refunded ones are excluded), per currency.
       Order.aggregate([{ $match: { status: "paid" } }, { $group: { _id: "$currency", amount: { $sum: "$amount" } } }]),
     ]);
 
     const counts = Object.fromEntries(ORDER_STATUSES.map((s) => [s, 0]));
     for (const row of statusCounts) counts[row._id] = row.count;
+    counts["refund-requested"] = refundRequests;
 
     res.json({
       orders,
@@ -302,6 +307,11 @@ export const refundOrder = async (req, res) => {
       return res.status(exists ? 409 : 404).json({ message: exists ? "Only paid orders can be refunded." : "Order not found" });
     }
 
+    if (order.refundRequest?.status === "requested") {
+      // The refund also answers the customer's request.
+      await Order.updateOne({ _id: order._id }, { $set: { "refundRequest.status": "approved", "refundRequest.decidedAt": new Date() } });
+      order.refundRequest.status = "approved";
+    }
     await markOrderTarget(order, "refunded");
     if (order.user?._id) {
       await notify(order.user._id, {
@@ -311,8 +321,9 @@ export const refundOrder = async (req, res) => {
           amount: money(order.amount, order.currency), item: order.itemTitle,
                     reason: order.refundReason ? t("payment.refund.reason", { reason: order.refundReason }) : "",
         }),
-        link: "/orders",
+        link: `/checkout/${order._id}`,
         email: true,
+        emailMessage: refundEmailText(order),
       });
     }
     await audit(req, { action: "order.refund", targetType: "order", targetId: order._id, summary: `Refunded ${money(order.amount, order.currency)} for "${order.itemTitle}"`, details: { amount: order.amount, currency: order.currency, reason: order.refundReason } });
@@ -321,5 +332,81 @@ export const refundOrder = async (req, res) => {
   } catch (error) {
     console.error("Refund error:", error.message);
     res.status(500).json({ message: "Could not refund the order" });
+  }
+};
+
+// POST /api/orders/:id/refund-request   body: { reason }
+// The customer asks for their money back. An admin then refunds it (Admin -> Orders -> Refund)
+// or declines with a reason. One open request at a time; a declined request can be asked again.
+export const requestRefund = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return invalidId(res);
+    const parsed = refundRequestSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, user: req.user._id, status: "paid", "refundRequest.status": { $ne: "requested" } },
+      { $set: { refundRequest: { status: "requested", reason: parsed.data.reason, requestedAt: new Date(), decidedAt: null, declineReason: "" } } },
+      { returnDocument: "after" }
+    );
+    if (!order) {
+      const mine = await Order.findOne({ _id: req.params.id, user: req.user._id }).select("status refundRequest").lean();
+      if (!mine) return res.status(404).json({ message: "Order not found" });
+      if (mine.status !== "paid") return res.status(409).json({ message: "Only paid orders can be refunded." });
+      return res.status(409).json({ message: "You have already asked for a refund of this order." });
+    }
+
+    const amount = money(order.amount, order.currency);
+    await notify(req.user._id, {
+      type: "payment-refund",
+      title: (t) => t("refund.requested.title", { amount }),
+      message: (t) => t("refund.requested.message", { item: order.itemTitle }),
+      link: `/checkout/${order._id}`,
+      email: true,
+    });
+    await notifyAdmins({
+      type: "payment-refund",
+      title: (t) => t("admin.refund.title", { amount }),
+      message: (t) => t("admin.refund.message", { name: req.user.fullName, item: order.itemTitle, reason: order.refundRequest.reason }),
+      link: "/admin/orders?status=refund-requested",
+    }, { email: true });
+    await audit(req, { action: "order.refund-request", targetType: "order", targetId: order._id, summary: `Asked for a refund of ${amount} for "${order.itemTitle}"` });
+    res.json({ message: "Refund requested", order });
+  } catch (error) {
+    console.error("Refund request error:", error.message);
+    res.status(500).json({ message: "Could not send the refund request" });
+  }
+};
+
+// POST /api/admin/orders/:id/refund-decline   body: { reason }
+export const declineRefund = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return invalidId(res);
+    const parsed = refundDeclineSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, status: "paid", "refundRequest.status": "requested" },
+      { $set: { "refundRequest.status": "declined", "refundRequest.decidedAt": new Date(), "refundRequest.declineReason": parsed.data.reason } },
+      { returnDocument: "after" }
+    );
+    if (!order) {
+      const exists = await Order.exists({ _id: req.params.id });
+      return res.status(exists ? 409 : 404).json({ message: exists ? "This order has no open refund request." : "Order not found" });
+    }
+    if (order.user) {
+      await notify(order.user, {
+        type: "payment-refund",
+        title: (t) => t("refund.declined.title", { item: order.itemTitle }),
+        message: (t) => t("refund.declined.message", { item: order.itemTitle, reason: parsed.data.reason }),
+        link: `/checkout/${order._id}`,
+        email: true,
+      });
+    }
+    await audit(req, { action: "order.refund-decline", targetType: "order", targetId: order._id, summary: `Declined the refund request for "${order.itemTitle}"`, details: { reason: parsed.data.reason } });
+    res.json({ message: "Refund request declined", order });
+  } catch (error) {
+    console.error("Decline refund error:", error.message);
+    res.status(500).json({ message: "Could not decline the refund request" });
   }
 };
