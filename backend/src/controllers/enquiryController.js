@@ -182,7 +182,7 @@ const statusTitle = (entry, status) => (t) =>
 
 // The site's own first message on a new enquiry, in the customer's language: the reference, when a
 // person will reply, and what to get ready. Marked auto, so it never counts as the team's reply.
-async function acknowledge(entry, language) {
+export async function acknowledge(entry, language) {
   const t = translator(language);
   const holidays = await loadHolidays();
   entry.messages.push({
@@ -196,7 +196,7 @@ async function acknowledge(entry, language) {
 // customer's language, valid 14 days. The enquiry keeps this copy, so editing or deleting the package
 // later changes nothing here. An estimate already waiting for a decision (or accepted) is kept.
 const PACKAGE_QUOTE_DAYS = 14;
-async function attachPackage(entry, pkg, language) {
+export async function attachPackage(entry, pkg, language) {
   if (["proposed", "accepted"].includes(entry.quote?.status)) return false;
   const bn = language === "bn";
   const parts = bn && pkg.bn?.parts?.length === pkg.parts.length && pkg.bn.parts.every(Boolean) ? pkg.bn.parts : pkg.parts.map((p) => p.name);

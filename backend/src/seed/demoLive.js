@@ -13,6 +13,9 @@
 //                                           (the listings are not changed)
 //   npm run demo:live -- --add-staff     -> only the staff member (medical and travel requests; also
 //                                           part of --add)
+//   npm run demo:live -- --add-orders    -> unpaid orders to pay during the presentation: the order
+//                                           for the accepted academic quote, and two new requests
+//                                           where a customer accepted a package (nothing is paid)
 //   npm run demo:live -- --remove        -> removes the demo students, the demo customers with their
 //                                           enquiries, the staff member and the fictional listings
 //
@@ -26,7 +29,7 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 import {
-  addDemoEnquiries, addDemoStaff, addLiveDemo, addLiveStudents, demoEnquiryStatus, demoStaffStatus, liveDemoStatus, removeDemoEnquiries, removeDemoStaff,
+  addDemoEnquiries, addDemoStaff, addUnpaidOrders, addLiveDemo, addLiveStudents, demoEnquiryStatus, demoStaffStatus, liveDemoStatus, removeDemoEnquiries, removeDemoStaff,
   removeLiveDemo, setLiveDemoPublished,
 } from "../utils/demoSeed.js";
 
@@ -51,7 +54,11 @@ async function main() {
   const args = process.argv.slice(2);
   await mongoose.connect(process.env.MONGODB_URI);
   try {
-    if (args.includes("--add-students")) {
+    if (args.includes("--add-orders")) {
+      const added = await addUnpaidOrders({ provider: process.env.SEED_PAYMENT_PROVIDER || "sslcommerz" });
+      if (!added.length) console.log("Nothing to add: the unpaid orders are there already (or the customers and packages are missing).");
+      for (const o of added) console.log(`Added an unpaid order for ${o.reference}: BDT ${o.amount.toLocaleString("en-US")}`);
+    } else if (args.includes("--add-students")) {
       const result = await addLiveStudents({ password: demoPassword() });
       console.log(`Added ${result.applications} applications. Students (password: your DEMO_PASSWORD):`);
       for (const email of result.students) console.log(`  ${email}`);

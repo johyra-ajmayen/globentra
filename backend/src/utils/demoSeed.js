@@ -14,6 +14,7 @@ import Opportunity from "../models/opportunity.js";
 import Application from "../models/application.js";
 import SavedOpportunity from "../models/savedOpportunity.js";
 import Notification from "../models/notification.js";
+import Order, { PAYABLE_STATUSES } from "../models/order.js";
 import { zonedToUtc } from "./timeZones.js";
 
 export function seedEmail(name) {
@@ -245,6 +246,7 @@ export async function setLiveDemoPublished(published) {
 // details and works without the listing.
 export async function removeLiveDemo() {
   const { removeUserAndData } = await import("./accountDeletion.js");
+  await removeUnpaidDemoOrders(); // before the accounts: deleting an account would only cancel them
   const users = await User.find({ email: { $in: studentEmails() } }).select("_id").lean();
   for (const u of users) await removeUserAndData(u._id);
   const ids = (await Opportunity.find({ officialLink: DEMO_LINK_MATCH }).select("_id").lean()).map((o) => o._id);
@@ -406,6 +408,7 @@ export async function demoEnquiryStatus() {
 export async function removeDemoEnquiries() {
   const { default: ServiceInterest } = await import("../models/serviceInterest.js");
   const { removeUserAndData } = await import("./accountDeletion.js");
+  await removeUnpaidDemoOrders();
   const users = await User.find({ email: { $in: customerEmails() } }).select("_id").lean();
   for (const u of users) await removeUserAndData(u._id);
   const { deletedCount } = await ServiceInterest.deleteMany({ demo: true });
@@ -436,4 +439,97 @@ export async function removeDemoStaff() {
   await ServiceInterest.updateMany({ assignedTo: staff._id }, { $set: { assignedTo: null } });
   await removeUserAndData(staff._id);
   return 1;
+}
+
+// ---------- unpaid orders, to pay during the presentation ----------
+// Orders exist only for an ACCEPTED price, as on the site itself: the customer accepts an estimate
+// or a package quote, and the order to pay it is made at that moment. So this adds:
+//   - the order for Dr Sabrina Rahman's accepted quote (ACA-…, added without one),
+//   - two new requests where a customer chose a published package and accepted it:
+//     Kamrul Hossain (relocation; his earlier request is completed) and Farhana Islam (academic).
+// Each customer can then pay on "My orders" through the real payment page (SSLCommerz test store).
+// Nothing here is paid: a paid record must come from a real (sandbox) payment.
+// Mahmudul Karim's travel estimate stays "waiting for your decision", to accept live.
+export const UNPAID_PACKAGE_REQUESTS = [
+  {
+    email: () => DEMO_CUSTOMERS.kamrul.email, service: "relocation", country: "Canada", contactBy: "email",
+    message: "My wife and daughter have their documents ready now. We would like help putting the family's application file together and planning our first months in Toronto.",
+  },
+  {
+    email: () => DEMO_PEOPLE.farhana.email, service: "academic", country: "Germany", contactBy: "email",
+    message: "I finished my master's and want to apply for PhD and research assistant positions in Germany. I'd like help with my CV and my applications.",
+  },
+];
+
+const acceptQuote = (entry) => {
+  entry.quote.status = "accepted";
+  entry.quote.decidedAt = new Date();
+  entry.status = "in-progress";
+  entry.history.push({ status: "in-progress", reason: "The customer accepted the estimate", byName: "Customer", at: new Date() });
+  entry.lastActivityAt = new Date();
+};
+
+async function orderFor(entry, provider) {
+  const { createOrderForEnquiry } = await import("./payments.js");
+  const order = await createOrderForEnquiry(entry);
+  if (!order) return null;
+  if (provider) await Order.updateOne({ _id: order._id }, { $set: { provider } });
+  entry.quote.order = order._id;
+  entry.quote.paymentStatus = "unpaid";
+  entry.markModified("quote");
+  await entry.save();
+  return order;
+}
+
+// provider: the payment provider the live site uses ("sslcommerz"), so the records match it.
+export async function addUnpaidOrders({ provider = "sslcommerz" } = {}) {
+  const { default: ServiceInterest, FINAL_STATUSES, REFERENCE_PREFIX, FIRST_ENQUIRY_NUMBER } = await import("../models/serviceInterest.js");
+  const { default: ServicePackage } = await import("../models/servicePackage.js");
+  const { acknowledge, attachPackage } = await import("../controllers/enquiryController.js");
+  const added = [];
+
+  // 1. The accepted quote that has no order yet.
+  const sabrina = await User.findOne({ email: DEMO_CUSTOMERS.sabrina.email }).select("_id").lean();
+  const accepted = sabrina && (await ServiceInterest.findOne({ user: sabrina._id, demo: true, "quote.status": "accepted", "quote.order": null }));
+  if (accepted) {
+    const order = await orderFor(accepted, provider);
+    if (order) added.push({ reference: accepted.reference, amount: order.amount });
+  }
+
+  // 2. Package requests, accepted, waiting for payment (skipped when the customer already has an
+  // open request for that service, exactly as the site would add to it instead).
+  for (const spec of UNPAID_PACKAGE_REQUESTS) {
+    const email = spec.email();
+    const user = await User.findOne({ email }).lean();
+    if (!user) continue;
+    if (await ServiceInterest.exists({ service: spec.service, email, status: { $nin: FINAL_STATUSES } })) continue;
+    const pkg = await ServicePackage.findOne({ service: spec.service, status: "published" }).sort({ sortOrder: 1, createdAt: 1 }).lean();
+    if (!pkg) continue;
+    const last = await ServiceInterest.findOne({ number: { $type: "number" } }).sort({ number: -1 }).select("number").lean();
+    const number = Math.max(last?.number || 0, FIRST_ENQUIRY_NUMBER - 1) + 1;
+    const language = user.language || "en";
+    const entry = await ServiceInterest.create({
+      number, reference: `${REFERENCE_PREFIX[spec.service]}-${number}`, user: user._id, service: spec.service,
+      name: user.fullName, email, contactBy: spec.contactBy, country: spec.country, option: pkg.title,
+      message: spec.message, language, status: "new", history: [{ status: "new", byName: "Customer", at: new Date() }],
+      lastActivityAt: new Date(), demo: true,
+    });
+    await acknowledge(entry, language);
+    if (!(await attachPackage(entry, pkg, language))) continue;
+    acceptQuote(entry);
+    entry.markModified("quote");
+    await entry.save();
+    const order = await orderFor(entry, provider);
+    if (order) added.push({ reference: entry.reference, amount: order.amount });
+  }
+  return added;
+}
+
+// Unpaid orders of the seeded requests are deleted with them (nothing was paid, so they are not
+// financial records). An order that was really paid during a presentation is kept, like any other.
+export async function removeUnpaidDemoOrders() {
+  const { default: ServiceInterest } = await import("../models/serviceInterest.js");
+  const ids = (await ServiceInterest.find({ demo: true }).select("_id").lean()).map((e) => e._id);
+  const { deletedCount } = await Order.deleteMany({ enquiry: { $in: ids }, status: { $in: PAYABLE_STATUSES } });
+  return deletedCount;
 }
