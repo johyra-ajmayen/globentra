@@ -24,8 +24,9 @@ function Row({ label, value, strong = false }) {
 
 // Checkout. Two kinds, decided by the server (Module 28):
 // - "sslcommerz": real payment on SSLCommerz's secure page (its test store or live store);
-// - "simulated": GLOBENTRA's own payment page (components/SecureCheckout): choose a way to pay
-//   and confirm; no money moves (PAYMENT_PROVIDER=sandbox).
+// - "simulated": GLOBENTRA's own payment page (pages/PaymentGatewayPage, /pay/:id, opened by
+//   components/SecureCheckout); no money moves (PAYMENT_PROVIDER=sandbox). It comes back here
+//   with ?payment=success or ?payment=cancelled.
 // There are never card fields here: GLOBENTRA must never collect card details itself.
 export default function CheckoutPage() {
   const { orderId } = useParams();
@@ -75,9 +76,6 @@ export default function CheckoutPage() {
     : { tone: "error", text: t(returned === "cancelled" ? "pay.back.cancelled" : "pay.back.failed") };
 
   const setOrder = (updated) => setResult((r) => ({ ...r, order: updated }));
-  // Just paid on this page: keep the payment panel's success screen (with the receipt link).
-  const [justPaid, setJustPaid] = useState(false);
-  const onPaid = (updated) => { setJustPaid(true); setOrder(updated); };
 
   return (
     <div className="mx-auto max-w-xl px-6 py-10">
@@ -147,20 +145,20 @@ export default function CheckoutPage() {
 
             {payable && result.checkout === "sslcommerz" && <SslcommerzCheckout order={order} />}
 
-            {(payable || justPaid) && result.checkout !== "sslcommerz" && result.testMode && <SecureCheckout order={order} onPaid={onPaid} />}
+            {payable && result.checkout !== "sslcommerz" && result.testMode && <SecureCheckout order={order} />}
 
             {payable && result.checkout !== "sslcommerz" && !result.testMode && (
               <p className="mt-6 rounded-lg bg-page px-3 py-2 text-sm text-ink-muted">{t("checkout.notAvailable")}</p>
             )}
 
-            {order.status === "paid" && !justPaid && (
+            {order.status === "paid" && (
               <p className="mt-5 text-xs text-ink-muted">
                 {t("checkout.paid", { date: order.paidAt ? fmtDateTime(order.paidAt, lang) : "" })} <span className="font-mono">{order.paymentRef}</span>
                 {order.paymentMethod && <> · {t("pay.paidVia", { method: methodName(t, order.paymentMethod) })}</>}
                 {" · "}<Link to={`/orders/${order._id}/receipt`} className="font-semibold underline">{t("orders.receipt")}</Link>
               </p>
             )}
-            {order.status === "paid" && !justPaid && <RefundRequest order={order} onChange={setOrder} />}
+            {order.status === "paid" && <RefundRequest order={order} onChange={setOrder} />}
             {order.status === "refunded" && (
               <p className="mt-5 text-xs text-ink-muted">
                 {t("checkout.refunded", { date: order.refundedAt ? fmtDateTime(order.refundedAt, lang) : "" })}{order.refundReason && ` · ${order.refundReason}`}

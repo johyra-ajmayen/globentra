@@ -54,6 +54,8 @@ const orderSchema = new mongoose.Schema(
     tranIds: { type: [String], default: [] },
     gatewayValId: { type: String, default: "" },
     paymentMethod: { type: String, default: "" },
+    // Built-in checkout: the masked wallet number ("017•••••678") or the account holder's name.
+    paymentAccount: { type: String, default: "" },
     riskLevel: { type: Number, default: null },
     failureReason: { type: String, default: "" },
     attempts: { type: Number, default: 0 },

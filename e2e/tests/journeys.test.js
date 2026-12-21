@@ -48,6 +48,15 @@ async function fill(page, labelText, value) {
   ).then((h) => h.jsonValue());
   await page.type(`[id="${id}"]`, value);
 }
+// The checkout page opens GLOBENTRA's payment page (/pay/:id): wallet number, confirm, pay.
+async function payOnGateway(page) {
+  await click(page, "button", "Pay BDT");
+  await page.waitForFunction(() => location.pathname.startsWith("/pay/"));
+  await fill(page, "Wallet number", "01712345678");
+  await click(page, "button", "Continue");
+  await click(page, "button", "Pay BDT");
+  await byText(page, "p", "Payment successful");
+}
 const textOf = (page) => page.evaluate(() => document.body.innerText);
 // Waits (up to 5 s) until a check about the database is true; slow computers need a moment.
 async function until(check, ms = 5000) {
@@ -195,8 +204,7 @@ test("journey: a paid service goes through the sandbox checkout", async () => {
   await byText(page, "span", "BDT 1,500"); // the price is shown before submitting
   await click(page, "button", "Submit & continue to payment");
   await page.waitForFunction(() => location.pathname.startsWith("/checkout/"));
-  await click(page, "button", "Pay BDT"); // the secure payment panel (mobile banking is preselected)
-  await byText(page, "p", "Payment successful");
+  await payOnGateway(page);
 
   await page.goto(url("/orders"), { waitUntil: "networkidle0" });
   await byText(page, "p", "My CV for Chevening");
@@ -234,8 +242,7 @@ test("journey: a medical enquiry gets a reference, a team reply and an estimate,
   await click(page, "dialog[open] button", "Accept");
   await click(page, "a", "Pay ৳5,000");
   await page.waitForFunction(() => location.pathname.startsWith("/checkout/"));
-  await click(page, "button", "Pay BDT"); // the secure payment panel (mobile banking is preselected)
-  await byText(page, "p", "Payment successful");
+  await payOnGateway(page);
 
   await until(async () => (await ServiceInterest.findById(entry._id).lean()).quote?.paymentStatus === "paid");
   const after = await ServiceInterest.findById(entry._id).lean();

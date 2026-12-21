@@ -35,6 +35,7 @@ export function receiptEmailText(order) {
     if (order.discountAmount > 0) rows.push(line(t("receipt.email.discount", { title: order.offerTitle }), `- ${money(order.discountAmount, order.currency, lang)}`));
     rows.push(line(t("receipt.email.total"), money(order.amount, order.currency, lang)));
     if (order.paymentMethod) rows.push(line(t("receipt.email.method"), methodName(t, order.paymentMethod)));
+    if (order.paymentAccount) rows.push(line(t("receipt.email.account"), order.paymentAccount));
     if (order.paymentRef) rows.push(line(t("receipt.email.reference"), order.paymentRef));
     return `${t("receipt.email.intro")}\n\n${rows.join("\n")}\n\n${t("receipt.email.next")}`;
   };

@@ -22,11 +22,16 @@ beforeEach(async () => {
 
 const emailsTo = (who) => getMockOutbox().filter((m) => m.to === who.user.email);
 
-async function paidOrder(method = "mobile") {
+async function newOrder() {
   await request(app).put("/api/admin/pricing/make").set("Authorization", admin.auth).send({ amount: 3000, urgentSurcharge: 1000 }).expect(200);
   const { body } = await request(app).post("/api/document-requests").set("Authorization", amina.auth)
     .send({ serviceType: "make", title: "My SOP", userNotes: "Please draft it", priority: "urgent" }).expect(201);
-  const paid = await request(app).post(`/api/orders/${body.order._id}/pay`).set("Authorization", amina.auth).send({ outcome: "success", method });
+  return body.order;
+}
+
+async function paidOrder(method = "mobile") {
+  const order = await newOrder();
+  const paid = await request(app).post(`/api/orders/${order._id}/pay`).set("Authorization", amina.auth).send({ outcome: "success", method });
   assert.equal(paid.status, 200, JSON.stringify(paid.body));
   return paid.body.order;
 }
@@ -48,6 +53,31 @@ test("paying sends an itemised receipt by email and records the chosen method", 
   // Only the three known methods are accepted.
   const other = await request(app).post(`/api/orders/${order._id}/pay`).set("Authorization", amina.auth).send({ outcome: "success", method: "crypto" });
   assert.equal(other.status, 400);
+});
+
+test("a mobile wallet payment keeps only the masked number, which the receipt shows", async () => {
+  const order = await newOrder();
+  const url = `/api/orders/${order._id}/pay`;
+  const bad = await request(app).post(url).set("Authorization", amina.auth).send({ outcome: "success", method: "mobile", account: "12345" });
+  assert.equal(bad.status, 400);
+  assert.match(bad.body.message, /mobile number/);
+
+  const paid = await request(app).post(url).set("Authorization", amina.auth).send({ outcome: "success", method: "mobile", account: "+880 1712-345678" });
+  assert.equal(paid.status, 200, JSON.stringify(paid.body));
+  assert.equal(paid.body.order.paymentAccount, "017•••••678");
+  const saved = await Order.findById(order._id).lean();
+  assert.doesNotMatch(JSON.stringify(saved), /1712345678|12-345678/, "the full number is never stored");
+  const receipt = emailsTo(amina).find((m) => /Payment received/.test(m.subject));
+  assert.match(receipt.text, /Paid from: 017•••••678/);
+});
+
+test("a card payment records the cardholder's name, never card data", async () => {
+  const order = await newOrder();
+  const paid = await request(app).post(`/api/orders/${order._id}/pay`).set("Authorization", amina.auth)
+    .send({ outcome: "success", method: "card", account: "Amina Rahman", cardNumber: "4111111111111111" });
+  assert.equal(paid.status, 200);
+  assert.equal(paid.body.order.paymentAccount, "Amina Rahman");
+  assert.doesNotMatch(JSON.stringify(await Order.findById(order._id).lean()), /4111/);
 });
 
 test("a customer can ask for a refund; the admin approves it and the customer gets a refund email", async () => {

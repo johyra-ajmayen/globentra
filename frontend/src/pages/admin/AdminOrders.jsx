@@ -206,6 +206,7 @@ export default function AdminOrders() {
                   {order.user?.fullName || "Deleted user"}{order.user?.email ? ` (${order.user.email})` : ""} · {fmtDate(order.createdAt)}
                   {order.paymentRef && <> · <span className="font-mono">{order.paymentRef}</span></>}
                   {order.paymentMethod && ` · ${METHOD_NAMES[order.paymentMethod] || order.paymentMethod}`}
+                  {order.paymentAccount && ` (${order.paymentAccount})`}
                   {order.riskLevel === 1 && <> · <strong className="text-danger-text">flagged as risky by SSLCommerz, check before starting work</strong></>}
                   {order.enquiry?.reference && ` · enquiry ${order.enquiry.reference}`}
                   {!order.documentRequest && !order.enquiry && " · request deleted"}

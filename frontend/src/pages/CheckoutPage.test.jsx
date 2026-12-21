@@ -13,18 +13,19 @@ const order = {
 const renderCheckout = () => renderWithRoutes(<CheckoutPage />, { route: "/checkout/o1", path: "/checkout/:orderId" });
 
 describe("CheckoutPage", () => {
-  it("shows the order and a secure payment panel: only a choice of method, never card or PIN fields", async () => {
+  it("shows the order and the ways to pay, with no form fields; Pay opens the payment page", async () => {
+    const user = userEvent.setup();
     fakeBackend({ "GET /orders/o1": { body: { order, testMode: true } } });
     const { container } = renderCheckout();
     expect(await screen.findByText("Make One (Drafting): My SOP")).toBeInTheDocument();
     expect(screen.queryByText(/test mode|simulat|sandbox|demo/i)).not.toBeInTheDocument();
     expect(screen.getByText("Urgent handling")).toBeInTheDocument();
-    expect(screen.getByText("Secure payment")).toBeInTheDocument();
-    // The only inputs are the three ways to pay (radio buttons).
-    const inputs = [...container.querySelectorAll("input, textarea, select")];
-    expect(inputs.map((i) => i.type)).toEqual(["radio", "radio", "radio"]);
-    expect(screen.getByRole("radio", { name: /Mobile banking/ })).toBeChecked();
-    expect(screen.getByRole("button", { name: "Pay BDT 4,000" })).toBeInTheDocument();
+    expect(screen.getByText("Mobile banking")).toBeInTheDocument();
+    expect(container.querySelectorAll("input, textarea, select")).toHaveLength(0);
+
+    await user.click(screen.getByRole("button", { name: "Pay BDT 4,000" }));
+    expect(screen.getByRole("button", { name: /Taking you to the secure payment page/ })).toBeDisabled();
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/pay/o1"), { timeout: 3000 });
   });
 
   it("an order for an accepted enquiry estimate leads back to that enquiry", async () => {
@@ -35,31 +36,6 @@ describe("CheckoutPage", () => {
     expect(screen.queryByText("Urgent handling")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to enquiry TRV-1002" })).toHaveAttribute("href", "/enquiries/TRV-1002");
     expect(screen.queryByRole("link", { name: "Go to my requests" })).not.toBeInTheDocument();
-  });
-
-  it("paying sends only the chosen method, shows 'processing', then success with the receipt link", async () => {
-    const user = userEvent.setup();
-    let current = { ...order };
-    const fake = fakeBackend({
-      "GET /orders/o1": () => ({ body: { order: current, testMode: true } }),
-      "POST /orders/o1/pay": () => {
-        current = { ...current, status: "paid", paymentRef: "TXN-TEST-1", paymentMethod: "card", paidAt: "2026-12-02T10:05:00Z" };
-        return { body: { message: "Payment successful", order: current } };
-      },
-    });
-    renderCheckout();
-
-    await user.click(await screen.findByRole("radio", { name: /Debit \/ credit card/ }));
-    await user.click(screen.getByRole("button", { name: "Pay BDT 4,000" }));
-    expect(await screen.findByText("Processing your payment…")).toBeInTheDocument();
-    expect(await screen.findByText("Payment successful", {}, { timeout: 4000 })).toBeInTheDocument();
-    expect(screen.getAllByText("TXN-TEST-1").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "View receipt" })).toHaveAttribute("href", "/orders/o1/receipt");
-    expect(screen.queryByRole("button", { name: /^Pay / })).not.toBeInTheDocument();
-
-    // Only the method was sent: never any card data.
-    const sent = fake.calls.filter((c) => c.method === "POST").map((c) => c.body);
-    expect(sent).toEqual([{ outcome: "success", method: "card" }]);
   });
 
   it("a paid order shows its receipt, no pay button, and lets the customer ask for a refund", async () => {

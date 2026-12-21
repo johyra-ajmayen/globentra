@@ -4,7 +4,7 @@ import Offer, { runningOffers } from "../models/offer.js";
 import Order, { ORDER_STATUSES, PAYABLE_STATUSES } from "../models/order.js";
 import { SERVICE_TYPES } from "../models/documentRequest.js";
 import User from "../models/user.js";
-import { offerSchema, refundDeclineSchema, refundRequestSchema, refundSchema, sandboxPaySchema, servicePriceSchema } from "../validators/paymentValidators.js";
+import { maskMobile, offerSchema, refundDeclineSchema, refundRequestSchema, refundSchema, sandboxPaySchema, servicePriceSchema } from "../validators/paymentValidators.js";
 import { checkoutKind, isSandbox, isTestMoney, markOrderTarget, orderTargetExists, sandboxCharge } from "../utils/payments.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { text } from "../utils/requestHelpers.js";
@@ -91,10 +91,12 @@ export const payMyOrder = async (req, res) => {
     }
 
     const charge = sandboxCharge(parsed.data.outcome);
+    const { method = "", account = "" } = parsed.data;
+    const paymentAccount = method === "mobile" ? maskMobile(account) : account;
     // Atomic update: only changes the order if it is STILL payable. Two clicks at once can never
     // both succeed, and an order can never be "paid" twice.
     const update = charge.ok
-      ? { $set: { status: "paid", paymentRef: charge.paymentRef, paymentMethod: parsed.data.method || "", paidAt: new Date(), failureReason: "" }, $inc: { attempts: 1 } }
+      ? { $set: { status: "paid", paymentRef: charge.paymentRef, paymentMethod: method, paymentAccount, paidAt: new Date(), failureReason: "" }, $inc: { attempts: 1 } }
       : { $set: { status: "failed", failureReason: charge.failureReason }, $inc: { attempts: 1 } };
     const updated = await Order.findOneAndUpdate(
       { _id: order._id, status: { $in: PAYABLE_STATUSES } },
