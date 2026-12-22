@@ -17,6 +17,7 @@ import DeadlineTime from "../components/DeadlineTime";
 import ProgressSteps from "../components/applications/ProgressSteps";
 import ApplicationSummary from "../components/applications/ApplicationSummary";
 import NextStepPrompt from "../components/applications/NextStepPrompt";
+import StatusPicker, { StatusChips } from "../components/applications/StatusPicker";
 
 // The coloured left edge of each card, by status (the status is always written too).
 const STATUS_EDGE = {
@@ -65,10 +66,13 @@ function DeadlineFields({ idPrefix, value, onChange }) {
       </div>
       <div>
         <label htmlFor={`${idPrefix}-zone`} className={labelClass}>{t("apps.timeZone")}</label>
-        <select id={`${idPrefix}-zone`} value={value.deadlineTimeZone} disabled={!value.deadline} onChange={(e) => onChange({ deadlineTimeZone: e.target.value })} className={inputClass}>
-          <option value="">{t("apps.timeZoneAuto")}</option>
-          {zones.map((zone) => <option key={zone} value={zone}>{zone === "Asia/Dhaka" ? t("deadline.bd") : zone.replace(/_/g, " ")}</option>)}
-        </select>
+        <div className="relative">
+          <select id={`${idPrefix}-zone`} value={value.deadlineTimeZone} disabled={!value.deadline} onChange={(e) => onChange({ deadlineTimeZone: e.target.value })} className={`${inputClass} cursor-pointer appearance-none truncate pr-9 disabled:cursor-not-allowed disabled:opacity-60`}>
+            <option value="">{t("apps.timeZoneAuto")}</option>
+            {zones.map((zone) => <option key={zone} value={zone}>{zone === "Asia/Dhaka" ? t("deadline.bd") : zone.replace(/_/g, " ")}</option>)}
+          </select>
+          <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+        </div>
       </div>
     </div>
   );
@@ -165,11 +169,9 @@ function AddApplicationDialog({ open, onClose, onCreated }) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <DeadlineFields idPrefix="app" value={form} onChange={(patch) => setForm((f) => ({ ...f, ...patch }))} />
-            <div>
-              <label htmlFor="app-status" className={labelClass}>{t("apps.status")}</label>
-              <select id="app-status" value={form.status} onChange={set("status")} className={inputClass}>
-                {applicationStatusOptions.map((o) => <option key={o.value} value={o.value}>{t(`appStatus.${o.value}`)}</option>)}
-              </select>
+            <div className="sm:col-span-2">
+              <p id="app-status-label" className={labelClass}>{t("apps.status")}</p>
+              <StatusChips name="app-status" value={form.status} onChange={(status) => setForm((f) => ({ ...f, status }))} labelledBy="app-status-label" />
             </div>
           </div>
           <div>
@@ -321,16 +323,13 @@ function ApplicationCard({ application, onChanged, onDelete }) {
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-2">
-          <label htmlFor={`status-${application._id}`} className="sr-only">{t("apps.statusOf", { title: application.title })}</label>
-          <select
-            id={`status-${application._id}`}
+          <StatusPicker
             value={application.status}
-            onChange={(e) => changeStatus(e.target.value)}
+            onChange={changeStatus}
             disabled={statusSaving}
-            className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-lavender/40 disabled:opacity-60"
-          >
-            {applicationStatusOptions.map((o) => <option key={o.value} value={o.value}>{t(`appStatus.${o.value}`)}</option>)}
-          </select>
+            busy={statusSaving}
+            label={t("apps.statusOf", { title: application.title })}
+          />
           <button
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}

@@ -31,9 +31,37 @@ describe("ApplicationsPage", () => {
       "PATCH /applications/a4": ({ body }) => ({ body: { application: { ...applications[3], ...body, submittedAt: "2026-12-02T00:00:00Z" } } }),
     });
     renderWithRouter(<ApplicationsPage />);
-    await user.selectOptions(await screen.findByLabelText("Status of Due soon"), "submitted");
+    const picker = await screen.findByRole("button", { name: "Status of Due soon Preparing" });
+    expect(picker).toHaveAttribute("aria-haspopup", "listbox");
+    await user.click(picker);
+    const list = screen.getByRole("listbox", { name: "Status of Due soon" });
+    expect(within(list).getByRole("option", { name: /Preparing/ })).toHaveAttribute("aria-selected", "true");
+    await user.click(within(list).getByRole("option", { name: /Submitted/ }));
     await waitFor(() => expect(fake.calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "submitted" }));
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(await screen.findByText(/Submitted 2 Dec 2026/)).toBeInTheDocument();
+  });
+
+  it("the status menu works with the keyboard, and Escape closes it without saving", async () => {
+    const user = userEvent.setup();
+    const fake = fakeBackend({
+      "GET /applications": { body: { applications: [applications[3]], counts: {}, total: 1 } },
+      "PATCH /applications/a4": ({ body }) => ({ body: { application: { ...applications[3], ...body } } }),
+    });
+    renderWithRouter(<ApplicationsPage />);
+    const picker = await screen.findByRole("button", { name: "Status of Due soon Preparing" });
+    picker.focus();
+    await user.keyboard("{ArrowDown}");
+    const list = screen.getByRole("listbox");
+    expect(list).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(picker).toHaveFocus();
+    expect(fake.calls.some((c) => c.method === "PATCH")).toBe(false);
+
+    await user.keyboard("{Enter}"); // opens on the current status (Preparing)
+    await user.keyboard("{ArrowDown}{Enter}"); // -> Submitted
+    await waitFor(() => expect(fake.calls.find((c) => c.method === "PATCH")?.body).toEqual({ status: "submitted" }));
   });
 
   it("adding a checklist item saves it immediately", async () => {
@@ -122,7 +150,7 @@ describe("ApplicationsPage", () => {
     await user.click(await screen.findByRole("button", { name: "Show details" }));
     await user.click(screen.getByRole("button", { name: "Mark as ready: CV" }));
     expect(await screen.findByText(/Moved to Preparing/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Status of Erasmus")).toHaveValue("preparing");
+    expect(screen.getByRole("button", { name: "Status of Erasmus Preparing" })).toBeInTheDocument();
   });
 
   it("asks 'Did you apply?' after the deadline, and one tap saves the answer", async () => {
