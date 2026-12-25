@@ -148,7 +148,7 @@ async function createDemoOpportunities(createdBy, status) {
       deadline: rolling ? null : closesIn(deadlineDays, timeZone), deadlineTimeZone: rolling ? "" : timeZone, rollingDeadline: Boolean(rolling),
       officialLink: `${demoLink()}${key}`,
       bangladeshEligibility: { status: bd, note: bd === "confirmed" ? "Bangladeshi applicants are eligible." : "" },
-      verified: true, lastVerifiedAt: ago(5), status, createdBy,
+      verified: true, lastVerifiedAt: ago(5), pinned: true, status, createdBy,
     });
   }
   return opps;
@@ -233,6 +233,12 @@ export async function addLiveStudents({ password }) {
   const people = await createDemoPeople(password, LIVE_STUDENTS);
   const applications = await createDemoActivity(people, opps);
   return { students: studentEmails(), applications: applications.length };
+}
+
+// Pins ONLY the fictional listings to the top of the Opportunities page (or unpins them).
+export async function setLiveDemoPinned(pinned) {
+  const result = await Opportunity.updateMany({ officialLink: DEMO_LINK_MATCH }, { $set: { pinned: Boolean(pinned) } });
+  return result.matchedCount;
 }
 
 // Publishes or hides (back to draft) ONLY the fictional listings.

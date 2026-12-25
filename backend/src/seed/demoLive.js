@@ -6,6 +6,8 @@
 //                                           every stage, and 6 FICTIONAL listings as DRAFTS (hidden)
 //   npm run demo:live -- --publish       -> shows the fictional listings to everyone (for the demo)
 //   npm run demo:live -- --unpublish     -> hides them again (back to drafts)
+//   npm run demo:live -- --pin           -> keeps the 6 listings at the top of the Opportunities page
+//   npm run demo:live -- --unpin         -> back to the normal order
 //   npm run demo:live -- --add-enquiries -> only the 5 demo customers, one per service,
 //                                           each with a service enquiry at a different stage (also
 //                                           part of --add; use this when the students are there already)
@@ -30,7 +32,7 @@ import "dotenv/config";
 import mongoose from "mongoose";
 import {
   addDemoEnquiries, addDemoStaff, addUnpaidOrders, addLiveDemo, addLiveStudents, demoEnquiryStatus, demoStaffStatus, liveDemoStatus, removeDemoEnquiries, removeDemoStaff,
-  removeLiveDemo, setLiveDemoPublished,
+  removeLiveDemo, setLiveDemoPinned, setLiveDemoPublished,
 } from "../utils/demoSeed.js";
 
 const demoPassword = () => {
@@ -78,6 +80,10 @@ async function main() {
     } else if (args.includes("--publish")) {
       console.log(`Published ${await setLiveDemoPublished(true)} fictional listings: everyone can see them now.`);
       console.log("Afterwards: npm run demo:live -- --unpublish");
+    } else if (args.includes("--unpin")) {
+      console.log(`Unpinned ${await setLiveDemoPinned(false)} listings: they follow the normal order again.`);
+    } else if (args.includes("--pin")) {
+      console.log(`Pinned ${await setLiveDemoPinned(true)} listings to the top of the Opportunities page.`);
     } else if (args.includes("--unpublish")) {
       console.log(`Hid ${await setLiveDemoPublished(false)} fictional listings (back to drafts).`);
     } else if (args.includes("--remove")) {

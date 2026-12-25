@@ -31,6 +31,7 @@ npm run demo:live -- --add-enquiries   # only the demo customers, if the student
 npm run demo:live -- --add-staff       # only the staff member, if the rest is there already
 npm run demo:live -- --add-students    # only the 4 students, using the listings already there (not changed)
 npm run demo:live -- --publish         # just before presenting: show the fictional listings
+npm run demo:live -- --pin             # keep the 6 listings at the top of Explore (--unpin: normal order)
 ```
 
 The made-up listings are public while published (and search engines may pick them up), and they

@@ -45,6 +45,7 @@ const emptyForm = {
   bdStatus: "needs-verification",
   bdNote: "",
   verified: false,
+  pinned: false,
   image: "",
   status: "draft",
 };
@@ -206,6 +207,7 @@ export default function OpportunityForm() {
           bdStatus: o.bangladeshEligibility?.status || "needs-verification",
           bdNote: o.bangladeshEligibility?.note || "",
           verified: Boolean(o.verified),
+          pinned: Boolean(o.pinned),
           image: o.image || "",
           status: o.status || "draft",
         });
@@ -297,6 +299,7 @@ export default function OpportunityForm() {
         .map((s) => ({ label: s.label.trim(), url: s.url.trim() })),
       bangladeshEligibility: { status: form.bdStatus, note: form.bdNote.trim() },
       verified: form.verified,
+      pinned: form.pinned,
       image: form.image.trim(),
       status: form.status,
     };
@@ -679,6 +682,15 @@ export default function OpportunityForm() {
               </button>
             ))}
           </div>
+          <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={form.pinned}
+              onChange={(e) => setForm((fm) => ({ ...fm, pinned: e.target.checked }))}
+              className="accent-brand"
+            />
+            Pin to the top (always shown first on the Opportunities page)
+          </label>
         </section>
 
         {/* Action bar */}

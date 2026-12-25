@@ -21,6 +21,7 @@ export { buildFilter };
 
 
 // Runs the query and returns one page of results plus the totals.
+// Pinned listings always come first. Then:
 // ?sort=deadline -> upcoming deadlines first (nearest first), then rolling (no deadline), then closed.
 // Otherwise newest first.
 // forAdmin = also return the official-link check (hidden from students).
@@ -46,7 +47,7 @@ const getPage = async (filter, query, limit, { forAdmin = false } = {}) => {
           },
         },
       },
-      { $sort: { _group: 1, deadline: 1, createdAt: -1, _id: 1 } },
+      { $sort: { pinned: -1, _group: 1, deadline: 1, createdAt: -1, _id: 1 } },
       { $skip: skip },
       { $limit: limit },
       // (aggregate ignores "select: false", so the admin-only link check is removed by hand)
@@ -57,7 +58,7 @@ const getPage = async (filter, query, limit, { forAdmin = false } = {}) => {
     // The projection tells hydrate() the link check was left out (otherwise it adds an empty one).
     opportunities = rows.map((row) => Opportunity.hydrate(row, forAdmin ? undefined : { linkCheck: 0 }));
   } else {
-    opportunities = await Opportunity.find(filter).select(forAdmin ? "+linkCheck" : "").sort({ createdAt: -1 }).skip(skip).limit(limit);
+    opportunities = await Opportunity.find(filter).select(forAdmin ? "+linkCheck" : "").sort({ pinned: -1, createdAt: -1, _id: 1 }).skip(skip).limit(limit);
   }
 
   const total = await Opportunity.countDocuments(filter);

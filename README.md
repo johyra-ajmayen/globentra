@@ -126,6 +126,7 @@ cd backend
 npm run demo:live -- --add         # 4 demo students + 6 fictional listings as DRAFTS (hidden)
 npm run demo:live -- --publish     # just before the presentation: everyone can see the listings
 npm run demo:live -- --unpublish   # straight after: hidden again
+npm run demo:live -- --pin         # the 6 listings always first on Explore (--unpin to undo)
 npm run demo:live -- --remove      # when you no longer need the demo: removes all of it
 npm run demo:live                  # shows what is there now
 ```

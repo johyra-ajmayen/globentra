@@ -87,6 +87,8 @@ const shape = {
   verified: z.boolean(),
   lastVerifiedAt: optionalDate,
 
+  pinned: z.boolean(),
+
   // Local image files only: a path starting with /images/ (static) or /uploads/ (admin uploads).
   // This blocks hotlinking other sites.
   image: z.string().trim().max(300).refine((v) => !v || v.startsWith("/images/") || v.startsWith("/uploads/"), "Image must be a local path (/images/ or /uploads/)"),

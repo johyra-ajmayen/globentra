@@ -4,7 +4,7 @@ import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
 import { startTestApp, stopTestApp, clearDatabase, createUser } from "./helpers.js";
-import { DEMO_PEOPLE, addLiveDemo, liveDemoStatus, setLiveDemoPublished, removeLiveDemo } from "../src/utils/demoSeed.js";
+import { DEMO_PEOPLE, addLiveDemo, liveDemoStatus, setLiveDemoPinned, setLiveDemoPublished, removeLiveDemo } from "../src/utils/demoSeed.js";
 
 let app, Application, Opportunity, CommunityPost;
 before(async () => {
@@ -148,4 +148,26 @@ test("--add-students: only the students, linked to the listings already there, w
   assert.equal(JSON.stringify(await Opportunity.find().sort({ _id: 1 }).lean()), before); // listings untouched
   assert.equal((await liveDemoStatus()).published, 6);
   await assert.rejects(addLiveStudents({ password }), /already/);
+});
+
+test("pinned listings always come first on the Opportunities page, in both orders; --pin touches only the 6 listings", async () => {
+  await createUser({ role: "admin" });
+  await addLiveDemo({ password: "Demo-Globentra-2026" });
+  await setLiveDemoPublished(true);
+  const soon = new Date(Date.now() + 3 * 864e5);
+  const real = await Opportunity.create({ title: "A real scholarship, newest", type: "scholarship", country: "Germany", description: "Real.", officialLink: "https://www.daad.de/", deadline: soon, status: "published" });
+
+  // The seeded listings are pinned already: all 6 come before the newer real one.
+  for (const sort of ["", "?sort=deadline"]) {
+    const list = (await request(app).get(`/api/opportunities${sort}`)).body.opportunities;
+    assert.equal(list.length, 7);
+    assert.ok(list.slice(0, 6).every((o) => o.pinned === true), sort || "newest");
+    assert.equal(String(list[6]._id), String(real._id));
+  }
+
+  assert.equal(await setLiveDemoPinned(false), 6);
+  assert.equal(String((await request(app).get("/api/opportunities")).body.opportunities[0]._id), String(real._id));
+  assert.equal(await setLiveDemoPinned(true), 6);
+  assert.equal((await Opportunity.findById(real._id)).pinned, false); // the real listing is never pinned by the command
+  assert.equal(String((await request(app).get("/api/opportunities")).body.opportunities[6]._id), String(real._id));
 });

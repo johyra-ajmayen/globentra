@@ -108,6 +108,10 @@ const opportunitySchema = new mongoose.Schema(
     verified: { type: Boolean, default: false },
     lastVerifiedAt: { type: Date, default: null },
 
+    // Pinned listings always come first on the Opportunities page (and in the admin list),
+    // whatever order is chosen. An admin sets it with "Pin to the top" in the listing form.
+    pinned: { type: Boolean, default: false },
+
     image: { type: String, trim: true, default: "" }, // a path like /images/city-1.webp
 
     status: { type: String, enum: STATUSES, default: "draft" },
