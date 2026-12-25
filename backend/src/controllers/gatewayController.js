@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import mongoose from "mongoose";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
 import { checkoutSchema } from "../validators/paymentValidators.js";
-import { markOrderTarget, orderTargetExists, usesSslcommerz } from "../utils/payments.js";
+import { markOrderTarget, orderTargetExists, paymentsReady } from "../utils/payments.js";
 import { gateway, SSLCOMMERZ_MAX_AMOUNT, SSLCOMMERZ_MIN_AMOUNT } from "../utils/sslcommerz.js";
 import { primaryClientUrl } from "../config/env.js";
 import { notify } from "../utils/notify.js";
@@ -100,7 +100,7 @@ async function checkWithGateway(order, source) {
 // POST /api/orders/:id/checkout   body: { phone, address, city, postcode }
 export const startCheckout = async (req, res) => {
   try {
-    if (!usesSslcommerz()) return res.status(501).json({ message: "Online payment is not available yet." });
+    if (!paymentsReady()) return res.status(503).json({ message: "Online payment is not set up on this server yet." });
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid order id" });
     const parsed = checkoutSchema.safeParse(req.body ?? {});
     if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0].message });
@@ -163,7 +163,7 @@ export const startCheckout = async (req, res) => {
 export const sslcommerzIpn = async (req, res) => {
   try {
     const valId = String(req.body?.val_id || "");
-    if (!usesSslcommerz() || !valId) return res.status(200).send("IGNORED");
+    if (!paymentsReady() || !valId) return res.status(200).send("IGNORED");
     const confirmation = await gateway.validate(valId); // ask SSLCommerz; never trust the post itself
     const result = await confirmGatewayPayment(confirmation, { source: "IPN" });
     res.status(200).send(result.toUpperCase());
@@ -180,7 +180,7 @@ export const sslcommerzReturn = async (req, res) => {
   const result = ["success", "failed", "cancelled"].includes(req.query.result) ? req.query.result : "failed";
   const backTo = (payment) => res.redirect(303, `${primaryClientUrl()}/checkout/${encodeURIComponent(orderId)}?payment=${payment}`);
   try {
-    if (!usesSslcommerz() || !mongoose.isValidObjectId(orderId)) return res.redirect(303, `${primaryClientUrl()}/orders`);
+    if (!paymentsReady() || !mongoose.isValidObjectId(orderId)) return res.redirect(303, `${primaryClientUrl()}/orders`);
     const order = await Order.findById(orderId);
     if (!order) return res.redirect(303, `${primaryClientUrl()}/orders`);
     if (order.status === "paid") return backTo("success");
@@ -209,7 +209,7 @@ export const sslcommerzReturn = async (req, res) => {
 // in case SSLCommerz's notification is slow.
 export const recheckPayment = async (req, res) => {
   try {
-    if (!usesSslcommerz()) return res.status(501).json({ message: "Online payment is not available yet." });
+    if (!paymentsReady()) return res.status(503).json({ message: "Online payment is not set up on this server yet." });
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid order id" });
     const order = await Order.findOne({ _id: req.params.id, user: req.user._id });
     if (!order) return res.status(404).json({ message: "Order not found" });
@@ -229,14 +229,13 @@ export const recheckPayment = async (req, res) => {
 // sent back, only whether they are set.
 export const testGateway = async (req, res) => {
   const settings = {
-    provider: process.env.PAYMENT_PROVIDER || "sandbox",
     store: process.env.SSLCOMMERZ_LIVE === "true" ? "live" : "test",
     storeIdSet: Boolean(String(process.env.SSLCOMMERZ_STORE_ID || "").trim()),
     storePasswordSet: Boolean(String(process.env.SSLCOMMERZ_STORE_PASSWORD || "").trim()),
     publicApiUrl: publicApi(),
   };
-  if (!usesSslcommerz()) {
-    return res.json({ ok: false, settings, reason: "PAYMENT_PROVIDER is not \"sslcommerz\", so the site uses the simulated checkout." });
+  if (!paymentsReady()) {
+    return res.json({ ok: false, settings, reason: "SSLCOMMERZ_STORE_ID and SSLCOMMERZ_STORE_PASSWORD are not both set on this server." });
   }
   try {
     const back = `${publicApi()}/api/payments/sslcommerz/return?result=cancelled&order=000000000000000000000000`;

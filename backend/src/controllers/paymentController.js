@@ -4,8 +4,8 @@ import Offer, { runningOffers } from "../models/offer.js";
 import Order, { ORDER_STATUSES, PAYABLE_STATUSES } from "../models/order.js";
 import { SERVICE_TYPES } from "../models/documentRequest.js";
 import User from "../models/user.js";
-import { maskMobile, offerSchema, refundDeclineSchema, refundRequestSchema, refundSchema, sandboxPaySchema, servicePriceSchema } from "../validators/paymentValidators.js";
-import { checkoutKind, isSandbox, isTestMoney, markOrderTarget, orderTargetExists, sandboxCharge } from "../utils/payments.js";
+import { offerSchema, refundDeclineSchema, refundRequestSchema, refundSchema, servicePriceSchema } from "../validators/paymentValidators.js";
+import { isTestMoney, markOrderTarget } from "../utils/payments.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { text } from "../utils/requestHelpers.js";
 import { notify, notifyAdmins } from "../utils/notify.js";
@@ -27,7 +27,7 @@ export const getPublicPricing = async (req, res) => {
       ServicePrice.find({ isActive: true }).select("serviceType title description amount urgentSurcharge currency"),
       runningOffers().select("title description percentOff services startsAt endsAt"),
     ]);
-    res.json({ prices, offers, testMode: isTestMoney(), checkout: checkoutKind() });
+    res.json({ prices, offers, testMode: isTestMoney() });
   } catch (error) {
     console.error("Public pricing error:", error.message);
     res.status(500).json({ message: "Could not load prices" });
@@ -44,7 +44,7 @@ export const listMyOrders = async (req, res) => {
       .limit(100)
       .populate("documentRequest", "title status")
       .populate("enquiry", "reference service");
-    res.json({ orders, testMode: isTestMoney(), checkout: checkoutKind() });
+    res.json({ orders, testMode: isTestMoney() });
   } catch (error) {
     console.error("List my orders error:", error.message);
     res.status(500).json({ message: "Could not load your orders" });
@@ -59,74 +59,10 @@ export const getMyOrder = async (req, res) => {
       .populate("documentRequest", "title status serviceType documentType")
       .populate("enquiry", "reference service");
     if (!order) return res.status(404).json({ message: "Order not found" });
-    res.json({ order, testMode: isTestMoney(), checkout: checkoutKind() });
+    res.json({ order, testMode: isTestMoney() });
   } catch (error) {
     console.error("Get my order error:", error.message);
     res.status(500).json({ message: "Could not load the order" });
-  }
-};
-
-// POST /api/orders/:id/pay   body: { outcome: "success" | "fail" }   (SIMULATED CHECKOUT ONLY)
-export const payMyOrder = async (req, res) => {
-  try {
-    // A real provider would redirect to its own secure page instead. Until one is added,
-    // this endpoint refuses to work outside test mode, so it can never "fake" a real payment.
-    if (!isSandbox()) {
-      return res.status(501).json({ message: "Online payment is not available yet." });
-    }
-    if (!mongoose.isValidObjectId(req.params.id)) return invalidId(res);
-    const parsed = sandboxPaySchema.safeParse(req.body ?? {});
-    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
-
-    const order = await Order.findOne({ _id: req.params.id, user: req.user._id });
-    if (!order) return res.status(404).json({ message: "Order not found" });
-    if (!PAYABLE_STATUSES.includes(order.status)) {
-      return res.status(409).json({ message: `This order is already ${order.status}.` });
-    }
-
-    // What it pays for (a document request or an enquiry) must still exist and belong to this user.
-    if (!(await orderTargetExists(order, req.user._id))) {
-      await Order.updateOne({ _id: order._id, status: { $in: PAYABLE_STATUSES } }, { $set: { status: "cancelled", cancelledAt: new Date() } });
-      return res.status(409).json({ message: "This request no longer exists, so the order was cancelled." });
-    }
-
-    const charge = sandboxCharge(parsed.data.outcome);
-    const { method = "", account = "" } = parsed.data;
-    const paymentAccount = method === "mobile" ? maskMobile(account) : account;
-    // Atomic update: only changes the order if it is STILL payable. Two clicks at once can never
-    // both succeed, and an order can never be "paid" twice.
-    const update = charge.ok
-      ? { $set: { status: "paid", paymentRef: charge.paymentRef, paymentMethod: method, paymentAccount, paidAt: new Date(), failureReason: "" }, $inc: { attempts: 1 } }
-      : { $set: { status: "failed", failureReason: charge.failureReason }, $inc: { attempts: 1 } };
-    const updated = await Order.findOneAndUpdate(
-      { _id: order._id, status: { $in: PAYABLE_STATUSES } },
-      update,
-      { returnDocument: "after" }
-    );
-    if (!updated) return res.status(409).json({ message: "This order was just updated. Please refresh the page." });
-
-    if (charge.ok) {
-      await markOrderTarget(updated, "paid");
-      await notify(req.user._id, {
-        type: "payment-success",
-        title: (t) => t("payment.received.title", { amount: money(updated.amount, updated.currency) }),
-        message: (t) => t("payment.received.message", {
-          amount: money(updated.amount, updated.currency), item: updated.itemTitle,
-          ref: updated.paymentRef,
-        }),
-        link: `/orders/${updated._id}/receipt`,
-        email: true,
-        emailMessage: receiptEmailText(updated),
-      });
-    }
-
-    res.status(charge.ok ? 200 : 402).json({
-      message: charge.ok ? "Payment successful" : charge.failureReason,
-      order: updated,
-    });
-  } catch (error) {
-    console.error("Pay order error:", error.message);
-    res.status(500).json({ message: "Could not process the payment" });
   }
 };
 
@@ -137,7 +73,7 @@ export const listAdminPricing = async (req, res) => {
   try {
     const prices = await ServicePrice.find();
     const byService = Object.fromEntries(prices.map((p) => [p.serviceType, p]));
-    res.json({ services: SERVICE_TYPES.map((serviceType) => ({ serviceType, price: byService[serviceType] || null })), testMode: isTestMoney(), checkout: checkoutKind() });
+    res.json({ services: SERVICE_TYPES.map((serviceType) => ({ serviceType, price: byService[serviceType] || null })), testMode: isTestMoney() });
   } catch (error) {
     console.error("Admin pricing error:", error.message);
     res.status(500).json({ message: "Could not load prices" });
@@ -283,7 +219,6 @@ export const listAdminOrders = async (req, res) => {
       counts,
       revenue: revenue.map((r) => ({ currency: r._id, amount: r.amount })),
       testMode: isTestMoney(),
-      checkout: checkoutKind(),
     });
   } catch (error) {
     console.error("Admin orders error:", error.message);

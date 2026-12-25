@@ -1,8 +1,7 @@
-// SSLCommerz: the payment gateway used for real payments in Bangladesh (Module 28).
+// SSLCommerz: the payment gateway GLOBENTRA uses for every online payment (Module 28).
 // Docs: https://developer.sslcommerz.com/doc/v4/
 //
 // Settings (backend environment, never in the code):
-//   PAYMENT_PROVIDER=sslcommerz
 //   SSLCOMMERZ_STORE_ID, SSLCOMMERZ_STORE_PASSWORD   from your SSLCommerz account
 //   SSLCOMMERZ_LIVE=true                             only for the LIVE store (real money);
 //                                                    otherwise the free test store is used
@@ -10,7 +9,7 @@
 //                                                    https://globentra-api.onrender.com
 //                                                    (SSLCommerz calls us back there)
 //
-// Safety rules from the SSLCommerz docs, all followed in controllers/paymentController.js:
+// Safety rules from the SSLCommerz docs, all followed in controllers/gatewayController.js:
 // - never trust what the browser brings back; confirm every payment with SSLCommerz's
 //   validation service (server to server),
 // - check the transaction ID, the amount and the currency against our own order,

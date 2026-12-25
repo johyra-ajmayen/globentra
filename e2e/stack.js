@@ -67,6 +67,8 @@ export async function startStack() {
   process.env.MONGOMS_VERSION ??= "7.0.14";
   // The website's address must be allowed by the backend's CORS rule (set before the app loads).
   process.env.CLIENT_URL = SITE;
+  // SSLCommerz sends the customer back to this backend (a faked SSLCommerz in the tests).
+  process.env.PUBLIC_API_URL = `http://localhost:${API_PORT}`;
   const app = await startTestApp();
   const apiServer = await listen(app, API_PORT);
 

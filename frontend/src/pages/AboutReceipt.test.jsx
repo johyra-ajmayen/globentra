@@ -50,7 +50,7 @@ describe("Receipt", () => {
     expect(screen.getByText("BDT 1,000")).toBeInTheDocument(); // urgent handling
     expect(screen.getByText("BDT 4,000")).toBeInTheDocument();
     expect(screen.getByText("BANK789")).toBeInTheDocument();
-    expect(screen.getByText("BKASH-BKash")).toBeInTheDocument();
+    expect(screen.getByText("bKash")).toBeInTheDocument();
     expect(await screen.findByText("GLOBENTRA Education Services")).toBeInTheDocument();
     expect(screen.queryByText(/Test payment/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Download PDF" }));

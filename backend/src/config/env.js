@@ -23,24 +23,15 @@ export function validateEnv() {
     );
   }
 
-  // Payments (Module 28): a real gateway needs its keys and our public address for its callbacks.
-  const payments = process.env.PAYMENT_PROVIDER || "sandbox";
-  if (!["sandbox", "sslcommerz"].includes(payments)) {
-    throw new Error(`PAYMENT_PROVIDER must be "sandbox" or "sslcommerz" (it is "${payments}").`);
-  }
-  // Simulated payments must never go live by accident: in production they need an explicit
-  // ALLOW_SANDBOX_PAYMENTS=true (an online demo), the same idea as ALLOW_DEV_INBOX.
-  if (payments === "sandbox" && process.env.NODE_ENV === "production" && process.env.ALLOW_SANDBOX_PAYMENTS !== "true") {
-    throw new Error(
-      "PAYMENT_PROVIDER=sandbox (simulated payments) is not allowed in production. " +
-        "Set PAYMENT_PROVIDER=sslcommerz for real payments, or ALLOW_SANDBOX_PAYMENTS=true for an online demo."
-    );
-  }
-  if (payments === "sslcommerz") {
-    const missingGateway = ["SSLCOMMERZ_STORE_ID", "SSLCOMMERZ_STORE_PASSWORD", "PUBLIC_API_URL"]
-      .filter((name) => !String(process.env[name] || "").trim());
+  // Payments (Module 28) go through SSLCommerz. It needs the store's id and password and our
+  // public address for its callbacks. A live server (production) must have all three; on a
+  // developer PC they may be left out, and then the Pay button explains that payment is not set up.
+  const gatewayNames = ["SSLCOMMERZ_STORE_ID", "SSLCOMMERZ_STORE_PASSWORD", "PUBLIC_API_URL"];
+  const gatewaySet = gatewayNames.filter((name) => String(process.env[name] || "").trim());
+  if (process.env.NODE_ENV === "production" || gatewaySet.length) {
+    const missingGateway = gatewayNames.filter((name) => !gatewaySet.includes(name));
     if (missingGateway.length) {
-      throw new Error(`PAYMENT_PROVIDER=sslcommerz needs: ${missingGateway.join(", ")}.`);
+      throw new Error(`Payments through SSLCommerz need: ${missingGateway.join(", ")}.`);
     }
     if (!/^https?:\/\//.test(process.env.PUBLIC_API_URL) || (process.env.NODE_ENV === "production" && !/^https:\/\//.test(process.env.PUBLIC_API_URL))) {
       throw new Error("PUBLIC_API_URL must be this backend's public address (https:// in production), e.g. https://globentra-api.onrender.com");
@@ -128,23 +119,22 @@ export function clientOrigins() {
 export const primaryClientUrl = () => clientOrigins()[0] || "http://localhost:5173";
 
 // A one-line summary of the demo/real modes, printed at start-up so nobody forgets that
-// payments, AI or email are still simulated. No secret values are printed.
+// payments use a test store, or that AI or email are still simulated. No secret values are printed.
 export function describeModes() {
-  const payments = process.env.PAYMENT_PROVIDER || "sandbox";
   const ai = process.env.AI_PROVIDER || "mock";
   const configuredEmail = String(process.env.EMAIL_PROVIDER || "mock").trim().toLowerCase();
   const retiredEmail = ["brevo", "mailjet"].includes(configuredEmail);
   const email = retiredEmail ? "mock" : configuredEmail;
   const env = process.env.NODE_ENV || "development";
-  const testStore = payments === "sslcommerz" && process.env.SSLCOMMERZ_LIVE !== "true";
+  const paymentsSet = Boolean(String(process.env.SSLCOMMERZ_STORE_ID || "").trim());
+  const testStore = paymentsSet && process.env.SSLCOMMERZ_LIVE !== "true";
   const simulated = [
-    payments === "sandbox" && "payments",
     testStore && "payments (SSLCommerz TEST store, no real money)",
     ai === "mock" && "AI guide",
     email === "mock" && "email",
   ].filter(Boolean);
 
-  const paymentLabel = payments === "sslcommerz" ? `sslcommerz (${testStore ? "test store" : "LIVE store"})` : payments;
+  const paymentLabel = paymentsSet ? `sslcommerz (${testStore ? "test store" : "LIVE store"})` : "not set up (SSLCommerz settings missing)";
   const aiLabel = ai === "gemini" ? `gemini (${process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"})` : ai === "openai" ? `openai (${process.env.OPENAI_MODEL || "gpt-5.4-mini"})` : ai;
   const storage = (process.env.STORAGE_DRIVER || "local").toLowerCase();
   const lines = [`Environment: ${env} | Payments: ${paymentLabel} | AI guide: ${aiLabel} | Email: ${email} | Files: ${{ s3: "object storage (s3)", mongodb: "database (mongodb)" }[storage] || "local disk"}`];
@@ -153,9 +143,6 @@ export function describeModes() {
   }
   if (env === "production" && simulated.length) {
     lines.push(`WARNING: ${simulated.join(", ")} still run in test/demo mode in production.`);
-  }
-  if (env === "production" && payments === "sandbox" && process.env.ALLOW_SANDBOX_PAYMENTS === "true") {
-    lines.push("WARNING: ALLOW_SANDBOX_PAYMENTS=true: checkout is GLOBENTRA's own payment page; no money moves and no payment provider is contacted.");
   }
   if (env === "production" && email === "mock" && process.env.ALLOW_DEV_INBOX === "1") {
     lines.push("WARNING: ALLOW_DEV_INBOX=1: admins can read password-reset links in Admin -> Email (demo use only).");

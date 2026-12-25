@@ -13,12 +13,22 @@ const dhakaTime = (date, lang) =>
     day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka",
   });
 
-// "mobile" -> "Mobile banking"; anything else (e.g. SSLCommerz's "BKASH-BKash") is shown as it is.
+// SSLCommerz names the way a customer paid like "BKASH-BKash" or "VISA-Dutch Bangla".
+// Shown as "bKash" or "VISA (Dutch Bangla)". Older orders paid on the built-in checkout
+// (until December 2026) say "mobile", "card" or "bank": those use the translated names.
+const WALLETS = { BKASH: "bKash", NAGAD: "Nagad", DBBLMOBILEB: "Rocket", ROCKET: "Rocket", UPAY: "upay", TAP: "tap", OKWALLET: "OK Wallet" };
+export function gatewayMethodName(method) {
+  const [brand, ...rest] = String(method || "").split("-");
+  const issuer = rest.join("-").trim();
+  const wallet = WALLETS[brand.trim().toUpperCase()];
+  if (wallet) return wallet;
+  return issuer ? `${brand.trim()} (${issuer})` : String(method || "");
+}
 export const methodName = (t, method) => {
   if (!method) return "";
   const key = `pay.method.${method}`;
   const name = t(key);
-  return name === key ? method : name;
+  return name === key ? gatewayMethodName(method) : name;
 };
 
 // Returns (t, lang) => the email body, for notify()'s emailMessage.

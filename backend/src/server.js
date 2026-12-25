@@ -13,7 +13,7 @@ try {
   process.exit(1);
 }
 
-// Say clearly which parts are simulated (sandbox payments, mock AI, mock email).
+// Say clearly which parts are simulated (SSLCommerz test store, mock AI, mock email).
 for (const line of describeModes()) (line.startsWith("WARNING") ? console.warn : console.log)(line);
 
 // Log unexpected async errors instead of failing silently.

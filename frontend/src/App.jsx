@@ -33,7 +33,6 @@ const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
 const AfterOfferPage = lazy(() => import("./pages/AfterOfferPage"));
 const OrdersPage = lazy(() => import("./pages/OrdersPage"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
-const PaymentGatewayPage = lazy(() => import("./pages/PaymentGatewayPage"));
 const AssistantPage = lazy(() => import("./pages/AssistantPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
@@ -127,7 +126,6 @@ function App() {
         {/* Pages for any logged-in user (students and admins) */}
         <Route element={<RequireAuth />}>
           {/* The payment page opens on its own, without the site's header, like a payment gateway */}
-          <Route path="/pay/:orderId" element={<PaymentGatewayPage />} />
           <Route element={<PublicLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/welcome" element={<WelcomePage />} />

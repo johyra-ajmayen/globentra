@@ -55,7 +55,7 @@ async function main() {
   await mongoose.connect(process.env.MONGODB_URI);
   try {
     if (args.includes("--add-orders")) {
-      const added = await addUnpaidOrders({ provider: process.env.SEED_PAYMENT_PROVIDER || "sslcommerz" });
+      const added = await addUnpaidOrders();
       if (!added.length) console.log("Nothing to add: the unpaid orders are there already (or the customers and packages are missing).");
       for (const o of added) console.log(`Added an unpaid order for ${o.reference}: BDT ${o.amount.toLocaleString("en-US")}`);
     } else if (args.includes("--add-students")) {

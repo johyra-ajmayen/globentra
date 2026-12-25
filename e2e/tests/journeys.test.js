@@ -48,14 +48,40 @@ async function fill(page, labelText, value) {
   ).then((h) => h.jsonValue());
   await page.type(`[id="${id}"]`, value);
 }
-// The checkout page opens GLOBENTRA's payment page (/pay/:id): wallet number, confirm, pay.
-async function payOnGateway(page) {
-  await click(page, "button", "Pay BDT");
-  await page.waitForFunction(() => location.pathname.startsWith("/pay/"));
-  await fill(page, "Wallet number", "01712345678");
-  await click(page, "button", "Continue");
-  await click(page, "button", "Pay BDT");
-  await byText(page, "p", "Payment successful");
+// Paying goes through SSLCommerz. Here SSLCommerz is FAKED inside the test (nothing reaches the
+// real one): the backend's gateway calls answer like SSLCommerz would, and the browser's visit to
+// SSLCommerz's payment page is answered with "paid", sending it back to our return address,
+// exactly where SSLCommerz sends a customer after paying.
+const FAKE_PAGE = "https://sandbox.sslcommerz.com/EasyCheckOut/e2e";
+const fakedPages = new WeakSet();
+let session = null; // the latest payment session the fake SSLCommerz opened
+async function fakeSslcommerz(page) {
+  const { gateway } = await import("../../backend/src/utils/sslcommerz.js");
+  gateway.createSession = async (fields) => { session = fields; return { status: "SUCCESS", GatewayPageURL: FAKE_PAGE }; };
+  gateway.validate = async (valId) => ({
+    status: "VALID", val_id: valId, tran_id: session.tran_id, amount: session.total_amount, currency: session.currency,
+    bank_tran_id: "BANK-E2E", card_type: "BKASH-BKash", risk_level: "0",
+  });
+  if (fakedPages.has(page)) return;
+  fakedPages.add(page);
+  await page.setRequestInterception(true);
+  page.on("request", (req) => {
+    if (req.url().startsWith(FAKE_PAGE)) {
+      return req.respond({ status: 302, headers: { location: `${session.success_url}&val_id=VAL-E2E` } });
+    }
+    return req.continue();
+  });
+}
+// On the checkout page: billing details, then "Pay ... securely" -> SSLCommerz -> back, paid.
+async function payWithSslcommerz(page) {
+  await fakeSslcommerz(page);
+  await fill(page, "Mobile number", "01712345678");
+  await fill(page, "City", "Dhaka");
+  await fill(page, "Address", "House 12, Road 5, Dhanmondi");
+  await fill(page, "Postcode", "1209");
+  await click(page, "button", "securely");
+  await page.waitForFunction(() => location.pathname.startsWith("/checkout/") && location.search.includes("payment=success"));
+  await byText(page, "[role=status]", "Payment received");
 }
 const textOf = (page) => page.evaluate(() => document.body.innerText);
 // Waits (up to 5 s) until a check about the database is true; slow computers need a moment.
@@ -194,7 +220,7 @@ test("journey: a document request, the team asks a question, the student answers
   assert.deepEqual(student.problems, []);
 });
 
-test("journey: a paid service goes through the sandbox checkout", async () => {
+test("journey: a paid service is paid through SSLCommerz", async () => {
   const { page } = student;
   await asAdmin("/admin/pricing/make", "PUT", { amount: 1500 });
   await page.goto(url("/document-studio"), { waitUntil: "networkidle0" });
@@ -204,7 +230,7 @@ test("journey: a paid service goes through the sandbox checkout", async () => {
   await byText(page, "span", "BDT 1,500"); // the price is shown before submitting
   await click(page, "button", "Submit & continue to payment");
   await page.waitForFunction(() => location.pathname.startsWith("/checkout/"));
-  await payOnGateway(page);
+  await payWithSslcommerz(page);
 
   await page.goto(url("/orders"), { waitUntil: "networkidle0" });
   await byText(page, "p", "My CV for Chevening");
@@ -242,7 +268,7 @@ test("journey: a medical enquiry gets a reference, a team reply and an estimate,
   await click(page, "dialog[open] button", "Accept");
   await click(page, "a", "Pay ৳5,000");
   await page.waitForFunction(() => location.pathname.startsWith("/checkout/"));
-  await payOnGateway(page);
+  await payWithSslcommerz(page);
 
   await until(async () => (await ServiceInterest.findById(entry._id).lean()).quote?.paymentStatus === "paid");
   const after = await ServiceInterest.findById(entry._id).lean();

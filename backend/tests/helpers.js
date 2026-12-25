@@ -9,6 +9,7 @@ import os from "os";
 import path from "path";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
+import request from "supertest";
 
 // These must be set BEFORE any app file is imported, because some files read them at load time.
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "globentra-test-"));
@@ -18,6 +19,12 @@ process.env.JWT_SECRET = "test-only-secret-not-used-anywhere-else";
 process.env.JWT_EXPIRES_IN = "1h";
 process.env.CLIENT_URL = "http://localhost:5173";
 delete process.env.MONGODB_URI; // nothing in the tests may reach a real database
+// Payments go through SSLCommerz. The tests use made-up store settings and a FAKE gateway
+// (see payOrder below): nothing ever reaches the real SSLCommerz.
+process.env.SSLCOMMERZ_STORE_ID = "teststore";
+process.env.SSLCOMMERZ_STORE_PASSWORD = "test-password";
+process.env.PUBLIC_API_URL = "https://api.globentra.test";
+delete process.env.SSLCOMMERZ_LIVE;
 
 let mongo;
 
@@ -106,4 +113,28 @@ export function writePublicUpload(name, content = "test") {
   fs.mkdirSync(process.env.UPLOADS_DIR, { recursive: true });
   fs.writeFileSync(path.join(process.env.UPLOADS_DIR, name), content);
   return `/uploads/${name}`;
+}
+
+// Pays an order the way a customer does, with SSLCommerz FAKED: opens the checkout, then comes
+// back from the "payment page" with a payment the fake SSLCommerz confirms. Returns the order
+// as saved afterwards. cardType = how SSLCommerz names the way the customer paid.
+export const TEST_BILLING = { phone: "01711-000000", address: "House 1, Road 2", city: "Dhaka", postcode: "1207" };
+export async function payOrder(app, who, orderId, { cardType = "BKASH-BKash" } = {}) {
+  const { gateway } = await import("../src/utils/sslcommerz.js");
+  const { default: Order } = await import("../src/models/order.js");
+  const real = { ...gateway };
+  try {
+    gateway.createSession = async () => ({ status: "SUCCESS", GatewayPageURL: "https://sandbox.sslcommerz.com/EasyCheckOut/test" });
+    await request(app).post(`/api/orders/${orderId}/checkout`).set("Authorization", who.auth).send(TEST_BILLING).expect(200);
+    const order = await Order.findById(orderId).lean();
+    const tranId = order.tranIds.at(-1);
+    gateway.validate = async () => ({
+      status: "VALID", tran_id: tranId, val_id: "VAL-TEST", amount: Number(order.amount).toFixed(2), currency: order.currency,
+      bank_tran_id: `BANK${String(orderId).slice(-6).toUpperCase()}`, card_type: cardType, risk_level: "0",
+    });
+    await request(app).post(`/api/payments/sslcommerz/return?result=success&order=${orderId}`).type("form").send({ val_id: "VAL-TEST" }).expect(303);
+    return Order.findById(orderId).lean();
+  } finally {
+    Object.assign(gateway, real);
+  }
 }

@@ -2,7 +2,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import { startTestApp, stopTestApp, clearDatabase, createUser, attachPdf } from "./helpers.js";
+import { startTestApp, stopTestApp, clearDatabase, createUser, attachPdf, payOrder } from "./helpers.js";
 
 let app, Notification, User, Application, getMockOutbox, clearMockOutbox, sendDeadlineReminders, translator, DICTIONARIES;
 before(async () => {
@@ -116,7 +116,7 @@ test("payments, refunds, deadline reminders and new matches in Bangla", async ()
   const admin = await createUser({ role: "admin" });
   await request(app).put("/api/admin/pricing/make").set("Authorization", admin.auth).send({ amount: 1500 }).expect(200);
   const { body } = await submit(a);
-  await request(app).post(`/api/orders/${body.order._id}/pay`).set("Authorization", a.auth).send({ outcome: "success" }).expect(200);
+  await payOrder(app, a, body.order._id);
   await request(app).post(`/api/admin/orders/${body.order._id}/refund`).set("Authorization", admin.auth).send({ reason: "Test" }).expect(200);
   const [refund, paid] = await notes(a);
   assert.equal(paid.title, "পেমেন্ট পাওয়া গেছে: BDT 1,500");

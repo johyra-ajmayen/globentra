@@ -25,7 +25,7 @@ export default function ReceiptPage() {
   useEffect(() => {
     let ignore = false;
     api(`/orders/${orderId}`)
-      .then((data) => { if (!ignore) setResult({ forId: orderId, order: data.order, testMode: data.testMode, checkout: data.checkout, error: "" }); })
+      .then((data) => { if (!ignore) setResult({ forId: orderId, order: data.order, testMode: data.testMode, error: "" }); })
       .catch((err) => { if (!ignore) setResult({ forId: orderId, order: null, testMode: false, error: err.message }); });
     return () => { ignore = true; };
   }, [orderId]);
@@ -122,7 +122,7 @@ export default function ReceiptPage() {
             <div><dt className="text-ink-muted">{t("receipt.status")}</dt><dd className="font-medium">{order.status === "refunded" ? t("receipt.refunded", { date: date(order.refundedAt) }) : t("receipt.paid")}</dd></div>
             <div><dt className="text-ink-muted">{t("receipt.reference")}</dt><dd className="break-all font-mono">{order.paymentRef || "—"}</dd></div>
             {order.paymentMethod && <div><dt className="text-ink-muted">{t("receipt.method")}</dt><dd className="font-medium">{methodName(t, order.paymentMethod)}</dd></div>}
-            {order.paymentAccount && <div><dt className="text-ink-muted">{t("gateway.paidFrom")}</dt><dd className="font-medium">{order.paymentAccount}</dd></div>}
+            {order.paymentAccount && <div><dt className="text-ink-muted">{t("receipt.paidFrom")}</dt><dd className="font-medium">{order.paymentAccount}</dd></div>}
             <div><dt className="text-ink-muted">{t("receipt.orderDate")}</dt><dd className="font-medium">{date(order.createdAt)}</dd></div>
           </dl>
 

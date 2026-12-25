@@ -82,20 +82,21 @@ Local disk is fine for one server, but it is not durable on stateless platforms
 etc.). The rest of the app only stores and reads the returned path, so no other
 file needs to change.
 
-## Payments (sandbox, or real payments through SSLCommerz)
+## Payments through SSLCommerz
 
 Document Studio services can be priced by admins (Admin → Pricing). A service without an
-active price stays free. Payments currently run in **sandbox mode** (`PAYMENT_PROVIDER`
-unset or `sandbox`): no real money moves, and the checkout page has no card fields. The
-person chooses "successful" or "failed" to demonstrate both paths.
+active price stays free. Every payment goes through **SSLCommerz**: the live site uses its free
+test store (`SSLCOMMERZ_LIVE=false`), so no real money moves. GLOBENTRA's checkout page asks only
+for the billing details SSLCommerz needs; card and wallet details are typed on SSLCommerz's own
+page and never reach GLOBENTRA. (A temporary built-in payment page, used for about a week in
+December 2026 while SSLCommerz's test server could not be reached, has been removed.)
 
 - Amounts are calculated on the server from the price list when a request is submitted.
   The browser never sends a price.
 - Paying and refunding use one atomic update, so an order can't be paid or refunded twice.
 - The returned document unlocks only after payment. Cancelling a pending request cancels an
-  unpaid order, or refunds a paid one.
-- With `PAYMENT_PROVIDER=sslcommerz` (Module 28) the simulated checkout refuses with 501, and the
-  student pays on SSLCommerz's own page (`backend/src/controllers/gatewayController.js`):
+  unpaid order; a paid one can't be cancelled by the customer (the team refunds it).
+- The customer pays on SSLCommerz's own page (`backend/src/controllers/gatewayController.js`):
   - The amount sent to SSLCommerz is the order's server-side amount; each attempt gets a new
     transaction ID stored on the order.
   - Nothing posted to the IPN or return addresses is trusted. The server asks SSLCommerz's

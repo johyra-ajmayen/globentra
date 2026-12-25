@@ -2,7 +2,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import { startTestApp, stopTestApp, clearDatabase, createUser, attachPdf } from "./helpers.js";
+import { startTestApp, stopTestApp, clearDatabase, createUser, attachPdf, payOrder } from "./helpers.js";
 
 let app, Notification, Application, User, getMockOutbox, clearMockOutbox, sendDeadlineReminders;
 before(async () => {
@@ -98,7 +98,7 @@ test("payments and refunds notify the customer", async () => {
   const admin = await createUser({ role: "admin" });
   await request(app).put("/api/admin/pricing/make").set("Authorization", admin.auth).send({ amount: 1500 }).expect(200);
   const { body } = await submit(a);
-  await request(app).post(`/api/orders/${body.order._id}/pay`).set("Authorization", a.auth).send({ outcome: "success" }).expect(200);
+  await payOrder(app, a, body.order._id);
   await request(app).post(`/api/admin/orders/${body.order._id}/refund`).set("Authorization", admin.auth).send({ reason: "Test" }).expect(200);
 
   const titles = (await list(a)).body.notifications.map((n) => n.title);

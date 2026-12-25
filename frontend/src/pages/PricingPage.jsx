@@ -93,7 +93,7 @@ export default function PricingPage() {
   const { t, lang, n } = useLanguage();
   const [now] = useState(() => Date.now());
   const [reloadKey, setReloadKey] = useState(0);
-  const [result, setResult] = useState({ key: -1, prices: {}, offers: [], testMode: false, checkout: "simulated", error: "" });
+  const [result, setResult] = useState({ key: -1, prices: {}, offers: [], error: "" });
   const loading = result.key !== reloadKey;
 
   useEffect(() => {
@@ -105,8 +105,6 @@ export default function PricingPage() {
           key: reloadKey,
           prices: Object.fromEntries((data.prices || []).map((p) => [p.serviceType, p])),
           offers: data.offers || [],
-          testMode: data.testMode,
-          checkout: data.checkout || "simulated",
           error: "",
         });
       })
@@ -218,8 +216,8 @@ export default function PricingPage() {
       <div className="mx-auto mt-12 grid max-w-4xl gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-line bg-surface p-5">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><ShieldCheck size={17} className="text-brand-text" aria-hidden="true" /> {t("pricing.payTitle")}</h2>
-          <p className="mt-2 text-sm leading-6 text-ink-muted">{t(result.checkout === "sslcommerz" ? "pricing.payGateway" : "pricing.paySimple")}</p>
-          {result.checkout === "sslcommerz" && <PaymentMethods className="mt-3" />}
+          <p className="mt-2 text-sm leading-6 text-ink-muted">{t("pricing.payGateway")}</p>
+          <PaymentMethods className="mt-3" />
           <p className="mt-2 text-sm leading-6 text-ink-muted">
             {t("pricing.refundNote")} <Link to="/refund-policy" className="font-semibold text-brand-text hover:underline">{t("footer.refund")}</Link>
           </p>

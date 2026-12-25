@@ -108,7 +108,7 @@ The first address is used in links inside emails.
 - [ ] Register a test student account in a private window.
 - [ ] Open an opportunity and use **Track my application**, then check **My Dashboard**.
 - [ ] Open **AI Guide** and ask "fully funded master's scholarships".
-- [ ] As admin, set a price. As the student, submit a request and use the sandbox checkout.
+- [ ] As admin, set a price. As the student, submit a request and pay it on SSLCommerz's test page (step 8).
 - [ ] Open `/reset-password?token=x` directly in the address bar. It should show "This link doesn't work", not a 404. That confirms deep links work.
 
 **Be found on Google (optional, free):**
@@ -171,13 +171,12 @@ for that order, with exactly the right amount and currency. SSLCommerz also noti
 
 1. Register a sandbox account at **developer.sslcommerz.com/registration/**. You receive a **Store ID** and
    **Store Password** by email.
-2. `render.yaml` already sets `PAYMENT_PROVIDER` to `sslcommerz`. In Render → **globentra-api → Environment**,
-   add these settings (and delete `ALLOW_SANDBOX_PAYMENTS` if it is there). The server won't start until all
-   four are filled in:
+2. In Render → **globentra-api → Environment**, add these settings. The server won't start until the store id,
+   password and `PUBLIC_API_URL` are filled in. (`PAYMENT_PROVIDER` and `ALLOW_SANDBOX_PAYMENTS` belonged to the
+   built-in practice payment page, removed in December 2026; delete them if they are still there.)
 
    | Setting | Value |
    |---|---|
-   | `PAYMENT_PROVIDER` | `sslcommerz` |
    | `SSLCOMMERZ_STORE_ID` | your test store id |
    | `SSLCOMMERZ_STORE_PASSWORD` | your test store password |
    | `SSLCOMMERZ_LIVE` | `false` |
@@ -451,7 +450,6 @@ If the tests fail on GitHub, fix that before relying on the new version. Render 
 | Test email: "Gmail refused the email (403): … has not been used … or it is disabled" | The Gmail API is not turned on | Enable the Gmail API in the same Google Cloud project (step 9, item 2) |
 | Test email: "Gmail refused the email (403/429): … sending limit …" | More than about 500 emails in a day | Wait up to 24 hours |
 | Test email "sent" but never arrives | Spam folder, or a typo in the address | Check spam; check **Recently sent** for the exact address |
-| Render logs: `PAYMENT_PROVIDER=sandbox (simulated payments) is not allowed in production` | Sandbox payments need an explicit OK in production | For the demo, add `ALLOW_SANDBOX_PAYMENTS` = `true` in Render → Environment; for real payments, see step 8 |
-| Render logs: `PAYMENT_PROVIDER=sslcommerz needs: ...` | A payment setting is missing | Add the named settings (step 8) |
+| Render logs: `Payments through SSLCommerz need: ...` | A payment setting is missing | Add the named settings (step 8) |
 | "The payment page could not be opened" | Wrong store id/password, or `SSLCOMMERZ_LIVE` doesn't match the store (test store with `true`, or live store with `false`) | Check the three settings in Render (step 8) |
 | Paid on SSLCommerz, but the order still says "pending" | SSLCommerz couldn't reach `PUBLIC_API_URL` | Check that `PUBLIC_API_URL` is the Render address (no `/api` at the end). The student can press **Check again** on the order page |

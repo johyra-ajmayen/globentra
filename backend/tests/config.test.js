@@ -5,7 +5,7 @@ import { validateEnv, describeModes } from "../src/config/env.js";
 
 const saved = { ...process.env };
 afterEach(() => {
-  for (const key of ["MONGODB_URI", "JWT_SECRET", "JWT_EXPIRES_IN", "CLIENT_URL", "NODE_ENV", "PAYMENT_PROVIDER", "AI_PROVIDER", "EMAIL_PROVIDER", "STORAGE_DRIVER", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_ENDPOINT", "UPLOADS_DIR", "ALLOW_SANDBOX_PAYMENTS"]) {
+  for (const key of ["MONGODB_URI", "JWT_SECRET", "JWT_EXPIRES_IN", "CLIENT_URL", "NODE_ENV", "SSLCOMMERZ_STORE_ID", "SSLCOMMERZ_STORE_PASSWORD", "SSLCOMMERZ_LIVE", "PUBLIC_API_URL", "AI_PROVIDER", "EMAIL_PROVIDER", "STORAGE_DRIVER", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "S3_ENDPOINT", "UPLOADS_DIR"]) {
     if (saved[key] === undefined) delete process.env[key];
     else process.env[key] = saved[key];
   }
@@ -16,8 +16,10 @@ const setValid = () => {
   process.env.JWT_SECRET = "x".repeat(48);
   process.env.JWT_EXPIRES_IN = "7d";
   process.env.CLIENT_URL = "http://localhost:5173";
-  delete process.env.PAYMENT_PROVIDER;
-  process.env.ALLOW_SANDBOX_PAYMENTS = "true"; // the sandbox check has its own test below
+  // Payments go through SSLCommerz; a live server needs these (made-up values here).
+  process.env.SSLCOMMERZ_STORE_ID = "teststore";
+  process.env.SSLCOMMERZ_STORE_PASSWORD = "test-password";
+  process.env.PUBLIC_API_URL = "https://api.globentra.test";
 };
 
 test("missing settings stop the server, naming only the variables (never values)", () => {
@@ -38,16 +40,16 @@ test("a short JWT secret is refused in production but allowed in development", (
 });
 
 test("the start-up summary warns when demo modes run in production", () => {
-  delete process.env.PAYMENT_PROVIDER;
   delete process.env.AI_PROVIDER;
   delete process.env.EMAIL_PROVIDER;
   delete process.env.NODE_ENV;
   assert.equal(describeModes().length, 1);
-  assert.match(describeModes()[0], /Payments: sandbox \| AI guide: mock \| Email: mock/);
+  assert.match(describeModes()[0], /Payments: not set up \(SSLCommerz settings missing\) \| AI guide: mock \| Email: mock/);
 
   process.env.NODE_ENV = "production";
+  process.env.SSLCOMMERZ_STORE_ID = "teststore"; // a live server always has the SSLCommerz settings
   const lines = describeModes();
-  assert.match(lines[1], /^WARNING: payments, AI guide, email still run in test\/demo mode/);
+  assert.match(lines[1], /^WARNING: payments \(SSLCommerz TEST store, no real money\), AI guide, email still run in test\/demo mode/);
 });
 
 test("file storage: s3 needs its bucket settings; local disk in production is warned about", () => {
@@ -83,18 +85,21 @@ test("file storage: s3 needs its bucket settings; local disk in production is wa
   assert.ok(describeModes().some((line) => /DELETED on every redeploy/.test(line)));
 });
 
-test("simulated payments refuse to start in production unless ALLOW_SANDBOX_PAYMENTS=true", () => {
+test("a live server will not start without the SSLCommerz settings; a developer PC may leave them out", () => {
   setValid();
-  delete process.env.ALLOW_SANDBOX_PAYMENTS;
-  delete process.env.PAYMENT_PROVIDER; // sandbox is the default
-  assert.doesNotThrow(() => validateEnv()); // fine in development
+  for (const name of ["SSLCOMMERZ_STORE_ID", "SSLCOMMERZ_STORE_PASSWORD", "PUBLIC_API_URL"]) delete process.env[name];
+  assert.doesNotThrow(() => validateEnv()); // development: payment is simply not set up
+  assert.ok(describeModes()[0].includes("Payments: not set up"));
 
   process.env.NODE_ENV = "production";
-  assert.throws(() => validateEnv(), /PAYMENT_PROVIDER=sandbox .* not allowed in production.*ALLOW_SANDBOX_PAYMENTS=true/);
-  process.env.ALLOW_SANDBOX_PAYMENTS = "1"; // only the exact word "true" counts
-  assert.throws(() => validateEnv(), /not allowed in production/);
+  assert.throws(() => validateEnv(), /SSLCommerz need: SSLCOMMERZ_STORE_ID, SSLCOMMERZ_STORE_PASSWORD, PUBLIC_API_URL/);
 
-  process.env.ALLOW_SANDBOX_PAYMENTS = "true";
+  setValid();
   assert.doesNotThrow(() => validateEnv());
-  assert.ok(describeModes().some((line) => /ALLOW_SANDBOX_PAYMENTS=true/.test(line)));
+  assert.ok(describeModes()[0].includes("Payments: sslcommerz (test store)"));
+  // The old practice checkout setting no longer changes anything.
+  process.env.PAYMENT_PROVIDER = "sandbox";
+  assert.doesNotThrow(() => validateEnv());
+  assert.ok(describeModes()[0].includes("Payments: sslcommerz (test store)"));
+  delete process.env.PAYMENT_PROVIDER;
 });

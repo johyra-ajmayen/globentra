@@ -13,7 +13,8 @@ export const PAYABLE_STATUSES = ["pending", "failed"];
 // service enquiry after the customer accepted its estimate ("enquiry").
 export const ORDER_SERVICE_TYPES = [...SERVICE_TYPES, "enquiry"];
 
-// "sandbox" = simulated test checkout; "sslcommerz" = the SSLCommerz gateway (test or live store).
+// "sslcommerz" = the SSLCommerz gateway (test or live store), used for every new order.
+// "sandbox" = the built-in practice checkout used until December 2026; kept so older records still load.
 export const PAYMENT_PROVIDERS = ["sandbox", "sslcommerz"];
 
 // One payment for one document request. The amount is calculated by the SERVER from the admin's
@@ -46,15 +47,15 @@ const orderSchema = new mongoose.Schema(
     currency: { type: String, enum: CURRENCIES, default: "BDT" },
 
     status: { type: String, enum: ORDER_STATUSES, default: "pending" },
-    provider: { type: String, enum: PAYMENT_PROVIDERS, default: "sandbox" },
-    paymentRef: { type: String, default: "" },      // the provider's reference, e.g. "SBX-…" or the bank transaction ID
+    provider: { type: String, enum: PAYMENT_PROVIDERS, default: "sslcommerz" },
+    paymentRef: { type: String, default: "" },      // the bank's transaction ID from SSLCommerz
     // SSLCommerz (Module 28): every payment attempt gets its own transaction ID (tran_id); the
     // gateway's confirmation must name one of them. Card/wallet used and SSLCommerz's risk flag
     // (1 = risky) are kept for the admin.
     tranIds: { type: [String], default: [] },
     gatewayValId: { type: String, default: "" },
     paymentMethod: { type: String, default: "" },
-    // Built-in checkout: the masked wallet number ("017•••••678") or the account holder's name.
+    // Only on orders paid through the old built-in checkout: the masked wallet number ("017•••••678") or the account holder's name.
     paymentAccount: { type: String, default: "" },
     riskLevel: { type: Number, default: null },
     failureReason: { type: String, default: "" },

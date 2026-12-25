@@ -8,7 +8,7 @@ import { startTestApp, stopTestApp, clearDatabase, createUser } from "./helpers.
 let app, Order, DocumentRequest, Notification, gateway, validateEnv;
 const real = {};
 const ENV = {
-  PAYMENT_PROVIDER: "sslcommerz", SSLCOMMERZ_STORE_ID: "teststore", SSLCOMMERZ_STORE_PASSWORD: "test-password",
+  SSLCOMMERZ_STORE_ID: "teststore", SSLCOMMERZ_STORE_PASSWORD: "test-password",
   PUBLIC_API_URL: "https://api.globentra.test", SSLCOMMERZ_LIVE: "",
 };
 const saved = {};
@@ -84,13 +84,13 @@ test("checkout opens an SSLCommerz session for the server's own amount", async (
   assert.equal(JSON.stringify(stored).includes("01711"), false);
 });
 
-test("checkout refuses bad input, other people's orders, tiny amounts and the simulated page", async () => {
+test("checkout refuses bad input, other people's orders and tiny amounts; the old practice page is gone", async () => {
   const { student, order } = await paidServiceOrder();
   const other = await createUser();
   assert.equal((await checkout(student, order._id, { ...BILLING, phone: "abc" })).status, 400);
   assert.equal((await checkout(student, order._id, { ...BILLING, city: "" })).status, 400);
   assert.equal((await checkout(other, order._id)).status, 404);
-  assert.equal((await request(app).post(`/api/orders/${order._id}/pay`).set("Authorization", student.auth).send({ outcome: "success" })).status, 501);
+  assert.equal((await request(app).post(`/api/orders/${order._id}/pay`).set("Authorization", student.auth).send({ outcome: "success" })).status, 404);
   assert.equal(calls.sessions.length, 0);
 
   await clearDatabase();
@@ -198,27 +198,34 @@ test("the site says 'test payments' with the test store and not with the live st
   const { student, order } = await paidServiceOrder();
   const get = () => request(app).get(`/api/orders/${order._id}`).set("Authorization", student.auth);
   let body = (await get()).body;
-  assert.equal(body.checkout, "sslcommerz");
   assert.equal(body.testMode, true);
   process.env.SSLCOMMERZ_LIVE = "true";
   body = (await get()).body;
   assert.equal(body.testMode, false);
 });
 
-test("the server refuses to start with SSLCommerz but without its settings", () => {
+test("the server refuses to start with half the SSLCommerz settings, or without https in production", () => {
   const base = { MONGODB_URI: "mongodb://x", JWT_SECRET: "s", JWT_EXPIRES_IN: "1h", CLIENT_URL: "http://x", NODE_ENV: "development" };
   const withEnv = (vars, fn) => {
     const keep = { ...process.env };
     Object.assign(process.env, base, vars);
     try { return fn(); } finally { for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k]; Object.assign(process.env, keep); }
   };
-  assert.throws(() => withEnv({ PAYMENT_PROVIDER: "paypal" }, validateEnv), /must be "sandbox" or "sslcommerz"/);
-  assert.throws(() => withEnv({ PAYMENT_PROVIDER: "sslcommerz", SSLCOMMERZ_STORE_ID: "", SSLCOMMERZ_STORE_PASSWORD: "" }, validateEnv), /SSLCOMMERZ_STORE_ID, SSLCOMMERZ_STORE_PASSWORD/);
-  assert.throws(() => withEnv({ PAYMENT_PROVIDER: "sslcommerz", NODE_ENV: "production", JWT_SECRET: "x".repeat(40), PUBLIC_API_URL: "http://api.test" }, validateEnv), /https/);
-  assert.doesNotThrow(() => withEnv({ PAYMENT_PROVIDER: "sslcommerz" }, validateEnv));
+  assert.throws(() => withEnv({ SSLCOMMERZ_STORE_ID: "", SSLCOMMERZ_STORE_PASSWORD: "" }, validateEnv), /SSLCOMMERZ_STORE_ID, SSLCOMMERZ_STORE_PASSWORD/);
+  assert.throws(() => withEnv({ NODE_ENV: "production", JWT_SECRET: "x".repeat(40), PUBLIC_API_URL: "http://api.test" }, validateEnv), /https/);
+  assert.doesNotThrow(() => withEnv({}, validateEnv));
 });
 
-test("with real payments, a PAID request cannot be cancelled into a fake refund; an unpaid one still can", async () => {
+test("without the SSLCommerz settings (a developer PC), Pay explains that payment is not set up", async () => {
+  const { student, order } = await paidServiceOrder();
+  delete process.env.SSLCOMMERZ_STORE_ID;
+  const res = await checkout(student, order._id);
+  assert.equal(res.status, 503);
+  assert.match(res.body.message, /not set up/);
+  assert.equal(calls.sessions.length, 0);
+});
+
+test("a PAID request cannot be cancelled into a fake refund; an unpaid one still can", async () => {
   const { student, order } = await paidServiceOrder();
   await checkout(student, order._id);
   gateway.validate = async () => confirmed(calls.sessions[0].tran_id);
@@ -244,7 +251,7 @@ test("admin connection test shows SSLCommerz's answer, never the secrets; custom
   let res = await request(app).post("/api/admin/payments/test-gateway").set("Authorization", admin.auth);
   assert.equal(res.status, 200);
   assert.equal(res.body.ok, true);
-  assert.deepEqual(res.body.settings, { provider: "sslcommerz", store: "test", storeIdSet: true, storePasswordSet: true, publicApiUrl: "https://api.globentra.test" });
+  assert.deepEqual(res.body.settings, { store: "test", storeIdSet: true, storePasswordSet: true, publicApiUrl: "https://api.globentra.test" });
   assert.equal(calls.sessions[0].total_amount, "10.00");
   assert.equal(await Order.countDocuments(), 0, "no order is made");
   assert.ok(!JSON.stringify(res.body).includes("test-password") && !JSON.stringify(res.body).includes("teststore"));

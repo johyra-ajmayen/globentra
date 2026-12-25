@@ -4,7 +4,7 @@ import { Search, X } from "lucide-react";
 import { api } from "../../lib/api";
 import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import { formatMoney, orderStatusLabels, orderStatusTone } from "../../lib/money";
+import { formatMoney, gatewayMethodName, orderStatusLabels, orderStatusTone } from "../../lib/money";
 
 // "Test SSLCommerz connection": asks SSLCommerz to open a 10 BDT test page with the server's
 // settings and shows its answer (nothing is charged, no order is made).
@@ -35,7 +35,7 @@ function GatewayTest() {
             {r.ok ? "Connected: SSLCommerz opened a payment page with these settings." : `SSLCommerz refused: ${r.reason}`}
           </p>
           <p className="text-ink-muted">
-            Store: {r.settings.store === "live" ? "LIVE (real money)" : "test (sandbox)"} · Store ID {r.settings.storeIdSet ? "set" : "missing"} ·
+            Store: {r.settings.store === "live" ? "LIVE (real money)" : "test"} · Store ID {r.settings.storeIdSet ? "set" : "missing"} ·
             Store password {r.settings.storePasswordSet ? "set" : "missing"} · Callback address: {r.settings.publicApiUrl || "missing"}
           </p>
           {!r.ok && (
@@ -54,7 +54,7 @@ function GatewayTest() {
 const STATUS_FILTERS = ["", "refund-requested", "pending", "paid", "failed", "cancelled", "refunded"];
 const FILTER_LABELS = { ...orderStatusLabels, "refund-requested": "Refund requests" };
 const ORDER_STATUS_KEYS = Object.keys(orderStatusLabels);
-// The ways to pay on GLOBENTRA's own checkout page; SSLCommerz's names (e.g. "BKASH-BKash") show as they are.
+// Older orders paid on the built-in checkout (until December 2026) say mobile/card/bank.
 const METHOD_NAMES = { mobile: "Mobile banking", card: "Card", bank: "Internet banking" };
 const fmtDate = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
@@ -127,7 +127,7 @@ export default function AdminOrders() {
 
   return (
     <div>
-      {data?.checkout === "sslcommerz" && <GatewayTest />}
+      <GatewayTest />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-ink">Orders &amp; payments</h1>
@@ -205,7 +205,7 @@ export default function AdminOrders() {
                 <p className="truncate text-xs text-ink-muted">
                   {order.user?.fullName || "Deleted user"}{order.user?.email ? ` (${order.user.email})` : ""} · {fmtDate(order.createdAt)}
                   {order.paymentRef && <> · <span className="font-mono">{order.paymentRef}</span></>}
-                  {order.paymentMethod && ` · ${METHOD_NAMES[order.paymentMethod] || order.paymentMethod}`}
+                  {order.paymentMethod && ` · ${METHOD_NAMES[order.paymentMethod] || gatewayMethodName(order.paymentMethod)}`}
                   {order.paymentAccount && ` (${order.paymentAccount})`}
                   {order.riskLevel === 1 && <> · <strong className="text-danger-text">flagged as risky by SSLCommerz, check before starting work</strong></>}
                   {order.enquiry?.reference && ` · enquiry ${order.enquiry.reference}`}

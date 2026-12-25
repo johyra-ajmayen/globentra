@@ -17,7 +17,7 @@ Legend: ✅ in place · 🟡 partly in place · ❌ missing
 | Enquiry/case management | ✅ References, full status list with history, customer messages, private internal notes, next step, estimate with decision, assignment, notifications, audit log; overdue counted in working days (Sun–Thu, minus national holidays and the holidays an admin adds). | — | Admin: add each year's moving holidays (Eid, Puja…) in Site & contact info. |
 | Staff/admin workflows | ✅ Admin case page, filters, overdue list; staff accounts limited to chosen services (server-checked, two-step sign-in required), set in Admin → Users; the team is emailed about new enquiries, replies, estimate decisions and cancellations of their services (no private details in the email). | — | — |
 | AI assistant | ✅ Demo and live modes, clearly labelled; all six services; emergency, job-fraud and legal-limit rules; grounded in published listings and FAQs. | — | — |
-| Pricing/orders/payments | ✅ Price list, orders, receipts, refunds; sandbox and SSLCommerz; accepted enquiry estimates can be paid. | — | — |
+| Pricing/orders/payments | ✅ Price list, orders, receipts, refunds; payments through SSLCommerz (test store); accepted enquiry estimates can be paid. | — | — |
 | Email | ✅ Real email from a Gmail account through the Gmail API (works on Render's free plan); Admin → Email shows the sender, a test button and the recently sent emails. | About 500 emails a day (Gmail limit). | — |
 | English/Bangla localization | ✅ All customer pages, emails and notifications; tests check that every key exists in both. | — | Keep the rule: every customer text in `en.js` and `bn.js`. |
 | Bangladesh-specific content | ✅ Asia/Dhaka times, taka with lakh grouping, +880 numbers, BOESL/BMET, Bangla service options, Sunday–Thursday working week with Bangladesh holidays. | — | — |
@@ -52,7 +52,7 @@ Chosen by dependency and presentation impact:
 - [x] 4. Homepage: all-audience hero, six equal services right under it.
 - [x] 5. Demo customers and enquiries for the five services; `docs/PRESENTATION_GUIDE.md`.
 - [x] 6. AI guide for all six services (demo and live), with emergency, jobs-fraud and legal-limit rules.
-- [x] 7a. Paying an accepted estimate through the existing orders (sandbox/SSLCommerz), with refunds shown on the enquiry.
+- [x] 7a. Paying an accepted estimate through the existing orders (SSLCommerz), with refunds shown on the enquiry.
 - [x] 7b. Private files on enquiry messages (customer and team), signed links, removed with the enquiry or the account.
 - [x] 7c. Universal account: "What do you need help with?" after sign-up (six services); the study profile only for Study abroad; a services-first dashboard; "Member" instead of "Applicant"; README rewritten for six services.
 - [x] 7e. Homepage destinations by kind (opportunity types and the five services) with counts; service pages filter options by search, country (also from a link), budget and sort.

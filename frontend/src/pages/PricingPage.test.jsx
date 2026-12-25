@@ -11,7 +11,7 @@ describe("PricingPage", () => {
     fakeBackend({ "GET /pricing": { body: { prices: [
       { serviceType: "check", amount: 500, urgentSurcharge: 0, currency: "BDT" },
       { serviceType: "correction", amount: 1500, urgentSurcharge: 300, currency: "BDT", description: "Line-by-line editing by our team." },
-    ], testMode: false, checkout: "sslcommerz" } } });
+    ], testMode: false } } });
     renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
 
     expect(await screen.findByText("BDT 500")).toBeInTheDocument();
@@ -47,23 +47,16 @@ describe("PricingPage", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
-  it("no \"Demo payments\" banner, even with the simulated (sandbox) checkout", async () => {
-    fakeBackend({ "GET /pricing": { body: { prices: [{ serviceType: "check", amount: 500, urgentSurcharge: 0, currency: "BDT" }], testMode: true, checkout: "simulated" } } });
-    renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
-    expect(await screen.findAllByText(/500/)).not.toHaveLength(0); // the price has loaded
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Ways to pay" })).not.toBeInTheDocument(); // simulated: no real methods
-  });
-
-  it("no banner with SSLCommerz's test store (a real gateway page, not the sandbox)", async () => {
-    fakeBackend({ "GET /pricing": { body: { prices: [], testMode: true, checkout: "sslcommerz" } } });
+  it("no banner with SSLCommerz's test store, and the ways to pay are listed", async () => {
+    fakeBackend({ "GET /pricing": { body: { prices: [], testMode: true } } });
     renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
     expect(await screen.findAllByText("Free")).not.toHaveLength(0);
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Ways to pay" })).toBeInTheDocument();
   });
 
   it("the Orders page has no demo banner either", async () => {
-    fakeBackend({ "GET /orders": { body: { orders: [], testMode: true, checkout: "simulated" } } });
+    fakeBackend({ "GET /orders": { body: { orders: [], testMode: true } } });
     renderWithRoutes(<OrdersPage />, { route: "/orders", path: "/orders" });
     expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
@@ -79,7 +72,7 @@ describe("PricingPage offers", () => {
         { serviceType: "make", amount: 4000, urgentSurcharge: 0, currency: "BDT" },
       ],
       offers: [{ _id: "o1", title: "Winter intake offer", description: "For the January intake", percentOff: 25, services: ["make"], startsAt: inDays(-1), endsAt: inDays(5.5) }],
-      testMode: true, checkout: "simulated",
+      testMode: true,
     } } });
     renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
 
@@ -103,7 +96,7 @@ describe("PricingPage offers", () => {
     fakeBackend({ "GET /pricing": { body: {
       prices: [],
       offers: [{ _id: "o1", title: "Spring offer", percentOff: 10, services: ["check"], startsAt: inDays(-1), endsAt: inDays(3) }],
-      testMode: true, checkout: "simulated",
+      testMode: true,
     } } });
     renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
     expect(await screen.findAllByText("Free")).toHaveLength(3);

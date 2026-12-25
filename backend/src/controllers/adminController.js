@@ -66,7 +66,7 @@ async function getInsights(now) {
   return {
     verifiedApplicants,
     business: {
-      testMode: (process.env.PAYMENT_PROVIDER || "sandbox") === "sandbox",
+      testMode: process.env.SSLCOMMERZ_LIVE !== "true", // SSLCommerz test store: no real money
       revenue: money(revenueAll),
       revenueLast30Days: money(revenue30),
       orders: countBy(orderStatus, ["pending", "paid", "failed", "cancelled", "refunded"]),

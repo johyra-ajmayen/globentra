@@ -31,7 +31,7 @@ export default function OrdersPage() {
   useEffect(() => {
     let ignore = false;
     api("/orders")
-      .then((data) => { if (!ignore) setResult({ key: reloadKey, orders: data.orders, testMode: data.testMode, checkout: data.checkout, error: "" }); })
+      .then((data) => { if (!ignore) setResult({ key: reloadKey, orders: data.orders, testMode: data.testMode, error: "" }); })
       .catch((err) => { if (!ignore) setResult({ key: reloadKey, orders: [], testMode: true, error: err.message }); });
     return () => { ignore = true; };
   }, [reloadKey]);

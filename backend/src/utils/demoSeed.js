@@ -448,7 +448,7 @@ export async function removeDemoStaff() {
 //   - two new requests where a customer chose a published package and accepted it:
 //     Kamrul Hossain (relocation; his earlier request is completed) and Farhana Islam (academic).
 // Each customer can then pay on "My orders" through the real payment page (SSLCommerz test store).
-// Nothing here is paid: a paid record must come from a real (sandbox) payment.
+// Nothing here is paid: a paid record must come from a real payment through SSLCommerz.
 // Mahmudul Karim's travel estimate stays "waiting for your decision", to accept live.
 export const UNPAID_PACKAGE_REQUESTS = [
   {
@@ -469,11 +469,10 @@ const acceptQuote = (entry) => {
   entry.lastActivityAt = new Date();
 };
 
-async function orderFor(entry, provider) {
+async function orderFor(entry) {
   const { createOrderForEnquiry } = await import("./payments.js");
   const order = await createOrderForEnquiry(entry);
   if (!order) return null;
-  if (provider) await Order.updateOne({ _id: order._id }, { $set: { provider } });
   entry.quote.order = order._id;
   entry.quote.paymentStatus = "unpaid";
   entry.markModified("quote");
@@ -481,8 +480,7 @@ async function orderFor(entry, provider) {
   return order;
 }
 
-// provider: the payment provider the live site uses ("sslcommerz"), so the records match it.
-export async function addUnpaidOrders({ provider = "sslcommerz" } = {}) {
+export async function addUnpaidOrders() {
   const { default: ServiceInterest, FINAL_STATUSES, REFERENCE_PREFIX, FIRST_ENQUIRY_NUMBER } = await import("../models/serviceInterest.js");
   const { default: ServicePackage } = await import("../models/servicePackage.js");
   const { acknowledge, attachPackage } = await import("../controllers/enquiryController.js");
@@ -492,7 +490,7 @@ export async function addUnpaidOrders({ provider = "sslcommerz" } = {}) {
   const sabrina = await User.findOne({ email: DEMO_CUSTOMERS.sabrina.email }).select("_id").lean();
   const accepted = sabrina && (await ServiceInterest.findOne({ user: sabrina._id, demo: true, "quote.status": "accepted", "quote.order": null }));
   if (accepted) {
-    const order = await orderFor(accepted, provider);
+    const order = await orderFor(accepted);
     if (order) added.push({ reference: accepted.reference, amount: order.amount });
   }
 
@@ -519,7 +517,7 @@ export async function addUnpaidOrders({ provider = "sslcommerz" } = {}) {
     acceptQuote(entry);
     entry.markModified("quote");
     await entry.save();
-    const order = await orderFor(entry, provider);
+    const order = await orderFor(entry);
     if (order) added.push({ reference: entry.reference, amount: order.amount });
   }
   return added;

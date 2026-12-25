@@ -8,7 +8,7 @@ import {
 import { isOwnPrivateFile, mimeForPath } from "../middleware/uploadMiddleware.js";
 import { keyForStoredPath, sendFile, signedDownloadLink, statFile } from "../utils/storage.js";
 import { deleteUploadIfUnused, privateFileInfo } from "../utils/fileUsage.js";
-import { createOrderForRequest, usesSslcommerz } from "../utils/payments.js";
+import { createOrderForRequest } from "../utils/payments.js";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
 import { notifyAdmins } from "../utils/notify.js";
 
@@ -347,23 +347,17 @@ export async function deleteMyDocumentRequest(req, res) {
     // With SSLCommerz, a payment is real money: it can only be returned through the SSLCommerz
     // merchant panel. So a PAID request is not cancelled here (which would claim a refund that
     // never happened); the team refunds it and records that in Admin -> Orders.
-    if (usesSslcommerz() && (await Order.exists({ documentRequest: request._id, status: "paid" }))) {
+    if (await Order.exists({ documentRequest: request._id, status: "paid" })) {
       return res.status(409).json({ message: PAID_CANCEL_MESSAGE });
     }
 
     // Delete the record FIRST, so the usage check below no longer counts it.
     await request.deleteOne();
 
-    // Its order: an unpaid one is cancelled; a paid one (simulated payments only, see above) is
-    // refunded, because the team had not started yet. Orders are kept as records.
-    const now = new Date();
+    // Its unpaid order is cancelled (a paid one was refused above). Orders are kept as records.
     await Order.updateMany(
       { documentRequest: request._id, status: { $in: PAYABLE_STATUSES } },
-      { $set: { status: "cancelled", cancelledAt: now } }
-    );
-    const refunded = await Order.updateMany(
-      { documentRequest: request._id, status: "paid" },
-      { $set: { status: "refunded", refundedAt: now, refundReason: "Request cancelled before review" } }
+      { $set: { status: "cancelled", cancelledAt: new Date() } }
     );
 
     // SECURITY: a user may only cause deletion of a private file they uploaded themselves.
@@ -375,11 +369,7 @@ export async function deleteMyDocumentRequest(req, res) {
     // A returned file can only have been set by an admin; remove it if nothing else uses it.
     await deleteUploadIfUnused(request.correctedFile?.fileUrl);
 
-    res.json({
-      message: refunded.modifiedCount
-        ? "Request cancelled. Your payment has been refunded."
-        : "Request cancelled successfully",
-    });
+    res.json({ message: "Request cancelled successfully" });
   } catch (error) {
     console.error("Cancel document request error:", error.message);
     res.status(500).json({ message: "Could not cancel the request" });

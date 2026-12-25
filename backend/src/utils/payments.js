@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import ServicePrice from "../models/servicePrice.js";
 import Order from "../models/order.js";
 import DocumentRequest from "../models/documentRequest.js";
@@ -6,18 +5,14 @@ import ServiceInterest from "../models/serviceInterest.js";
 import { runningOffers } from "../models/offer.js";
 import { isLiveStore } from "./sslcommerz.js";
 
-// Which payment provider the server uses (PAYMENT_PROVIDER):
-//   "sandbox"    = simulated on our own test page: no gateway, no money (the default)
-//   "sslcommerz" = the real SSLCommerz gateway (Module 28): its free TEST store, or its LIVE
-//                  store when SSLCOMMERZ_LIVE=true (real money)
-export const PAYMENT_PROVIDER_NAMES = ["sandbox", "sslcommerz"];
-export const paymentProvider = () => process.env.PAYMENT_PROVIDER || "sandbox";
-export const isSandbox = () => paymentProvider() === "sandbox";
-export const usesSslcommerz = () => paymentProvider() === "sslcommerz";
-// No real money moves: the simulated checkout, or SSLCommerz's test store. The site says so.
-export const isTestMoney = () => isSandbox() || !isLiveStore();
-// Told to the website, so it shows the right checkout: "simulated" | "sslcommerz"
-export const checkoutKind = () => (usesSslcommerz() ? "sslcommerz" : "simulated");
+// Payments go through the SSLCommerz gateway (Module 28): its free TEST store, or its LIVE
+// store when SSLCOMMERZ_LIVE=true (real money). (Until December 2026 there was also a built-in
+// practice checkout, PAYMENT_PROVIDER=sandbox; it was removed once SSLCommerz worked again.)
+// Online payment is ready when the store id and password are set (always on the live server).
+export const paymentsReady = () =>
+  Boolean(String(process.env.SSLCOMMERZ_STORE_ID || "").trim() && String(process.env.SSLCOMMERZ_STORE_PASSWORD || "").trim());
+// No real money moves with SSLCommerz's test store. Admin pages say so.
+export const isTestMoney = () => !isLiveStore();
 
 const SERVICE_TITLES = { check: "Document Check", correction: "Correction & Editing", make: "Make One (Drafting)" };
 
@@ -65,20 +60,8 @@ export async function createOrderForRequest(request) {
     offerPercent: price.offer?.percentOff ?? 0,
     amount: price.amount,
     currency: price.currency,
-    provider: paymentProvider(),
+    provider: "sslcommerz",
   });
-}
-
-// The ways to pay offered on the built-in checkout page (PAYMENT_PROVIDER=sandbox).
-export const SANDBOX_METHODS = ["mobile", "card", "bank"];
-
-// SANDBOX ONLY: charges nobody. No card numbers, PINs or OTPs are ever collected or sent:
-// the customer only picks a method and confirms. (An "fail" outcome is kept for the tests.)
-export function sandboxCharge(outcome) {
-  if (outcome === "success") {
-    return { ok: true, paymentRef: `TXN-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}` };
-  }
-  return { ok: false, failureReason: "The payment was declined. No money was taken." };
 }
 
 // Creates the order that pays an ACCEPTED enquiry estimate (the customer saw the price and
@@ -94,7 +77,7 @@ export async function createOrderForEnquiry(entry) {
     baseAmount: q.amount,
     amount: q.amount,
     currency: "BDT",
-    provider: paymentProvider(),
+    provider: "sslcommerz",
   });
 }
 

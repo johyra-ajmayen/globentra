@@ -39,9 +39,7 @@ services:
         value: mongodb
       # Payments go through SSLCommerz (docs/DEPLOYMENT.md, step 8). Set the four values below in
       # Render -> Environment: start with the free TEST store (SSLCOMMERZ_LIVE = false), then the live one.
-      # (For simulated payments instead: value "sandbox" plus ALLOW_SANDBOX_PAYMENTS = "true".)
-      - key: PAYMENT_PROVIDER
-        value: sslcommerz
+      # The server will not start without the store id, password and PUBLIC_API_URL.
       - key: SSLCOMMERZ_STORE_ID
         sync: false
       - key: SSLCOMMERZ_STORE_PASSWORD

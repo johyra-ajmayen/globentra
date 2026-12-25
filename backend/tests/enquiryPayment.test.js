@@ -4,7 +4,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import { startTestApp, stopTestApp, clearDatabase, createUser } from "./helpers.js";
+import { startTestApp, stopTestApp, clearDatabase, createUser, payOrder, TEST_BILLING } from "./helpers.js";
 
 let app, Order, ServiceInterest;
 let admin, amina;
@@ -60,11 +60,10 @@ test("accepting an estimate creates an order for exactly that amount, which the 
 
   // Nobody else can pay it.
   const other = await createUser();
-  assert.equal((await request(app).post(`/api/orders/${order._id}/pay`).set("Authorization", other.auth).send({ outcome: "success" })).status, 404);
+  assert.equal((await request(app).post(`/api/orders/${order._id}/checkout`).set("Authorization", other.auth).send(TEST_BILLING)).status, 404);
 
-  const paid = await asAmina(request(app).post(`/api/orders/${order._id}/pay`)).send({ outcome: "success" });
-  assert.equal(paid.status, 200, JSON.stringify(paid.body));
-  assert.equal(paid.body.order.status, "paid");
+  const paid = await payOrder(app, amina, order._id);
+  assert.equal(paid.status, "paid");
   const after = await asAmina(request(app).get(`/api/services/enquiries/${reference}`));
   assert.equal(after.body.enquiry.quote.paymentStatus, "paid");
 
@@ -92,7 +91,7 @@ test("cancelling the enquiry cancels its unpaid order, which can then not be pai
   const cancel = await asAmina(request(app).post(`/api/services/enquiries/${reference}/cancel`));
   assert.equal(cancel.status, 200);
   assert.equal((await Order.findById(orderId)).status, "cancelled");
-  assert.equal((await asAmina(request(app).post(`/api/orders/${orderId}/pay`)).send({ outcome: "success" })).status, 409);
+  assert.equal((await asAmina(request(app).post(`/api/orders/${orderId}/checkout`)).send(TEST_BILLING)).status, 409);
 });
 
 test("an admin deleting the enquiry cancels its unpaid order but keeps a paid one", async () => {
@@ -103,7 +102,7 @@ test("an admin deleting the enquiry cancels its unpaid order but keeps a paid on
 
   const two = await enquiryWithEstimate(3000);
   const paid = (await accept(two.reference)).body.enquiry.quote.order;
-  await asAmina(request(app).post(`/api/orders/${paid}/pay`)).send({ outcome: "success" });
+  await payOrder(app, amina, paid);
   await asAdmin(request(app).delete(`/api/admin/service-waitlist/${two.id}`));
   assert.equal((await Order.findById(paid)).status, "paid");
 });

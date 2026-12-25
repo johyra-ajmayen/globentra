@@ -1,4 +1,4 @@
-// The checkout page: GLOBENTRA's own secure payment panel (no card fields), refund requests, and SSLCommerz (Module 28).
+// The checkout page: paying through SSLCommerz (Module 28; billing details only, never card fields) and refund requests.
 import { describe, it, expect, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -13,19 +13,17 @@ const order = {
 const renderCheckout = () => renderWithRoutes(<CheckoutPage />, { route: "/checkout/o1", path: "/checkout/:orderId" });
 
 describe("CheckoutPage", () => {
-  it("shows the order and the ways to pay, with no form fields; Pay opens the payment page", async () => {
-    const user = userEvent.setup();
+  it("shows the order, the ways to pay and the billing form, with no card fields and no test wording", async () => {
     fakeBackend({ "GET /orders/o1": { body: { order, testMode: true } } });
     const { container } = renderCheckout();
     expect(await screen.findByText("Make One (Drafting): My SOP")).toBeInTheDocument();
     expect(screen.queryByText(/test mode|simulat|sandbox|demo/i)).not.toBeInTheDocument();
     expect(screen.getByText("Urgent handling")).toBeInTheDocument();
-    expect(screen.getByText("Mobile banking")).toBeInTheDocument();
-    expect(container.querySelectorAll("input, textarea, select")).toHaveLength(0);
-
-    await user.click(screen.getByRole("button", { name: "Pay BDT 4,000" }));
-    expect(screen.getByRole("button", { name: /Taking you to the secure payment page/ })).toBeDisabled();
-    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/pay/o1"), { timeout: 3000 });
+    expect(screen.getByRole("list", { name: "Ways to pay" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pay BDT 4,000 securely" })).toBeInTheDocument();
+    // Only the four billing fields SSLCommerz needs.
+    expect(container.querySelectorAll("input, textarea, select")).toHaveLength(4);
+    expect(screen.queryByLabelText(/card|pin|otp|cvv/i)).not.toBeInTheDocument();
   });
 
   it("an order for an accepted enquiry estimate leads back to that enquiry", async () => {
@@ -40,14 +38,14 @@ describe("CheckoutPage", () => {
 
   it("a paid order shows its receipt, no pay button, and lets the customer ask for a refund", async () => {
     const user = userEvent.setup();
-    const paid = { ...order, status: "paid", paymentRef: "TXN-OK", paymentMethod: "mobile", paidAt: "2026-12-02T10:05:00Z" };
+    const paid = { ...order, status: "paid", paymentRef: "BANK-OK", paymentMethod: "NAGAD-Nagad", paidAt: "2026-12-02T10:05:00Z" };
     const fake = fakeBackend({
       "GET /orders/o1": { body: { order: paid, testMode: true } },
       "POST /orders/o1/refund-request": ({ body }) => ({ body: { order: { ...paid, refundRequest: { status: "requested", reason: body.reason, requestedAt: "2026-12-03T10:00:00Z" } } } }),
     });
     renderCheckout();
-    expect(await screen.findByText("TXN-OK")).toBeInTheDocument();
-    expect(screen.getByText(/Paid with Mobile banking/)).toBeInTheDocument();
+    expect(await screen.findByText("BANK-OK")).toBeInTheDocument();
+    expect(screen.getByText(/Paid with Nagad/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Pay / })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Request a refund" }));
@@ -72,7 +70,7 @@ describe("CheckoutPage", () => {
   });
 });
 
-// Real payments through SSLCommerz (Module 28): billing details, then SSLCommerz's own page.
+// Paying through SSLCommerz (Module 28): billing details, then SSLCommerz's own page.
 describe("CheckoutPage with SSLCommerz", () => {
   const renderAt = (route) => renderWithRoutes(<CheckoutPage />, { route, path: "/checkout/:orderId" });
 
@@ -83,7 +81,7 @@ describe("CheckoutPage with SSLCommerz", () => {
     Object.defineProperty(window, "location", { configurable: true, value: { ...realLocation, assign } });
     try {
       const fake = fakeBackend({
-        "GET /orders/o1": { body: { order, testMode: true, checkout: "sslcommerz" } },
+        "GET /orders/o1": { body: { order, testMode: true } },
         "POST /orders/o1/checkout": { body: { url: "https://sandbox.sslcommerz.com/EasyCheckOut/abc" } },
       });
       renderAt("/checkout/o1");
@@ -109,7 +107,7 @@ describe("CheckoutPage with SSLCommerz", () => {
   it("shows the server's reason when the payment page cannot be opened", async () => {
     const user = userEvent.setup();
     fakeBackend({
-      "GET /orders/o1": { body: { order, testMode: false, checkout: "sslcommerz" } },
+      "GET /orders/o1": { body: { order, testMode: false } },
       "POST /orders/o1/checkout": { status: 502, body: { message: "The payment page could not be opened. Please try again in a moment." } },
     });
     renderAt("/checkout/o1");
@@ -126,13 +124,13 @@ describe("CheckoutPage with SSLCommerz", () => {
 
   it("after a 'pending' return it checks with the server, then shows the receipt", async () => {
     const fake = fakeBackend({
-      "GET /orders/o1": { body: { order, testMode: false, checkout: "sslcommerz" } },
+      "GET /orders/o1": { body: { order, testMode: false } },
       "POST /orders/o1/check-payment": { body: { order: { ...order, status: "paid", paymentRef: "BANK-77", paymentMethod: "BKASH-BKash", paidAt: "2026-12-02T10:05:00Z" } } },
     });
     renderAt("/checkout/o1?payment=pending");
     expect(await screen.findByRole("status")).toHaveTextContent("Payment received");
     expect(screen.getByText("BANK-77")).toBeInTheDocument();
-    expect(screen.getByText(/Paid with BKASH-BKash/)).toBeInTheDocument();
+    expect(screen.getByText(/Paid with bKash/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Mobile number")).not.toBeInTheDocument();
     expect(fake.calls.filter((c) => c.method === "POST")).toHaveLength(1);
   });
@@ -141,7 +139,7 @@ describe("CheckoutPage with SSLCommerz", () => {
     const user = userEvent.setup();
     let checks = 0;
     fakeBackend({
-      "GET /orders/o1": { body: { order, testMode: false, checkout: "sslcommerz" } },
+      "GET /orders/o1": { body: { order, testMode: false } },
       "POST /orders/o1/check-payment": () => {
         checks += 1;
         return { body: { order: checks < 2 ? order : { ...order, status: "paid", paymentRef: "BANK-78", paidAt: "2026-12-02T10:06:00Z" } } };
@@ -155,7 +153,7 @@ describe("CheckoutPage with SSLCommerz", () => {
   });
 
   it("a cancelled payment says so and the form is there to try again", async () => {
-    fakeBackend({ "GET /orders/o1": { body: { order: { ...order, status: "failed", failureReason: "Payment cancelled" }, testMode: false, checkout: "sslcommerz" } } });
+    fakeBackend({ "GET /orders/o1": { body: { order: { ...order, status: "failed", failureReason: "Payment cancelled" }, testMode: false } } });
     renderAt("/checkout/o1?payment=cancelled");
     expect(await screen.findByRole("alert")).toHaveTextContent("You cancelled the payment");
     expect(screen.getByLabelText("Mobile number")).toBeInTheDocument();
@@ -164,7 +162,7 @@ describe("CheckoutPage with SSLCommerz", () => {
 
 describe("CheckoutPage with SSLCommerz: accessibility", () => {
   it("the billing form and a return message have no axe problems", async () => {
-    fakeBackend({ "GET /orders/o1": { body: { order: { ...order, status: "failed" }, testMode: true, checkout: "sslcommerz" } } });
+    fakeBackend({ "GET /orders/o1": { body: { order: { ...order, status: "failed" }, testMode: true } } });
     renderWithRoutes(<CheckoutPage />, { route: "/checkout/o1?payment=failed", path: "/checkout/:orderId" });
     await screen.findByLabelText("Mobile number");
     // "region": drawn without the app layout, so there is no <main> around it here (the real app has one).

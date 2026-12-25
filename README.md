@@ -96,7 +96,7 @@ Built with **React 19 + Vite + Tailwind CSS 4** (frontend) and **Node.js + Expre
 
 | Part | Setting | Default | What it does |
 |---|---|---|---|
-| Payments | `PAYMENT_PROVIDER` | `sandbox` | GLOBENTRA's own built-in payment page (`/pay/:orderId`): mobile banking, card or internet banking, no real money, and never a card number, PIN or OTP. In production it refuses to start unless `ALLOW_SANDBOX_PAYMENTS=true`. Set `sslcommerz` plus the store id and password to pay through SSLCommerz (a test store, or a live store with `SSLCOMMERZ_LIVE=true`): see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 8. The live site uses an SSLCommerz test store. |
+| Payments | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `PUBLIC_API_URL` | not set | Every payment goes through SSLCommerz: the customer pays on SSLCommerz's own page (cards, bKash, Nagad, Rocket, internet banking) and GLOBENTRA never sees card or wallet details. A test store moves no real money; `SSLCOMMERZ_LIVE=true` with a live store takes real payments. A live server will not start without these settings; on a developer PC the Pay button says payment is not set up. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 8. The live site uses an SSLCommerz test store. (The built-in practice payment page used until December 2026 has been removed.) |
 | AI guide | `AI_PROVIDER` | `mock` | Rule-based guide using published opportunities, FAQs and fixed guidance, labelled "Demo". Set `gemini` (plus `GEMINI_API_KEY`, free tier) or `claude` (plus `ANTHROPIC_API_KEY`) for the live AI: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 10. |
 | Email | `EMAIL_PROVIDER` | `mock` | Emails are not sent; they appear in **Admin → Email** (in production only with `ALLOW_DEV_INBOX=1`). Set `gmail` (plus `EMAIL_FROM`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_REFRESH_TOKEN` from `npm run gmail:token`) to send real emails from a Gmail account: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 9. |
 | Files | `STORAGE_DRIVER` | `local` | Uploads are kept in two folders on this computer. `mongodb` keeps them inside the database (used on Render's free plan, which has no lasting disk); `s3` uses an S3-compatible bucket such as Cloudflare R2: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), step 7. |
@@ -235,7 +235,7 @@ The backend suite (Node's built-in test runner, supertest and mongodb-memory-ser
 - document requests, replies and the free first check
 - the dashboard, next steps, recommendations and the applications tracker
 - deadlines (time zones, reminders, the migration)
-- pricing, orders, SSLCommerz and the sandbox checkout
+- pricing, orders, SSLCommerz payments (with a faked gateway), receipts and refunds
 - the AI guide, notifications, search alerts and scheduled jobs
 - password reset, email verification, account export and deletion
 - start-up configuration
@@ -268,7 +268,7 @@ cd e2e && npm install && npm run build-site && npm test
 The end-to-end suite runs the **real website** (a production build) against the **real backend** in a
 **real browser** (Edge or Chrome, found automatically; set `CHROME_PATH` to choose one), with an
 in-memory database and made-up accounts. It covers:
-- **Student journeys:** signing up from an opportunity, saving and tracking it; a document request with a question from the team; the sandbox checkout; switching to Bangla.
+- **Student journeys:** signing up from an opportunity, saving and tracking it; a document request with a question from the team; paying through SSLCommerz (faked inside the test); switching to Bangla.
 - **Admin journeys:** signing in with required two-step sign-in, and handling a Contact message.
 - **Accessibility:** 24 pages in light and dark mode against WCAG 2.1 AA, **including colour contrast**.
 - **Phones:** every main page fits 360px and 390px screens, and the AI chat head never covers a button.

@@ -4,7 +4,6 @@ import { ArrowLeft, CheckCircle2, CircleX, Loader2, Receipt } from "lucide-react
 import { api } from "../lib/api";
 import Badge from "../components/Badge";
 import SslcommerzCheckout from "../components/SslcommerzCheckout";
-import SecureCheckout from "../components/SecureCheckout";
 import RefundRequest from "../components/RefundRequest";
 import { formatMoney, methodName, orderStatusTone, PAYABLE_ORDER_STATUSES } from "../lib/money";
 import { useLanguage } from "../context/LanguageContext";
@@ -22,16 +21,13 @@ function Row({ label, value, strong = false }) {
   );
 }
 
-// Checkout. Two kinds, decided by the server (Module 28):
-// - "sslcommerz": real payment on SSLCommerz's secure page (its test store or live store);
-// - "simulated": GLOBENTRA's own payment page (pages/PaymentGatewayPage, /pay/:id, opened by
-//   components/SecureCheckout); no money moves (PAYMENT_PROVIDER=sandbox). It comes back here
-//   with ?payment=success or ?payment=cancelled.
+// Checkout (Module 28): the customer pays on SSLCommerz's own secure page (its test store or
+// live store) and comes back here with ?payment=success | pending | failed | cancelled.
 // There are never card fields here: GLOBENTRA must never collect card details itself.
 export default function CheckoutPage() {
   const { orderId } = useParams();
   const { t, lang, n } = useLanguage();
-  const [result, setResult] = useState({ forId: null, order: null, testMode: true, checkout: "simulated", error: "" });
+  const [result, setResult] = useState({ forId: null, order: null, error: "" });
   // After coming back from SSLCommerz: ?payment=success | pending | failed | cancelled
   const [searchParams] = useSearchParams();
   const returned = searchParams.get("payment");
@@ -47,9 +43,9 @@ export default function CheckoutPage() {
         if (returned === "pending" && PAYABLE_ORDER_STATUSES.includes(loaded.status)) {
           try { loaded = (await api(`/orders/${orderId}/check-payment`, { method: "POST" })).order; } catch { /* the "Check again" button stays */ }
         }
-        if (!ignore) setResult({ forId: orderId, order: loaded, testMode: data.testMode, checkout: data.checkout || "simulated", error: "" });
+        if (!ignore) setResult({ forId: orderId, order: loaded, error: "" });
       })
-      .catch((err) => { if (!ignore) setResult({ forId: orderId, order: null, testMode: true, error: err.message }); });
+      .catch((err) => { if (!ignore) setResult({ forId: orderId, order: null, error: err.message }); });
     return () => { ignore = true; };
   }, [orderId, returned]);
 
@@ -143,13 +139,7 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            {payable && result.checkout === "sslcommerz" && <SslcommerzCheckout order={order} />}
-
-            {payable && result.checkout !== "sslcommerz" && result.testMode && <SecureCheckout order={order} />}
-
-            {payable && result.checkout !== "sslcommerz" && !result.testMode && (
-              <p className="mt-6 rounded-lg bg-page px-3 py-2 text-sm text-ink-muted">{t("checkout.notAvailable")}</p>
-            )}
+            {payable && <SslcommerzCheckout order={order} />}
 
             {order.status === "paid" && (
               <p className="mt-5 text-xs text-ink-muted">

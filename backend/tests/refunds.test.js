@@ -3,7 +3,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import { startTestApp, stopTestApp, clearDatabase, createUser, attachPdf } from "./helpers.js";
+import { startTestApp, stopTestApp, clearDatabase, createUser, attachPdf, payOrder } from "./helpers.js";
 
 let app, Order, ServiceInterest, getMockOutbox, clearMockOutbox, admin, amina;
 before(async () => {
@@ -29,55 +29,35 @@ async function newOrder() {
   return body.order;
 }
 
-async function paidOrder(method = "mobile") {
+// Paid through SSLCommerz (faked). cardType = how SSLCommerz names the way the customer paid.
+async function paidOrder(cardType = "BKASH-BKash") {
   const order = await newOrder();
-  const paid = await request(app).post(`/api/orders/${order._id}/pay`).set("Authorization", amina.auth).send({ outcome: "success", method });
-  assert.equal(paid.status, 200, JSON.stringify(paid.body));
-  return paid.body.order;
+  const paid = await payOrder(app, amina, order._id, { cardType });
+  assert.equal(paid.status, "paid");
+  return { ...paid, _id: String(paid._id) };
 }
 
-test("paying sends an itemised receipt by email and records the chosen method", async () => {
-  const order = await paidOrder("card");
-  assert.equal(order.paymentMethod, "card");
+test("paying sends an itemised receipt by email, naming how the customer paid", async () => {
+  const order = await paidOrder("BKASH-BKash");
+  assert.equal(order.paymentMethod, "BKASH-BKash");
   const receipt = emailsTo(amina).find((m) => /Payment received/.test(m.subject));
   assert.ok(receipt, "a receipt email was sent");
   assert.match(receipt.text, new RegExp(`GLB-${order._id.slice(-8).toUpperCase()}`));
   assert.match(receipt.text, /Price: BDT 3,000/);
   assert.match(receipt.text, /Urgent handling: BDT 1,000/);
   assert.match(receipt.text, /Total paid: BDT 4,000/);
-  assert.match(receipt.text, /Paid with: Debit \/ credit card/);
+  assert.match(receipt.text, /Paid with: bKash/);
   assert.match(receipt.text, new RegExp(`Payment reference: ${order.paymentRef}`));
   assert.match(receipt.text, /\/orders\/[a-f0-9]+\/receipt/);
   assert.doesNotMatch(receipt.text.split("\n").slice(1).join("\n"), /test|sandbox|simulat|demo/i); // (line 1 greets "Test applicant")
-
-  // Only the three known methods are accepted.
-  const other = await request(app).post(`/api/orders/${order._id}/pay`).set("Authorization", amina.auth).send({ outcome: "success", method: "crypto" });
-  assert.equal(other.status, 400);
 });
 
-test("a mobile wallet payment keeps only the masked number, which the receipt shows", async () => {
-  const order = await newOrder();
-  const url = `/api/orders/${order._id}/pay`;
-  const bad = await request(app).post(url).set("Authorization", amina.auth).send({ outcome: "success", method: "mobile", account: "12345" });
-  assert.equal(bad.status, 400);
-  assert.match(bad.body.message, /mobile number/);
-
-  const paid = await request(app).post(url).set("Authorization", amina.auth).send({ outcome: "success", method: "mobile", account: "+880 1712-345678" });
-  assert.equal(paid.status, 200, JSON.stringify(paid.body));
-  assert.equal(paid.body.order.paymentAccount, "017•••••678");
-  const saved = await Order.findById(order._id).lean();
-  assert.doesNotMatch(JSON.stringify(saved), /1712345678|12-345678/, "the full number is never stored");
+test("a card payment shows the card and bank on the receipt, never card data", async () => {
+  const order = await paidOrder("VISA-Dutch Bangla");
   const receipt = emailsTo(amina).find((m) => /Payment received/.test(m.subject));
-  assert.match(receipt.text, /Paid from: 017•••••678/);
-});
-
-test("a card payment records the cardholder's name, never card data", async () => {
-  const order = await newOrder();
-  const paid = await request(app).post(`/api/orders/${order._id}/pay`).set("Authorization", amina.auth)
-    .send({ outcome: "success", method: "card", account: "Amina Rahman", cardNumber: "4111111111111111" });
-  assert.equal(paid.status, 200);
-  assert.equal(paid.body.order.paymentAccount, "Amina Rahman");
-  assert.doesNotMatch(JSON.stringify(await Order.findById(order._id).lean()), /4111/);
+  assert.match(receipt.text, /Paid with: VISA \(Dutch Bangla\)/);
+  const saved = JSON.stringify(await Order.findById(order._id).lean());
+  assert.doesNotMatch(saved, /4111|cardNumber|cvv|pin/i);
 });
 
 test("a customer can ask for a refund; the admin approves it and the customer gets a refund email", async () => {
@@ -110,7 +90,7 @@ test("a customer can ask for a refund; the admin approves it and the customer ge
   assert.ok(saved.refundRequest.decidedAt);
   const mail = emailsTo(amina).find((m) => /Refund/.test(m.subject));
   assert.match(mail.text, /Amount refunded: BDT 4,000/);
-  assert.match(mail.text, /Returned to: Mobile banking/);
+  assert.match(mail.text, /Returned to: bKash/);
   assert.match(mail.text, /Reason: Requested by the customer/);
 
   // A refunded order cannot be asked again.

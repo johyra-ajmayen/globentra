@@ -142,7 +142,7 @@ router.get("/document-requests/:id", getAdminDocumentRequest);
 router.put("/document-requests/:id", updateAdminDocumentRequest);
 router.delete("/document-requests/:id", deleteAdminDocumentRequest);
 
-// Pricing and orders (sandbox payments)
+// Pricing and orders (payments through SSLCommerz)
 router.get("/pricing", listAdminPricing);
 router.put("/pricing/:serviceType", saveServicePrice);
 router.get("/offers", listAdminOffers);

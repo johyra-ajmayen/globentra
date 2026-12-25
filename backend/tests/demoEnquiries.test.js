@@ -87,7 +87,7 @@ test("--add-orders: unpaid orders only for accepted prices, payable by their cus
   await addDemoEnquiries({ password: PASSWORD });
   const realOrder = await Order.create({ itemTitle: "A real order", serviceType: "enquiry", baseAmount: 900, amount: 900 });
 
-  const added = await addUnpaidOrders({ provider: "sslcommerz" });
+  const added = await addUnpaidOrders();
   assert.deepEqual(added.map((o) => [o.reference.slice(0, 3), o.amount]), [["ACA", 4500], ["REL", 5000], ["ACA", 4000]]);
   assert.deepEqual(await addUnpaidOrders(), [], "running it again adds nothing");
 

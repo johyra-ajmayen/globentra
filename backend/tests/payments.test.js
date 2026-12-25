@@ -1,8 +1,8 @@
-﻿// Pricing, orders and the SANDBOX checkout (test mode: no real money, no card data).
-import { test, before, after, beforeEach, afterEach } from "node:test";
+// Pricing, orders and paying through SSLCommerz (FAKED here: no network, no real money).
+import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
-import { startTestApp, stopTestApp, clearDatabase, createUser, attachPdf, asBuffer } from "./helpers.js";
+import { startTestApp, stopTestApp, clearDatabase, createUser, attachPdf, asBuffer, payOrder, TEST_BILLING } from "./helpers.js";
 
 let app, Order, DocumentRequest, admin;
 before(async () => {
@@ -15,7 +15,6 @@ beforeEach(async () => {
   await clearDatabase();
   admin = await createUser({ role: "admin" });
 });
-afterEach(() => { delete process.env.PAYMENT_PROVIDER; });
 
 // ---------- helpers ----------
 const setPrice = (serviceType, body) =>
@@ -23,8 +22,9 @@ const setPrice = (serviceType, body) =>
 const submit = (who, body) =>
   request(app).post("/api/document-requests").set("Authorization", who.auth)
     .send({ serviceType: "make", title: "My SOP", userNotes: "Please draft it", ...body });
-const pay = (who, orderId, outcome = "success") =>
-  request(app).post(`/api/orders/${orderId}/pay`).set("Authorization", who.auth).send({ outcome });
+const pay = (who, orderId) => payOrder(app, who, orderId);
+const checkout = (who, orderId) =>
+  request(app).post(`/api/orders/${orderId}/checkout`).set("Authorization", who.auth).send(TEST_BILLING);
 
 // ---------- pricing ----------
 test("pricing is admin-only and validated; the public sees only active prices", async () => {
@@ -68,57 +68,45 @@ test("a paid service creates an order with the SERVER's price (the browser canno
   assert.equal(order.amount, 4000);
   assert.equal(order.currency, "BDT");
   assert.equal(order.status, "pending");
-  assert.equal(order.provider, "sandbox");
+  assert.equal(order.provider, "sslcommerz");
   assert.match(order.itemTitle, /My SOP/);
 });
 
-// ---------- sandbox checkout ----------
-test("sandbox checkout: a failed attempt can be retried, success marks order and request paid", async () => {
+// ---------- paying ----------
+test("paying through SSLCommerz marks the order and the request paid, once only", async () => {
   const a = await createUser();
   await setPrice("make", { amount: 3000 });
   const { body } = await submit(a, {});
   const orderId = body.order._id;
 
-  const failed = await pay(a, orderId, "fail");
-  assert.equal(failed.status, 402);
-  assert.equal(failed.body.order.status, "failed");
-
-  const ok = await pay(a, orderId, "success");
-  assert.equal(ok.status, 200, JSON.stringify(ok.body));
-  assert.equal(ok.body.order.status, "paid");
-  assert.match(ok.body.order.paymentRef, /^TXN-/);
-  assert.ok(ok.body.order.paidAt);
-  assert.equal(ok.body.order.attempts, 2);
+  const order = await pay(a, orderId);
+  assert.equal(order.status, "paid");
+  assert.equal(order.provider, "sslcommerz");
+  assert.match(order.paymentRef, /^BANK/);
+  assert.equal(order.paymentMethod, "BKASH-BKash");
+  assert.ok(order.paidAt);
 
   const req = await DocumentRequest.findById(body.request._id);
   assert.equal(req.paymentStatus, "paid");
 
   // Paying again is refused: an order can only be paid once.
-  assert.equal((await pay(a, orderId, "success")).status, 409);
+  assert.equal((await checkout(a, orderId)).status, 409);
 });
 
-test("checkout accepts only a test outcome, and only for the order's owner", async () => {
+test("only the order's owner can open its payment page; the old practice checkout is gone", async () => {
   const a = await createUser();
   const b = await createUser();
   await setPrice("make", { amount: 3000 });
   const { body } = await submit(a, {});
   const orderId = body.order._id;
 
-  assert.equal((await request(app).post(`/api/orders/${orderId}/pay`).set("Authorization", a.auth).send({ cardNumber: "4242424242424242" })).status, 400);
-  assert.equal((await pay(b, orderId)).status, 404);
+  assert.equal((await checkout(b, orderId)).status, 404);
   assert.equal((await request(app).get(`/api/orders/${orderId}`).set("Authorization", b.auth)).status, 404);
   assert.equal((await request(app).get("/api/orders").set("Authorization", b.auth)).body.orders.length, 0);
-  assert.equal((await request(app).post(`/api/orders/${orderId}/pay`).send({ outcome: "success" })).status, 401);
-});
-
-test("outside sandbox mode the fake checkout refuses to work", async () => {
-  const a = await createUser();
-  await setPrice("make", { amount: 3000 });
-  const { body } = await submit(a, {});
-  process.env.PAYMENT_PROVIDER = "sslcommerz"; // not implemented yet
-  const res = await pay(a, body.order._id);
-  assert.equal(res.status, 501);
-  assert.equal((await Order.findById(body.order._id)).status, "pending");
+  assert.equal((await request(app).post(`/api/orders/${orderId}/checkout`).send(TEST_BILLING)).status, 401);
+  // The built-in checkout (removed December 2026) cannot mark anything paid any more.
+  assert.equal((await request(app).post(`/api/orders/${orderId}/pay`).set("Authorization", a.auth).send({ outcome: "success" })).status, 404);
+  assert.equal((await Order.findById(orderId)).status, "pending");
 });
 
 // ---------- what payment unlocks ----------
@@ -137,7 +125,7 @@ test("the finished document is downloadable only after payment (admins can alway
   assert.equal((await download(a)).status, 402);
   assert.equal((await download(admin)).status, 200);
 
-  await pay(a, body.order._id).expect(200);
+  await pay(a, body.order._id);
   assert.equal((await download(a)).status, 200);
 
   // After a refund the document is locked again.
@@ -146,7 +134,7 @@ test("the finished document is downloadable only after payment (admins can alway
 });
 
 // ---------- cancelling and refunds ----------
-test("cancelling a pending request cancels an unpaid order, and refunds a paid one", async () => {
+test("cancelling a pending request cancels an unpaid order; a paid one must be refunded by the team", async () => {
   const a = await createUser();
   await setPrice("make", { amount: 3000 });
 
@@ -155,16 +143,14 @@ test("cancelling a pending request cancels an unpaid order, and refunds a paid o
   assert.equal((await Order.findById(unpaid.order._id)).status, "cancelled");
 
   const paid = (await submit(a, { title: "Paid one" })).body;
-  await pay(a, paid.order._id).expect(200);
+  await pay(a, paid.order._id);
   const res = await request(app).delete(`/api/document-requests/${paid.request._id}`).set("Authorization", a.auth);
-  assert.equal(res.status, 200);
-  assert.match(res.body.message, /refunded/);
-  const order = await Order.findById(paid.order._id);
-  assert.equal(order.status, "refunded");
-  assert.equal(order.refundReason, "Request cancelled before review");
+  assert.equal(res.status, 409);
+  assert.match(res.body.message, /contact us/);
+  assert.equal((await Order.findById(paid.order._id)).status, "paid");
 
   // A cancelled order can no longer be paid.
-  assert.equal((await pay(a, unpaid.order._id)).status, 409);
+  assert.equal((await checkout(a, unpaid.order._id)).status, 409);
 });
 
 test("admins see all orders with revenue, and can refund a paid order only once", async () => {
@@ -173,7 +159,7 @@ test("admins see all orders with revenue, and can refund a paid order only once"
   await setPrice("check", { amount: 500 });
   const one = (await submit(a, { title: "One" })).body;
   await submit(a, { title: "Two" }); // stays pending
-  await pay(a, one.order._id).expect(200);
+  await pay(a, one.order._id);
 
   const list = await request(app).get("/api/admin/orders").set("Authorization", admin.auth);
   assert.equal(list.status, 200);

@@ -33,31 +33,6 @@ export const offerSchema = z
   })
   .refine((o) => o.endsAt > o.startsAt, { message: "The end date must be after the start date", path: ["endsAt"] });
 
-// User: the result chosen on the sandbox checkout page. Nothing else (no card data) is accepted.
-export const sandboxPaySchema = z.object({
-  outcome: z.enum(["success", "fail"], { error: "Choose a test outcome" }),
-  method: z.enum(["mobile", "card", "bank"], { error: "Choose a way to pay" }).optional(),
-  // Who pays: the wallet number for mobile banking, the name on the card or bank account
-  // otherwise. Never a card number, PIN or code. The server keeps only a masked wallet number.
-  account: z.string().trim().max(60, "That name is too long").optional(),
-}).superRefine((v, ctx) => {
-  if (v.method === "mobile" && v.account && !bdMobile(v.account)) {
-    ctx.addIssue({ code: "custom", path: ["account"], message: "Enter a valid Bangladeshi mobile number, e.g. 01712345678" });
-  }
-});
-
-// A Bangladeshi mobile number (01XXXXXXXXX, with or without +880) -> "01XXXXXXXXX", or "" if invalid.
-export function bdMobile(value) {
-  const digits = String(value || "").replace(/[\s-]/g, "").replace(/^\+?880/, "0");
-  return /^01[3-9]\d{8}$/.test(digits) ? digits : "";
-}
-
-// "01712345678" -> "017•••••678": what the receipt shows.
-export function maskMobile(value) {
-  const d = bdMobile(value);
-  return d ? `${d.slice(0, 3)}•••••${d.slice(-3)}` : "";
-}
-
 // User: ask for a refund of a paid order.
 export const refundRequestSchema = z.object({
   reason: z.string().trim().min(5, "Please tell us briefly why (at least 5 characters)").max(500, "Reason is too long (max 500 characters)"),
