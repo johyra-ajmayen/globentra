@@ -421,30 +421,46 @@ export async function removeDemoEnquiries() {
   return { customers: users.length, enquiries: deletedCount };
 }
 
-// ---------- a staff member, for the "team" part of the presentation ----------
-// Handles medical and travel requests only (Admin -> Users shows "staff · Medical treatment,
-// Travel"). Like every team account, the first sign-in asks them to turn on two-step sign-in with
-// an authenticator app; there is no way around it, so the demo account is as safe as a real one.
+// ---------- the staff team, for the "team" part of the presentation ----------
+// Every service has a staff member: Mehnaz handles medical and travel requests, the others one
+// service each (Admin -> Users shows "staff · <service>"; Work board -> <service> shows the team).
+// Like every team account, the first sign-in asks them to turn on two-step sign-in with an
+// authenticator app; there is no way around it, so these accounts are as safe as real ones.
 export const DEMO_STAFF = { fullName: "Mehnaz Chowdhury", email: seedEmail("mehnaz.chowdhury"), staffServices: ["medical", "travel"] };
+export const DEMO_STAFF_TEAM = [
+  DEMO_STAFF,
+  { fullName: "Sabbir Rahman", email: seedEmail("sabbir.rahman"), staffServices: ["jobs"] },
+  { fullName: "Farzana Haque", email: seedEmail("farzana.haque"), staffServices: ["academic"] },
+  { fullName: "Arif Hasan", email: seedEmail("arif.hasan"), staffServices: ["relocation"] },
+];
+const teamEmails = () => DEMO_STAFF_TEAM.map((m) => m.email);
 
+// Adds the members not there yet (never twice). An email already used by another kind of account
+// is left alone ("taken"). -> { added: [emails], existing: [emails], taken: [emails] }
 export async function addDemoStaff({ password }) {
-  if (await User.exists({ email: DEMO_STAFF.email })) return { added: false, email: DEMO_STAFF.email };
-  await User.create({ ...DEMO_STAFF, password, role: "staff", emailVerified: true, language: "en" });
-  return { added: true, email: DEMO_STAFF.email };
+  const result = { added: [], existing: [], taken: [] };
+  for (const member of DEMO_STAFF_TEAM) {
+    const found = await User.findOne({ email: member.email }).select("role").lean();
+    if (found) { result[found.role === "staff" ? "existing" : "taken"].push(member.email); continue; }
+    await User.create({ ...member, password, role: "staff", emailVerified: true, language: "en" });
+    result.added.push(member.email);
+  }
+  return result;
 }
 
-export const demoStaffStatus = async () => User.countDocuments({ email: DEMO_STAFF.email, role: "staff" });
+export const demoStaffStatus = async () => User.countDocuments({ email: { $in: teamEmails() }, role: "staff" });
 
-// Removes the staff account (cases it was handling become "not assigned"). Only the demo email,
-// and only while it is a staff account: a real account is never touched.
+// Removes the staff team (cases they were handling become "not assigned"). Only these emails,
+// and only while they are staff accounts: a real account is never touched.
 export async function removeDemoStaff() {
   const { default: ServiceInterest } = await import("../models/serviceInterest.js");
   const { removeUserAndData } = await import("./accountDeletion.js");
-  const staff = await User.findOne({ email: DEMO_STAFF.email, role: "staff" }).select("_id").lean();
-  if (!staff) return 0;
-  await ServiceInterest.updateMany({ assignedTo: staff._id }, { $set: { assignedTo: null } });
-  await removeUserAndData(staff._id);
-  return 1;
+  const team = await User.find({ email: { $in: teamEmails() }, role: "staff" }).select("_id").lean();
+  for (const staff of team) {
+    await ServiceInterest.updateMany({ assignedTo: staff._id }, { $set: { assignedTo: null } });
+    await removeUserAndData(staff._id);
+  }
+  return team.length;
 }
 
 // ---------- unpaid orders, to pay during the presentation ----------

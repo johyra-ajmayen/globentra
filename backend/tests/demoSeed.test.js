@@ -78,16 +78,22 @@ test("listings from the first demo version (example.com links) are still found a
   assert.equal(await Opportunity.countDocuments(), 1);
 });
 
-test("the demo staff member: added once, signs in to the team area only after two-step sign-in, removed safely", async () => {
-  const { DEMO_STAFF, addDemoStaff, demoStaffStatus, removeDemoStaff } = await import("../src/utils/demoSeed.js");
+test("the staff team: one for every service, added once, two-step sign-in first, removed safely", async () => {
+  const { DEMO_STAFF, DEMO_STAFF_TEAM, addDemoStaff, demoStaffStatus, removeDemoStaff } = await import("../src/utils/demoSeed.js");
   const { default: User } = await import("../src/models/user.js");
+  const { SERVICE_KINDS } = await import("../src/models/serviceInterest.js");
   const password = "a-long-demo-password";
-  assert.equal((await addDemoStaff({ password })).added, true);
-  assert.equal((await addDemoStaff({ password })).added, false); // never twice
+  assert.equal((await addDemoStaff({ password })).added.length, DEMO_STAFF_TEAM.length);
+  const again = await addDemoStaff({ password }); // never twice
+  assert.equal(again.added.length, 0);
+  assert.equal(again.existing.length, DEMO_STAFF_TEAM.length);
   const staff = await User.findOne({ email: DEMO_STAFF.email });
   assert.equal(staff.role, "staff");
   assert.deepEqual([...staff.staffServices], ["medical", "travel"]);
-  assert.equal(await demoStaffStatus(), 1);
+  assert.equal(await demoStaffStatus(), DEMO_STAFF_TEAM.length);
+  // Every service has someone.
+  const covered = new Set(DEMO_STAFF_TEAM.flatMap((m) => m.staffServices));
+  assert.deepEqual(SERVICE_KINDS.filter((s) => !covered.has(s)), []);
 
   // Signing in works, but the team area needs two-step sign-in first.
   const login = await request(app).post("/api/auth/login").send({ email: DEMO_STAFF.email, password });
@@ -99,7 +105,7 @@ test("the demo staff member: added once, signs in to the team area only after tw
   // A real account with the same kind of role is never removed: only the demo email.
   const real = await createUser({ twoFactor: true });
   await User.updateOne({ _id: real.user._id }, { $set: { role: "staff", staffServices: ["jobs"] } });
-  assert.equal(await removeDemoStaff(), 1);
+  assert.equal(await removeDemoStaff(), DEMO_STAFF_TEAM.length);
   assert.equal(await User.exists({ email: DEMO_STAFF.email }), null);
   assert.ok(await User.exists({ _id: real.user._id, role: "staff" }));
   assert.equal(await removeDemoStaff(), 0);

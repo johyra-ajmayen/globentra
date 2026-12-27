@@ -13,8 +13,8 @@
 //                                           part of --add; use this when the students are there already)
 //   npm run demo:live -- --add-students  -> only the 4 students, using the listings already there
 //                                           (the listings are not changed)
-//   npm run demo:live -- --add-staff     -> only the staff member (medical and travel requests; also
-//                                           part of --add)
+//   npm run demo:live -- --add-staff     -> only the staff team, one for every service (Mehnaz:
+//                                           medical and travel; then jobs, academic, relocation; also part of --add)
 //   npm run demo:live -- --add-orders    -> unpaid orders to pay during the presentation: the order
 //                                           for the accepted academic quote, and two new requests
 //                                           where a customer accepted a package (nothing is paid)
@@ -41,8 +41,11 @@ const demoPassword = () => {
   return password;
 };
 const printStaff = (result) => {
-  if (!result.added) { console.log(`The staff member ${result.email} is already on this site.`); return; }
-  console.log(`Added the staff member ${result.email} (medical and travel requests; password: your DEMO_PASSWORD).`);
+  for (const email of result.existing) console.log(`The staff member ${email} is already on this site.`);
+  for (const email of result.taken) console.log(`${email} is used by another account; it was not changed.`);
+  if (!result.added.length) return;
+  console.log("Added staff members (password: your DEMO_PASSWORD):");
+  for (const email of result.added) console.log(`  ${email}`);
   console.log("  The first sign-in asks them to turn on two-step sign-in with an authenticator app.");
 };
 const printEnquiries = (result) => {
@@ -91,12 +94,12 @@ async function main() {
       console.log(`Removed ${result.students} demo students and ${result.opportunities} fictional listings.`);
       const enquiries = await removeDemoEnquiries();
       console.log(`Removed ${enquiries.customers} demo customers and ${enquiries.enquiries} demo enquiries.`);
-      console.log(`Removed ${await removeDemoStaff()} staff member.`);
+      console.log(`Removed ${await removeDemoStaff()} staff member(s).`);
     }
     const s = await liveDemoStatus();
     const e = await demoEnquiryStatus();
     console.log(`\nNow on this site: ${s.students} demo students, ${s.published} fictional listings PUBLIC, ${s.drafts} hidden,`);
-    console.log(`  ${e.customers} demo customers, ${e.enquiries} demo enquiries and ${await demoStaffStatus()} staff member.`);
+    console.log(`  ${e.customers} demo customers, ${e.enquiries} demo enquiries and ${await demoStaffStatus()} staff member(s).`);
   } finally {
     await mongoose.disconnect();
   }
