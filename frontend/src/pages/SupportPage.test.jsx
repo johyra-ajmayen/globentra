@@ -14,7 +14,7 @@ describe("Help & support", () => {
     const row = (await screen.findByText("Payment went through but order still pending")).closest("a");
     expect(row).toHaveAttribute("href", "/support/st1");
     expect(within(row).getByText("Answered")).toBeInTheDocument();
-    expect(within(row).getByText(/Ticket #1001 · Payments and orders/)).toBeInTheDocument();
+    expect(within(row).getByText(/Ticket #1001 · Payments and receipts/)).toBeInTheDocument();
     // Other ways to get help: the guidance, a free consultation and the AI assistant.
     const ways = screen.getByRole("heading", { name: "Other ways to get help" }).closest("section");
     expect(within(ways).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/guidance", "/consultations", "/assistant"]);
@@ -26,8 +26,8 @@ describe("Help & support", () => {
       routes: { "POST /support/tickets": { status: 201, body: { ticket: { ...supportTicket, _id: "st1", status: "open", messages: [supportTicket.messages[0]] } } } },
     });
     expect(screen.getByLabelText("What is it about?")).toHaveValue("payment");
-    expect(await screen.findByRole("option", { name: "Order: Document Check: My SOP" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Which order or request is it about? (optional)")).toHaveValue("order:o1");
+    expect(await screen.findByRole("option", { name: "Payment: Document Check: My SOP" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Which payment or request is it about? (optional)")).toHaveValue("order:o1");
     await user.type(screen.getByLabelText("Subject"), "Paid but pending");
     await user.type(screen.getByLabelText("Your message"), "I paid with bKash an hour ago.");
     await user.upload(screen.getByLabelText(/Attach a picture or PDF/), new File(["png"], "receipt.png", { type: "image/png" }));
@@ -85,6 +85,6 @@ describe("Help & support", () => {
   it("in Bangla", async () => {
     await renderApp("/support/st1", student, { lang: "bn" });
     expect(await screen.findByText("GLOBENTRA দল")).toBeInTheDocument();
-    expect(screen.getByText("টিকিট #১০০১ · পেমেন্ট ও অর্ডার")).toBeInTheDocument();
+    expect(screen.getByText("টিকিট #১০০১ · পেমেন্ট ও রসিদ")).toBeInTheDocument();
   }, 20000);
 });

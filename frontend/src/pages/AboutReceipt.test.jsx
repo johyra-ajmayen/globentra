@@ -68,7 +68,7 @@ describe("Receipt", () => {
   it("an unpaid order has no receipt yet", async () => {
     fakeBackend({ [`GET /orders/${paid._id}`]: { body: { order: { ...paid, status: "pending", paidAt: null }, testMode: true } } });
     renderReceipt(paid._id);
-    expect(await screen.findByText("A receipt is available once this order is paid.")).toBeInTheDocument();
+    expect(await screen.findByText("A receipt is available once this is paid.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Download PDF" })).not.toBeInTheDocument();
   });
 

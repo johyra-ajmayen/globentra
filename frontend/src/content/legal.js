@@ -308,11 +308,11 @@ export const LEGAL = {
         },
         {
           heading: "How to ask for a refund",
-          paragraphs: ["Write to {email} or use the Contact page, with your account email and the order (you can see it under Orders & Payments). We reply as soon as possible, normally within a few working days."],
+          paragraphs: ["Write to {email} or use the Contact page, with your account email and the payment (you can see it under Payments & receipts). We reply as soon as possible, normally within a few working days."],
         },
         {
           heading: "How you receive it",
-          paragraphs: ["Approved refunds are sent back through SSLCommerz to the card, mobile wallet or bank account you paid with. After we send it, your bank or wallet usually shows it within 7–10 working days. You will also see the refund under Orders & Payments."],
+          paragraphs: ["Approved refunds are sent back through SSLCommerz to the card, mobile wallet or bank account you paid with. After we send it, your bank or wallet usually shows it within 7–10 working days. You will also see the refund under Payments & receipts."],
         },
         {
           heading: "Contact",
@@ -338,15 +338,15 @@ export const LEGAL = {
         },
         {
           heading: "পেমেন্টের সমস্যা",
-          paragraphs: ["দুবার টাকা কাটা হলে, অথবা টাকা কাটা হয়েছে কিন্তু অর্ডারে পরিশোধিত দেখাচ্ছে না, বিস্তারিতসহ আমাদের জানান। আমরা প্রতিটি ঘটনা SSLCommerz-এর সাথে যাচাই করি এবং ভুল করে কাটা সব টাকা পুরোপুরি ফেরত দিই।"],
+          paragraphs: ["দুবার টাকা কাটা হলে, অথবা টাকা কাটা হয়েছে কিন্তু পেমেন্টটি পরিশোধিত দেখাচ্ছে না, বিস্তারিতসহ আমাদের জানান। আমরা প্রতিটি ঘটনা SSLCommerz-এর সাথে যাচাই করি এবং ভুল করে কাটা সব টাকা পুরোপুরি ফেরত দিই।"],
         },
         {
           heading: "কীভাবে টাকা ফেরত চাইবেন",
-          paragraphs: ["{email} ঠিকানায় লিখুন বা যোগাযোগ পাতা ব্যবহার করুন, সাথে আপনার অ্যাকাউন্টের ইমেইল ও অর্ডারটি উল্লেখ করুন (অর্ডার ও পেমেন্ট পাতায় দেখতে পাবেন)। আমরা যত দ্রুত সম্ভব, সাধারণত কয়েক কর্মদিবসের মধ্যে উত্তর দিই।"],
+          paragraphs: ["{email} ঠিকানায় লিখুন বা যোগাযোগ পাতা ব্যবহার করুন, সাথে আপনার অ্যাকাউন্টের ইমেইল ও পেমেন্টটি উল্লেখ করুন (পেমেন্ট ও রসিদ পাতায় দেখতে পাবেন)। আমরা যত দ্রুত সম্ভব, সাধারণত কয়েক কর্মদিবসের মধ্যে উত্তর দিই।"],
         },
         {
           heading: "কীভাবে টাকা পাবেন",
-          paragraphs: ["অনুমোদিত রিফান্ড SSLCommerz-এর মাধ্যমে যে কার্ড, মোবাইল ওয়ালেট বা ব্যাংক অ্যাকাউন্ট থেকে পরিশোধ করেছিলেন সেখানেই ফেরত যায়। আমরা পাঠানোর পর সাধারণত ৭–১০ কর্মদিবসের মধ্যে আপনার ব্যাংক বা ওয়ালেটে তা দেখা যায়। অর্ডার ও পেমেন্ট পাতাতেও রিফান্ডটি দেখতে পাবেন।"],
+          paragraphs: ["অনুমোদিত রিফান্ড SSLCommerz-এর মাধ্যমে যে কার্ড, মোবাইল ওয়ালেট বা ব্যাংক অ্যাকাউন্ট থেকে পরিশোধ করেছিলেন সেখানেই ফেরত যায়। আমরা পাঠানোর পর সাধারণত ৭–১০ কর্মদিবসের মধ্যে আপনার ব্যাংক বা ওয়ালেটে তা দেখা যায়। পেমেন্ট ও রসিদ পাতাতেও রিফান্ডটি দেখতে পাবেন।"],
         },
         {
           heading: "যোগাযোগ",

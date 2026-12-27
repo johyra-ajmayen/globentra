@@ -48,7 +48,7 @@ const TITLES = [
   ["/support/:id", "Support ticket"],
   ["/support", "Help and support"],
   ["/document-studio", "Document Studio"],
-  ["/orders", "Orders & payments"],
+  ["/orders", "Payments & receipts"],
   ["/checkout/:orderId", "Checkout"],
   ["/orders/:orderId/receipt", "Receipt"],
   ["/recommendations", "Recommended for you"],
@@ -75,7 +75,7 @@ const TITLES = [
   ["/admin/homepage", "Admin · Homepage"],
   ["/admin/documents", "Admin · Documents"],
   ["/admin/guidance", "Admin · FAQs & guidance"],
-  ["/admin/orders", "Admin · Orders & payments"],
+  ["/admin/orders", "Admin · Payments & refunds"],
   ["/admin/pricing", "Admin · Pricing"],
   ["/admin/dev-inbox", "Admin · Email"],
 ];

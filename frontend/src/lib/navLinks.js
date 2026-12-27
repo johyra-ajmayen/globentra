@@ -44,7 +44,7 @@ export const userLinkGroups = [
     key: "user.groupDocs", // paid help with documents, and its orders
     links: [
       { label: "Document Studio", key: "user.studio", to: "/document-studio", icon: FileText },
-      { label: "Orders & Payments", key: "user.orders", to: "/orders", icon: CreditCard },
+      { label: "Payments & receipts", key: "user.orders", to: "/orders", icon: CreditCard },
     ],
   },
   {

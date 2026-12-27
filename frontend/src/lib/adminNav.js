@@ -29,7 +29,7 @@ export const adminNav = [
   {
     title: "Business",
     items: [
-      { label: "Orders & Payments", to: "/admin/orders", icon: CreditCard },
+      { label: "Payments & refunds", to: "/admin/orders", icon: CreditCard },
       { label: "Pricing", to: "/admin/pricing", icon: Tag },
     ],
   },

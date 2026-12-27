@@ -6,7 +6,7 @@ import Badge from "../components/Badge";
 import { formatMoney, orderStatusTone, PAYABLE_ORDER_STATUSES } from "../lib/money";
 import { useLanguage } from "../context/LanguageContext";
 
-// "Orders & Payments": the logged-in user's own orders.
+// "Payments & receipts": the logged-in user's own orders (shown to them as payments).
 // A banner with counts (all, to pay, paid), a clear "waiting for payment" note, the orders
 // (those to pay are marked), and a first-visit explanation in three steps.
 

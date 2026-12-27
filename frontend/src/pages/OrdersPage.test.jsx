@@ -17,9 +17,9 @@ describe("Orders", () => {
         "GET /orders": { body: { orders: [order("o1"), order("o2", { status: "paid", paidAt: now, paymentRef: "TX123", discountAmount: 100 })], testMode: true } },
       },
     });
-    expect(await screen.findByText("1 order is waiting for payment. Our team starts once it is paid.")).toBeInTheDocument();
+    expect(await screen.findByText("1 payment is due. Our team starts once it is paid.")).toBeInTheDocument();
     const tile = (label) => screen.getByText(label, { selector: "span.block" }).previousSibling;
-    expect(tile("All orders")).toHaveTextContent("2");
+    expect(tile("All payments")).toHaveTextContent("2");
     expect(tile("To pay")).toHaveTextContent("1");
     expect(tile("Paid")).toHaveTextContent("1");
 
@@ -33,9 +33,9 @@ describe("Orders", () => {
 
   it("with no orders, explains how one is made in three steps", async () => {
     await renderApp("/orders", student, { routes: { "GET /orders": { body: { orders: [], testMode: true } } } });
-    expect(await screen.findByRole("heading", { name: "No orders yet" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No payments yet" })).toBeInTheDocument();
     expect(screen.getByText("Pay at checkout; our team starts once it is paid.")).toBeInTheDocument();
-    expect(screen.queryByText("All orders")).not.toBeInTheDocument();
+    expect(screen.queryByText("All payments")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open Document Studio/ })).toHaveAttribute("href", "/document-studio");
   });
 });

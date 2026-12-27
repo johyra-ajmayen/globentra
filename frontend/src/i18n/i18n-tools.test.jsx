@@ -54,7 +54,7 @@ describe("student tools in Bangla (Module 24)", () => {
 
   it("orders and checkout", async () => {
     await renderApp("/orders", student, { lang: "bn" });
-    expect(screen.getByRole("heading", { name: "আপনার অর্ডার" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "আপনার পেমেন্ট" })).toBeInTheDocument();
     expect(screen.getByText("পেমেন্টের অপেক্ষায়")).toBeInTheDocument();
     expect(screen.queryByText(/টেস্ট মোড/)).not.toBeInTheDocument(); // no "test mode" wording
   }, 20000);
