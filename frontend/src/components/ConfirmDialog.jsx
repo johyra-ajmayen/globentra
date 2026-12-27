@@ -30,7 +30,8 @@ export default function ConfirmDialog({
     >
       <div className="p-5">
         <h2 id={titleId} className="font-sans text-lg font-semibold">{title}</h2>
-        <p className="mt-2 text-sm leading-6 text-ink-muted">{message}</p>
+        {/* A div, so a message may hold a small form (e.g. the reasons of a report). */}
+        <div className="mt-2 text-sm leading-6 text-ink-muted">{message}</div>
 
         <div className="mt-5 flex justify-end gap-2">
           <button

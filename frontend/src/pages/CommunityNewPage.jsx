@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { api } from "../lib/api";
 import { useLanguage } from "../context/LanguageContext";
@@ -7,11 +7,13 @@ import { useLanguage } from "../context/LanguageContext";
 const INPUT = "mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
 
 // Ask the community a question, or share a success story (Phase 3, task 15).
-// /community/new?kind=question|story. The post waits for an admin before anyone else sees it.
+// /community/new?kind=question|story. Members with a confirmed email address are published at
+// once (and taken to their post); other posts wait for our team first.
 export default function CommunityNewPage() {
   const [params] = useSearchParams();
   const kind = params.get("kind") === "story" ? "story" : "question";
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const [form, setForm] = useState({ title: "", body: "", country: "", programme: "", anonymous: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -25,7 +27,8 @@ export default function CommunityNewPage() {
     try {
       const body = { kind, title: form.title.trim(), body: form.body.trim(), country: form.country.trim(), anonymous: form.anonymous };
       if (kind === "story") body.programme = form.programme.trim();
-      await api("/community", { method: "POST", body });
+      const result = await api("/community", { method: "POST", body });
+      if (result.published) { navigate(`/community/${result.post._id}`); return; }
       setSent(true);
     } catch (err) {
       setError(err.message);

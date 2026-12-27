@@ -26,7 +26,7 @@ describe("Community pages", () => {
     // The tab title is set just after the page renders; a slow computer can check too early.
     await waitFor(() => expect(document.title).toMatch(/^How long did the German visa take\?/));
     expect(screen.getByText(/How many weeks did the student visa take/)).toBeInTheDocument();
-    const answers = screen.getByRole("region", { name: "Answers" });
+    const answers = screen.getByRole("region", { name: /^Answers/ });
     expect(within(answers).getByText(communityAnswer.body)).toBeInTheDocument();
     expect(within(answers).getByText("Karim H.")).toBeInTheDocument();
     expect(within(answers).getByText(/Alumni · studied in Germany/)).toBeInTheDocument();
@@ -49,7 +49,7 @@ describe("Community pages", () => {
     });
     await user.type(screen.getByRole("textbox", { name: "Your answer" }), "Mine took six weeks.");
     await user.click(screen.getByRole("checkbox", { name: /Post anonymously/ }));
-    await user.click(screen.getByRole("button", { name: "Send answer" }));
+    await user.click(screen.getByRole("button", { name: "Post answer" }));
     expect(await screen.findByText(/will appear once our team has checked it/)).toBeInTheDocument();
     expect(post(fake, "POST", "/community/cp1/answers").body).toEqual({ body: "Mine took six weeks.", anonymous: true });
     expect(screen.getByRole("textbox", { name: "Your answer" })).toHaveValue("");
@@ -65,8 +65,8 @@ describe("Community pages", () => {
     await user.type(screen.getByRole("textbox", { name: "Your story" }), "I applied three times before I got it. Here is what changed.");
     await user.type(screen.getByRole("textbox", { name: "Country (optional)" }), "Germany");
     await user.type(screen.getByRole("textbox", { name: "Scholarship or programme (optional)" }), "DAAD EPOS");
-    await user.click(screen.getByRole("button", { name: "Send for review" }));
-    expect(await screen.findByText(/Our team will check your post/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    expect(await screen.findByText(/Your post will appear once our team has checked it/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "My posts" })).toHaveAttribute("href", "/community?tab=mine");
     expect(post(fake, "POST", "/community").body).toEqual({
       kind: "story", title: "From Rajshahi to a DAAD scholarship", body: "I applied three times before I got it. Here is what changed.",
@@ -83,8 +83,60 @@ describe("Community pages", () => {
     expect(screen.queryByRole("textbox", { name: /programme/ })).not.toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "Title" }), "How long did the German visa take?");
     await user.type(screen.getByRole("textbox", { name: "Your question" }), "How many weeks did the student visa take for you?");
-    await user.click(screen.getByRole("button", { name: "Send for review" }));
+    await user.click(screen.getByRole("button", { name: "Publish" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("You have posted a lot in the last hour");
+  });
+
+  it("a member with a confirmed email is taken straight to the published post", async () => {
+    const user = userEvent.setup();
+    await renderApp("/community/new?kind=question", student, {
+      routes: { "POST /community": { status: 201, body: { post: { _id: "cp1" }, published: true } } },
+    });
+    await user.type(screen.getByRole("textbox", { name: "Title" }), "How long did the German visa take?");
+    await user.type(screen.getByRole("textbox", { name: "Your question" }), "How many weeks did the student visa take for you?");
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    expect(await screen.findByRole("heading", { level: 1, name: communityPost.title })).toBeInTheDocument();
+  });
+
+  it("members reply to an answer, mark it helpful and report it", async () => {
+    const user = userEvent.setup();
+    let replied = false;
+    const reply = { _id: "ca5", body: "Thanks, that helps!", parent: "ca1", author: { name: "Rafi A.", alumniOf: "" }, publishedAt: communityAnswer.publishedAt, mine: true };
+    const fake = await renderApp("/community/cp1", student, {
+      routes: {
+        "GET /community/cp1": () => ({ body: { post: communityPost, answers: replied ? [communityAnswer, reply] : [communityAnswer] } }),
+        "POST /community/cp1/answers": () => { replied = true; return { status: 201, body: { answer: reply, published: true } }; },
+        "POST /community/answers/ca1/helpful": { body: { helpfulCount: 3, helpedByMe: true } },
+        "POST /community/answers/ca1/report": { body: { message: "Thank you." } },
+      },
+    });
+    const answers = await screen.findByRole("region", { name: /^Answers/ });
+    await user.click(within(answers).getByRole("button", { name: "Reply" }));
+    await user.type(within(answers).getByRole("textbox", { name: "Your reply to Karim H." }), "Thanks, that helps!");
+    await user.click(within(answers).getByRole("button", { name: "Post reply" }));
+    await waitFor(() => expect(post(fake, "POST", "/community/cp1/answers")?.body).toEqual({ body: "Thanks, that helps!", parent: "ca1" }));
+    // The reply shows under the answer, in its thread.
+    const thread = await screen.findByRole("list", { name: "Replies to Karim H." });
+    expect(within(thread).getByText("Thanks, that helps!")).toBeInTheDocument();
+
+    const helpful = within(answers).getAllByRole("button", { name: "Helpful" })[0];
+    await user.click(helpful);
+    expect(await within(answers).findByRole("button", { name: "Helpful · 3" })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(within(answers).getAllByRole("button", { name: "Report" })[0]);
+    const dialog = screen.getByRole("dialog", { name: "Report this?" });
+    await user.click(within(dialog).getByRole("radio", { name: "Spam or advertising" }));
+    await user.click(within(dialog).getByRole("button", { name: "Send report" }));
+    await waitFor(() => expect(post(fake, "POST", "/community/answers/ca1/report")?.body).toEqual({ reason: "spam", note: "" }));
+    expect(await screen.findByText("Thank you for telling us. Our team will check it.")).toBeInTheDocument();
+  });
+
+  it("search sends the words to the server", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/community", null);
+    await user.type(screen.getByRole("searchbox", { name: "Search the community" }), "visa");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await waitFor(() => expect(fake.calls.some((c) => c.url.includes("q=visa"))).toBe(true));
   });
 
   it("My posts: the review status and the reason; deleting asks first", async () => {

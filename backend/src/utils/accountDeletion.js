@@ -43,7 +43,11 @@ export async function removeUserAndData(userId) {
     CostPlan.deleteMany({ user: userId }),
     InterviewPractice.deleteMany({ user: userId }),
     // Community (task 15): their answers, and their posts with the answers others gave on them.
-    CommunityAnswer.deleteMany({ author: userId }),
+    // Their answers with the replies to them, and their "helpful" marks and reports elsewhere.
+    CommunityAnswer.find({ author: userId }).select("_id").lean()
+      .then((mine) => CommunityAnswer.deleteMany({ $or: [{ author: userId }, { parent: { $in: mine.map((a) => a._id) } }] })),
+    CommunityAnswer.updateMany({}, { $pull: { helpful: userId, reports: { by: userId } } }),
+    CommunityPost.updateMany({}, { $pull: { helpful: userId, reports: { by: userId } } }),
     CommunityPost.find({ author: userId }).select("_id").lean()
       .then((posts) => Promise.all([
         CommunityAnswer.deleteMany({ post: { $in: posts.map((p) => p._id) } }),

@@ -1,23 +1,28 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { CheckCircle2, ExternalLink, GraduationCap, Trash2, XCircle } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import { CheckCircle2, ExternalLink, Flag, GraduationCap, ThumbsUp, Trash2, XCircle } from "lucide-react";
 import { api } from "../../lib/api";
 import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
 
-// Admin -> Community (Phase 3, task 15). Every question, success story and answer waits here
-// until an admin publishes it. Admins always see who wrote it, even when it is posted anonymously.
+// Admin -> Community (Phase 3, task 15). Members with a confirmed email address publish straight
+// away; posts from other accounts wait here for review. "Reported" lists what members reported
+// (hidden automatically after three reports): "Keep" publishes it again and clears the reports.
+// Admins always see who wrote it, even when it is posted anonymously; reporters stay private.
 // Alumni badges are given in Admin -> Users.
 
 const FILTERS = [
   { id: "pending", label: "Waiting for review" },
+  { id: "reported", label: "Reported" },
   { id: "published", label: "Published" },
   { id: "rejected", label: "Rejected" },
 ];
 const fmt = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export default function AdminCommunity() {
-  const [status, setStatus] = useState("pending");
+  // ?status=reported (the link in a "reported" notification) opens that list.
+  const [params] = useSearchParams();
+  const [status, setStatus] = useState(FILTERS.some((f) => f.id === params.get("status")) ? params.get("status") : "pending");
   const [reloadKey, setReloadKey] = useState(0);
   const loadKey = `${status}|${reloadKey}`;
   const [result, setResult] = useState({ key: "", data: null, error: "" });
@@ -39,6 +44,24 @@ export default function AdminCommunity() {
   const posts = data?.posts || [];
   const answers = data?.answers || [];
   const pendingTotal = data ? data.pending.posts + data.pending.answers : 0;
+  const reportedTotal = data?.reported ? data.reported.posts + data.reported.answers : 0;
+  const REASONS = { spam: "Spam or advertising", rude: "Rude or hurtful", wrong: "Wrong or misleading", private: "Shares private details", other: "Something else" };
+
+  // Why members reported it (never who), and whether it was hidden because of that.
+  function reportsOf(item) {
+    if (!item.reports?.length) return null;
+    return (
+      <div className="mt-2 rounded-lg border border-danger-text/30 bg-danger-bg/40 p-3 text-xs text-ink">
+        <p className="flex items-center gap-1.5 font-semibold text-danger-text">
+          <Flag size={13} aria-hidden="true" /> Reported {item.reports.length} time{item.reports.length === 1 ? "" : "s"}
+          {item.hiddenByReports && <Badge tone="danger">Hidden until you check it</Badge>}
+        </p>
+        <ul className="mt-1 list-disc space-y-0.5 pl-5">
+          {item.reports.map((r, i) => <li key={i}>{REASONS[r.reason] || r.reason}{r.note && <> · “{r.note}”</>}</li>)}
+        </ul>
+      </div>
+    );
+  }
 
   async function moderate(what, id, body) {
     setActionError("");
@@ -73,7 +96,12 @@ export default function AdminCommunity() {
         <div className="flex flex-wrap gap-2">
           {item.status !== "published" && (
             <button type="button" disabled={busy} onClick={() => moderate(what, item._id, { status: "published" })} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
-              <CheckCircle2 size={15} aria-hidden="true" /> Publish
+              <CheckCircle2 size={15} aria-hidden="true" /> {item.hiddenByReports ? "Keep and show again" : "Publish"}
+            </button>
+          )}
+          {item.status === "published" && item.reports?.length > 0 && (
+            <button type="button" disabled={busy} onClick={() => moderate(what, item._id, { status: "published" })} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
+              <CheckCircle2 size={15} aria-hidden="true" /> Keep (clear reports)
             </button>
           )}
           {item.status !== "rejected" && !isRejecting && (
@@ -127,8 +155,9 @@ export default function AdminCommunity() {
     <div>
       <h1 className="text-2xl font-semibold text-ink">Community</h1>
       <p className="mb-4 text-sm text-ink-muted">
-        Questions, success stories and answers from members. Nothing is public until you publish it.
-        Remove phone numbers, ID numbers, payment details and advertising by rejecting with a reason.
+        Questions, success stories, answers, comments and replies from members. Members with a confirmed email address
+        publish straight away; the others wait here. Check what members report, and remove phone numbers, ID numbers,
+        payment details and advertising by unpublishing with a reason.
         Give alumni badges in <Link to="/admin/users" className="font-medium text-brand-text underline">Users</Link>.
       </p>
 
@@ -143,6 +172,7 @@ export default function AdminCommunity() {
           >
             {f.label}
             {f.id === "pending" && data && <span className="ml-1 tabular-nums">({pendingTotal})</span>}
+            {f.id === "reported" && data && <span className="ml-1 tabular-nums">({reportedTotal})</span>}
           </button>
         ))}
       </div>
@@ -180,6 +210,8 @@ export default function AdminCommunity() {
                     {p.programme && <p className="mt-1 text-xs text-ink-muted">Programme: {p.programme}</p>}
                     <p className="mt-2 max-h-60 overflow-y-auto whitespace-pre-line break-words text-sm leading-6 text-ink">{p.body}</p>
                     {p.rejectReason && <p className="mt-2 text-xs text-danger-text">Reason given: {p.rejectReason}</p>}
+                    {p.helpfulCount > 0 && <p className="mt-1 inline-flex items-center gap-1 text-xs text-ink-muted"><ThumbsUp size={12} aria-hidden="true" /> {p.helpfulCount} found it helpful</p>}
+                    {reportsOf(p)}
                     {actions("posts", p)}
                   </li>
                 ))}
@@ -188,7 +220,7 @@ export default function AdminCommunity() {
           </section>
 
           <section aria-labelledby="answers-heading">
-            <h2 id="answers-heading" className="mb-2 text-lg font-semibold text-ink">Answers <span className="tabular-nums text-ink-muted">({answers.length})</span></h2>
+            <h2 id="answers-heading" className="mb-2 text-lg font-semibold text-ink">Answers, comments and replies <span className="tabular-nums text-ink-muted">({answers.length})</span></h2>
             {answers.length === 0 ? (
               <p className="rounded-xl border border-dashed border-line bg-surface p-6 text-center text-sm text-ink-muted">Nothing here.</p>
             ) : (
@@ -196,13 +228,14 @@ export default function AdminCommunity() {
                 {answers.map((a) => (
                   <li key={a._id} className="rounded-xl border border-line bg-surface p-4">
                     <p className="text-xs text-ink-muted">
-                      Answer to:{" "}
-                      {a.post ? <span className="font-medium text-ink">{a.post.title}</span> : <span>(question deleted)</span>}
+                      {a.parent ? "Reply on" : a.post?.kind === "story" ? "Comment on" : "Answer to"}:{" "}
+                      {a.post ? <span className="font-medium text-ink">{a.post.title}</span> : <span>(post deleted)</span>}
                       {a.post && a.post.status !== "published" && <span> · the question is not published yet</span>}
                     </p>
                     {author(a)}
                     <p className="mt-2 max-h-60 overflow-y-auto whitespace-pre-line break-words text-sm leading-6 text-ink">{a.body}</p>
                     {a.rejectReason && <p className="mt-2 text-xs text-danger-text">Reason given: {a.rejectReason}</p>}
+                    {reportsOf(a)}
                     {actions("answers", a)}
                   </li>
                 ))}
@@ -216,7 +249,7 @@ export default function AdminCommunity() {
         open={Boolean(toDelete)}
         danger
         title={toDelete?.what === "posts" ? "Delete this post?" : "Delete this answer?"}
-        message={toDelete?.what === "posts" ? "The post and all its answers are removed for good." : "The answer is removed for good."}
+        message={toDelete?.what === "posts" ? "The post and all its answers are removed for good." : "The answer and its replies are removed for good."}
         confirmLabel="Delete"
         onConfirm={confirmDelete}
         onCancel={() => setToDelete(null)}

@@ -110,10 +110,106 @@ test("answers: published questions only, moderated, alumni get a badge, the aske
   assert.ok(await Notification.exists({ user: amina.user._id, title: `New answer: ${QUESTION.title}` }));
   assert.ok(await Notification.exists({ user: karim.user._id, title: `Published: ${QUESTION.title}` }));
 
-  // Stories cannot be answered.
+  // Stories get comments (the same kind of record), and the storyteller hears about them.
   const sid = (await post(amina, STORY)).body.post._id;
   await moderate("posts", sid, { status: "published" });
-  assert.equal((await answer(karim, sid, { body: "Congratulations, well done!" })).status, 400);
+  const comment = await answer(karim, sid, { body: "Congratulations, well done!" });
+  assert.equal(comment.status, 201);
+  await moderate("answers", comment.body.answer._id, { status: "published" });
+  assert.ok(await Notification.exists({ user: amina.user._id, title: `New comment: ${STORY.title}` }));
+});
+
+test("members with a confirmed email are published straight away; replies stay one level deep", async () => {
+  await User.updateMany({ _id: { $in: [amina.user._id, karim.user._id] } }, { emailVerified: true });
+  const created = await post(amina, QUESTION);
+  assert.equal(created.status, 201);
+  assert.equal(created.body.published, true);
+  const qid = created.body.post._id;
+  assert.equal((await publicList()).body.posts.length, 1);
+  assert.ok(await Notification.exists({ user: admin.user._id, title: "New community question published" }));
+
+  const first = await answer(karim, qid, { body: "Mine took five weeks. Book the appointment early." });
+  assert.equal(first.body.published, true);
+  assert.ok(await Notification.exists({ user: amina.user._id, title: `New answer: ${QUESTION.title}` }));
+
+  // Amina replies to Karim (short replies are fine); Karim is told.
+  const reply = await answer(amina, qid, { body: "Thanks!", parent: first.body.answer._id });
+  assert.equal(reply.status, 201, JSON.stringify(reply.body));
+  assert.ok(await Notification.exists({ user: karim.user._id, title: `New reply: ${QUESTION.title}` }));
+  // A reply to the reply joins the same thread.
+  const again = await answer(karim, qid, { body: "You're welcome.", parent: reply.body.answer._id });
+  assert.equal(String(again.body.answer.parent), first.body.answer._id);
+  // A new top-level answer still needs 10 characters.
+  assert.equal((await answer(karim, qid, { body: "Short." })).status, 400);
+
+  const page = await request(app).get(`/api/community/${qid}`).set("Authorization", amina.auth);
+  assert.equal(page.body.answers.length, 3);
+  assert.equal(page.body.answers.filter((a) => a.parent === first.body.answer._id).length, 2);
+  assert.equal(page.body.post.mine, true);
+  assert.equal(page.body.answers.find((a) => a._id === reply.body.answer._id).mine, true);
+
+  // Deleting an answer takes its replies with it.
+  assert.equal((await request(app).delete(`/api/community/mine/answers/${first.body.answer._id}`).set("Authorization", karim.auth)).status, 200);
+  assert.equal(await CommunityAnswer.countDocuments({ post: qid }), 0);
+});
+
+test("helpful: one mark per member, can be taken back, never on your own post", async () => {
+  await User.updateMany({}, { emailVerified: true });
+  const qid = (await post(amina, QUESTION)).body.post._id;
+  const help = (who, type, id) => request(app).post(`/api/community/${type}/${id}/helpful`).set("Authorization", who.auth);
+  assert.equal((await help(amina, "posts", qid)).status, 400);
+  assert.deepEqual((await help(karim, "posts", qid)).body, { helpfulCount: 1, helpedByMe: true });
+  const page = await request(app).get(`/api/community/${qid}`).set("Authorization", karim.auth);
+  assert.equal(page.body.post.helpedByMe, true);
+  assert.equal(page.body.post.helpful, undefined); // never who
+  assert.equal((await publicList()).body.posts[0].helpfulCount, 1);
+  assert.deepEqual((await help(karim, "posts", qid)).body, { helpfulCount: 0, helpedByMe: false });
+  assert.equal((await request(app).post(`/api/community/posts/${qid}/helpful`)).status, 401);
+});
+
+test("reports: once per member, the team is told, hidden after three, the team keeps or removes it", async () => {
+  await User.updateMany({}, { emailVerified: true });
+  const others = [karim, await createUser(), await createUser()];
+  const qid = (await post(amina, QUESTION)).body.post._id;
+  const report = (who, body = { reason: "spam" }) => request(app).post(`/api/community/posts/${qid}/report`).set("Authorization", who.auth).send(body);
+
+  assert.equal((await report(amina)).status, 400); // own post
+  assert.equal((await report(karim, { reason: "boring" })).status, 400);
+  assert.equal((await report(karim, { reason: "rude", note: "Insults another member" })).status, 200);
+  assert.equal((await report(karim)).status, 200); // a second report from the same member is not counted
+  assert.equal((await CommunityPost.findById(qid)).reports.length, 1);
+  assert.ok(await Notification.exists({ user: admin.user._id, title: "A community post was reported" }));
+  assert.equal((await publicList()).body.posts.length, 1); // still shown
+
+  await report(others[1]);
+  await report(others[2]);
+  const hidden = await CommunityPost.findById(qid);
+  assert.equal(hidden.status, "pending");
+  assert.equal(hidden.hiddenByReports, true);
+  assert.equal((await publicList()).body.posts.length, 0);
+  assert.ok(await Notification.exists({ user: admin.user._id, title: "A community post was hidden after reports" }));
+
+  const queue = await request(app).get("/api/admin/community?status=reported").set("Authorization", admin.auth);
+  assert.equal(queue.body.posts.length, 1);
+  assert.equal(queue.body.reported.posts, 1);
+  assert.deepEqual(queue.body.posts[0].reports.map((r) => r.reason), ["rude", "spam", "spam"]);
+  assert.equal(queue.body.posts[0].reports[0].by, undefined); // reporters stay private
+
+  // The team keeps it: published again, reports cleared.
+  await moderate("posts", qid, { status: "published" });
+  const kept = await CommunityPost.findById(qid);
+  assert.equal(kept.reports.length, 0);
+  assert.equal(kept.hiddenByReports, false);
+  assert.equal((await publicList()).body.posts.length, 1);
+});
+
+test("search finds posts by words in the title or text", async () => {
+  await User.updateMany({}, { emailVerified: true });
+  await post(amina, QUESTION);
+  await post(amina, STORY);
+  assert.equal((await publicList("?q=visa")).body.posts.length, 1);
+  assert.equal((await publicList("?q=rajshahi")).body.posts.length, 1);
+  assert.equal((await publicList("?q=(")).body.posts.length, 0); // special characters are safe
 });
 
 test("only admins moderate; members cannot publish their own posts", async () => {

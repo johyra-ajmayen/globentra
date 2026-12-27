@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { MessageCircleQuestion, MessagesSquare, PenLine, Sparkles, Trash2 } from "lucide-react";
+import { MessageCircleQuestion, MessagesSquare, PenLine, Search, Sparkles, ThumbsUp, Trash2, Users } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -9,8 +9,8 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import AuthorLine from "../components/community/AuthorLine";
 
 // Community (Phase 3, task 15): alumni Q&A and success stories from Bangladeshi students.
-// ?tab=questions | stories | mine   ?country=Germany   ?page=2
-// Only posts an admin approved are listed; "My posts" shows the member's own, with their status.
+// ?tab=questions | stories | mine   ?country=Germany   ?q=visa   ?page=2
+// Only published posts are listed; "My posts" shows the member's own, with their status.
 
 const TABS = [
   { id: "questions", kind: "question", label: "community.tab.questions" },
@@ -29,27 +29,33 @@ export default function CommunityPage() {
   const choose = (id) => setParams(id === "questions" ? {} : { tab: id });
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-8">
-      <p className="text-sm font-semibold uppercase tracking-widest text-brand-text">{t("community.eyebrow")}</p>
-      <h1 className="mt-1 text-3xl font-semibold text-ink md:text-4xl">{t("community.heading")}</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-muted">{t("community.intro")}</p>
-
-      <div className="mt-5 flex flex-wrap gap-2">
-        {user ? (
-          <>
-            <Link to="/community/new?kind=question" className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
-              <MessageCircleQuestion size={16} aria-hidden="true" /> {t("community.ask")}
-            </Link>
-            <Link to="/community/new?kind=story" className="inline-flex items-center gap-1.5 rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-brand-soft">
-              <Sparkles size={16} aria-hidden="true" /> {t("community.share")}
-            </Link>
-          </>
-        ) : (
-          <Link to="/login" state={{ from: { pathname: "/community" } }} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
-            <PenLine size={16} aria-hidden="true" /> {t("community.signInToPost")}
-          </Link>
-        )}
-      </div>
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+      <section className="relative overflow-hidden rounded-3xl bg-linear-to-r from-brand to-[#5B3E96] p-6 text-white shadow-lg shadow-brand/20 sm:p-8">
+        <div aria-hidden="true" className="absolute -right-14 -top-14 h-48 w-48 rounded-full bg-white/10" />
+        <div className="relative">
+          <p className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-widest text-white/80">
+            <Users size={15} aria-hidden="true" /> {t("community.eyebrow")}
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold md:text-4xl">{t("community.heading")}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/85">{t("community.intro")}</p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {user ? (
+              <>
+                <Link to="/community/new?kind=question" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-[#282333] hover:bg-white/90">
+                  <MessageCircleQuestion size={16} aria-hidden="true" /> {t("community.ask")}
+                </Link>
+                <Link to="/community/new?kind=story" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/60 px-4 text-sm font-semibold text-white hover:bg-white/10">
+                  <Sparkles size={16} aria-hidden="true" /> {t("community.share")}
+                </Link>
+              </>
+            ) : (
+              <Link to="/login" state={{ from: { pathname: "/community" } }} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-[#282333] hover:bg-white/90">
+                <PenLine size={16} aria-hidden="true" /> {t("community.signInToPost")}
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
 
       <div role="tablist" aria-label={t("community.tabs")} className="mt-8 flex w-fit flex-wrap gap-1 rounded-xl bg-line p-1">
         {tabs.map((tab) => (
@@ -68,7 +74,7 @@ export default function CommunityPage() {
       </div>
 
       <div role="tabpanel" id={`panel-${active.id}`} aria-labelledby={`tab-${active.id}`} className="mt-5">
-        {active.id === "mine" ? <MyPosts /> : <PostList kind={active.kind} />}
+        {active.id === "mine" ? <MyPosts /> : <PostList key={active.kind} kind={active.kind} />}
       </div>
     </div>
   );
@@ -79,20 +85,23 @@ function PostList({ kind }) {
   const { t, n, country: countryName } = useLanguage();
   const [params, setParams] = useSearchParams();
   const country = params.get("country") || "";
+  const q = params.get("q") || "";
   const page = Math.max(parseInt(params.get("page")) || 1, 1);
+  const [typed, setTyped] = useState(q);
   // "loading" = the last answer is for different filters than the ones on screen now.
-  const loadKey = `${kind}|${country}|${page}`;
+  const loadKey = `${kind}|${country}|${q}|${page}`;
   const [result, setResult] = useState({ key: "", data: null, error: "" });
 
   useEffect(() => {
     let ignore = false;
     const query = new URLSearchParams({ kind, page: String(page) });
     if (country) query.set("country", country);
+    if (q) query.set("q", q);
     api(`/community?${query}`)
       .then((data) => { if (!ignore) setResult({ key: loadKey, data, error: "" }); })
       .catch((err) => { if (!ignore) setResult({ key: loadKey, data: null, error: err.message }); });
     return () => { ignore = true; };
-  }, [loadKey, kind, country, page]);
+  }, [loadKey, kind, country, q, page]);
   const state = { ...result, loading: result.key !== loadKey };
 
   const update = (changes) => {
@@ -106,8 +115,18 @@ function PostList({ kind }) {
   const data = state.data;
   return (
     <div>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <form role="search" onSubmit={(e) => { e.preventDefault(); update({ q: typed.trim(), page: "" }); }} className="flex min-w-0 flex-1 basis-64 items-center gap-2">
+        <label htmlFor="community-search" className="sr-only">{t("community.searchLabel")}</label>
+        <div className="relative min-w-0 flex-1">
+          <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+          <input id="community-search" type="search" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={100} placeholder={t("community.searchPlaceholder")}
+            className="w-full rounded-full border border-line bg-surface py-2 pl-9 pr-3 text-sm text-ink focus:border-brand-text focus:outline-none focus:ring-2 focus:ring-lavender/40" />
+        </div>
+        <button type="submit" className="rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">{t("community.search")}</button>
+      </form>
       {data?.countries?.length > 0 && (
-        <div className="mb-4 flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <label htmlFor="community-country" className="text-sm font-medium text-ink">{t("community.country")}</label>
           <select
             id="community-country"
@@ -120,17 +139,18 @@ function PostList({ kind }) {
           </select>
         </div>
       )}
+      </div>
 
       {state.loading && !data && <div className="space-y-3" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-line" />)}</div>}
       {state.error && <p role="alert" className="rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">{state.error}</p>}
       {data && data.posts.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-line px-5 py-10 text-center text-sm text-ink-muted">{t(`community.empty.${kind}`)}</p>
+        <p className="rounded-2xl border border-dashed border-line px-5 py-10 text-center text-sm text-ink-muted">{q ? t("community.noResults", { q }) : t(`community.empty.${kind}`)}</p>
       )}
 
       {data && data.posts.length > 0 && (
         <ul className="space-y-3" aria-busy={state.loading}>
           {data.posts.map((post) => (
-            <li key={post._id} className="rounded-2xl border border-line bg-surface p-5">
+            <li key={post._id} className="rounded-2xl border border-line bg-surface p-5 transition hover:border-brand-text/50 hover:shadow-sm">
               <div className="flex flex-wrap items-center gap-2">
                 {post.country && <Badge tone="muted">{countryName(post.country)}</Badge>}
                 {post.programme && <span className="text-xs text-ink-muted">{t("community.programme", { programme: post.programme })}</span>}
@@ -141,12 +161,17 @@ function PostList({ kind }) {
               <p className="mt-1 text-sm leading-6 text-ink-muted">{post.excerpt}</p>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <AuthorLine author={post.author} date={post.publishedAt} />
-                {kind === "question" && (
-                  <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
+                <span className="flex items-center gap-3 text-xs text-ink-muted">
+                  {post.helpfulCount > 0 && (
+                    <span className="inline-flex items-center gap-1"><ThumbsUp size={13} aria-hidden="true" /> {t("community.helpfulCount", { n: n(post.helpfulCount) })}</span>
+                  )}
+                  <span className="inline-flex items-center gap-1">
                     <MessagesSquare size={13} aria-hidden="true" />
-                    {post.answerCount === 0 ? t("community.noAnswers") : post.answerCount === 1 ? t("community.answerCountOne") : t("community.answerCount", { n: n(post.answerCount) })}
+                    {kind === "question"
+                      ? post.answerCount === 0 ? t("community.noAnswers") : post.answerCount === 1 ? t("community.answerCountOne") : t("community.answerCount", { n: n(post.answerCount) })
+                      : post.answerCount === 0 ? t("community.noComments") : post.answerCount === 1 ? t("community.commentCountOne") : t("community.commentCount", { n: n(post.answerCount) })}
                   </span>
-                )}
+                </span>
               </div>
             </li>
           ))}

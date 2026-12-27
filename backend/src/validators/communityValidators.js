@@ -1,4 +1,6 @@
 import { z } from "zod";
+import mongoose from "mongoose";
+import { REPORT_REASONS } from "../models/communityPost.js";
 
 // Community (Phase 3, task 15). Students write questions, answers and success stories; admins
 // approve or reject them, and mark members as alumni.
@@ -14,9 +16,16 @@ export const postCreateSchema = z.object({
   anonymous: z.boolean().optional(),
 }).strict();
 
+// An answer, a comment on a story, or (with parent) a reply to one of them. Replies may be short.
 export const answerCreateSchema = z.object({
-  body: z.string({ error: "Write your answer" }).trim().min(10, "Please write at least 10 characters").max(4000, "The answer is too long (4,000 characters at most)"),
+  body: z.string({ error: "Write your answer" }).trim().min(2, "Please write a little more").max(4000, "The answer is too long (4,000 characters at most)"),
   anonymous: z.boolean().optional(),
+  parent: z.string().refine((v) => mongoose.isValidObjectId(v), "Invalid answer to reply to").optional(),
+}).strict().refine((d) => d.parent || d.body.length >= 10, { message: "Please write at least 10 characters", path: ["body"] });
+
+export const reportSchema = z.object({
+  reason: z.enum(REPORT_REASONS, { error: "Choose why you are reporting this" }),
+  note: z.string().trim().max(300, "Please keep the note under 300 characters").optional(),
 }).strict();
 
 export const moderateSchema = z.object({
@@ -31,5 +40,6 @@ export const alumniSchema = z.object({
 export const listQuerySchema = z.object({
   kind: z.enum(["question", "story"]).optional(),
   country: country.optional(),
+  q: z.string().trim().max(100, "The search is too long").optional(),
   page: z.coerce.number().int().min(1).max(500).optional(),
 });

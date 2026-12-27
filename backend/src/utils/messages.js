@@ -155,6 +155,15 @@ const en = {
   "community.reason": " Reason: {reason}",
   "community.answered.title": "New answer: {title}",
   "community.answered.message": "Someone answered your question \"{title}\".",
+  "community.commented.title": "New comment: {title}",
+  "community.commented.message": "Someone commented on your story \"{title}\".",
+  "community.replied.title": "New reply: {title}",
+  "community.replied.message": "Someone replied to you on \"{title}\".",
+  "community.report.spam": "spam or advertising",
+  "community.report.rude": "rude or hurtful",
+  "community.report.wrong": "wrong or misleading",
+  "community.report.private": "shares private details",
+  "community.report.other": "something else",
 
   // consultations (Phase 5)
   "consult.topic.choosing": "choosing a country or university",
@@ -196,6 +205,10 @@ const en = {
   "admin.consult.cancelled.message": "{name} cancelled. The time is open for booking again.",
   "admin.community.title": "New community {kind} to review",
   "admin.community.message": "{name} wrote \"{title}\".",
+  "admin.community.newTitle": "New community {kind} published",
+  "admin.community.reportedTitle": "A community post was reported",
+  "admin.community.hiddenTitle": "A community post was hidden after reports",
+  "admin.community.reportedMessage": "{count} report(s). Latest reason: {reason}. Please check it.",
 
   // support tickets (Phase 5)
   "support.reply.title": "Reply to your support ticket #{number}",
@@ -368,6 +381,15 @@ const bn = {
   "community.reason": " কারণ: {reason}",
   "community.answered.title": "নতুন উত্তর: {title}",
   "community.answered.message": "আপনার প্রশ্ন \"{title}\"-এর একটি উত্তর এসেছে।",
+  "community.commented.title": "নতুন মন্তব্য: {title}",
+  "community.commented.message": "আপনার গল্প \"{title}\"-এ কেউ মন্তব্য করেছেন।",
+  "community.replied.title": "নতুন জবাব: {title}",
+  "community.replied.message": "\"{title}\"-এ কেউ আপনাকে জবাব দিয়েছেন।",
+  "community.report.spam": "স্প্যাম বা বিজ্ঞাপন",
+  "community.report.rude": "অভদ্র বা আঘাতমূলক",
+  "community.report.wrong": "ভুল বা বিভ্রান্তিকর",
+  "community.report.private": "ব্যক্তিগত তথ্য প্রকাশ করে",
+  "community.report.other": "অন্য কিছু",
 
   "consult.topic.choosing": "দেশ বা বিশ্ববিদ্যালয় বাছাই",
   "consult.topic.funding": "স্কলারশিপ ও অর্থায়ন",
@@ -408,6 +430,10 @@ const bn = {
   "admin.consult.cancelled.message": "{name} বাতিল করেছেন। সময়টি আবার বুক করা যাবে।",
   "admin.community.title": "কমিউনিটির নতুন {kind} যাচাই করুন",
   "admin.community.message": "{name} লিখেছেন \"{title}\"।",
+  "admin.community.newTitle": "কমিউনিটিতে নতুন {kind} প্রকাশিত হয়েছে",
+  "admin.community.reportedTitle": "কমিউনিটির একটি পোস্ট রিপোর্ট করা হয়েছে",
+  "admin.community.hiddenTitle": "রিপোর্টের কারণে কমিউনিটির একটি পোস্ট লুকানো হয়েছে",
+  "admin.community.reportedMessage": "{count}টি রিপোর্ট। সর্বশেষ কারণ: {reason}। অনুগ্রহ করে দেখুন।",
 
   "support.reply.title": "আপনার সাপোর্ট টিকিট #{number}-এ উত্তর এসেছে",
   "support.reply.message": "\"{subject}\" বিষয়ে আমাদের দল উত্তর দিয়েছে। পড়তে ও উত্তর দিতে টিকিটটি খুলুন।",
