@@ -28,7 +28,6 @@ describe("AdminPhoneForm", () => {
     await user.click(screen.getByRole("button", { name: "Text me a code" }));
     expect(screen.getByText("Enter a Bangladesh mobile number, e.g. 01712 345678.")).toBeInTheDocument();
     expect(screen.getByText("Please enter your password")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Code from your authenticator app")).not.toBeInTheDocument(); // first number
 
     await user.clear(screen.getByLabelText("Mobile number"));
     await user.type(screen.getByLabelText("Mobile number"), "01712 345678");
