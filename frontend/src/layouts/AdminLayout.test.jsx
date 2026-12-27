@@ -1,4 +1,4 @@
-// Admin sidebar: an admin reaches their profile and settings (password, two-step sign-in) and can
+// Admin sidebar: an admin reaches their profile and settings (password) and can
 // log out without leaving the admin area first.
 import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";

@@ -1,5 +1,5 @@
 // Staff accounts: a team member who sees ONLY the service enquiries of the services an admin gave
-// them, needs two-step sign-in, and can open nothing else in the admin area.
+// them, and can open nothing else in the admin area.
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
@@ -31,7 +31,7 @@ async function makeStaff(admin, member, services) {
 
 test("an admin makes a member staff for chosen services; the change is checked and logged", async () => {
   const admin = await createUser({ role: "admin" });
-  const member = await createUser({ twoFactor: true });
+  const member = await createUser();
   const res = await makeStaff(admin, member, ["medical", "travel"]);
   assert.equal(res.body.user.role, "staff");
   assert.deepEqual(res.body.user.staffServices, ["medical", "travel"]);
@@ -56,7 +56,7 @@ test("an admin makes a member staff for chosen services; the change is checked a
 
 test("staff see and handle only their services' enquiries", async () => {
   const admin = await createUser({ role: "admin" });
-  const staff = await createUser({ twoFactor: true });
+  const staff = await createUser();
   await makeStaff(admin, staff, ["medical"]);
   const mine = await addCase("medical");
   const other = await addCase("jobs");
@@ -93,21 +93,15 @@ test("staff see and handle only their services' enquiries", async () => {
   assert.equal((await as(request(app).delete(`/api/admin/service-waitlist/${mine._id}`))).status, 403);
 });
 
-test("staff cannot open the rest of the admin area; two-step sign-in is optional", async () => {
+test("staff open only their service requests, nothing else in the admin area", async () => {
   const admin = await createUser({ role: "admin" });
-  const staff = await createUser({ twoFactor: true });
+  const staff = await createUser();
   await makeStaff(admin, staff, ["travel"]);
   for (const path of ["/api/admin/stats", "/api/admin/users", "/api/admin/orders", "/api/admin/documents", "/api/admin/site-info", "/api/admin/activity", "/api/admin/messages"]) {
     assert.equal((await request(app).get(path).set("Authorization", staff.auth)).status, 403, path);
   }
-  const noTwoStep = await createUser();
-  await makeStaff(admin, noTwoStep, ["travel"]);
-  const res = await request(app).get("/api/admin/service-waitlist").set("Authorization", noTwoStep.auth);
-  assert.equal(res.status, 200);
-  // ...and may still set it up (like an admin), while a customer may not.
-  assert.equal((await request(app).post("/api/auth/2fa/setup").set("Authorization", noTwoStep.auth)).status, 200);
+  assert.equal((await request(app).get("/api/admin/service-waitlist").set("Authorization", staff.auth)).status, 200);
   const customer = await createUser();
-  assert.equal((await request(app).post("/api/auth/2fa/setup").set("Authorization", customer.auth)).status, 403);
   assert.equal((await request(app).get("/api/admin/service-waitlist").set("Authorization", customer.auth)).status, 403);
   // The browser learns the role and the services.
   const me = await request(app).get("/api/auth/me").set("Authorization", staff.auth);
@@ -117,8 +111,8 @@ test("staff cannot open the rest of the admin area; two-step sign-in is optional
 
 test("new enquiries notify the admins and the staff of that service only", async () => {
   const admin = await createUser({ role: "admin" });
-  const medical = await createUser({ twoFactor: true });
-  const travel = await createUser({ twoFactor: true });
+  const medical = await createUser();
+  const travel = await createUser();
   await makeStaff(admin, medical, ["medical"]);
   await makeStaff(admin, travel, ["travel"]);
   const res = await request(app).post("/api/services/interest").send({
@@ -134,7 +128,7 @@ test("new enquiries notify the admins and the staff of that service only", async
 
 test("staff messages wait for an admin's check: approve sends them, return asks for changes", async () => {
   const admin = await createUser({ role: "admin" });
-  const staff = await createUser({ twoFactor: true });
+  const staff = await createUser();
   const customer = await createUser();
   await makeStaff(admin, staff, ["medical"]);
   const entry = await addCase("medical", { user: customer.user._id, email: customer.user.email });

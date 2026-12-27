@@ -39,7 +39,7 @@ describe("Admin work board", () => {
   });
 
   it("staff open it from their menu and see their services only", async () => {
-    const staff = { id: "s1", fullName: "Nusrat Jahan", email: "nusrat@test.local", role: "staff", staffServices: ["medical"], emailVerified: true, twoFactorEnabled: true };
+    const staff = { id: "s1", fullName: "Nusrat Jahan", email: "nusrat@test.local", role: "staff", staffServices: ["medical"], emailVerified: true };
     await renderApp("/admin/work", staff, {
       routes: {
         "GET /admin/work": { body: board({ services: ["medical"], other: undefined }) },

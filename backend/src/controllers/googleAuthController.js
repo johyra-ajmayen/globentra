@@ -4,7 +4,6 @@ import bcrypt from "bcryptjs";
 import { OAuth2Client } from "google-auth-library";
 import User from "../models/user.js";
 import generateToken from "../utils/generateToken.js";
-import { createChallenge, isTrustedDevice } from "../utils/twoFactor.js";
 import { publicUser } from "./authController.js";
 import { LANGUAGES } from "../utils/messages.js";
 
@@ -34,7 +33,6 @@ export const googleVerifier = {
 
 const schema = z.object({
   credential: z.string().min(20).max(5000),
-  deviceKey: z.string().max(200).optional(),
   language: z.enum(LANGUAGES).optional(),
 });
 
@@ -52,14 +50,14 @@ export const getGoogleConfig = (req, res) => {
   res.json({ clientId: googleClientId() || null });
 };
 
-// POST /api/auth/google { credential, deviceKey?, language? }
+// POST /api/auth/google { credential, language? }
 export const googleSignIn = async (req, res) => {
   const clientId = googleClientId();
   if (!clientId) return res.status(503).json({ message: "Google sign-in is not set up on this server." });
   try {
     const parsed = schema.safeParse(req.body ?? {});
     if (!parsed.success) return res.status(400).json({ message: "Google sign-in did not send the expected details. Please try again." });
-    const { credential, deviceKey, language } = parsed.data;
+    const { credential, language } = parsed.data;
 
     let payload;
     try {
@@ -74,7 +72,7 @@ export const googleSignIn = async (req, res) => {
       return res.status(401).json({ message: "Your Google account's email is not verified yet. Verify it with Google, or sign in with a password." });
     }
     const email = String(payload.email).trim().toLowerCase();
-    const fields = "+twoFactor.trustedDevices +googleId";
+    const fields = "+googleId";
 
     // 1. Signed in with Google before: the same Google account.
     let user = await User.findOne({ googleId: payload.sub }).select(fields);
@@ -113,10 +111,6 @@ export const googleSignIn = async (req, res) => {
 
     if (!user.isActive) return res.status(403).json({ message: "This account has been deactivated" });
 
-    // Someone with two-step sign-in on still needs their code, exactly as with a password sign-in.
-    if (user.twoFactor?.enabled && !isTrustedDevice(user, deviceKey)) {
-      return res.json({ twoFactorRequired: true, challenge: createChallenge(user) });
-    }
     res.status(created ? 201 : 200).json({ token: generateToken(user), user: publicUser(user), created });
   } catch (error) {
     if (error?.code === 11000) {

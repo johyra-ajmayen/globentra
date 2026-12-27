@@ -18,8 +18,6 @@ describe("Settings", () => {
       expect(document.getElementById(id), id).toBeInTheDocument();
     }
     expect(links.map((a) => a.getAttribute("href"))).toContain("#study-profile");
-    // Two-step sign-in is for admins only.
-    expect(within(nav).queryByRole("link", { name: /Two-step/ })).not.toBeInTheDocument();
   });
 
   it("saves the services the person needs; without Study abroad the study profile is hidden", async () => {

@@ -342,8 +342,7 @@ ChatGPT or Claude cost money like any other.
 
 The Google button then appears on the sign-in and register pages. Without `GOOGLE_CLIENT_ID` it is hidden, and
 email and password work as before. The server checks every Google sign-in itself, so a faked token can't sign
-anyone in. A new person gets an ordinary account. An existing account with the same email is linked. Admins still
-need their two-step code.
+anyone in. A new person gets an ordinary account. An existing account with the same email is linked.
 
 ## Step 12: Admin phone and SMS codes
 

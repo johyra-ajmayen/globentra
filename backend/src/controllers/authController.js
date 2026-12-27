@@ -1,6 +1,5 @@
 import User from "../models/user.js";
 import generateToken from "../utils/generateToken.js";
-import { createChallenge, isTrustedDevice } from "../utils/twoFactor.js";
 import {
   registerSchema,
   loginSchema,
@@ -29,7 +28,6 @@ export const publicUser = (user) => ({
   emailVerified: Boolean(user.emailVerified),
   language: user.language || "en",
   serviceInterests: user.serviceInterests || [],
-  twoFactorEnabled: Boolean(user.twoFactor?.enabled),
   pendingEmail: user.pendingEmail || null, // a new address waiting for its confirmation link
   // Admins: the verified phone, shown only as its last digits (+880 1••• •••789).
   phone: user.phone?.verifiedAt && user.phone.number ? maskPhone(user.phone.number) : null,
@@ -108,11 +106,10 @@ export const loginUser = async (req, res) => {
     if (!result.success) {
       return res.status(400).json({ message: result.error.issues[0].message });
     }
-    const { email, password, deviceKey } = result.data;
+    const { email, password } = result.data;
 
     // "+password" asks Mongoose to include the hidden password field, because we need it to compare
-    // (and the trusted devices, for two-step sign-in).
-    const user = await User.findOne({ email }).select("+password +twoFactor.trustedDevices");
+    const user = await User.findOne({ email }).select("+password");
 
     // Same message for "no such email" and "wrong password", so attackers cannot learn which emails exist
     if (!user || !(await user.comparePassword(password))) {
@@ -122,13 +119,6 @@ export const loginUser = async (req, res) => {
     // A blocked account cannot log in
     if (!user.isActive) {
       return res.status(403).json({ message: "This account has been deactivated" });
-    }
-
-    // Two-step sign-in (feature 2): the password was right, now the code is needed.
-    // No sign-in token yet: only a 5-minute challenge for POST /api/auth/2fa/verify.
-    // A device the person chose to trust (for 30 days, after a correct code) skips the code.
-    if (user.twoFactor?.enabled && !isTrustedDevice(user, deviceKey)) {
-      return res.json({ twoFactorRequired: true, challenge: createChallenge(user) });
     }
 
     res.json({

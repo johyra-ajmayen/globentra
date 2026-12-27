@@ -85,7 +85,6 @@ Built with **React 19 + Vite + Tailwind CSS 4** (frontend) and **Node.js + Expre
 - **Messages** from the Contact page; **Site & contact info** (business name, email, phone and address, shown on the Contact page, footer and policies).
 - **Email:** how emails are sent, a test email, and the test inbox in test mode.
 - **Activity log:** who changed what, and when.
-- **Two-step sign-in** (authenticator app codes and recovery codes) is **optional** for admins and staff: they can turn it on in Settings, and then every sign-in also asks for the code.
 
 ### Running by itself
 - **Scheduled jobs:** deadline reminders (about two weeks, a week and three days before, then tomorrow and a few hours before; each sent once, in the app and by email), removal of unused private uploads older than a day, and a **daily check** that tests official links and archives long-expired listings.
@@ -230,7 +229,7 @@ cd backend && npm test
 ```
 
 The backend suite (Node's built-in test runner, supertest and mongodb-memory-server) covers:
-- authentication, two-step sign-in and admin protection
+- authentication and admin protection
 - privacy between users
 - uploads, private files and all three storage modes
 - document requests, replies and the free first check
@@ -270,7 +269,7 @@ The end-to-end suite runs the **real website** (a production build) against the 
 **real browser** (Edge or Chrome, found automatically; set `CHROME_PATH` to choose one), with an
 in-memory database and made-up accounts. It covers:
 - **Student journeys:** signing up from an opportunity, saving and tracking it; a document request with a question from the team; paying through SSLCommerz (faked inside the test); switching to Bangla.
-- **Admin journeys:** signing in with two-step sign-in turned on, turning it on in Settings, and handling a Contact message.
+- **Admin journeys:** signing in, and handling a Contact message.
 - **Accessibility:** 24 pages in light and dark mode against WCAG 2.1 AA, **including colour contrast**.
 - **Phones:** every main page fits 360px and 390px screens, and the AI chat head never covers a button.
 - **The file viewer:** PDF and Word files open on screen.
@@ -320,7 +319,7 @@ database stays on MongoDB Atlas, which also keeps the uploaded files. Step-by-st
 
 - Passwords are hashed with bcrypt. JWTs are invalidated on a password change or reset (`tokenVersion`).
 - Every input is validated with zod, and query filters block MongoDB operators.
-- Role checks happen on the server. Admins and staff can add two-step sign-in in Settings.
+- Role checks happen on the server.
 - Applicants' documents are stored privately. They are downloadable only by the owner or an admin, through 5-minute signed links.
 - Rate limits on login, registration, uploads, payments, the AI guide and account recovery.
 - Helmet security headers, CORS restricted to `CLIENT_URL`, and a Content-Security-Policy on the production build.

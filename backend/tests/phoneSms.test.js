@@ -78,13 +78,10 @@ test("a code allows only 5 tries, and expires", async () => {
   assert.equal((await post("/phone/verify", admin.auth, { code: lastCode() })).status, 400);
 });
 
-test("replacing a verified number also needs the authenticator code", async () => {
+test("replacing a verified number needs the password, and a code texted to the new number", async () => {
   const admin = await verifiedAdmin();
-  const noCode = await post("/phone", admin.auth, { phone: "01912345678", currentPassword: admin.password });
-  assert.equal(noCode.status, 400);
-  assert.equal(noCode.body.code, "AUTH_CODE_REQUIRED");
-  assert.equal((await post("/phone", admin.auth, { phone: "01912345678", currentPassword: admin.password, authCode: "000000" })).status, 401);
-  const ok = await post("/phone", admin.auth, { phone: "01912345678", currentPassword: admin.password, authCode: admin.twoFactorCode() });
+  assert.equal((await post("/phone", admin.auth, { phone: "01912345678", currentPassword: "wrong-password" })).status, 400);
+  const ok = await post("/phone", admin.auth, { phone: "01912345678", currentPassword: admin.password });
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
   assert.equal(lastSms().to, "+8801912345678");
 });

@@ -151,23 +151,6 @@ Both modes:
 - Replies are plain text, and links are internal paths only.
 - Any other `AI_PROVIDER` value is refused (501 / start-up error).
 
-## Two-step sign-in for admins
-
-Admins turn it on in **Profile & settings → Two-step sign-in** (`backend/src/utils/twoFactor.js`,
-`controllers/twoFactorController.js`). The admin dashboard reminds admins who have not.
-
-- Standard authenticator-app codes (TOTP, RFC 6238: SHA-1, 30 s, 6 digits; checked against the
-  RFC's test values), written with Node's crypto. One step of clock drift either way is accepted.
-- The secret is stored **encrypted** (AES-256-GCM; key from `TWO_FACTOR_ENCRYPTION_KEY`, or
-  `JWT_SECRET`). The QR code is drawn in the browser; the secret is never sent anywhere else.
-- After the password, sign-in returns only a 5-minute **challenge**, signed with a different key
-  than sign-in tokens, so it can never be used as one. A password change ends it.
-- Each code works once (the last used time step is saved atomically). 8 recovery codes are shown
-  once; only their SHA-256 fingerprints are stored, and each is removed atomically when used.
-- Wrong codes are limited like wrong passwords (10 per 15 minutes per address).
-- Turning it on signs out every other device; turning it off needs the password and a code.
-- Turning it on, off and new recovery codes are recorded in the activity log.
-
 ## Staff accounts (least privilege)
 
 Besides customers ("applicant") and admins there is a **staff** role, given in Admin → Users
@@ -180,8 +163,6 @@ handles the service enquiries of the services an admin chose (for example medica
 - Every enquiry request is checked against the staff member's services on the server: a list shows
   only those services, and another service's case answers "not found" (the same as a wrong id),
   for reading, messages, notes, files, status and estimates. Deleting a request is admin-only.
-- Staff need **two-step sign-in** before the team area opens, like admins: they can read private
-  medical questions and family plans.
 - Alerts about an enquiry go to the admins and the staff of that service only.
 - Removing staff access (or a service) un-assigns the cases they were handling.
 

@@ -8,11 +8,11 @@ import { useLanguage } from "../../context/LanguageContext";
 
 // Bangladesh mobile: 01XXXXXXXXX, 8801XXXXXXXXX or +8801XXXXXXXXX (the server checks again).
 const BD_MOBILE = /^(?:\+?880|0)?1[3-9]\d{8}$/;
-const emptyForm = { phone: "", phonePassword: "", authCode: "", smsCode: "" };
+const emptyForm = { phone: "", phonePassword: "", smsCode: "" };
 
 // Admins: a verified phone number. An admin email change then also needs a 6-digit code sent to it
 // by SMS (EmailForm.jsx), so a stolen password alone cannot move the admin account to another email.
-// Step 1: number + password (+ authenticator code when replacing a verified number) -> a code is texted.
+// Step 1: number + password -> a code is texted to that number.
 // Step 2: the code -> the number is saved.
 export default function AdminPhoneForm() {
   const { user, updateUser } = useAuth();
@@ -51,13 +51,12 @@ export default function AdminPhoneForm() {
     const found = {};
     if (!BD_MOBILE.test(form.phone.replace(/[\s()-]/g, ""))) found.phone = t("phone.err.number");
     if (!form.phonePassword) found.phonePassword = t("phone.err.password");
-    if (replacing && !/^\S{6,20}$/.test(form.authCode.trim())) found.authCode = t("phone.err.authCode");
     if (showErrors(found)) return;
     setBusy(true);
     try {
       const data = await api("/auth/phone", {
         method: "POST",
-        body: { phone: form.phone.trim(), currentPassword: form.phonePassword, ...(replacing && { authCode: form.authCode.trim() }) },
+        body: { phone: form.phone.trim(), currentPassword: form.phonePassword },
       });
       setNotice(data.message);
       setStep("code");
@@ -102,11 +101,6 @@ export default function AdminPhoneForm() {
           <FormField id="phonePassword" label={t("phone.password")} error={errors.phonePassword}>
             <input {...bind("phonePassword", "password", "current-password")} />
           </FormField>
-          {replacing && (
-            <FormField id="authCode" label={t("phone.authCode")} error={errors.authCode} hint={t("phone.authCodeHint")}>
-              <input {...bind("authCode", "text", "one-time-code", { inputMode: "numeric" })} />
-            </FormField>
-          )}
           <Messages serverError={serverError} notice={notice} />
           <button type="submit" disabled={busy}
             className="rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60">

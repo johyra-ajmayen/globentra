@@ -1,7 +1,6 @@
 import { z } from "zod";
 import User from "../models/user.js";
 import { publicUser } from "./authController.js";
-import { checkSecondFactor, WITH_SECRETS } from "./twoFactorController.js";
 import { audit } from "../utils/audit.js";
 import {
   createSmsCode, hashSmsCode, maskPhone, normaliseBdMobile, sameHash, sendSms, smsAvailable,
@@ -11,9 +10,8 @@ import {
 // ============================================================================
 // Admin phone number + SMS codes
 //
-// 1. POST /api/auth/phone { phone, currentPassword, authCode? }: texts a 6-digit code to the number.
-//    Replacing a number that is already verified also needs the authenticator code, so a stolen
-//    password alone cannot move the SMS check to another phone.
+// 1. POST /api/auth/phone { phone, currentPassword }: texts a 6-digit code to the number. The
+//    number is saved only after that code comes back (step 2), also when it replaces an old one.
 // 2. POST /api/auth/phone/verify { code }: the code proves the admin has that phone; it is saved.
 // 3. POST /api/auth/email-change/sms-code: texts a code to the verified phone. The admin then sends
 //    it with the email change (authController.requestEmailChange).
@@ -29,7 +27,6 @@ const EXPIRED = "This code has expired or was not requested. Ask for a new code.
 const phoneSchema = z.object({
   phone: z.string().trim().min(1, "Enter your mobile number").max(30, "Phone number is too long"),
   currentPassword: z.string().min(1, "Current password is required").max(200),
-  authCode: z.string().trim().max(20).optional(),
 });
 const codeSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from the text message") });
 
@@ -81,18 +78,12 @@ export const startPhoneVerification = async (req, res) => {
     const number = normaliseBdMobile(parsed.data.phone);
     if (!number) return res.status(400).json({ message: "Enter a Bangladesh mobile number, e.g. 01712 345678 or +880 1712 345678." });
 
-    const user = await User.findById(req.user._id).select(`+password ${WITH_SECRETS}`);
+    const user = await User.findById(req.user._id).select("+password");
     if (!(await user.comparePassword(parsed.data.currentPassword))) {
       return res.status(400).json({ message: "Current password is incorrect" });
     }
-    if (user.phone?.verifiedAt) {
-      if (user.phone.number === number) return res.status(409).json({ message: "This number is already verified." });
-      if (!parsed.data.authCode) {
-        return res.status(400).json({ message: "To replace your verified number, also enter the 6-digit code from your authenticator app.", code: "AUTH_CODE_REQUIRED" });
-      }
-      if (!(await checkSecondFactor(user, parsed.data.authCode))) {
-        return res.status(401).json({ message: "That authenticator code is not right." });
-      }
+    if (user.phone?.verifiedAt && user.phone.number === number) {
+      return res.status(409).json({ message: "This number is already verified." });
     }
     if (!smsAvailable()) return res.status(503).json({ message: NO_SMS });
 

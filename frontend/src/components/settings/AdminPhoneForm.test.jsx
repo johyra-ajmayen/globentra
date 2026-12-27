@@ -44,16 +44,13 @@ describe("AdminPhoneForm", () => {
     expect(fake.calls.find((c) => c.path === "/auth/phone/verify").body).toEqual({ code: "123456" });
   });
 
-  it("replacing a verified number asks for the authenticator code too", async () => {
+  it("replacing a verified number needs the password, then the code texted to the new number", async () => {
     const user = userEvent.setup();
     const fake = setup({ "POST /auth/phone": { body: { message: "sent" } } }, { ...admin, phone: "+880 1••• •••678" });
     await user.type(await screen.findByLabelText("New mobile number"), "01812345678");
     await user.type(screen.getByLabelText("Your password"), "password123");
     await user.click(screen.getByRole("button", { name: "Text me a code" }));
-    expect(screen.getByText("Enter the 6-digit code from your authenticator app")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Code from your authenticator app"), "654321");
-    await user.click(screen.getByRole("button", { name: "Text me a code" }));
     await screen.findByLabelText("6-digit code from the text message");
-    expect(fake.calls.find((c) => c.path === "/auth/phone").body).toEqual({ phone: "01812345678", currentPassword: "password123", authCode: "654321" });
+    expect(fake.calls.find((c) => c.path === "/auth/phone").body).toEqual({ phone: "01812345678", currentPassword: "password123" });
   });
 });

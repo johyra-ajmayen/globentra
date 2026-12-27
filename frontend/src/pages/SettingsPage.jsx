@@ -1,4 +1,4 @@
-import { Bell, Compass, Database, GraduationCap, KeyRound, Languages, Mail, Moon, Palette, ShieldCheck, Smartphone, Sun, UserRound } from "lucide-react";
+import { Bell, Compass, Database, GraduationCap, KeyRound, Languages, Mail, Moon, Palette, Smartphone, Sun, UserRound } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { LANGUAGES } from "../i18n/translate";
 import { useAuth } from "../context/AuthContext";
@@ -7,8 +7,6 @@ import ProfileForm from "../components/settings/ProfileForm";
 import StudyProfileForm from "../components/settings/StudyProfileForm";
 import ServiceInterestsForm from "../components/settings/ServiceInterestsForm";
 import { wantsStudy } from "../lib/services";
-import { isTeam } from "../lib/roles";
-import TwoFactorSettings from "../components/settings/TwoFactorSettings";
 import PasswordForm from "../components/settings/PasswordForm";
 import EmailForm from "../components/settings/EmailForm";
 import AdminPhoneForm from "../components/settings/AdminPhoneForm";
@@ -50,7 +48,6 @@ export default function SettingsPage() {
   ];
 
   const isAdmin = user.role === "admin";
-  const team = isTeam(user); // admins and staff can turn on two-step sign-in
   // The sections, in order; the quick links at the top jump to them.
   const sections = [
     { id: "profile", icon: UserRound, title: t("settings.profile") },
@@ -59,7 +56,6 @@ export default function SettingsPage() {
     ...(wantsStudy(user) ? [{ id: "study-profile", icon: GraduationCap, title: t("settings.studyProfile") }] : []),
     { id: "change-email", icon: Mail, title: t("settings.email") },
     { id: "password", icon: KeyRound, title: t("settings.password") },
-    ...(team ? [{ id: "two-step", icon: ShieldCheck, title: t("tfs.title") }] : []),
     ...(isAdmin ? [{ id: "admin-phone", icon: Smartphone, title: t("phone.title") }] : []),
     { id: "notifications", icon: Bell, title: t("settings.notifications") },
     { id: "your-data", icon: Database, title: t("settings.data") },
@@ -132,13 +128,6 @@ export default function SettingsPage() {
         <Section id="password" icon={icon("password")} title={t("settings.password")} description={t("settings.passwordText")}>
           <PasswordForm />
         </Section>
-
-        {/* Feature 2: two-step sign-in for admins and staff ("/settings#two-step") */}
-        {team && (
-          <Section id="two-step" icon={icon("two-step")} title={t("tfs.title")} description={t("tfs.description")}>
-            <TwoFactorSettings />
-          </Section>
-        )}
 
         {/* Admins: the phone that receives the SMS code for an email change ("/settings#admin-phone") */}
         {isAdmin && (

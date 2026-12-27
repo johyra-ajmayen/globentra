@@ -52,17 +52,6 @@ describe("GoogleSignInButton", () => {
     expect(localStorage.getItem("globentra_token")).toBe("t1");
   });
 
-  it("an admin is asked for the two-step code", async () => {
-    await renderAuth({
-      "GET /auth/google/config": { body: { clientId: "abc.apps.googleusercontent.com" } },
-      "POST /auth/google": { body: { twoFactorRequired: true, challenge: "challenge-token-123" } },
-    });
-    await waitFor(() => expect(gsi.initialize).toHaveBeenCalled());
-    await act(async () => { gsi.initialize.mock.calls.at(-1)[0].callback({ credential }); });
-    await waitFor(() => expect(document.getElementById("tf-code")).toBeInTheDocument()); // the code step
-    expect(localStorage.getItem("globentra_token")).toBeNull();
-  });
-
   it("shows the server's reason when Google sign-in is refused", async () => {
     await renderAuth({
       "GET /auth/google/config": { body: { clientId: "abc.apps.googleusercontent.com" } },

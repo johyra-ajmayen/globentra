@@ -5,7 +5,7 @@ import { screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderApp, admin, adminRoutes } from "../../test/app";
 
-const staff = { id: "s1", fullName: "Nusrat Jahan", email: "nusrat@test.local", role: "staff", staffServices: ["medical", "travel"], emailVerified: true, twoFactorEnabled: true };
+const staff = { id: "s1", fullName: "Nusrat Jahan", email: "nusrat@test.local", role: "staff", staffServices: ["medical", "travel"], emailVerified: true };
 const staffRoutes = {
   "GET /admin/service-waitlist": adminRoutes["GET /admin/service-waitlist"],
   "GET /admin/service-waitlist/wl1": adminRoutes["GET /admin/service-waitlist/wl1"],

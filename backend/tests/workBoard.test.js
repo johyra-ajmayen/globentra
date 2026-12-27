@@ -24,7 +24,7 @@ const addCase = (service, fields = {}) => ServiceInterest.create({
 
 test("cases land in one column each; counts per service and per person; staff see their own", async () => {
   const admin = await createUser({ role: "admin" });
-  const staff = await createUser({ twoFactor: true });
+  const staff = await createUser();
   await User.updateOne({ _id: staff.user._id }, { role: "staff", staffServices: ["medical"] });
   const writer = staff.user._id;
 

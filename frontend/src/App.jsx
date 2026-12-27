@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router";
+import { Routes, Route } from "react-router";
 import RequireAuth from "./components/RequireAuth";
 import BrandLoader from "./components/BrandLoader";
 import RouteAnnouncer from "./components/RouteAnnouncer";
@@ -147,8 +147,6 @@ function App() {
             <Route path="/support/:id" element={<SupportPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/community/new" element={<CommunityNewPage />} />
-            {/* Old link: two-step sign-in is optional now and lives in Settings */}
-            <Route path="/admin-setup" element={<Navigate to="/settings#two-step" replace />} />
             {/* Document Studio — full service hub for logged-in users */}
             <Route path="/document-studio" element={<DocumentStudioPage />} />
           </Route>

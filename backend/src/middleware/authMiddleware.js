@@ -57,8 +57,7 @@ export const optionalUser = async (req, res, next) => {
   next();
 };
 
-// True for an administrator. Two-step sign-in is optional (Settings -> Two-step sign-in): when an
-// admin has turned it on, the sign-in itself asks for the code (authController, twoFactorController).
+// True for an administrator.
 export const hasAdminAccess = (user) => user?.role === "admin";
 
 // Use AFTER protect. Lets only administrators through.
@@ -70,7 +69,7 @@ export const adminOnly = (req, res, next) => {
 };
 
 // The team: admins, and staff members limited to some services. Staff see customers' private
-// enquiries (medical questions, family plans); like admins, they can turn on two-step sign-in.
+// enquiries (medical questions, family plans).
 export const isTeam = (user) => user?.role === "admin" || user?.role === "staff";
 
 // Use AFTER protect, for the service-enquiry (case) routes. Sets req.serviceScope: null for an
@@ -81,13 +80,5 @@ export const teamOnly = (req, res, next) => {
     return res.status(403).json({ message: "Admin access only" });
   }
   req.serviceScope = req.user.role === "staff" ? [...(req.user.staffServices || [])] : null;
-  next();
-};
-
-// Use AFTER protect. Admin or staff: for turning two-step sign-in on or off and managing it.
-export const teamRole = (req, res, next) => {
-  if (!isTeam(req.user)) {
-    return res.status(403).json({ message: "Admin access only" });
-  }
   next();
 };

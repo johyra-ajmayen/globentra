@@ -1,5 +1,4 @@
 import { useState } from "react";
-import TwoFactorSignIn from "../components/TwoFactorSignIn";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
@@ -26,7 +25,6 @@ export default function AuthPage({ initialMode = "login" }) {
   const [error, setError] = useState("");              // message shown above the button
   const [signInFailed, setSignInFailed] = useState(false); // offers "reset your password" under the error
   const [submitting, setSubmitting] = useState(false); // true while waiting for the server
-  const [challenge, setChallenge] = useState(""); // two-step sign-in: password OK, code needed
 
   const isRegister = mode === "register";
 
@@ -65,7 +63,6 @@ export default function AuthPage({ initialMode = "login" }) {
       const user = isRegister
         ? await register(form.fullName, form.email, form.password)
         : await login(form.email, form.password);
-      if (user.twoFactorRequired) return setChallenge(user.challenge); // ask for the code next
       // A new account first gets the short, skippable profile step (pages/WelcomePage.jsx).
       if (isRegister && user.role !== "admin") return navigate("/welcome", { state: { from } });
       finish(user);
@@ -83,7 +80,6 @@ export default function AuthPage({ initialMode = "login" }) {
     setSubmitting(true);
     try {
       const result = await googleSignIn(credential);
-      if (result.twoFactorRequired) return setChallenge(result.challenge);
       if (result.created && result.user.role !== "admin") return navigate("/welcome", { state: { from } });
       finish(result.user);
     } catch (err) {
@@ -144,9 +140,6 @@ export default function AuthPage({ initialMode = "login" }) {
             </button>
           </div>
 
-          {challenge ? (
-            <TwoFactorSignIn challenge={challenge} onDone={(user) => finish(user)} onCancel={() => { setChallenge(""); setForm((f) => ({ ...f, password: "" })); }} />
-          ) : (<>
           <h1 className="text-2xl font-semibold text-ink">
             {isRegister ? t("auth.startJourney") : t("auth.welcomeBack")}
           </h1>
@@ -268,7 +261,6 @@ export default function AuthPage({ initialMode = "login" }) {
             )}
           </form>
           <GoogleSignInButton onCredential={handleGoogle} mode={isRegister ? "signup" : "signin"} />
-          </>)}
 
           <Link to="/" className="mt-4 block text-center text-sm text-ink-muted hover:text-brand-text">
             {t("auth.backHome")}

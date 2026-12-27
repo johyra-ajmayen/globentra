@@ -61,24 +61,6 @@ const userSchema = new mongoose.Schema(
     // server writes for them use it. Chosen on the site; saved here so it follows them.
     language: { type: String, enum: LANGUAGES, default: "en" },
 
-    // Two-step sign-in (feature 2, admins): utils/twoFactor.js. The secret is encrypted, recovery
-    // codes are stored only as fingerprints, and all of it is hidden from queries (select: false).
-    twoFactor: {
-      enabled: { type: Boolean, default: false },
-      enabledAt: { type: Date, default: null },
-      secret: { type: String, select: false },        // encrypted
-      pendingSecret: { type: String, select: false }, // encrypted; during setup, before the first code
-      recoveryCodes: { type: [String], select: false }, // SHA-256 fingerprints; each used once
-      lastUsedStep: { type: Number, select: false },  // a code is accepted only once
-      // "Trust this device for 30 days": fingerprints (SHA-256) of device keys, never the keys.
-      // "v" ties each to the password (tokenVersion): a password change ends every trust.
-      trustedDevices: {
-        type: [{ hash: String, v: Number, expiresAt: Date, _id: false }],
-        select: false,
-        default: undefined,
-      },
-    },
-
     // Community (task 15): set by an admin for a member who studied abroad, e.g. "Germany". Their
     // community answers then show an "Alumni · studied in Germany" badge. Empty = not alumni.
     alumniOf: { type: String, trim: true, default: "" },

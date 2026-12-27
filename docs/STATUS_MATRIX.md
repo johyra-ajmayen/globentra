@@ -22,7 +22,7 @@ Legend: ✅ in place · 🟡 partly in place · ❌ missing
 | English/Bangla localization | ✅ All customer pages, emails and notifications; tests check that every key exists in both. | — | Keep the rule: every customer text in `en.js` and `bn.js`. |
 | Bangladesh-specific content | ✅ Asia/Dhaka times, taka with lakh grouping, +880 numbers, BOESL/BMET, Bangla service options, Sunday–Thursday working week with Bangladesh holidays. | — | — |
 | Demo data and presentation journeys | ✅ `demo:live` with students, five service scenarios and a staff member; `docs/PRESENTATION_GUIDE.md`. | — | Publish the fictional listings just before presenting; unpublish after. |
-| Security/privacy/accessibility | ✅ Server-side role checks, private files with signed links, rate limits, CSP (only Google's sign-in addresses added), optional two-step sign-in for admins and staff; axe and icon-contrast checks in a real browser on every listed page, light and dark. | — | — |
+| Security/privacy/accessibility | ✅ Server-side role checks, private files with signed links, rate limits, CSP (only Google's sign-in addresses added); axe and icon-contrast checks in a real browser on every listed page, light and dark. | — | — |
 | Tests/deployment/documentation | ✅ Backend (node:test), frontend (Vitest), e2e (real browser), CI on every push; Vercel + Render + Atlas; README, deployment, security and presentation guides. | — | — |
 
 ## First audit (15 December 2026)

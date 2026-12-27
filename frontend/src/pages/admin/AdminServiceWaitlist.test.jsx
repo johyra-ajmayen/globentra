@@ -185,7 +185,7 @@ describe("Admin service requests", () => {
 
   it("a staff member's message goes to an admin for checking first", async () => {
     const user = userEvent.setup();
-    const staff = { id: "s1", fullName: "Nusrat Jahan", email: "nusrat@test.local", role: "staff", staffServices: ["medical"], emailVerified: true, twoFactorEnabled: true };
+    const staff = { id: "s1", fullName: "Nusrat Jahan", email: "nusrat@test.local", role: "staff", staffServices: ["medical"], emailVerified: true };
     const fake = await renderApp("/admin/service-waitlist?case=wl1", staff, {
       routes: {
         // Staff see the service requests (the fake server gives other admin pages to admins only).

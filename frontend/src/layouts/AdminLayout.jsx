@@ -79,7 +79,7 @@ function SidebarContent({ onNavigate }) {
         <Link to="/" className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-brand-soft hover:text-ink">
           <Home size={17} aria-hidden="true" /> View website
         </Link>
-        {/* Profile, password and two-step sign-in live on the shared settings page */}
+        {/* Profile and password live on the shared settings page */}
         <Link to="/settings" className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-brand-soft hover:text-ink">
           <Settings size={17} aria-hidden="true" /> Profile &amp; settings
         </Link>

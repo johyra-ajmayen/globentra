@@ -78,7 +78,7 @@ test("listings from the first demo version (example.com links) are still found a
   assert.equal(await Opportunity.countDocuments(), 1);
 });
 
-test("the staff team: one for every service, added once, two-step sign-in first, removed safely", async () => {
+test("the staff team: one for every service, added once, signs in with a password, removed safely", async () => {
   const { DEMO_STAFF, DEMO_STAFF_TEAM, addDemoStaff, demoStaffStatus, removeDemoStaff } = await import("../src/utils/demoSeed.js");
   const { default: User } = await import("../src/models/user.js");
   const { SERVICE_KINDS } = await import("../src/models/serviceInterest.js");
@@ -95,7 +95,7 @@ test("the staff team: one for every service, added once, two-step sign-in first,
   const covered = new Set(DEMO_STAFF_TEAM.flatMap((m) => m.staffServices));
   assert.deepEqual(SERVICE_KINDS.filter((s) => !covered.has(s)), []);
 
-  // Signing in with the password opens the team area (two-step sign-in is optional).
+  // Signing in with the password opens the team area.
   const login = await request(app).post("/api/auth/login").send({ email: DEMO_STAFF.email, password });
   assert.equal(login.status, 200);
   assert.ok(login.body.token);
@@ -103,7 +103,7 @@ test("the staff team: one for every service, added once, two-step sign-in first,
   assert.equal(list.status, 200);
 
   // A real account with the same kind of role is never removed: only the demo email.
-  const real = await createUser({ twoFactor: true });
+  const real = await createUser();
   await User.updateOne({ _id: real.user._id }, { $set: { role: "staff", staffServices: ["jobs"] } });
   assert.equal(await removeDemoStaff(), DEMO_STAFF_TEAM.length);
   assert.equal(await User.exists({ email: DEMO_STAFF.email }), null);

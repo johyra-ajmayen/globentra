@@ -94,14 +94,13 @@ test("an email linked to another Google account is refused", async () => {
   assert.equal((await signIn(TOKEN("second"))).status, 409);
 });
 
-test("admins still need their two-step code; deactivated accounts are refused", async () => {
+test("an admin signs in with Google straight away; deactivated accounts are refused", async () => {
   const admin = await createUser({ role: "admin" });
   fakeGoogle({ email: admin.user.email });
   const res = await signIn(TOKEN("444"));
   assert.equal(res.status, 200);
-  assert.equal(res.body.twoFactorRequired, true);
-  assert.ok(res.body.challenge);
-  assert.equal(res.body.token, undefined);
+  assert.ok(res.body.token);
+  assert.equal(res.body.user.role, "admin");
 
   const blocked = await createUser({ isActive: false });
   fakeGoogle({ email: blocked.user.email });
