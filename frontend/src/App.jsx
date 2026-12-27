@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route } from "react-router";
+import { Routes, Route, Navigate } from "react-router";
 import RequireAuth from "./components/RequireAuth";
 import BrandLoader from "./components/BrandLoader";
 import RouteAnnouncer from "./components/RouteAnnouncer";
@@ -79,7 +79,6 @@ const AdminCommunity = lazy(() => import("./pages/admin/AdminCommunity"));
 const AdminSiteInfo = lazy(() => import("./pages/admin/AdminSiteInfo"));
 const OpportunityForm = lazy(() => import("./pages/admin/OpportunityForm"));
 const AdminPlaceholder = lazy(() => import("./pages/admin/AdminPlaceholder"));
-const AdminTwoStepSetupPage = lazy(() => import("./pages/AdminTwoStepSetupPage"));
 
 function App() {
   return (
@@ -148,8 +147,8 @@ function App() {
             <Route path="/support/:id" element={<SupportPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/community/new" element={<CommunityNewPage />} />
-            {/* Admins without two-step sign-in are sent here from every admin page (Phase 0) */}
-            <Route path="/admin-setup" element={<AdminTwoStepSetupPage />} />
+            {/* Old link: two-step sign-in is optional now and lives in Settings */}
+            <Route path="/admin-setup" element={<Navigate to="/settings#two-step" replace />} />
             {/* Document Studio — full service hub for logged-in users */}
             <Route path="/document-studio" element={<DocumentStudioPage />} />
           </Route>

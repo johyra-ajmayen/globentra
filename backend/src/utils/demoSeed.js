@@ -424,8 +424,7 @@ export async function removeDemoEnquiries() {
 // ---------- the staff team, for the "team" part of the presentation ----------
 // Every service has a staff member: Mehnaz handles medical and travel requests, the others one
 // service each (Admin -> Users shows "staff · <service>"; Work board -> <service> shows the team).
-// Like every team account, the first sign-in asks them to turn on two-step sign-in with an
-// authenticator app; there is no way around it, so these accounts are as safe as real ones.
+// They sign in with a password; two-step sign-in is optional (Settings), as for every account.
 export const DEMO_STAFF = { fullName: "Mehnaz Chowdhury", email: seedEmail("mehnaz.chowdhury"), staffServices: ["medical", "travel"] };
 export const DEMO_STAFF_TEAM = [
   DEMO_STAFF,

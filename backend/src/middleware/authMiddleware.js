@@ -57,24 +57,20 @@ export const optionalUser = async (req, res, next) => {
   next();
 };
 
-// Two-step sign-in is REQUIRED for admins (Phase 0): an admin account is the way into every
-// student's data, so a password alone must not open it. True only for an admin with it on.
-export const hasAdminAccess = (user) => user?.role === "admin" && Boolean(user.twoFactor?.enabled);
+// True for an administrator. Two-step sign-in is optional (Settings -> Two-step sign-in): when an
+// admin has turned it on, the sign-in itself asks for the code (authController, twoFactorController).
+export const hasAdminAccess = (user) => user?.role === "admin";
 
-// Use AFTER protect. Lets only administrators WITH two-step sign-in through. An admin without it
-// gets code TWO_FACTOR_SETUP_REQUIRED, and the website sends them to the setup page.
+// Use AFTER protect. Lets only administrators through.
 export const adminOnly = (req, res, next) => {
-  if (req.user.role !== "admin") {
-    return res.status(403).json({ message: "Admin access only" });
-  }
   if (!hasAdminAccess(req.user)) {
-    return res.status(403).json({ message: "Turn on two-step sign-in to use the admin area.", code: "TWO_FACTOR_SETUP_REQUIRED" });
+    return res.status(403).json({ message: "Admin access only" });
   }
   next();
 };
 
 // The team: admins, and staff members limited to some services. Staff see customers' private
-// enquiries (medical questions, family plans), so they need two-step sign-in too.
+// enquiries (medical questions, family plans); like admins, they can turn on two-step sign-in.
 export const isTeam = (user) => user?.role === "admin" || user?.role === "staff";
 
 // Use AFTER protect, for the service-enquiry (case) routes. Sets req.serviceScope: null for an
@@ -84,14 +80,11 @@ export const teamOnly = (req, res, next) => {
   if (!isTeam(req.user)) {
     return res.status(403).json({ message: "Admin access only" });
   }
-  if (!req.user.twoFactor?.enabled) {
-    return res.status(403).json({ message: "Turn on two-step sign-in to use the admin area.", code: "TWO_FACTOR_SETUP_REQUIRED" });
-  }
   req.serviceScope = req.user.role === "staff" ? [...(req.user.staffServices || [])] : null;
   next();
 };
 
-// Use AFTER protect. Admin or staff, two-step sign-in or not: for setting it up and managing it.
+// Use AFTER protect. Admin or staff: for turning two-step sign-in on or off and managing it.
 export const teamRole = (req, res, next) => {
   if (!isTeam(req.user)) {
     return res.status(403).json({ message: "Admin access only" });

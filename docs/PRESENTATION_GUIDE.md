@@ -12,7 +12,7 @@ find and delete exactly these records. No real patient, job or visa facts are us
 
 **You need**
 - The backend and frontend running, or the live site (Vercel + Render + MongoDB Atlas).
-- Your own admin account with two-step sign-in set up (an authenticator app on your phone).
+- Your own admin account. Two-step sign-in is optional: if you turned it on, keep the authenticator app on your phone ready.
 - In `backend/.env` (names only; never share the values):
   - `MONGODB_URI`: the database the demo goes into.
   - `DEMO_PASSWORD`: the password of every demo account (at least 12 characters).
@@ -81,10 +81,8 @@ All use the password in your `DEMO_PASSWORD`.
 | `globentra.team+farzana.haque@gmail.com` (Farzana Haque) | **Academic** |
 | `globentra.team+arif.hasan@gmail.com` (Arif Hasan) | **Relocation** |
 
-On the first sign-in the site asks each of them to turn on two-step sign-in: scan the QR code with an
-authenticator app on your phone before the presentation (once per account; you only need the ones
-you will show, Mehnaz at least). After that they sign in with the password and a code, and see only
-the Work board and Service requests of their own services. Everything a staff member writes to a
+They sign in with the password only (two-step sign-in is optional and can be turned on in Settings),
+and see only the Work board and Service requests of their own services. Everything a staff member writes to a
 customer waits for an admin's check (section 6b).
 
 **Admin**: your own admin account. There is no demo admin, on purpose: a demo admin with a known
@@ -176,8 +174,8 @@ wait, so running the jobs twice is safe.
 
 ## 6. Admin story (about 6 minutes)
 
-1. **Sign in** with your admin account and the code from your authenticator app (two-step
-   sign-in is required for admins).
+1. **Sign in** with your admin account. Two-step sign-in is optional: if it is on, the site also
+   asks for the code from your authenticator app. Show it in **Settings → Two-step sign-in**.
 2. **Dashboard**: the numbers come from the database. Then **Work board** (first item in the admin
    menu): every open case of every service in one column each (Overdue, Waiting for admin check,
    Returned to staff, New, Waiting for customer, In progress) and **Done** for the last 30 days, with

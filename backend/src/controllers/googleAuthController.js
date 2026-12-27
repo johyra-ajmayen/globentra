@@ -113,7 +113,7 @@ export const googleSignIn = async (req, res) => {
 
     if (!user.isActive) return res.status(403).json({ message: "This account has been deactivated" });
 
-    // Admins still need their two-step code, exactly as with a password sign-in.
+    // Someone with two-step sign-in on still needs their code, exactly as with a password sign-in.
     if (user.twoFactor?.enabled && !isTrustedDevice(user, deviceKey)) {
       return res.json({ twoFactorRequired: true, challenge: createChallenge(user) });
     }

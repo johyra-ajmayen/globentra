@@ -95,12 +95,12 @@ test("the staff team: one for every service, added once, two-step sign-in first,
   const covered = new Set(DEMO_STAFF_TEAM.flatMap((m) => m.staffServices));
   assert.deepEqual(SERVICE_KINDS.filter((s) => !covered.has(s)), []);
 
-  // Signing in works, but the team area needs two-step sign-in first.
+  // Signing in with the password opens the team area (two-step sign-in is optional).
   const login = await request(app).post("/api/auth/login").send({ email: DEMO_STAFF.email, password });
   assert.equal(login.status, 200);
+  assert.ok(login.body.token);
   const list = await request(app).get("/api/admin/service-waitlist").set("Authorization", `Bearer ${login.body.token}`);
-  assert.equal(list.status, 403);
-  assert.equal(list.body.code, "TWO_FACTOR_SETUP_REQUIRED");
+  assert.equal(list.status, 200);
 
   // A real account with the same kind of role is never removed: only the demo email.
   const real = await createUser({ twoFactor: true });

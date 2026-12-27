@@ -200,7 +200,7 @@ async function findAllowedFile(req) {
 
   const request = await DocumentRequest.findById(id).select("user userFile correctedFile paymentStatus");
   const isOwner = request && String(request.user) === String(req.user._id);
-  const isAdmin = hasAdminAccess(req.user); // an admin without two-step sign-in is treated like anyone else
+  const isAdmin = hasAdminAccess(req.user);
   // The same "not found" answer for "missing" and "not yours", so ids cannot be probed.
   if (!request || (!isOwner && !isAdmin)) return { status: 404, message: "File not found" };
 

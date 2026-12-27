@@ -5,7 +5,7 @@ import { api } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 
-// Two-step sign-in settings (feature 2, admins): turn it on with an authenticator app, see the
+// Two-step sign-in settings (feature 2, optional for admins and staff): turn it on with an authenticator app, see the
 // recovery codes once, create new ones, or turn it off (password + code).
 
 const inputCls = "w-full rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand/40";

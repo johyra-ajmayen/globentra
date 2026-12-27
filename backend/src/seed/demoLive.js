@@ -46,7 +46,6 @@ const printStaff = (result) => {
   if (!result.added.length) return;
   console.log("Added staff members (password: your DEMO_PASSWORD):");
   for (const email of result.added) console.log(`  ${email}`);
-  console.log("  The first sign-in asks them to turn on two-step sign-in with an authenticator app.");
 };
 const printEnquiries = (result) => {
   if (!result.customers.length) { console.log("The demo customers are already on this site."); return; }

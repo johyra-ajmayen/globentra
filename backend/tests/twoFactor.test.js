@@ -199,41 +199,38 @@ test("new recovery codes replace the old ones", async () => {
   assert.equal(useOld.status, 401);
 });
 
-test("REQUIRED for admins: without it the admin area is closed, until it is turned on", async () => {
+test("OPTIONAL for admins: without it the password alone opens the admin area", async () => {
   const admin = await createUser({ role: "admin", twoFactor: false });
-  const blocked = await request(app).get("/api/admin/stats").set("Authorization", admin.auth);
-  assert.equal(blocked.status, 403);
-  assert.equal(blocked.body.code, "TWO_FACTOR_SETUP_REQUIRED");
-  // Every admin area is closed, not just the dashboard.
-  for (const path of ["/api/admin/users", "/api/admin/orders", "/api/admin/document-requests"]) {
-    assert.equal((await request(app).get(path).set("Authorization", admin.auth)).status, 403, path);
+  const signIn = await login(admin);
+  assert.ok(signIn.body.token); // no code step
+  assert.equal(signIn.body.twoFactorRequired, undefined);
+  for (const path of ["/api/admin/stats", "/api/admin/users", "/api/admin/orders", "/api/admin/document-requests"]) {
+    assert.equal((await request(app).get(path).set("Authorization", admin.auth)).status, 200, path);
   }
-  // Signing in and "who am I" still work, so the website can send them to the setup page.
-  assert.ok((await login(admin)).body.token);
   assert.equal((await me(admin.auth.slice(7))).body.user.twoFactorEnabled, false);
-
-  const { token } = await turnOn(admin); // setup + enable stay open to them
-  const open = await request(app).get("/api/admin/stats").set("Authorization", `Bearer ${token}`);
-  assert.equal(open.status, 200);
+  // Customers are still kept out.
+  const customer = await createUser();
+  assert.equal((await request(app).get("/api/admin/stats").set("Authorization", customer.auth)).status, 403);
 });
 
-test("turning it off closes the admin area again", async () => {
+test("turning it off keeps the admin area open and removes the code step", async () => {
   const admin = await createUser({ role: "admin", twoFactor: false });
   const { secret, token } = await turnOn(admin);
+  assert.equal((await login(admin)).body.twoFactorRequired, true); // on: the code is asked
   await request(app).post("/api/auth/2fa/disable").set("Authorization", `Bearer ${token}`).send({ password: admin.password, code: codeNow(secret, 1) });
-  const after = await request(app).get("/api/admin/stats").set("Authorization", `Bearer ${token}`);
-  assert.equal(after.status, 403);
-  assert.equal(after.body.code, "TWO_FACTOR_SETUP_REQUIRED");
+  assert.equal((await request(app).get("/api/admin/stats").set("Authorization", `Bearer ${token}`)).status, 200);
+  const again = await login(admin);
+  assert.ok(again.body.token); // off: the password is enough
 });
 
-test("an admin without it cannot open students' private files either", async () => {
+test("an admin with or without it can open students' private files", async () => {
   const student = await createUser();
   const DocumentRequest = (await import("../src/models/documentRequest.js")).default;
   const req = await DocumentRequest.create({ user: student.user._id, serviceType: "check", title: "My CV", userFile: { fileUrl: `/private/${student.user._id}-x.pdf`, fileName: "x.pdf" } });
   const { putFile } = await import("../src/utils/storage.js");
   await putFile(`private/${student.user._id}-x.pdf`, Buffer.from("%PDF-1.4 test"), "application/pdf");
   const noTwoStep = await createUser({ role: "admin", twoFactor: false });
-  assert.equal((await request(app).get(`/api/document-requests/${req._id}/files/draft/link`).set("Authorization", noTwoStep.auth)).status, 404);
+  assert.notEqual((await request(app).get(`/api/document-requests/${req._id}/files/draft/link`).set("Authorization", noTwoStep.auth)).status, 404);
   const withTwoStep = await createUser({ role: "admin" });
   assert.notEqual((await request(app).get(`/api/document-requests/${req._id}/files/draft/link`).set("Authorization", withTwoStep.auth)).status, 404);
 });

@@ -1445,7 +1445,7 @@ const en = {
   "tf.startAgain": "Start again",
   // Two-step sign-in settings (feature 2)
   "tfs.title": "Two-step sign-in",
-  "tfs.description": "Protects the admin account: signing in needs your password and a code from an authenticator app on your phone.",
+  "tfs.description": "Optional extra protection for your account: when it is on, signing in needs your password and a code from an authenticator app on your phone.",
   "tfs.on": "On",
   "tfs.off": "Off",
   "tfs.turnOn": "Turn on two-step sign-in",

@@ -4,8 +4,7 @@ import { SERVICES, SERVICE_ADMIN_NAMES } from "../../lib/services";
 
 // Admin -> Users: make someone a staff member for some services, change their services, or make
 // them a customer account again. A staff member sees ONLY the service requests of the services
-// ticked here, and nothing else in the admin area (the server enforces it). They must turn on
-// two-step sign-in before the team area opens.
+// ticked here, and nothing else in the admin area (the server enforces it).
 // user: the user to edit (null = closed). onSaved(updatedUser) after a change. Give it
 // key={user?._id} so it starts fresh for each person.
 export default function StaffDialog({ user, onSaved, onClose }) {
@@ -54,7 +53,7 @@ export default function StaffDialog({ user, onSaved, onClose }) {
           <h2 id="staff-title" className="text-lg font-semibold">Staff access</h2>
           <p className="mt-1 text-sm text-ink-muted">
             {user.fullName} will see only the service requests of the services you tick: messages, private files and notes
-            included. Nothing else in the admin area. They need two-step sign-in first.
+            included. Nothing else in the admin area.
           </p>
           <fieldset className="mt-4">
             <legend className="text-sm font-medium">Services they handle</legend>

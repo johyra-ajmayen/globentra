@@ -223,7 +223,7 @@ export const toggleUserStatus = async (req, res) => {
 // PATCH /api/admin/users/:id/staff  { staff: true, services: ["medical"] } or { staff: false }
 // Makes a customer account a staff account that sees ONLY the enquiries of those services (and
 // nothing else in the admin area), changes the services, or makes it a customer account again.
-// Admin accounts are not changed here. Staff need two-step sign-in before the team area opens.
+// Admin accounts are not changed here.
 export const setStaffAccess = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid user id" });

@@ -93,7 +93,7 @@ test("staff see and handle only their services' enquiries", async () => {
   assert.equal((await as(request(app).delete(`/api/admin/service-waitlist/${mine._id}`))).status, 403);
 });
 
-test("staff cannot open the rest of the admin area, and need two-step sign-in", async () => {
+test("staff cannot open the rest of the admin area; two-step sign-in is optional", async () => {
   const admin = await createUser({ role: "admin" });
   const staff = await createUser({ twoFactor: true });
   await makeStaff(admin, staff, ["travel"]);
@@ -103,9 +103,8 @@ test("staff cannot open the rest of the admin area, and need two-step sign-in", 
   const noTwoStep = await createUser();
   await makeStaff(admin, noTwoStep, ["travel"]);
   const res = await request(app).get("/api/admin/service-waitlist").set("Authorization", noTwoStep.auth);
-  assert.equal(res.status, 403);
-  assert.equal(res.body.code, "TWO_FACTOR_SETUP_REQUIRED");
-  // ...and may set it up (like an admin), while a customer may not.
+  assert.equal(res.status, 200);
+  // ...and may still set it up (like an admin), while a customer may not.
   assert.equal((await request(app).post("/api/auth/2fa/setup").set("Authorization", noTwoStep.auth)).status, 200);
   const customer = await createUser();
   assert.equal((await request(app).post("/api/auth/2fa/setup").set("Authorization", customer.auth)).status, 403);

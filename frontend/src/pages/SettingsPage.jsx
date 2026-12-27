@@ -50,7 +50,7 @@ export default function SettingsPage() {
   ];
 
   const isAdmin = user.role === "admin";
-  const team = isTeam(user); // admins and staff need two-step sign-in
+  const team = isTeam(user); // admins and staff can turn on two-step sign-in
   // The sections, in order; the quick links at the top jump to them.
   const sections = [
     { id: "profile", icon: UserRound, title: t("settings.profile") },
