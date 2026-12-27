@@ -4,7 +4,7 @@
 // {operator}, {email}, {phone} and {address} are filled in from Admin -> Site & contact info.
 // Each section: { heading, paragraphs: [...], list: [...] } (both optional).
 
-export const POLICY_UPDATED = "2026-12-11";
+export const POLICY_UPDATED = "2026-12-28";
 
 export const LEGAL = {
   privacy: {
@@ -288,11 +288,11 @@ export const LEGAL = {
   refund: {
     en: {
       title: "Refund Policy",
-      intro: "This policy covers GLOBENTRA's paid document services: Document Check, Correction & Editing, and Make One (Drafting). Templates, the AI guide and the rest of GLOBENTRA are free.",
+      intro: "This policy covers everything you pay for on GLOBENTRA: the document services (Document Check, Correction & Editing, and Make One (Drafting)) and the team's help on a service case after you accept its estimate. Templates, the AI guide and the rest of GLOBENTRA are free. Before every payment you are asked to read and accept this policy.",
       sections: [
         {
           heading: "Before our team starts: full refund",
-          paragraphs: ["If you change your mind after paying, you get a full refund (including any urgent surcharge) as long as our team has not started on your request. On the Document Studio page, a request that has not been started shows \"Pending\"."],
+          paragraphs: ["If you change your mind after paying, you get a full refund (including any urgent surcharge) as long as our team has not started on your request. On the Document Studio page, a request that has not been started shows \"Pending\". For a service case, the work starts when our team sends you its first message after your payment. The payment page also tells you whether a full refund still applies."],
         },
         {
           heading: "After our team starts: no refund",
@@ -308,11 +308,11 @@ export const LEGAL = {
         },
         {
           heading: "How to ask for a refund",
-          paragraphs: ["Write to {email} or use the Contact page, with your account email and the payment (you can see it under Payments & receipts). We reply as soon as possible, normally within a few working days."],
+          paragraphs: ["Open the payment under Payments & receipts and press \"Request a refund\", with a short reason. You can also write to {email} or use the Contact page. Our team replies within 2 working days: the request is approved or declined (with the reason), and you get an email either way. If it is declined, you can explain again."],
         },
         {
           heading: "How you receive it",
-          paragraphs: ["Approved refunds are sent back through SSLCommerz to the card, mobile wallet or bank account you paid with. After we send it, your bank or wallet usually shows it within 7–10 working days. You will also see the refund under Payments & receipts."],
+          paragraphs: ["Approved refunds are sent back through SSLCommerz to the card, mobile wallet or bank account you paid with. After we send it, your bank or wallet usually shows it within 7–10 working days. The payment page shows each step (requested, approved, sent), and once it is sent you get an email with the refund reference."],
         },
         {
           heading: "Contact",
@@ -322,11 +322,11 @@ export const LEGAL = {
     },
     bn: {
       title: "রিফান্ড নীতি",
-      intro: "এই নীতি GLOBENTRA-র পেইড ডকুমেন্ট সেবাগুলোর জন্য: ডকুমেন্ট চেক, সংশোধন ও সম্পাদনা, এবং নতুন করে তৈরি (ড্রাফটিং)। টেমপ্লেট, AI গাইড ও GLOBENTRA-র বাকি সব বিনামূল্যে।",
+      intro: "GLOBENTRA-তে আপনি যা কিছুর জন্য টাকা দেন, এই নীতি সবকিছুর জন্য: ডকুমেন্ট সেবাগুলো (ডকুমেন্ট চেক, সংশোধন ও সম্পাদনা, এবং নতুন করে তৈরি (ড্রাফটিং)) এবং আনুমানিক খরচ গ্রহণের পর কোনো সেবা-কেসে টিমের সহায়তা। টেমপ্লেট, AI গাইড ও GLOBENTRA-র বাকি সব বিনামূল্যে। প্রতিটি পেমেন্টের আগে এই নীতি পড়ে সম্মতি দিতে বলা হয়।",
       sections: [
         {
           heading: "টিম কাজ শুরুর আগে: পুরো টাকা ফেরত",
-          paragraphs: ["পরিশোধের পর মত বদলালে, আমাদের টিম আপনার অনুরোধে কাজ শুরু না করা পর্যন্ত আপনি পুরো টাকা (জরুরি চার্জসহ) ফেরত পাবেন। ডকুমেন্ট স্টুডিও পাতায় কাজ শুরু না হওয়া অনুরোধে \"অপেক্ষমাণ\" লেখা থাকে।"],
+          paragraphs: ["পরিশোধের পর মত বদলালে, আমাদের টিম আপনার অনুরোধে কাজ শুরু না করা পর্যন্ত আপনি পুরো টাকা (জরুরি চার্জসহ) ফেরত পাবেন। ডকুমেন্ট স্টুডিও পাতায় কাজ শুরু না হওয়া অনুরোধে \"অপেক্ষমাণ\" লেখা থাকে। সেবা-কেসের ক্ষেত্রে, পেমেন্টের পর আমাদের টিম আপনাকে প্রথম বার্তা পাঠালে কাজ শুরু হয়েছে ধরা হয়। পুরো টাকা ফেরত এখনো প্রযোজ্য কি না, পেমেন্ট পাতাতেও তা দেখানো হয়।"],
         },
         {
           heading: "টিম কাজ শুরুর পর: টাকা ফেরত নেই",
@@ -342,11 +342,11 @@ export const LEGAL = {
         },
         {
           heading: "কীভাবে টাকা ফেরত চাইবেন",
-          paragraphs: ["{email} ঠিকানায় লিখুন বা যোগাযোগ পাতা ব্যবহার করুন, সাথে আপনার অ্যাকাউন্টের ইমেইল ও পেমেন্টটি উল্লেখ করুন (পেমেন্ট ও রসিদ পাতায় দেখতে পাবেন)। আমরা যত দ্রুত সম্ভব, সাধারণত কয়েক কর্মদিবসের মধ্যে উত্তর দিই।"],
+          paragraphs: ["পেমেন্ট ও রসিদ পাতায় পেমেন্টটি খুলে \"রিফান্ডের অনুরোধ করুন\" চাপুন এবং সংক্ষেপে কারণ লিখুন। চাইলে {email} ঠিকানায় লিখতে বা যোগাযোগ পাতা ব্যবহার করতেও পারেন। আমাদের টিম ২ কর্মদিবসের মধ্যে উত্তর দেয়: অনুরোধটি অনুমোদিত বা (কারণসহ) প্রত্যাখ্যাত হয়, এবং দুই ক্ষেত্রেই আপনি ইমেইল পাবেন। প্রত্যাখ্যাত হলে আবার ব্যাখ্যা করে চাইতে পারেন।"],
         },
         {
           heading: "কীভাবে টাকা পাবেন",
-          paragraphs: ["অনুমোদিত রিফান্ড SSLCommerz-এর মাধ্যমে যে কার্ড, মোবাইল ওয়ালেট বা ব্যাংক অ্যাকাউন্ট থেকে পরিশোধ করেছিলেন সেখানেই ফেরত যায়। আমরা পাঠানোর পর সাধারণত ৭–১০ কর্মদিবসের মধ্যে আপনার ব্যাংক বা ওয়ালেটে তা দেখা যায়। পেমেন্ট ও রসিদ পাতাতেও রিফান্ডটি দেখতে পাবেন।"],
+          paragraphs: ["অনুমোদিত রিফান্ড SSLCommerz-এর মাধ্যমে যে কার্ড, মোবাইল ওয়ালেট বা ব্যাংক অ্যাকাউন্ট থেকে পরিশোধ করেছিলেন সেখানেই ফেরত যায়। আমরা পাঠানোর পর সাধারণত ৭–১০ কর্মদিবসের মধ্যে আপনার ব্যাংক বা ওয়ালেটে তা দেখা যায়। পেমেন্ট পাতায় প্রতিটি ধাপ (অনুরোধ, অনুমোদন, পাঠানো) দেখা যায়, আর টাকা পাঠানো হলে রিফান্ড রেফারেন্সসহ একটি ইমেইল পাবেন।"],
         },
         {
           heading: "যোগাযোগ",

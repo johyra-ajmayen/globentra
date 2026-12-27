@@ -51,6 +51,7 @@ import {
   listAdminOrders,
   refundOrder,
   declineRefund,
+  approveRefund,
 } from "../controllers/paymentController.js";
 import { testGateway } from "../controllers/gatewayController.js";
 import { getWorkBoard } from "../controllers/workBoardController.js";
@@ -155,6 +156,7 @@ router.put("/offers/:id", updateOffer);
 router.delete("/offers/:id", deleteOffer);
 router.get("/orders", listAdminOrders);
 router.post("/orders/:id/refund", refundOrder);
+router.post("/orders/:id/refund-approve", approveRefund); // step 1: agree to the customer's request
 router.post("/orders/:id/refund-decline", declineRefund);
 router.post("/payments/test-gateway", testGateway); // asks SSLCommerz to open a test page; nothing is charged
 

@@ -148,12 +148,14 @@ export default function CheckoutPage() {
                 {" · "}<Link to={`/orders/${order._id}/receipt`} className="font-semibold underline">{t("orders.receipt")}</Link>
               </p>
             )}
-            {order.status === "paid" && <RefundRequest order={order} onChange={setOrder} />}
             {order.status === "refunded" && (
               <p className="mt-5 text-xs text-ink-muted">
-                {t("checkout.refunded", { date: order.refundedAt ? fmtDateTime(order.refundedAt, lang) : "" })}{order.refundReason && ` · ${order.refundReason}`}
+                {t("checkout.refunded", { date: order.refundedAt ? fmtDateTime(order.refundedAt, lang) : "" })}
+                {order.refundRef && <> · {t("checkout.refundRef")} <span className="font-mono">{order.refundRef}</span></>}
+                {order.refundReason && ` · ${order.refundReason}`}
               </p>
             )}
+            {(order.status === "paid" || order.status === "refunded") && <RefundRequest order={order} onChange={setOrder} />}
           </section>
 
           <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm">

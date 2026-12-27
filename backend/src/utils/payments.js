@@ -104,3 +104,28 @@ export async function markOrderTarget(order, paymentStatus) {
     );
   }
 }
+
+// Refund Policy check for a PAID order: has the team started the work it paid for?
+//   "full"    = not started yet, so the policy promises a full refund;
+//   "review"  = work has started or was delivered, so the admin decides case by case
+//               (the policy says such payments are normally not refunded).
+// Document request: started once it leaves "pending". Enquiry: started once the team (a person,
+// not the automatic acknowledgement) sent a message after the payment, or the case was finished.
+export async function refundEligibility(order) {
+  const id = (ref) => ref?._id ?? ref;
+  if (order.documentRequest) {
+    const request = await DocumentRequest.findById(id(order.documentRequest)).select("status").lean();
+    return !request || request.status === "pending" ? "full" : "review";
+  }
+  if (order.enquiry) {
+    const started = await ServiceInterest.exists({
+      _id: id(order.enquiry),
+      $or: [
+        { status: { $in: ["completed", "closed"] } },
+        { messages: { $elemMatch: { from: "team", auto: { $ne: true }, createdAt: { $gt: order.paidAt || new Date(0) } } } },
+      ],
+    });
+    return started ? "review" : "full";
+  }
+  return "review";
+}

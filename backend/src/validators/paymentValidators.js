@@ -50,9 +50,19 @@ export const checkoutSchema = z.object({
   address: z.string().trim().min(3, "Please enter your address").max(50, "Address is too long (max 50 characters)"),
   city: z.string().trim().min(2, "Please enter your city").max(50, "City is too long"),
   postcode: z.string().trim().min(2, "Please enter your postcode").max(10, "Postcode is too long"),
+  // The customer must tick "I have read and agree to the Refund Policy" before paying.
+  acceptRefundPolicy: z.literal(true, { error: "Please read and accept the Refund Policy before paying" }),
+});
+
+// Admin: approve a customer's refund request (the money is then sent back in SSLCommerz).
+export const refundApproveSchema = z.object({
+  note: z.string().trim().max(300, "Note is too long (max 300 characters)").optional().default(""),
 });
 
 // Admin: refund an order.
 export const refundSchema = z.object({
   reason: z.string().trim().max(300, "Reason is too long").optional().default(""),
+  // The refund reference SSLCommerz shows after the refund (optional, letters/digits/-/_ only).
+  refundRef: z.string().trim().max(60, "Refund reference is too long")
+    .regex(/^[A-Za-z0-9_\-]*$/, "The refund reference can only have letters, numbers, - and _").optional().default(""),
 });

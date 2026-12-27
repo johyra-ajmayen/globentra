@@ -79,6 +79,8 @@ async function payWithSslcommerz(page) {
   await fill(page, "City", "Dhaka");
   await fill(page, "Address", "House 12, Road 5, Dhanmondi");
   await fill(page, "Postcode", "1209");
+  // The Refund Policy summary: "Pay" waits until "I have read and agree" is ticked.
+  await page.click("section[aria-labelledby=refund-summary-title] input[type=checkbox]");
   await click(page, "button", "securely");
   await page.waitForFunction(() => location.pathname.startsWith("/checkout/") && location.search.includes("payment=success"));
   await byText(page, "[role=status]", "Payment received");

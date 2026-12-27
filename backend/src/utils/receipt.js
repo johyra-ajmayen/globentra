@@ -61,6 +61,7 @@ export function refundEmailText(order) {
       `${t("refund.email.date")}: ${dhakaTime(order.refundedAt || new Date(), lang)}`,
     ];
     if (order.paymentMethod) rows.push(`${t("refund.email.to")}: ${methodName(t, order.paymentMethod)}`);
+    if (order.refundRef) rows.push(`${t("refund.email.ref")}: ${order.refundRef}`);
     if (order.refundReason) rows.push(`${t("refund.email.reason")}: ${order.refundReason}`);
     return `${t("refund.email.intro")}\n\n${rows.join("\n")}\n\n${t("refund.email.next")}`;
   };

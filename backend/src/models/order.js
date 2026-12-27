@@ -64,13 +64,22 @@ const orderSchema = new mongoose.Schema(
     refundedAt: { type: Date, default: null },
     cancelledAt: { type: Date, default: null },
     refundReason: { type: String, trim: true, default: "" },
-    // The customer's refund request: "requested" until an admin refunds (-> "approved") or
-    // declines it (-> "declined", with a reason the customer sees). "" = never asked.
+    // The refund's reference from the SSLCommerz merchant panel (refund_ref_id), typed in by the
+    // admin when the money is sent back. Shown to the customer and on the refund email.
+    refundRef: { type: String, trim: true, default: "" },
+    // When the customer ticked "I have read and agree to the Refund Policy" before paying.
+    refundPolicyAcceptedAt: { type: Date, default: null },
+    // The customer's refund request, in steps:
+    //   "requested" -> an admin approves it ("approved": the money is being sent back, the order is
+    //   still "paid") -> the admin records the refund (order "refunded").
+    //   Or the admin declines it ("declined", with a reason the customer sees; they may ask again).
+    // "" = never asked.
     refundRequest: {
       status: { type: String, enum: ["", "requested", "approved", "declined"], default: "" },
       reason: { type: String, trim: true, default: "" },
       requestedAt: { type: Date, default: null },
       decidedAt: { type: Date, default: null },
+      approvalNote: { type: String, trim: true, default: "" },
       declineReason: { type: String, trim: true, default: "" },
     },
   },

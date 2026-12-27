@@ -110,7 +110,7 @@ export function writePublicUpload(name, content = "test") {
 // Pays an order the way a customer does, with SSLCommerz FAKED: opens the checkout, then comes
 // back from the "payment page" with a payment the fake SSLCommerz confirms. Returns the order
 // as saved afterwards. cardType = how SSLCommerz names the way the customer paid.
-export const TEST_BILLING = { phone: "01711-000000", address: "House 1, Road 2", city: "Dhaka", postcode: "1207" };
+export const TEST_BILLING = { phone: "01711-000000", address: "House 1, Road 2", city: "Dhaka", postcode: "1207", acceptRefundPolicy: true };
 export async function payOrder(app, who, orderId, { cardType = "BKASH-BKash" } = {}) {
   const { gateway } = await import("../src/utils/sslcommerz.js");
   const { default: Order } = await import("../src/models/order.js");

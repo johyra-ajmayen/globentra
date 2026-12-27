@@ -41,7 +41,7 @@ afterEach(() => {
   for (const k of Object.keys(ENV)) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
 });
 
-const BILLING = { phone: "01711-000000", address: "House 1, Road 2", city: "Dhaka", postcode: "1207" };
+const BILLING = { phone: "01711-000000", address: "House 1, Road 2", city: "Dhaka", postcode: "1207", acceptRefundPolicy: true };
 async function paidServiceOrder(amount = 1500) {
   const admin = await createUser({ role: "admin" });
   await request(app).put("/api/admin/pricing/make").set("Authorization", admin.auth).send({ amount }).expect(200);
@@ -80,6 +80,8 @@ test("checkout opens an SSLCommerz session for the server's own amount", async (
   assert.deepEqual(stored.tranIds, [sent.tran_id]);
   assert.equal(stored.attempts, 1);
   assert.equal(stored.status, "pending");
+  assert.ok(stored.refundPolicyAcceptedAt, "when the customer accepted the Refund Policy is kept");
+  assert.equal(sent.acceptRefundPolicy, undefined, "the tick is not sent to SSLCommerz");
   // Billing details are passed on, not stored.
   assert.equal(JSON.stringify(stored).includes("01711"), false);
 });
@@ -89,6 +91,12 @@ test("checkout refuses bad input, other people's orders and tiny amounts; the ol
   const other = await createUser();
   assert.equal((await checkout(student, order._id, { ...BILLING, phone: "abc" })).status, 400);
   assert.equal((await checkout(student, order._id, { ...BILLING, city: "" })).status, 400);
+  // The Refund Policy must be accepted before paying.
+  const { acceptRefundPolicy, ...noTick } = BILLING;
+  const unticked = await checkout(student, order._id, noTick);
+  assert.equal(unticked.status, 400);
+  assert.match(unticked.body.message, /Refund Policy/);
+  assert.equal((await checkout(student, order._id, { ...BILLING, acceptRefundPolicy: "yes" })).status, 400);
   assert.equal((await checkout(other, order._id)).status, 404);
   assert.equal((await request(app).post(`/api/orders/${order._id}/pay`).set("Authorization", student.auth).send({ outcome: "success" })).status, 404);
   assert.equal(calls.sessions.length, 0);

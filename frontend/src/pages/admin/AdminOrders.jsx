@@ -51,8 +51,15 @@ function GatewayTest() {
   );
 }
 
-const STATUS_FILTERS = ["", "refund-requested", "pending", "paid", "failed", "cancelled", "refunded"];
-const FILTER_LABELS = { ...orderStatusLabels, "refund-requested": "Refund requests" };
+// Refunds go in two steps: approve the customer's request ("Refund requests"), send the money back
+// in the SSLCommerz merchant panel, then record it here with SSLCommerz's refund reference ("Refunds to send").
+const STATUS_FILTERS = ["", "refund-requested", "refund-approved", "pending", "paid", "failed", "cancelled", "refunded"];
+const FILTER_LABELS = { ...orderStatusLabels, "refund-requested": "Refund requests", "refund-approved": "Refunds to send" };
+// What the Refund Policy says for a paid order (worked out by the server).
+const POLICY_CHECK = {
+  full: { text: "Policy: full refund (work not started)", tone: "text-brand-text" },
+  review: { text: "Policy: work already started, normally no refund", tone: "text-ink-muted" },
+};
 const ORDER_STATUS_KEYS = Object.keys(orderStatusLabels);
 // Older orders paid on the built-in checkout (until December 2026) say mobile/card/bank.
 const METHOD_NAMES = { mobile: "Mobile banking", card: "Card", bank: "Internet banking" };
@@ -67,8 +74,12 @@ export default function AdminOrders() {
   const [reloadKey, setReloadKey] = useState(0);
   const loadKey = `${status}|${query}|${page}|${reloadKey}`;
   const [result, setResult] = useState({ key: "", data: null, error: "" });
+  // Recording a refund as sent: which order, SSLCommerz's refund reference, and a reason.
   const [refundTarget, setRefundTarget] = useState(null);
+  const [refundForm, setRefundForm] = useState({ refundRef: "", reason: "" });
   const [refunding, setRefunding] = useState(false);
+  // Approving a customer's refund request, with an optional note the customer will read.
+  const [approving, setApproving] = useState({ id: null, note: "", busy: false });
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
   // Declining a refund request: which order, and the reason the customer will read.
@@ -95,12 +106,18 @@ export default function AdminOrders() {
   const data = result.data;
   const orders = data?.orders || [];
 
+  function openRefund(order) {
+    const asked = ["requested", "approved"].includes(order.refundRequest?.status);
+    setRefundForm({ refundRef: "", reason: asked ? "Refund request approved" : "" });
+    setRefundTarget(order);
+  }
+
   async function confirmRefund() {
     setActionError("");
     setRefunding(true);
     try {
-      const reason = refundTarget.refundRequest?.status === "requested" ? "Refund request approved" : "Refunded by admin";
-      const res = await api(`/admin/orders/${refundTarget._id}/refund`, { method: "POST", body: { reason } });
+      const body = { refundRef: refundForm.refundRef.trim(), reason: refundForm.reason.trim() || "Refunded by GLOBENTRA" };
+      const res = await api(`/admin/orders/${refundTarget._id}/refund`, { method: "POST", body });
       setNotice(res.message);
       setReloadKey((k) => k + 1);
     } catch (err) {
@@ -108,6 +125,21 @@ export default function AdminOrders() {
     }
     setRefunding(false);
     setRefundTarget(null);
+  }
+
+  async function sendApprove(e) {
+    e.preventDefault();
+    setActionError("");
+    setApproving((a) => ({ ...a, busy: true }));
+    try {
+      const res = await api(`/admin/orders/${approving.id}/refund-approve`, { method: "POST", body: { note: approving.note } });
+      setNotice(`${res.message}. Now send the money back in the SSLCommerz merchant panel, then press "Record refund as sent" (under "Refunds to send").`);
+      setApproving({ id: null, note: "", busy: false });
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setActionError(err.message);
+      setApproving((a) => ({ ...a, busy: false }));
+    }
   }
 
   async function sendDecline(e) {
@@ -215,14 +247,38 @@ export default function AdminOrders() {
               <span className="text-sm font-semibold tabular-nums text-ink">{formatMoney(order.amount, order.currency)}</span>
               <Badge tone={orderStatusTone[order.status]}>{orderStatusLabels[order.status]}</Badge>
               <span className="w-20 text-right">
-                {order.status === "paid" && order.refundRequest?.status !== "requested" && (
-                  <button onClick={() => setRefundTarget(order)} className="text-sm font-medium text-danger-text hover:underline">Refund</button>
+                {order.status === "paid" && !["requested", "approved"].includes(order.refundRequest?.status) && (
+                  <button onClick={() => openRefund(order)} className="text-sm font-medium text-danger-text hover:underline">Refund</button>
                 )}
               </span>
+              {order.status === "refunded" && order.refundRef && (
+                <p className="basis-full text-xs text-ink-muted">Refunded {order.refundedAt && fmtDate(order.refundedAt)} · SSLCommerz refund reference <span className="font-mono">{order.refundRef}</span></p>
+              )}
+              {order.status === "paid" && order.refundRequest?.status === "approved" && (
+                <div className="basis-full rounded-lg border border-brand/40 bg-brand-soft px-3 py-2 text-sm text-ink">
+                  <p>
+                    <strong>Refund approved</strong> {order.refundRequest.decidedAt && `on ${fmtDate(order.refundRequest.decidedAt)}`}: send{" "}
+                    {formatMoney(order.amount, order.currency)} back in the SSLCommerz merchant panel (Transactions → find{" "}
+                    <span className="font-mono">{order.paymentRef || "the payment"}</span> → Refund), then record it here.
+                  </p>
+                  <button type="button" onClick={() => openRefund(order)} className="mt-2 rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">Record refund as sent</button>
+                </div>
+              )}
               {order.status === "paid" && order.refundRequest?.status === "requested" && (
                 <div className="basis-full rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink">
                   <p><strong>Refund requested</strong> {order.refundRequest.requestedAt && `on ${fmtDate(order.refundRequest.requestedAt)}`}: “{order.refundRequest.reason}”</p>
-                  {declining.id === order._id ? (
+                  {POLICY_CHECK[order.refundCheck] && <p className={`mt-1 text-xs font-medium ${POLICY_CHECK[order.refundCheck].tone}`}>{POLICY_CHECK[order.refundCheck].text}</p>}
+                  {approving.id === order._id ? (
+                    <form onSubmit={sendApprove} className="mt-2 flex flex-wrap items-end gap-2">
+                      <label className="min-w-0 flex-1 basis-64">
+                        <span className="text-xs font-medium text-ink-muted">Note for the customer (optional)</span>
+                        <input value={approving.note} onChange={(e) => setApproving((a) => ({ ...a, note: e.target.value }))} maxLength={300}
+                          className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand-text focus:ring-2 focus:ring-lavender/40" />
+                      </label>
+                      <button type="submit" disabled={approving.busy} className="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">{approving.busy ? "Approving…" : "Approve refund"}</button>
+                      <button type="button" onClick={() => setApproving({ id: null, note: "", busy: false })} className="rounded-lg border border-line px-3 py-2 text-sm text-ink">Cancel</button>
+                    </form>
+                  ) : declining.id === order._id ? (
                     <form onSubmit={sendDecline} className="mt-2 flex flex-wrap items-end gap-2">
                       <label className="min-w-0 flex-1 basis-64">
                         <span className="text-xs font-medium text-ink-muted">Reason the customer will read</span>
@@ -234,8 +290,8 @@ export default function AdminOrders() {
                     </form>
                   ) : (
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <button type="button" onClick={() => setRefundTarget(order)} className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">Approve refund</button>
-                      <button type="button" onClick={() => setDeclining({ id: order._id, reason: "", busy: false })} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:border-brand-text">Decline</button>
+                      <button type="button" onClick={() => { setDeclining({ id: null, reason: "", busy: false }); setApproving({ id: order._id, note: "", busy: false }); }} className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-hover">Approve…</button>
+                      <button type="button" onClick={() => { setApproving({ id: null, note: "", busy: false }); setDeclining({ id: order._id, reason: "", busy: false }); }} className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:border-brand-text">Decline</button>
                     </div>
                   )}
                 </div>
@@ -255,9 +311,27 @@ export default function AdminOrders() {
 
       <ConfirmDialog
         open={Boolean(refundTarget)}
-        title="Refund this order?"
-        message={refundTarget ? `${formatMoney(refundTarget.amount, refundTarget.currency)} for "${refundTarget.itemTitle}" will be marked as refunded, and the customer will lose access to the returned document.${data?.checkout === "sslcommerz" ? " This only records the refund in GLOBENTRA: send the money back first in your SSLCommerz merchant panel (Transactions → Refund)." : ""}` : ""}
-        confirmLabel="Refund"
+        title="Record refund as sent?"
+        message={refundTarget ? (
+          <>
+            <p>
+              {formatMoney(refundTarget.amount, refundTarget.currency)} for “{refundTarget.itemTitle}” will be marked as refunded, the customer
+              gets the refund email, and they lose access to the returned document. This only records it in GLOBENTRA: send the money back
+              first in your SSLCommerz merchant panel.
+            </p>
+            <label className="mt-3 block">
+              <span className="text-xs font-medium text-ink">SSLCommerz refund reference (optional)</span>
+              <input value={refundForm.refundRef} onChange={(e) => setRefundForm((f) => ({ ...f, refundRef: e.target.value }))} maxLength={60}
+                placeholder="e.g. the refund_ref_id SSLCommerz shows" className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand-text focus:ring-2 focus:ring-lavender/40 font-mono" />
+            </label>
+            <label className="mt-2 block">
+              <span className="text-xs font-medium text-ink">Reason the customer will read</span>
+              <input value={refundForm.reason} onChange={(e) => setRefundForm((f) => ({ ...f, reason: e.target.value }))} maxLength={300}
+                placeholder="e.g. We could not deliver on time" className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand-text focus:ring-2 focus:ring-lavender/40" />
+            </label>
+          </>
+        ) : ""}
+        confirmLabel="Record refund"
         danger
         busy={refunding}
         onConfirm={confirmRefund}

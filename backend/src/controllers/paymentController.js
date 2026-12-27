@@ -4,8 +4,8 @@ import Offer, { runningOffers } from "../models/offer.js";
 import Order, { ORDER_STATUSES, PAYABLE_STATUSES } from "../models/order.js";
 import { SERVICE_TYPES } from "../models/documentRequest.js";
 import User from "../models/user.js";
-import { offerSchema, refundDeclineSchema, refundRequestSchema, refundSchema, servicePriceSchema } from "../validators/paymentValidators.js";
-import { isTestMoney, markOrderTarget } from "../utils/payments.js";
+import { offerSchema, refundApproveSchema, refundDeclineSchema, refundRequestSchema, refundSchema, servicePriceSchema } from "../validators/paymentValidators.js";
+import { isTestMoney, markOrderTarget, refundEligibility } from "../utils/payments.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { text } from "../utils/requestHelpers.js";
 import { notify, notifyAdmins } from "../utils/notify.js";
@@ -17,6 +17,14 @@ const money = (amount, currency) => `${currency} ${Number(amount).toLocaleString
 
 const firstIssue = (result) => result.error.issues[0].message;
 const invalidId = (res, what = "order") => res.status(400).json({ message: `Invalid ${what} id` });
+
+// A paid order as JSON, with the Refund Policy check ("full" = the work has not started yet,
+// "review" = it has; see refundEligibility). Other orders are returned unchanged.
+async function withRefundCheck(order) {
+  const json = order.toJSON();
+  if (order.status === "paid") json.refundCheck = await refundEligibility(order);
+  return json;
+}
 
 // ---------- PUBLIC ----------
 
@@ -59,7 +67,7 @@ export const getMyOrder = async (req, res) => {
       .populate("documentRequest", "title status serviceType documentType")
       .populate("enquiry", "reference service");
     if (!order) return res.status(404).json({ message: "Order not found" });
-    res.json({ order, testMode: isTestMoney() });
+    res.json({ order: await withRefundCheck(order), testMode: isTestMoney() });
   } catch (error) {
     console.error("Get my order error:", error.message);
     res.status(500).json({ message: "Could not load the order" });
@@ -188,14 +196,16 @@ export const listAdminOrders = async (req, res) => {
 
     const filter = {};
     if (ORDER_STATUSES.includes(status)) filter.status = status;
+    // Refund work for the admin: requests to decide, and approved ones whose money is still to be sent.
     if (status === "refund-requested") Object.assign(filter, { status: "paid", "refundRequest.status": "requested" });
+    if (status === "refund-approved") Object.assign(filter, { status: "paid", "refundRequest.status": "approved" });
     if (search) {
       const pattern = { $regex: escapeRegex(search), $options: "i" };
       const users = await User.find({ $or: [{ fullName: pattern }, { email: pattern }] }).select("_id").lean();
       filter.$or = [{ itemTitle: pattern }, { paymentRef: pattern }, ...(users.length ? [{ user: { $in: users.map((u) => u._id) } }] : [])];
     }
 
-    const [orders, total, statusCounts, refundRequests, revenue] = await Promise.all([
+    const [orders, total, statusCounts, refundRequests, refundsToSend, revenue] = await Promise.all([
       Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
         .populate("user", "fullName email")
         .populate("documentRequest", "title status")
@@ -203,6 +213,7 @@ export const listAdminOrders = async (req, res) => {
       Order.countDocuments(filter),
       Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
       Order.countDocuments({ status: "paid", "refundRequest.status": "requested" }),
+      Order.countDocuments({ status: "paid", "refundRequest.status": "approved" }),
       // Money actually kept: paid orders only (refunded ones are excluded), per currency.
       Order.aggregate([{ $match: { status: "paid" } }, { $group: { _id: "$currency", amount: { $sum: "$amount" } } }]),
     ]);
@@ -210,9 +221,10 @@ export const listAdminOrders = async (req, res) => {
     const counts = Object.fromEntries(ORDER_STATUSES.map((s) => [s, 0]));
     for (const row of statusCounts) counts[row._id] = row.count;
     counts["refund-requested"] = refundRequests;
+    counts["refund-approved"] = refundsToSend;
 
     res.json({
-      orders,
+      orders: await Promise.all(orders.map(withRefundCheck)),
       total,
       page,
       pages: Math.ceil(total / limit) || 1,
@@ -236,7 +248,7 @@ export const refundOrder = async (req, res) => {
     // Atomic: only a PAID order can be refunded, and only once.
     const order = await Order.findOneAndUpdate(
       { _id: req.params.id, status: "paid" },
-      { $set: { status: "refunded", refundedAt: new Date(), refundReason: parsed.data.reason } },
+      { $set: { status: "refunded", refundedAt: new Date(), refundReason: parsed.data.reason, refundRef: parsed.data.refundRef } },
       { returnDocument: "after" }
     ).populate("user", "fullName email");
     if (!order) {
@@ -245,7 +257,7 @@ export const refundOrder = async (req, res) => {
     }
 
     if (order.refundRequest?.status === "requested") {
-      // The refund also answers the customer's request.
+      // Refunding straight away also approves the customer's open request.
       await Order.updateOne({ _id: order._id }, { $set: { "refundRequest.status": "approved", "refundRequest.decidedAt": new Date() } });
       order.refundRequest.status = "approved";
     }
@@ -263,7 +275,7 @@ export const refundOrder = async (req, res) => {
         emailMessage: refundEmailText(order),
       });
     }
-    await audit(req, { action: "order.refund", targetType: "order", targetId: order._id, summary: `Refunded ${money(order.amount, order.currency)} for "${order.itemTitle}"`, details: { amount: order.amount, currency: order.currency, reason: order.refundReason } });
+    await audit(req, { action: "order.refund", targetType: "order", targetId: order._id, summary: `Refunded ${money(order.amount, order.currency)} for "${order.itemTitle}"`, details: { amount: order.amount, currency: order.currency, reason: order.refundReason, refundRef: order.refundRef } });
     // With SSLCommerz, the money is returned in the SSLCommerz merchant panel; this records it.
     res.json({ message: "Refund recorded", order });
   } catch (error) {
@@ -282,7 +294,7 @@ export const requestRefund = async (req, res) => {
     if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
 
     const order = await Order.findOneAndUpdate(
-      { _id: req.params.id, user: req.user._id, status: "paid", "refundRequest.status": { $ne: "requested" } },
+      { _id: req.params.id, user: req.user._id, status: "paid", "refundRequest.status": { $nin: ["requested", "approved"] } },
       { $set: { refundRequest: { status: "requested", reason: parsed.data.reason, requestedAt: new Date(), decidedAt: null, declineReason: "" } } },
       { returnDocument: "after" }
     );
@@ -290,6 +302,7 @@ export const requestRefund = async (req, res) => {
       const mine = await Order.findOne({ _id: req.params.id, user: req.user._id }).select("status refundRequest").lean();
       if (!mine) return res.status(404).json({ message: "Order not found" });
       if (mine.status !== "paid") return res.status(409).json({ message: "Only paid orders can be refunded." });
+      if (mine.refundRequest?.status === "approved") return res.status(409).json({ message: "Your refund is already approved and on its way." });
       return res.status(409).json({ message: "You have already asked for a refund of this order." });
     }
 
@@ -312,6 +325,46 @@ export const requestRefund = async (req, res) => {
   } catch (error) {
     console.error("Refund request error:", error.message);
     res.status(500).json({ message: "Could not send the refund request" });
+  }
+};
+
+// POST /api/admin/orders/:id/refund-approve   body: { note }
+// Step 1 of a customer's refund: the admin agrees to it. The order stays "paid" while the admin
+// sends the money back in the SSLCommerz merchant panel; step 2 is POST .../refund, which records it.
+export const approveRefund = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return invalidId(res);
+    const parsed = refundApproveSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+
+    // Atomic: only an open request on a paid order can be approved, and only once.
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, status: "paid", "refundRequest.status": "requested" },
+      { $set: { "refundRequest.status": "approved", "refundRequest.decidedAt": new Date(), "refundRequest.approvalNote": parsed.data.note } },
+      { returnDocument: "after" }
+    );
+    if (!order) {
+      const exists = await Order.exists({ _id: req.params.id });
+      return res.status(exists ? 409 : 404).json({ message: exists ? "This order has no open refund request." : "Order not found" });
+    }
+    const amount = money(order.amount, order.currency);
+    if (order.user) {
+      await notify(order.user, {
+        type: "payment-refund",
+        title: (t) => t("refund.approved.title", { amount }),
+        message: (t) => t("refund.approved.message", {
+          amount, item: order.itemTitle,
+          note: parsed.data.note ? t("refund.approved.note", { note: parsed.data.note }) : "",
+        }),
+        link: `/checkout/${order._id}`,
+        email: true,
+      });
+    }
+    await audit(req, { action: "order.refund-approve", targetType: "order", targetId: order._id, summary: `Approved the refund of ${amount} for "${order.itemTitle}"`, details: { note: parsed.data.note } });
+    res.json({ message: "Refund approved", order: await withRefundCheck(order) });
+  } catch (error) {
+    console.error("Refund approve error:", error.message);
+    res.status(500).json({ message: "Could not approve the refund" });
   }
 };
 

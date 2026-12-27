@@ -158,17 +158,24 @@ wait, so running the jobs twice is safe.
    becomes **In progress** and a **Pay ৳6,000** button appears: it opens the checkout for exactly
    the accepted amount (the server takes it from the estimate, never from the browser). Press
    **Pay ৳6,000**: the checkout asks for a mobile number, address, city and postcode (SSLCommerz
-   needs them; use made-up ones such as 01712345678, House 12, Road 4, Sylhet, 3100). Press
-   **Pay ৳6,000 securely**: the browser moves to **SSLCommerz's own test payment page**
+   needs them; use made-up ones such as 01712345678, House 12, Road 4, Sylhet, 3100). Below the
+   form, point out the **Refund Policy in short** box: the Pay button stays grey until the customer
+   ticks **I have read and agree to the Refund Policy and Terms of Service** (the server also refuses
+   a payment without it, and keeps when it was accepted). Press **Pay ৳6,000 securely**: the browser moves to **SSLCommerz's own test payment page**
    (sandbox.sslcommerz.com), which offers cards, bKash, Nagad, Rocket and internet banking.
    Pick a method and finish the test payment there; it is SSLCommerz's test system, so no real
    money moves. SSLCommerz then sends the customer back to GLOBENTRA with **"Payment received"**
    (if it says it is still confirming, press **Check again**). The server confirmed the payment
    with SSLCommerz itself before marking the order paid. The enquiry then shows **Paid**, an
    itemised receipt arrives by email, and the receipt is also under **Payments & receipts** (in the account menu).
-   Below a paid order, **Request a refund** sends the request to the team (Admin → Payments &
-   refunds → **Refund requests**: Approve refund or Decline with a reason; the customer gets an
-   email either way).
+   Below a paid order, the page says whether the Refund Policy still gives a full refund (yes until
+   the team starts work). **Request a refund** sends the request to the team, and the customer sees
+   three steps: **Requested → Approved → Money sent**. In Admin → Payments & refunds →
+   **Refund requests**, the admin sees the policy check, then presses **Approve…** (with an optional
+   note) or **Decline** (with a reason). After approving, the admin sends the money back in the
+   SSLCommerz merchant panel, then opens **Refunds to send** and presses **Record refund as sent**,
+   with SSLCommerz's refund reference. The customer gets an email at each step, and the reference
+   appears on their payment page.
 8. Sign out, sign in as `globentra.team+shirin.akter@gmail.com` and show the medical case waiting for her
    reply, and the **notification** bell.
 
@@ -291,3 +298,6 @@ Admin → Service requests if you don't want to keep it.
   can't attach files: they sign in first, so private files always belong to an account.
 - If a customer cancels an enquiry after paying, the payment is not returned automatically: the
   customer can press **Request a refund** on the order, or the admin refunds it in Payments & refunds.
+- Refunds are not sent by GLOBENTRA itself: SSLCommerz's refund API needs a fixed server IP address,
+  which Render's free plan doesn't have. The admin sends the money in the SSLCommerz merchant panel
+  and records it in GLOBENTRA with the refund reference.

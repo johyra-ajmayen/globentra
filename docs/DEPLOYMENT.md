@@ -203,12 +203,20 @@ for that order, with exactly the right amount and currency. SSLCommerz also noti
 
 ### Refunds
 
-A refund has two parts:
-1. Send the money back in the **SSLCommerz merchant panel** (Transactions → find the payment → Refund).
+Before paying, every student sees the main points of the Refund Policy and must tick "I have read and
+agree"; the order keeps the time they accepted it (`refundPolicyAcceptedAt`).
+
+When a student asks for a refund (**Request a refund** on their payment page), it goes in three steps:
+1. **Approve** it in **Admin → Payments & refunds → Refund requests** (or **Decline** it with a reason). The
+   list shows whether the policy gives a full refund (the team has not started yet). The student is emailed.
+2. Send the money back in the **SSLCommerz merchant panel** (Transactions → find the payment → Refund).
    SSLCommerz's refund API only works from a registered fixed IP address, which Render's free plan doesn't have,
    so GLOBENTRA doesn't do it automatically.
-2. Then press **Refund** in **Admin → Orders & payments**. This records the refund, removes the student's access
-   to the returned document, and notifies them.
+3. Then, under **Refunds to send**, press **Record refund as sent** and type SSLCommerz's refund reference.
+   This marks the order refunded, removes the student's access to the returned document, and emails them the
+   reference.
+
+An admin can also refund a paid order without a request: **Refund** on the order, then the same step 3.
 
 Orders that SSLCommerz flags as risky show a red note in **Admin → Orders & payments**: check them in the
 merchant panel before starting work.

@@ -118,6 +118,62 @@ test("an admin can decline a refund request with a reason; the customer may ask 
   assert.equal((await request(app).post(`/api/orders/${order._id}/refund-request`).set("Authorization", amina.auth).send({ reason: "But it had mistakes" })).status, 200);
 });
 
+test("refunds in two steps: the admin approves, sends the money in SSLCommerz, then records it with its reference", async () => {
+  const order = await paidOrder();
+  const approve = (body = {}, who = admin) => request(app).post(`/api/admin/orders/${order._id}/refund-approve`).set("Authorization", who.auth).send(body);
+  const ask = (reason) => request(app).post(`/api/orders/${order._id}/refund-request`).set("Authorization", amina.auth).send({ reason });
+
+  assert.equal((await approve()).status, 409, "nothing to approve before the customer asks");
+  await ask("I no longer need it").expect(200);
+  assert.equal((await approve({}, amina)).status, 403, "customers cannot approve");
+  assert.equal((await approve({ note: "x".repeat(301) })).status, 400);
+
+  // Step 1: approve. The order stays paid; the customer is told the money is on its way.
+  clearMockOutbox();
+  const ok = await approve({ note: "Sorry we could not help this time" });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.equal(ok.body.order.status, "paid");
+  assert.equal(ok.body.order.refundRequest.status, "approved");
+  assert.equal(ok.body.order.refundRequest.approvalNote, "Sorry we could not help this time");
+  const approvedMail = emailsTo(amina).find((m) => /Refund approved/.test(m.subject));
+  assert.ok(approvedMail, "the customer is told it was approved");
+  assert.match(approvedMail.text, /7–10 working days/);
+  assert.match(approvedMail.text, /Sorry we could not help this time/);
+  assert.equal((await approve()).status, 409, "only once");
+  assert.equal((await ask("Asking again")).status, 409, "no new request while one is approved");
+  assert.equal((await request(app).post(`/api/admin/orders/${order._id}/refund-decline`).set("Authorization", admin.auth).send({ reason: "Changed our mind" })).status, 409);
+
+  // The admin's list of refunds still to send.
+  const list = await request(app).get("/api/admin/orders?status=refund-approved").set("Authorization", admin.auth);
+  assert.equal(list.body.total, 1);
+  assert.equal(list.body.counts["refund-approved"], 1);
+  assert.equal(list.body.orders[0].refundCheck, "full", "the team had not started, so the policy gives a full refund");
+
+  // Step 2: record the refund with the SSLCommerz reference.
+  assert.equal((await request(app).post(`/api/admin/orders/${order._id}/refund`).set("Authorization", admin.auth).send({ refundRef: "bad ref!" })).status, 400);
+  clearMockOutbox();
+  const done = await request(app).post(`/api/admin/orders/${order._id}/refund`).set("Authorization", admin.auth)
+    .send({ reason: "Refund request approved", refundRef: "RFD-5F3A91C2" });
+  assert.equal(done.status, 200, JSON.stringify(done.body));
+  const saved = await Order.findById(order._id).lean();
+  assert.equal(saved.status, "refunded");
+  assert.equal(saved.refundRef, "RFD-5F3A91C2");
+  assert.equal(saved.refundRequest.status, "approved");
+  const mail = emailsTo(amina).find((m) => /^Refund: /.test(m.subject) || /Refund: BDT/.test(m.subject));
+  assert.ok(mail, "the refund email was sent");
+  assert.match(mail.text, /Refund reference: RFD-5F3A91C2/);
+});
+
+test("the customer sees whether the Refund Policy gives a full refund: yes before the team starts, no after", async () => {
+  const order = await paidOrder();
+  const mine = () => request(app).get(`/api/orders/${order._id}`).set("Authorization", amina.auth);
+  assert.equal((await mine()).body.order.refundCheck, "full");
+
+  const { default: DocumentRequest } = await import("../src/models/documentRequest.js");
+  await DocumentRequest.updateOne({ _id: order.documentRequest }, { $set: { status: "in-review" } });
+  assert.equal((await mine()).body.order.refundCheck, "review");
+});
+
 test("a file from the team on an enquiry emails the customer that their document is ready", async () => {
   const res = await request(app).post("/api/services/interest").set("Authorization", amina.auth).send({
     language: "en", service: "relocation", name: "Amina Rahman", email: amina.user.email, message: "Moving to Canada with my family, please help.",

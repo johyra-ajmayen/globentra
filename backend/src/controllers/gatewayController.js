@@ -117,7 +117,8 @@ export const startCheckout = async (req, res) => {
     }
 
     const tranId = newTranId(order._id);
-    await Order.updateOne({ _id: order._id }, { $push: { tranIds: tranId }, $inc: { attempts: 1 } });
+    // Also records when the customer accepted the Refund Policy (the checkbox above the pay button).
+    await Order.updateOne({ _id: order._id }, { $push: { tranIds: tranId }, $inc: { attempts: 1 }, $set: { refundPolicyAcceptedAt: new Date() } });
 
     const returnUrl = (result) => `${publicApi()}/api/payments/sslcommerz/return?result=${result}&order=${order._id}`;
     const billing = parsed.data;
