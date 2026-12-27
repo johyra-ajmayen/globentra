@@ -12,7 +12,7 @@
 #   BACKUP_MONGODB_URI  connection string of a READ-ONLY Atlas database user
 #   BACKUP_PASSPHRASE   at least 16 characters; keep a copy somewhere safe (a password manager).
 #                       Without it nobody, including you, can open the backups.
-# Until both are set, the run fails with a message saying so (GitHub emails you about it).
+# Until both are set, the run only shows a warning saying so and skips the backup (no red X).
 name: Backup
 
 on:
@@ -45,31 +45,40 @@ jobs:
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
       - name: Check the backup secrets are set
+        id: secrets
         working-directory: .
         run: |
           if [ -z "$BACKUP_MONGODB_URI" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
-            echo "::error::Backups are not set up yet: add the BACKUP_MONGODB_URI and BACKUP_PASSPHRASE repository secrets (docs/DEPLOYMENT.md, 'Backups')."
-            exit 1
+            echo "::warning::Backups are not set up yet, so no backup was made: add the BACKUP_MONGODB_URI and BACKUP_PASSPHRASE repository secrets (docs/DEPLOYMENT.md, 'Backups')."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v7
+        if: steps.secrets.outputs.ready == 'true'
       - uses: actions/setup-node@v7
+        if: steps.secrets.outputs.ready == 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --omit=dev
+        if: steps.secrets.outputs.ready == 'true'
 
       - name: Make the encrypted backup
+        if: steps.secrets.outputs.ready == 'true'
         run: |
           echo "BACKUP_FILE=$RUNNER_TEMP/globentra-$(date -u +%Y-%m-%d).backup" >> "$GITHUB_ENV"
           npm run backup -- "$RUNNER_TEMP/globentra-$(date -u +%Y-%m-%d).backup"
 
       - name: Prove it can be restored
+        if: steps.secrets.outputs.ready == 'true'
         env:
           RESTORE_MONGODB_URI: mongodb://127.0.0.1:27017/restore-check
         run: npm run backup:restore -- "$BACKUP_FILE"
 
       - name: Keep the encrypted backup (90 days)
+        if: steps.secrets.outputs.ready == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: globentra-backup-${{ github.run_number }}

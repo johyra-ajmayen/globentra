@@ -70,6 +70,7 @@ describe("Visa interview practice", () => {
       routes: {
         "POST /interview/feedback": { body: { ...demoFeedback, score: 1 } },
         "POST /interview/practices": ({ body }) => ({ status: 201, body: { practice: body } }),
+        "POST /interview/report": { raw: "docx" },
       },
     });
     await user.click(screen.getByRole("button", { name: "Start practice for Germany" }));
@@ -80,6 +81,15 @@ describe("Visa interview practice", () => {
     expect(await screen.findByText("1 out of 5")).toBeInTheDocument();
     await screen.findByText("Saved to your practice history.");
     expect(sent(fake, "POST", "/interview/practices")[0].body).toMatchObject({ answered: 1, score: 1 });
+
+    // The report: the questions, the answer and its feedback go to the server, which returns a Word file.
+    const createUrl = vi.fn(() => "blob:report");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() }));
+    await user.click(screen.getByRole("button", { name: "Download report" }));
+    await waitFor(() => expect(createUrl).toHaveBeenCalled());
+    const [report] = sent(fake, "POST", "/interview/report");
+    expect(report.body).toMatchObject({ country: "Germany", language: "en" });
+    expect(report.body.results[0]).toMatchObject({ answer: "My father will pay.", score: 1, good: demoFeedback.good, improve: demoFeedback.improve });
   }, 20000);
 
   it("opens with the country from a country guide, and shows past practices", async () => {

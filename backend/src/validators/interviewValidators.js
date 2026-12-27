@@ -28,6 +28,21 @@ export const feedbackSchema = z.object({
   language: z.enum(["en", "bn"]).optional(),
 }).strict();
 
+// The finished practice, sent back to be written into a Word report (nothing here is stored).
+const reportText = (max) => z.string().trim().max(max);
+export const reportSchema = z.object({
+  country: country.min(1, "Choose a country"),
+  language: z.enum(["en", "bn"]).optional(),
+  results: z.array(z.object({
+    question: reportText(400).min(1),
+    answer: reportText(MAX_ANSWER_CHARS).optional(),
+    score: z.number().min(0).max(5).nullable().optional(),
+    good: z.array(reportText(400)).max(10).optional(),
+    improve: z.array(reportText(400)).max(10).optional(),
+    reply: reportText(4000).optional(),
+  }).strict()).min(1, "Answer at least one question first").max(20),
+}).strict();
+
 export const practiceSchema = z.object({
   country: country.min(1, "Choose a country"),
   questions: z.number().int().min(1).max(20),

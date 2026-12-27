@@ -137,3 +137,24 @@ test("admins edit, hide and reset built-in questions, and add their own; student
   assert.equal(after.find((q) => q.key === "de-blocked-account").textEn, BUILT_IN_QUESTIONS.find((q) => q.key === "de-blocked-account").textEn);
   assert.equal((await request(app).put("/api/admin/interview-questions/custom-nope").set("Authorization", admin.auth).send(edit)).status, 404);
 });
+
+test("the finished practice downloads as a Word report, for signed-in students only; nothing of the answers is stored", async () => {
+  const student = await createUser();
+  const body = {
+    country: "Germany", language: "en",
+    results: [
+      { question: "Who will pay for your studies?", answer: "My father, with a blocked account.", score: 4, good: ["You named the sponsor."], improve: ["Say how much."] },
+      { question: "Why Germany?", answer: "", score: null },
+    ],
+  };
+  assert.equal((await request(app).post("/api/interview/report").send(body)).status, 401);
+  assert.equal((await request(app).post("/api/interview/report").set("Authorization", student.auth).send({ ...body, results: [] })).status, 400);
+
+  const res = await request(app).post("/api/interview/report").set("Authorization", student.auth).send(body)
+    .buffer(true).parse((r, cb) => { const chunks = []; r.on("data", (c) => chunks.push(c)); r.on("end", () => cb(null, Buffer.concat(chunks))); });
+  assert.equal(res.status, 200);
+  assert.match(res.headers["content-type"], /wordprocessingml/);
+  assert.match(res.headers["content-disposition"], /GLOBENTRA-interview-report-Germany\.docx/);
+  assert.equal(res.body.subarray(0, 2).toString(), "PK"); // a .docx is a ZIP file
+  assert.equal(await InterviewPractice.countDocuments(), 0); // the report saves nothing
+});

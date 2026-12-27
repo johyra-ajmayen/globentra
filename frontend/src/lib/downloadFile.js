@@ -19,14 +19,16 @@ export async function downloadProtectedFile(apiPath) {
 
 // Fetches a file from a PROTECTED backend route and returns it as a Blob (used for downloading
 // and for viewing on screen). Errors come back as friendly messages in the page's language.
-export async function fetchProtectedFile(apiPath) {
+// With { method: "POST", body } it sends JSON (e.g. the interview report, built from that body).
+export async function fetchProtectedFile(apiPath, { method = "GET", body } = {}) {
   const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response;
   try {
-    response = await fetch(`${API_URL}${apiPath}`, { headers });
+    response = await fetch(`${API_URL}${apiPath}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new Error(inPageLanguage(OFFLINE_MESSAGE));
   }
@@ -47,3 +49,15 @@ export async function fetchProtectedFile(apiPath) {
 
 // The API path for a document request's private file. kind: "draft" or "corrected".
 export const requestFilePath = (requestId, kind) => `/document-requests/${requestId}/files/${kind}`;
+
+// Lets the browser save a Blob as a file with this name.
+export function saveBlob(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

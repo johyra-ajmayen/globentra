@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { CheckCircle2, CircleAlert, History, Loader2, MapPin, MessageSquareText, Mic, MicOff, Plane, RotateCcw, ShieldCheck, Trophy, Video } from "lucide-react";
+import { CheckCircle2, CircleAlert, Download, History, Loader2, MapPin, MessageSquareText, Mic, MicOff, Plane, RotateCcw, ShieldCheck, Trophy, Video, Volume2 } from "lucide-react";
 import { api } from "../lib/api";
+import { fetchProtectedFile, saveBlob } from "../lib/downloadFile";
 import { useLanguage } from "../context/LanguageContext";
 import { PRACTICE_LENGTH, averageScore, englishCountry, fillCountry, pickQuestions, speechRecognition } from "../lib/interview";
 
@@ -40,6 +41,25 @@ function useSpeech(onText) {
   const stop = () => { engine.current?.stop(); setState("idle"); };
   return { supported: Boolean(Recognition), state, start, stop };
 }
+
+// Reads the question aloud with the browser's own voice (English), where the browser has one.
+const canSpeak = () => typeof window !== "undefined" && "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
+function speakQuestion(text) {
+  if (!canSpeak()) return;
+  window.speechSynthesis.cancel(); // stop anything still being read
+  const say = new window.SpeechSynthesisUtterance(text);
+  say.lang = "en-GB";
+  say.rate = 0.95;
+  const english = window.speechSynthesis.getVoices().find((v) => /^en(-|_)(GB|US)/i.test(v.lang));
+  if (english) say.voice = english;
+  window.speechSynthesis.speak(say);
+}
+
+// What a finished question keeps for the result and the downloadable report (in memory only).
+const resultOf = (question, text, answer, fb) => ({
+  key: question.key, text, score: fb?.score ?? null, answer: fb ? answer : "",
+  good: fb?.good || [], improve: fb?.improve || [], reply: fb?.reply || "",
+});
 
 // A score from 1 to 5 as five dots (decorative: the score is always written next to it).
 function ScoreDots({ score, size = "h-2.5 w-2.5" }) {
@@ -152,12 +172,18 @@ function QuestionStep({ question, index, total, countryName, onDone, onEnd }) {
     <section aria-labelledby="iv-question" className="animate-fade-in rounded-2xl border border-line border-l-4 border-l-brand bg-surface p-5 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-ink-muted">{t("iv.progress", { i: n(index + 1), n: n(total) })}</p>
-        <button type="button" onClick={() => onEnd(fb ? { key: question.key, text: questionEn, score: fb.score ?? null } : null)} className="min-h-10 rounded-lg px-2 text-sm font-medium text-ink-muted underline-offset-2 hover:underline">{t("iv.end")}</button>
+        <button type="button" onClick={() => { if (canSpeak()) window.speechSynthesis.cancel(); onEnd(fb ? resultOf(question, questionEn, answer, fb) : null); }} className="min-h-10 rounded-lg px-2 text-sm font-medium text-ink-muted underline-offset-2 hover:underline">{t("iv.end")}</button>
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
         <div className="h-full rounded-full bg-brand" style={{ width: `${((index + (fb ? 1 : 0)) / total) * 100}%` }} />
       </div>
       <h2 id="iv-question" lang="en" className="mt-4 text-xl font-semibold text-ink">{questionEn}</h2>
+      {canSpeak() && (
+        <button type="button" onClick={() => speakQuestion(questionEn)}
+          className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium text-ink hover:border-brand-text">
+          <Volume2 size={16} aria-hidden="true" /> {t("iv.hear")}
+        </button>
+      )}
       {questionBn && <p lang="bn" className="mt-1 text-sm text-ink-muted">{t("iv.inBangla")} {questionBn}</p>}
 
       {!fb ? (
@@ -184,7 +210,7 @@ function QuestionStep({ question, index, total, countryName, onDone, onEnd }) {
               {state.busy && <Loader2 size={16} aria-hidden="true" className="animate-spin" />}
               {state.busy ? t("iv.checking") : t("iv.check")}
             </button>
-            <button type="button" onClick={() => onDone({ key: question.key, text: questionEn, score: null })} className="min-h-11 rounded-lg border border-line px-4 text-sm font-medium text-ink hover:border-brand-text">
+            <button type="button" onClick={() => onDone(resultOf(question, questionEn, "", null))} className="min-h-11 rounded-lg border border-line px-4 text-sm font-medium text-ink hover:border-brand-text">
               {t("iv.skip")}
             </button>
           </div>
@@ -201,7 +227,7 @@ function QuestionStep({ question, index, total, countryName, onDone, onEnd }) {
             </div>
           )}
           <div className="mt-5 flex flex-wrap gap-2">
-            <button type="button" autoFocus onClick={() => onDone({ key: question.key, text: questionEn, score: fb.score ?? null })}
+            <button type="button" autoFocus onClick={() => { if (canSpeak()) window.speechSynthesis.cancel(); onDone(resultOf(question, questionEn, answer, fb)); }}
               className="min-h-11 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">
               {last ? t("iv.finish") : t("iv.next")}
             </button>
@@ -217,7 +243,26 @@ function QuestionStep({ question, index, total, countryName, onDone, onEnd }) {
 
 // The end of a practice: the average, each question's score, saved once.
 function Result({ country, results, total, onAgain, onOther }) {
-  const { t, n, country: countryName } = useLanguage();
+  const { t, n, country: countryName, lang } = useLanguage();
+  const [report, setReport] = useState({ busy: false, error: "" });
+
+  // The report as a Word file, made by the server from this page's results (nothing is stored).
+  async function downloadReport() {
+    setReport({ busy: true, error: "" });
+    try {
+      const blob = await fetchProtectedFile("/interview/report", {
+        method: "POST",
+        body: {
+          country, language: lang,
+          results: results.map((r) => ({ question: r.text, answer: r.answer || "", score: r.score, good: r.good || [], improve: r.improve || [], reply: r.reply || "" })),
+        },
+      });
+      saveBlob(blob, `GLOBENTRA-interview-report-${country.replace(/[^A-Za-z0-9]+/g, "-")}.docx`);
+      setReport({ busy: false, error: "" });
+    } catch (err) {
+      setReport({ busy: false, error: err.message });
+    }
+  }
   const average = averageScore(results.map((r) => r.score));
   const answered = results.filter((r) => r.score != null).length;
   const [saved, setSaved] = useState("");
@@ -266,9 +311,17 @@ function Result({ country, results, total, onAgain, onOther }) {
       </ol>
 
       <div className="mt-5 flex flex-wrap gap-2">
+        {results.length > 0 && (
+          <button type="button" onClick={downloadReport} disabled={report.busy}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-brand-text px-4 text-sm font-semibold text-brand-text hover:bg-brand-soft disabled:opacity-60">
+            {report.busy ? <Loader2 size={16} aria-hidden="true" className="animate-spin" /> : <Download size={16} aria-hidden="true" />}
+            {report.busy ? t("iv.reportBusy") : t("iv.report")}
+          </button>
+        )}
         <button type="button" onClick={onAgain} className="min-h-11 rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover">{t("iv.again")}</button>
         <button type="button" onClick={onOther} className="min-h-11 rounded-lg border border-line px-4 text-sm font-medium text-ink hover:border-brand-text">{t("iv.otherCountry")}</button>
       </div>
+      {report.error && <p role="alert" className="mt-2 text-sm text-danger-text">{report.error}</p>}
       <Link to="/consultations" className="mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-brand-text hover:underline">
         <Video size={16} aria-hidden="true" /> {t("iv.consult")}
       </Link>

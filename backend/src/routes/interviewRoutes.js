@@ -1,7 +1,7 @@
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { protect } from "../middleware/authMiddleware.js";
-import { getAnswerFeedback, listMyPractices, listQuestions, savePractice } from "../controllers/interviewController.js";
+import { downloadReport, getAnswerFeedback, listMyPractices, listQuestions, savePractice } from "../controllers/interviewController.js";
 
 // Visa interview practice (Phase 5), at /api/interview.
 const router = express.Router();
@@ -30,5 +30,6 @@ router.get("/questions", listQuestions); // public: anyone can read the question
 router.post("/feedback", protect, feedbackLimiter, getAnswerFeedback);
 router.get("/practices", protect, listMyPractices);
 router.post("/practices", protect, saveLimiter, savePractice);
+router.post("/report", protect, saveLimiter, downloadReport); // the finished practice as a Word file
 
 export default router;

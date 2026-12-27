@@ -3,7 +3,8 @@ import InterviewQuestion from "../models/interviewQuestion.js";
 import InterviewPractice, { MAX_PRACTICES } from "../models/interviewPractice.js";
 import { BUILT_IN_QUESTIONS, INTERVIEW_COUNTRIES, INTERVIEW_TOPICS } from "../utils/interviewQuestions.js";
 import { interviewFeedback } from "../utils/interviewFeedback.js";
-import { feedbackSchema, practiceSchema, questionSchema } from "../validators/interviewValidators.js";
+import { feedbackSchema, practiceSchema, questionSchema, reportSchema } from "../validators/interviewValidators.js";
+import { buildTemplateDocx } from "../utils/docxGenerator.js";
 import { normalizeLanguage } from "../utils/messages.js";
 import { audit } from "../utils/audit.js";
 
@@ -95,6 +96,63 @@ export const savePractice = async (req, res) => {
   if (old.length) await InterviewPractice.deleteMany({ _id: { $in: old.map((p) => p._id) } });
   const { user, ...saved } = practice.toJSON(); // eslint-disable-line no-unused-vars
   res.status(201).json({ practice: saved });
+};
+
+// POST /api/interview/report -> the finished practice as a Word file (.docx) to download.
+// The questions, answers and feedback come from the browser and are only written into the file:
+// like the practice itself, nothing of the answers is stored on the server.
+const REPORT_LABELS = {
+  en: {
+    title: "Visa interview practice report", summary: "Summary", country: "Country", date: "Date", name: "Name",
+    average: "Average score", answered: "Questions answered", answer: "Your answer: ", score: "Score: ",
+    skipped: "Skipped", noAnswer: "(no answer)", good: "What went well", improve: "To improve",
+    note: "Practice only: GLOBENTRA does not decide visas. Real interviews are with the embassy or consulate.",
+  },
+  bn: {
+    title: "ভিসা ইন্টারভিউ অনুশীলনের রিপোর্ট", summary: "সারাংশ", country: "দেশ", date: "তারিখ", name: "নাম",
+    average: "গড় স্কোর", answered: "উত্তর দেওয়া প্রশ্ন", answer: "আপনার উত্তর: ", score: "স্কোর: ",
+    skipped: "বাদ দেওয়া হয়েছে", noAnswer: "(উত্তর নেই)", good: "যা ভালো হয়েছে", improve: "যা আরও ভালো করা যায়",
+    note: "এটি শুধু অনুশীলন: GLOBENTRA ভিসার সিদ্ধান্ত নেয় না। আসল ইন্টারভিউ হয় দূতাবাস বা কনস্যুলেটে।",
+  },
+};
+
+export const downloadReport = async (req, res) => {
+  const result = reportSchema.safeParse(req.body ?? {});
+  if (!result.success) return res.status(400).json({ message: firstIssue(result) });
+  const { country, results } = result.data;
+  const lang = result.data.language === "bn" ? "bn" : "en";
+  const L = REPORT_LABELS[lang];
+  const scores = results.map((r) => r.score).filter((s) => typeof s === "number");
+  const average = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null;
+  const date = new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-GB", { dateStyle: "long", timeZone: "Asia/Dhaka" }).format(new Date());
+
+  const sections = [{
+    heading: L.summary,
+    lines: [
+      { prefix: `${L.name}: `, text: req.user.name || "" },
+      { prefix: `${L.country}: `, text: country },
+      { prefix: `${L.date}: `, text: date },
+      { prefix: `${L.average}: `, text: average == null ? "–" : `${average} / 5` },
+      { prefix: `${L.answered}: `, text: `${scores.length} / ${results.length}` },
+    ],
+  }];
+  results.forEach((r, i) => {
+    const lines = [
+      { prefix: L.answer, text: r.answer || L.noAnswer },
+      { prefix: L.score, text: typeof r.score === "number" ? `${r.score} / 5` : L.skipped },
+    ];
+    if (r.reply) lines.push(r.reply);
+    if (r.good?.length) lines.push({ prefix: `${L.good}: `, text: r.good.join(" · ") });
+    if (r.improve?.length) lines.push({ prefix: `${L.improve}: `, text: r.improve.join(" · ") });
+    sections.push({ heading: `${i + 1}. ${r.question}`, lines });
+  });
+
+  const file = buildTemplateDocx({ title: "GLOBENTRA", subtitle: L.title, note: L.note, sections });
+  const safeCountry = country.replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "practice";
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+  res.setHeader("Content-Disposition", `attachment; filename="GLOBENTRA-interview-report-${safeCountry}.docx"`);
+  res.setHeader("Cache-Control", "no-store");
+  res.send(file);
 };
 
 // ---------- admin ----------
