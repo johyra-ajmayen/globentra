@@ -73,6 +73,7 @@ const AdminInterviewQuestions = lazy(() => import("./pages/admin/AdminInterviewQ
 const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
 const AdminAiAssistant = lazy(() => import("./pages/admin/AdminAiAssistant"));
 const AdminServiceWaitlist = lazy(() => import("./pages/admin/AdminServiceWaitlist"));
+const AdminWorkBoard = lazy(() => import("./pages/admin/AdminWorkBoard"));
 const AdminServiceOptions = lazy(() => import("./pages/admin/AdminServiceOptions"));
 const AdminCommunity = lazy(() => import("./pages/admin/AdminCommunity"));
 const AdminSiteInfo = lazy(() => import("./pages/admin/AdminSiteInfo"));
@@ -177,6 +178,8 @@ function App() {
             <Route path="support" element={<AdminSupport />} />
             <Route path="ai" element={<AdminAiAssistant />} />
             <Route path="service-waitlist" element={<AdminServiceWaitlist />} />
+            <Route path="work" element={<AdminWorkBoard />} />
+            <Route path="work/:service" element={<AdminWorkBoard />} />
             <Route path="service-options" element={<AdminServiceOptions />} />
             <Route path="community" element={<AdminCommunity />} />
             <Route path="site-info" element={<AdminSiteInfo />} />

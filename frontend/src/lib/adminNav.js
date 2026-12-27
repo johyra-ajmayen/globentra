@@ -1,9 +1,12 @@
-import { LayoutDashboard, Users, GraduationCap, FileText, HelpCircle, Globe2, CreditCard, Tag, LayoutTemplate, Inbox, History, Mail, Building2, MessagesSquare, Video, Mic, LifeBuoy, Bot, Package } from "lucide-react";
+import { ClipboardList, LayoutDashboard, Users, GraduationCap, FileText, HelpCircle, Globe2, CreditCard, Tag, LayoutTemplate, Inbox, History, Mail, Building2, MessagesSquare, Video, Mic, LifeBuoy, Bot, Package } from "lucide-react";
 
 export const adminNav = [
   {
     title: "Overview",
-    items: [{ label: "Dashboard", to: "/admin", icon: LayoutDashboard, end: true }],
+    items: [
+      { label: "Dashboard", to: "/admin", icon: LayoutDashboard, end: true },
+      { label: "Work board", to: "/admin/work", icon: ClipboardList },
+    ],
   },
   {
     title: "People",

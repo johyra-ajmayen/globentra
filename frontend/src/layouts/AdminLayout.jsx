@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react
 import { Menu, X, Home, LogOut, Settings } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { adminNav } from "../lib/adminNav";
-import { isStaff, STAFF_HOME } from "../lib/roles";
+import { isStaff, STAFF_HOME, STAFF_PAGES, staffMayOpen } from "../lib/roles";
 import ThemeToggle from "../components/ThemeToggle";
 import BrandLoader from "../components/BrandLoader";
 import SkipLink from "../components/SkipLink";
@@ -20,10 +20,10 @@ function SidebarContent({ onNavigate }) {
     navigate("/");
   };
 
-  // Staff see one page: the service requests of their services.
+  // Staff see their pages only: the service requests and the work board of their services.
   const staff = isStaff(user);
   const nav = staff
-    ? adminNav.flatMap((g) => g.items).filter((item) => item.to === STAFF_HOME).map((item) => ({ title: "Team", items: [item] }))
+    ? [{ title: "Team", items: adminNav.flatMap((g) => g.items).filter((item) => STAFF_PAGES.includes(item.to)) }]
     : adminNav;
 
   return (
@@ -111,7 +111,7 @@ export default function AdminLayout() {
   }, []);
 
   // Staff opening any other admin page go to their service requests (the server refuses the rest too).
-  if (isStaff(user) && !location.pathname.startsWith(STAFF_HOME)) return <Navigate to={STAFF_HOME} replace />;
+  if (isStaff(user) && !staffMayOpen(location.pathname)) return <Navigate to={STAFF_HOME} replace />;
 
   return (
     <div className="min-h-screen bg-page">

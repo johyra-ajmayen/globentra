@@ -64,6 +64,8 @@ const TITLES = [
   ["/admin/support", "Admin · Support tickets"],
   ["/admin/ai", "Admin · AI assistant"],
   ["/admin/service-waitlist", "Admin · Service requests"],
+  ["/admin/work", "Admin · Work board"],
+  ["/admin/work/:service", "Admin · Work board"],
   ["/admin/service-options", "Admin · Service options"],
   ["/admin/community", "Admin · Community"],
   ["/admin/site-info", "Admin · Site & contact info"],

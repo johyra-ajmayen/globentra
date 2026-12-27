@@ -53,6 +53,7 @@ import {
   declineRefund,
 } from "../controllers/paymentController.js";
 import { testGateway } from "../controllers/gatewayController.js";
+import { getWorkBoard } from "../controllers/workBoardController.js";
 import {
   listAdminGuidance,
   createGuidance,
@@ -68,6 +69,7 @@ const router = express.Router();
 // BEFORE the line below, so these routes do not need the admin role. Paths say "waitlist" from
 // when the services were upcoming.
 const team = [protect, teamOnly];
+router.get("/work", ...team, getWorkBoard);                                     // the work board: all team work in one place
 router.get("/service-waitlist", ...team, adminListWaitlist);
 router.get("/service-waitlist/:id", ...team, adminGetEnquiry);
 router.patch("/service-waitlist/:id", ...team, adminUpdateInterest);           // status (with a reason), next step, who handles it

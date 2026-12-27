@@ -36,7 +36,7 @@ describe("Staff access", () => {
     await renderApp("/admin", staff, { routes: staffRoutes });
     expect(await screen.findByRole("heading", { level: 1, name: "Service requests" })).toBeInTheDocument();
     const nav = screen.getAllByRole("navigation", { name: "Admin" })[0];
-    expect(within(nav).getAllByRole("link").map((l) => l.textContent.trim())).toEqual(["Service requests"]);
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent.trim())).toEqual(["Work board", "Service requests"]);
     const tabs = screen.getByRole("group", { name: "Service" });
     expect(within(tabs).getAllByRole("button").map((b) => b.textContent.replace(/\s*\(.*\)/, "").trim())).toEqual(["Medical treatment", "Travel"]);
   }, 20000);
