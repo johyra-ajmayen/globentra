@@ -26,9 +26,9 @@ find and delete exactly these records. No real patient, job or visa facts are us
 
 ```bash
 npm run demo:live                      # shows what is there now
-npm run demo:live -- --add             # demo students + fictional listings (hidden) + demo customers with enquiries + the staff member
+npm run demo:live -- --add             # demo students + fictional listings (hidden) + demo customers with enquiries + the staff team
 npm run demo:live -- --add-enquiries   # only the demo customers, if the students are there already
-npm run demo:live -- --add-staff       # only the staff member, if the rest is there already
+npm run demo:live -- --add-staff       # only the staff team (one person for every service), if the rest is there already
 npm run demo:live -- --add-students    # only the 4 students, using the listings already there (not changed)
 npm run demo:live -- --publish         # just before presenting: show the fictional listings
 npm run demo:live -- --pin             # keep the 6 listings at the top of Explore (--unpin: normal order)
@@ -72,10 +72,20 @@ All use the password in your `DEMO_PASSWORD`.
 | `globentra.team+sabrina.rahman@gmail.com` | Rajshahi | **Academic**: postdoc in Germany; quote **accepted**, **in progress** | The full history: messages, a fixed quote, acceptance |
 | `globentra.team+kamrul.hossain@gmail.com` | Sylhet | **Relocation**: wife and daughter joining him in Canada; **completed** with a document checklist | A finished case, with an honest "guidance, not legal advice" note |
 
-**Staff (team member)**: `globentra.team+mehnaz.chowdhury@gmail.com` handles **medical and travel** requests
-only. On her first sign-in the site asks her to turn on two-step sign-in: scan the QR code with an
-authenticator app on your phone before the presentation (once). After that she signs in with the
-password and a code, and sees only Service requests for Medical treatment and Travel.
+**Staff (the team)**: one person for every service except study (study is handled by the admins).
+
+| Account | Handles |
+|---|---|
+| `globentra.team+mehnaz.chowdhury@gmail.com` (Mehnaz Chowdhury) | **Medical** and **Travel** |
+| `globentra.team+sabbir.rahman@gmail.com` (Sabbir Rahman) | **Jobs** |
+| `globentra.team+farzana.haque@gmail.com` (Farzana Haque) | **Academic** |
+| `globentra.team+arif.hasan@gmail.com` (Arif Hasan) | **Relocation** |
+
+On the first sign-in the site asks each of them to turn on two-step sign-in: scan the QR code with an
+authenticator app on your phone before the presentation (once per account; you only need the ones
+you will show, Mehnaz at least). After that they sign in with the password and a code, and see only
+the Work board and Service requests of their own services. Everything a staff member writes to a
+customer waits for an admin's check (section 6b).
 
 **Admin**: your own admin account. There is no demo admin, on purpose: a demo admin with a known
 password would be a way into the real site.
@@ -157,9 +167,9 @@ wait, so running the jobs twice is safe.
    money moves. SSLCommerz then sends the customer back to GLOBENTRA with **"Payment received"**
    (if it says it is still confirming, press **Check again**). The server confirmed the payment
    with SSLCommerz itself before marking the order paid. The enquiry then shows **Paid**, an
-   itemised receipt arrives by email, and the receipt is also under Orders & Payments.
-   Below a paid order, **Request a refund** sends the request to the team (Admin → Orders &
-   Payments → **Refund requests**: Approve refund or Decline with a reason; the customer gets an
+   itemised receipt arrives by email, and the receipt is also under **Payments & receipts** (in the account menu).
+   Below a paid order, **Request a refund** sends the request to the team (Admin → Payments &
+   refunds → **Refund requests**: Approve refund or Decline with a reason; the customer gets an
    email either way).
 8. Sign out, sign in as `globentra.team+shirin.akter@gmail.com` and show the medical case waiting for her
    reply, and the **notification** bell.
@@ -168,7 +178,10 @@ wait, so running the jobs twice is safe.
 
 1. **Sign in** with your admin account and the code from your authenticator app (two-step
    sign-in is required for admins).
-2. **Dashboard**: the numbers come from the database.
+2. **Dashboard**: the numbers come from the database. Then **Work board** (first item in the admin
+   menu): every open case of every service in one column each (Overdue, Waiting for admin check,
+   Returned to staff, New, Waiting for customer, In progress) and **Done** for the last 30 days, with
+   counts per service and a table of each team member's work.
 3. **Service requests**: one tab per service with how many are open and new. Use the filters
    (Open, Reply overdue, Waiting for customer, Closed) and the search box (try the jobs reference).
 4. Open the **jobs** enquiry from Jamal (in Bangla, new):
@@ -191,15 +204,55 @@ wait, so running the jobs twice is safe.
    send an estimate, but cannot delete a request, and any other admin address sends her back. Try
    opening the jobs case's address as her: "Request not found" (the server checks every request).
 
+## 6b. Team work and the admin check (about 3 minutes)
+
+This shows the "four-eyes" rule: nothing a staff member writes reaches a customer until an admin has
+checked it. Use two windows: Mehnaz in a private window, your admin account in the normal one.
+
+1. **As Mehnaz**: Work board → open Shirin's medical case (or a new medical enquiry). Write a reply and
+   press **Send for admin check**. The message shows **Waiting for admin check**, and the line under
+   the box says an admin checks it first.
+2. **As Shirin** (optional, third window): her enquiry does not show the message yet. The server
+   leaves it out; it is not just hidden on the page.
+3. **As the admin**: the bell shows the new message to check, and the Work board has it in
+   **Waiting for admin check**. Open the case. Under the message you can:
+   - **Approve and send**: the customer gets it now, with a notification and email; Mehnaz is told.
+   - correct a small mistake first, then **Send corrected message**;
+   - **Return with note** ("What should change?"): it goes back to Mehnaz as **Returned for changes**.
+4. Show a return: write a note such as "Please add the estimated hospital stay". **As Mehnaz**: the
+   note is under her message; she edits it and presses **Send for check again** (or **Withdraw**).
+5. **As the admin**: approve it. **As Shirin**: the message is there now, and the bell shows it.
+6. **Activity log**: the approval is recorded. The Work board shows the case in its new column.
+
+Estimates are not part of this check yet (say so if asked: it is the next planned step).
+
+## 6c. More to show if there is time
+
+- **Community** (`/community`, about 2 minutes): sign in as a student, press **Ask a question**. A
+  member with a confirmed email is published at once. As another student, open it, write an answer,
+  then **Reply** to that answer, and press **Helpful**. **Report** opens a short form (spam, rude,
+  wrong, private, other). After three different members report a post it is hidden automatically;
+  Admin → Community shows it, and **Keep and show again** publishes it again, or it can be removed. The writer is
+  never told who reported it.
+- **Video calls by service** (about 1 minute): on any service page press **Book a free video call**,
+  or use **Book a consultation** in the account menu. The customer chooses the service first, then a
+  topic that fits it (a medical call cannot be booked with a study topic) and a free time.
+  Admin → Consultations: open times for all services or for one, filter bookings by service, add the
+  video link (https only); the customer gets it by email and a reminder about a day before.
+- **Interview practice** (about 2 minutes, use Chrome or Edge): account menu → **Interview
+  practice**, choose a country. **Hear the question** reads it aloud; **Speak your answer** turns
+  speech into text in the box (or type the answer). Each answer gets feedback and a score from 1 to 5.
+  At the end, **Download report** saves a Word file with every question, answer and score.
+
 Other admin areas you can show: opportunities (including the demo listings), Service options (the
-options and estimated prices per service), Document Templates, Pricing and Orders & Payments (SSLCommerz test payments),
-Messages, Consultations, Email.
+options and estimated prices per service), Document Templates, Pricing, Payments & refunds
+(SSLCommerz test payments), Community, Messages, Consultations, Interview questions, Email.
 
 ## 7. What is simulated and what is real
 
 | Part | In the demo |
 |---|---|
-| Payments | **SSLCommerz test system** (`SSLCOMMERZ_LIVE=false`): the real SSLCommerz gateway with a test (sandbox) store. The customer pays on SSLCommerz's own page with its test cards, bKash, Nagad or bank options; **no real money moves**, and GLOBENTRA never sees card or wallet details. The server confirms every payment with SSLCommerz's validation service (and its background notification, IPN) before marking the order paid. Receipts, refund requests, refunds and their emails are real records; the money of an approved refund is returned from the SSLCommerz merchant panel. Real payments need a live merchant store (business documents); then only the store settings change. **Background:** from mid-December 2026 SSLCommerz's test server stopped answering the Render server in Singapore ("fetch failed", error 502), so for about a week the site used a temporary built-in payment page instead; on 22 Dec 2026 the connection worked again, a full test payment succeeded, and SSLCommerz was switched back on. The temporary page was then removed, so every payment now goes through SSLCommerz. **If the SSLCommerz page does not open on the day:** Admin → Orders & payments → **Test SSLCommerz connection** shows SSLCommerz's own answer; show an already-paid order and its receipt instead, and explain that the payment step depends on SSLCommerz's servers. Accepting an enquiry estimate charges nothing by itself; it creates an order the customer then pays. |
+| Payments | **SSLCommerz test system** (`SSLCOMMERZ_LIVE=false`): the real SSLCommerz gateway with a test (sandbox) store. The customer pays on SSLCommerz's own page with its test cards, bKash, Nagad or bank options; **no real money moves**, and GLOBENTRA never sees card or wallet details. The server confirms every payment with SSLCommerz's validation service (and its background notification, IPN) before marking the order paid. Receipts, refund requests, refunds and their emails are real records; the money of an approved refund is returned from the SSLCommerz merchant panel. Real payments need a live merchant store (business documents); then only the store settings change. **Background:** from mid-December 2026 SSLCommerz's test server stopped answering the Render server in Singapore ("fetch failed", error 502), so for about a week the site used a temporary built-in payment page instead; on 22 Dec 2026 the connection worked again, a full test payment succeeded, and SSLCommerz was switched back on. The temporary page was then removed, so every payment now goes through SSLCommerz. **If the SSLCommerz page does not open on the day:** Admin → Payments & refunds → **Test SSLCommerz connection** shows SSLCommerz's own answer; show an already-paid order and its receipt instead, and explain that the payment step depends on SSLCommerz's servers. Accepting an enquiry estimate charges nothing by itself; it creates an order the customer then pays. |
 | Files on enquiries | **Real** private storage (local folder, or S3/R2 when configured); opened only through short-lived links by the customer or an admin. |
 | Email | Real when Gmail is connected (`EMAIL_PROVIDER=gmail`, docs/DEPLOYMENT.md step 9): Admin → Email then says "Real emails are sent through Gmail" and lists **Recently sent** emails. Admins also get an email for each new enquiry, customer reply, estimate decision, cancellation and Contact-page message (who and which case, with a link; never what the customer wrote). Otherwise **mock** (emails appear in Admin → Email). |
 | AI guide | **Demo mode** (`AI_PROVIDER=mock`, answers from GLOBENTRA data only) unless a live provider key is set; the guide says which. |
@@ -207,6 +260,10 @@ Messages, Consultations, Email.
 | Enquiries, messages, notes, estimates, statuses | **Real**: stored in the database, with real notifications. |
 | Automatic acknowledgement, journey dates, reminders | **Real**: made by the site from the enquiry and the working-day calendar; clearly labelled automatic. |
 | Service packages | **Real** offers at the prices in Admin → Pricing (starting prices you can change). Choosing one creates a fixed-price quote; paying it goes through the SSLCommerz test store (no real money). |
+| Admin check of staff messages, Work board | **Real**: the message is stored as waiting and the server leaves it out of the customer's view until an admin approves it; the Work board counts come from the database. |
+| Community | **Real** posts, answers, replies, Helpful marks and reports, stored in the database. Any community posts you write in the demo stay until you delete them. |
+| Video calls | **Real** bookings and emails. GLOBENTRA does not host the call: the admin adds a link (for example Google Meet). |
+| Interview practice | Questions, feedback and the Word report are **real**. Reading aloud and voice answers use the browser's own speech features: Chrome and Edge support voice answers; in other browsers the answer is typed. |
 | Hospitals, employers, visa rules | Not claimed. The demo cases give general guidance and point to official sources. |
 
 ## 8. After the presentation
@@ -217,7 +274,7 @@ npm run demo:live -- --remove      # (with the same SEED_INBOX) remove the demo 
 npm run demo:live                  # check: everything at 0
 ```
 
-`--remove` only removes the demo accounts (the emails listed in `src/utils/demoSeed.js`, including the staff member)
+`--remove` only removes the demo accounts (the emails listed in `src/utils/demoSeed.js`, including the four staff members)
 and enquiries with the hidden demo flag. Real users and real enquiries are never touched. The enquiry you
 sent as a visitor in step 4 of the customer story is not a demo record: delete it in
 Admin → Service requests if you don't want to keep it.
@@ -228,9 +285,12 @@ Admin → Service requests if you don't want to keep it.
   national holidays (Shaheed Day, Independence Day, Pohela Boishakh, May Day, Victory Day,
   Christmas). Holidays that move every year (Eid, Puja and others) count only once an admin adds
   them in Admin → Site & contact info, from the government's yearly list.
-- **Staff** see only the enquiries of their services; they cannot see orders, documents, users or
-  anything else. Study applications are not part of staff access (admins handle those).
+- **Staff** see only the Work board and the enquiries of their services; they cannot see payments,
+  documents, users or anything else. Study applications are not part of staff access (admins handle
+  those). Their messages (and files) wait for an admin's check; their **estimates do not yet**.
+- **Voice answers** in Interview practice need a browser with speech recognition (Chrome or Edge)
+  and permission to use the microphone; otherwise the student types.
 - Files on enquiries: one picture or PDF (max 5 MB) per message. A visitor without an account
   can't attach files: they sign in first, so private files always belong to an account.
 - If a customer cancels an enquiry after paying, the payment is not returned automatically: the
-  customer can press **Request a refund** on the order, or the admin refunds it in Orders & Payments.
+  customer can press **Request a refund** on the order, or the admin refunds it in Payments & refunds.
