@@ -55,7 +55,7 @@ export async function removeUserAndData(userId) {
   //     can take the time; past ones stay in the advisor's history without the link to the person.
   await Consultation.updateMany(
     { student: userId, status: "booked", startsAt: { $gt: new Date() } },
-    { $set: { status: "open", student: null, topic: "", question: "", meetingLink: "", bookedAt: null } }
+    { $set: { status: "open", student: null, service: "", topic: "", question: "", meetingLink: "", bookedAt: null } }
   );
   await Consultation.updateMany({ student: userId }, { $set: { student: null, question: "" } });
 

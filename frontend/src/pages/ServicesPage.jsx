@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import {
   ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Clock, Globe2, GraduationCap, HandHeart, Languages, Loader2,
-  Mail, MessageCircle, PackageCheck, Phone, Search, Send, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Tag, X,
+  Mail, MessageCircle, PackageCheck, Phone, Search, Send, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Tag, Video, X,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { setStructuredData } from "../lib/pageMeta";
@@ -715,6 +715,10 @@ function ServiceDetail({ service }) {
           <a href="#ask" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#282333] shadow hover:bg-white/90">
             <Send size={15} aria-hidden="true" /> {t("services.ask")}
           </a>
+          {/* Or talk to an advisor: the consultation page opens with this service chosen. */}
+          <Link to={`/consultations?service=${kind}`} className="ml-2 mt-6 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/60 px-5 text-sm font-semibold text-white hover:bg-white/10">
+            <Video size={15} aria-hidden="true" /> {t("services.talk")}
+          </Link>
         </div>
       </header>
 

@@ -4,14 +4,39 @@ import { BANGLADESH_TIME_ZONE } from "./opportunityOptions";
 // (pages/admin/AdminConsultations.jsx). Consultation times are ALWAYS shown in Bangladesh time,
 // whatever the computer's clock says, because that is how the advisor sets them.
 
-export const CONSULTATION_TOPICS = ["choosing", "funding", "documents", "visa", "other"];
-// Admin pages are in English; the student page uses t(`consult.topic.<id>`).
+// Which service a consultation is for, and the topics of each (same lists as the backend:
+// models/consultation.js). The student page uses t(`consult.service.<id>`) / t(`consult.topic.<id>`).
+export const CONSULTATION_SERVICES = ["study", "medical", "travel", "jobs", "academic", "relocation"];
+export const TOPICS_BY_SERVICE = {
+  study: ["choosing", "funding", "documents", "visa", "other"],
+  medical: ["hospital", "cost", "documents", "visa", "other"],
+  travel: ["planning", "tickets", "documents", "visa", "other"],
+  jobs: ["jobSearch", "cv", "documents", "visa", "other"],
+  academic: ["positions", "research", "documents", "visa", "other"],
+  relocation: ["housing", "settling", "documents", "visa", "other"],
+};
+export const CONSULTATION_TOPICS = TOPICS_BY_SERVICE.study;
+
+// Admin pages are in English.
+export const SERVICE_LABELS = {
+  study: "Study abroad", medical: "Medical treatment", travel: "Travel", jobs: "Overseas jobs", academic: "Academic careers", relocation: "Relocation",
+};
 export const TOPIC_LABELS = {
   choosing: "Choosing a country or university",
   funding: "Scholarships and funding",
-  documents: "Documents (SOP, CV, letters)",
+  documents: "Documents and paperwork",
   visa: "Visa",
   other: "Something else",
+  hospital: "Choosing a hospital or doctor",
+  cost: "Treatment costs",
+  planning: "Planning the trip",
+  tickets: "Tickets and hotels",
+  jobSearch: "Finding a job abroad",
+  cv: "CV and job interviews",
+  positions: "Academic jobs and positions",
+  research: "Research and publishing",
+  housing: "Finding a home",
+  settling: "Settling in (bank, school, transport)",
 };
 
 const locale = (lang) => (lang === "bn" ? "bn-BD" : "en-GB");

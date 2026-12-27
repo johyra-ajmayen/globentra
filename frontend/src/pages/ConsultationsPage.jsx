@@ -1,19 +1,22 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   BadgeCheck, CalendarCheck, CalendarClock, CalendarPlus, CalendarX, Clock, ExternalLink, FileText,
-  GraduationCap, HandCoins, Loader2, MessageCircle, Plane, Video,
+  GraduationCap, HandCoins, Hospital, Loader2, MessageCircle, Plane, Video,
+  Briefcase, BookOpenCheck, House, Ticket, Map as MapIcon, Microscope, Search, Wallet, KeyRound,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { useLanguage } from "../context/LanguageContext";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Badge from "../components/Badge";
-import { CONSULTATION_TOPICS, formatSlot, formatSlotDay, formatSlotTime, slotDateParts, slotDayKey } from "../lib/consultations";
+import { CONSULTATION_SERVICES, TOPICS_BY_SERVICE, formatSlot, formatSlotDay, formatSlotTime, slotDateParts, slotDayKey } from "../lib/consultations";
 import { buildEventIcs, downloadIcs } from "../lib/calendar";
+import { SERVICE_CHOICES } from "../lib/services";
 
 // "Book a consultation" (Phase 5): a free video call with a GLOBENTRA advisor.
 // With a booking: when it is, the video link once the advisor adds it, add to calendar, cancel.
-// Without one: the free times by day; pick one, say what it is about, book.
+// Without one: choose the service (study, medical...), then a free time for it, the topic, book.
+// ?service=medical in the address chooses the service straight away (links from service pages).
 // Times are always in Bangladesh time (lib/consultations.js), as the advisor sets them.
 
 function YourConsultation({ c, onCancelled }) {
@@ -63,6 +66,7 @@ function YourConsultation({ c, onCancelled }) {
       </div>
       <div className="p-5">
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <div><dt className="text-ink-muted">{t("consult.serviceLabel")}</dt><dd className="font-medium text-ink">{t(`consult.service.${c.service || "study"}`)}</dd></div>
         <div><dt className="text-ink-muted">{t("consult.topicLabel")}</dt><dd className="font-medium text-ink">{t(`consult.topic.${c.topic}`)}</dd></div>
         {c.question && <div className="sm:col-span-2"><dt className="text-ink-muted">{t("consult.questionLabel")}</dt><dd className="whitespace-pre-line text-ink">{c.question}</dd></div>}
       </dl>
@@ -105,7 +109,7 @@ function YourConsultation({ c, onCancelled }) {
 }
 
 // The free times by day, then the short booking form for the chosen one.
-function BookATime({ slots, onBooked, onTaken }) {
+function BookATime({ service, slots, onBooked, onTaken }) {
   const { t, lang } = useLanguage();
   const [chosen, setChosen] = useState(null);
   const [topic, setTopic] = useState("");
@@ -118,7 +122,7 @@ function BookATime({ slots, onBooked, onTaken }) {
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-text">
           <CalendarX size={26} aria-hidden="true" />
         </span>
-        <h2 className="mt-4 text-xl font-semibold text-ink">{t("consult.noSlots")}</h2>
+        <h2 className="mt-4 text-xl font-semibold text-ink">{t("consult.noSlotsFor", { service: t(`consult.service.${service}`) })}</h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink-muted">
           {t("consult.noSlotsHint")} <Link to="/contact" className="font-semibold text-brand-text hover:underline">{t("consult.contact")}</Link>
         </p>
@@ -130,15 +134,15 @@ function BookATime({ slots, onBooked, onTaken }) {
     e.preventDefault();
     setState({ busy: true, error: "" });
     try {
-      await api(`/consultations/${chosen._id}/book`, { method: "POST", body: { topic, question: question.trim() } });
+      await api(`/consultations/${chosen._id}/book`, { method: "POST", body: { service, topic, question: question.trim() } });
       onBooked();
     } catch (err) {
       // Someone else was quicker: back to the (reloaded) list of free times, with a clear note.
-      if (err.code === "SLOT_TAKEN") {
+      if (err.code === "SLOT_TAKEN" || err.code === "WRONG_SERVICE") {
         setChosen(null);
         onTaken();
       }
-      setState({ busy: false, error: err.code === "SLOT_TAKEN" ? t("consult.taken") : err.message });
+      setState({ busy: false, error: err.code === "SLOT_TAKEN" ? t("consult.taken") : err.code === "WRONG_SERVICE" ? t("consult.wrongService") : err.message });
     }
   }
 
@@ -149,7 +153,7 @@ function BookATime({ slots, onBooked, onTaken }) {
         <fieldset className="mt-4">
           <legend className="text-sm font-medium text-ink">{t("consult.topicQuestion")}</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            {CONSULTATION_TOPICS.map((id) => {
+            {TOPICS_BY_SERVICE[service].map((id) => {
                 const Icon = TOPIC_ICONS[id];
                 return (
                   <label key={id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${topic === id ? "border-brand bg-brand-soft font-medium" : "border-line hover:border-brand-text"}`}>
@@ -214,26 +218,59 @@ function BookATime({ slots, onBooked, onTaken }) {
   );
 }
 
-const TOPIC_ICONS = { choosing: GraduationCap, funding: HandCoins, documents: FileText, visa: Plane, other: MessageCircle };
+const TOPIC_ICONS = {
+  choosing: GraduationCap, funding: HandCoins, documents: FileText, visa: Plane, other: MessageCircle,
+  hospital: Hospital, cost: Wallet, planning: MapIcon, tickets: Ticket, jobSearch: Search, cv: Briefcase,
+  positions: BookOpenCheck, research: Microscope, housing: House, settling: KeyRound,
+};
+const SERVICE_ICONS = Object.fromEntries(SERVICE_CHOICES.map((s) => [s.kind, s]));
+
+// Step 1: the six services as large buttons (one is always chosen; study by default).
+function ServicePicker({ service, onChange }) {
+  const { t } = useLanguage();
+  return (
+    <fieldset className="mb-6">
+      <legend className="font-sans text-lg font-semibold text-ink">{t("consult.serviceQuestion")}</legend>
+      <p className="text-sm text-ink-muted">{t("consult.serviceHint")}</p>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {CONSULTATION_SERVICES.map((id) => {
+          const { icon: Icon, tile } = SERVICE_ICONS[id];
+          const on = service === id;
+          return (
+            <label key={id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm transition focus-within:ring-2 focus-within:ring-brand ${on ? "border-brand bg-brand-soft font-semibold text-ink shadow-sm" : "border-line bg-surface text-ink hover:border-brand-text"}`}>
+              <input type="radio" name="service" value={id} checked={on} onChange={() => onChange(id)} className="sr-only" />
+              <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tile}`}><Icon size={18} /></span>
+              {t(`consult.service.${id}`)}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
 const PERKS = [[BadgeCheck, "consult.perkFree"], [Video, "consult.perkVideo"], [Clock, "consult.perkCancel"]];
 
 const PAST_TONE ={ done: "brand", missed: "warm", cancelled: "muted", booked: "muted" };
 
 export default function ConsultationsPage() {
   const { t, lang, n } = useLanguage();
+  const [params, setParams] = useSearchParams();
+  const service = CONSULTATION_SERVICES.includes(params.get("service")) ? params.get("service") : "study";
+  const chooseService = (id) => setParams(id === "study" ? {} : { service: id }, { replace: true });
   const [reloadKey, setReloadKey] = useState(0);
-  const [result, setResult] = useState({ key: -1, mine: null, slots: [], error: "" });
+  const loadKey = `${service}|${reloadKey}`;
+  const [result, setResult] = useState({ key: "", service: "", mine: null, slots: [], error: "" });
   const [notice, setNotice] = useState("");
-  const loading = result.key !== reloadKey;
+  const loading = result.key !== loadKey;
   const reload = () => setReloadKey((k) => k + 1);
 
   useEffect(() => {
     let ignore = false;
-    Promise.all([api("/consultations/mine"), api("/consultations/slots")])
-      .then(([mine, open]) => { if (!ignore) setResult({ key: reloadKey, mine, slots: open.slots, error: "" }); })
-      .catch((err) => { if (!ignore) setResult((r) => ({ ...r, key: reloadKey, error: err.message })); });
+    Promise.all([api("/consultations/mine"), api(`/consultations/slots?service=${service}`)])
+      .then(([mine, open]) => { if (!ignore) setResult({ key: loadKey, service, mine, slots: open.slots, error: "" }); })
+      .catch((err) => { if (!ignore) setResult((r) => ({ ...r, key: loadKey, error: err.message })); });
     return () => { ignore = true; };
-  }, [reloadKey]);
+  }, [loadKey, service]);
 
   const upcoming = result.mine?.upcoming;
   const past = result.mine?.past || [];
@@ -284,7 +321,12 @@ export default function ConsultationsPage() {
         ) : upcoming ? (
           <YourConsultation key={upcoming._id} c={upcoming} onCancelled={() => { setNotice(t("consult.cancelled")); reload(); }} />
         ) : result.mine ? (
-          <BookATime slots={result.slots} onBooked={() => { setNotice(t("consult.booked")); reload(); }} onTaken={reload} />
+          <>
+            <ServicePicker service={service} onChange={chooseService} />
+            {result.service !== service ? <div className="h-40 animate-pulse rounded-2xl bg-line" aria-busy="true" /> : (
+              <BookATime key={service} service={service} slots={result.slots} onBooked={() => { setNotice(t("consult.booked")); reload(); }} onTaken={reload} />
+            )}
+          </>
         ) : null}
       </div>
 
@@ -297,7 +339,7 @@ export default function ConsultationsPage() {
                 <p className="flex flex-wrap items-center gap-2 text-ink">
                   {formatSlot(c.startsAt, lang)} <Badge tone={PAST_TONE[c.status] || "muted"}>{t(`consult.status.${c.status}`)}</Badge>
                 </p>
-                <p className="text-xs text-ink-muted">{c.topic && t(`consult.topic.${c.topic}`)}{c.cancelReason && <> · {t("consult.reasonGiven", { reason: c.cancelReason })}</>}</p>
+                <p className="text-xs text-ink-muted">{t(`consult.service.${c.service || "study"}`)}{c.topic && <> · {t(`consult.topic.${c.topic}`)}</>}{c.cancelReason && <> · {t("consult.reasonGiven", { reason: c.cancelReason })}</>}</p>
               </li>
             ))}
           </ul>

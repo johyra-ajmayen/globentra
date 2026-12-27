@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CONSULTATION_TOPICS } from "../models/consultation.js";
+import { CONSULTATION_SERVICES, CONSULTATION_TOPICS, TOPICS_BY_SERVICE } from "../models/consultation.js";
 import { isCalendarDate, isTime } from "../utils/timeZones.js";
 
 // Consultations (Phase 5). Times are typed in Bangladesh time by the admin.
@@ -14,14 +14,20 @@ export const createSlotsSchema = z
     from: time,
     to: time,
     minutes: z.coerce.number({ error: "Choose a slot length" }).int().min(15, "Slots are at least 15 minutes").max(120, "Slots are at most 2 hours"),
+    // "" = these times are for any service.
+    service: z.enum([...CONSULTATION_SERVICES, ""], { error: "Choose a valid service" }).optional().default(""),
   })
   .refine((d) => d.from < d.to, { message: "The end time must be after the start time", path: ["to"] });
 
 // Student: what the consultation is about.
-export const bookSchema = z.object({
-  topic: z.enum(CONSULTATION_TOPICS, { error: "Choose a topic" }),
-  question: z.string().trim().max(1000, "Please keep your question under 1 000 characters").optional().default(""),
-});
+// The service defaults to study, which is what every booking was before services were added.
+export const bookSchema = z
+  .object({
+    service: z.enum(CONSULTATION_SERVICES, { error: "Choose what the consultation is for" }).optional().default("study"),
+    topic: z.enum(CONSULTATION_TOPICS, { error: "Choose a topic" }),
+    question: z.string().trim().max(1000, "Please keep your question under 1 000 characters").optional().default(""),
+  })
+  .refine((d) => TOPICS_BY_SERVICE[d.service].includes(d.topic), { message: "Choose a topic for this service", path: ["topic"] });
 
 // Admin: add/change the video link, mark done or missed, or cancel with a reason.
 export const adminUpdateSchema = z

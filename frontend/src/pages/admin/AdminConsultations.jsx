@@ -3,11 +3,13 @@ import { CalendarPlus, CheckCircle2, Mail, Trash2, Video, XCircle, UserX } from 
 import { api } from "../../lib/api";
 import Badge from "../../components/Badge";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import { TOPIC_LABELS, clockLabel, formatSlot, previewSlots } from "../../lib/consultations";
+import { CONSULTATION_SERVICES, SERVICE_LABELS, TOPIC_LABELS, clockLabel, formatSlot, previewSlots } from "../../lib/consultations";
 
 // Admin -> Consultations (Phase 5): free video consultations with students.
 // 1. Open free times (Bangladesh time). 2. Students book them. 3. Add the video link: the student
 // gets it by email. 4. Afterwards mark it done or missed. Cancelling tells the student why.
+// Each booking says which service it is for (study, medical...); times can be kept for one service,
+// and the list can be narrowed to one service.
 
 const VIEWS = [
   { id: "upcoming", label: "Upcoming bookings" },
@@ -20,7 +22,7 @@ const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dha
 
 // "Add free times": date + from/to + slot length, with a preview of the times it makes.
 function AddSlots({ onAdded }) {
-  const [form, setForm] = useState({ date: "", from: "16:00", to: "18:00", minutes: "30" });
+  const [form, setForm] = useState({ date: "", from: "16:00", to: "18:00", minutes: "30", service: "" });
   const [state, setState] = useState({ busy: false, error: "", done: "" });
   const preview = previewSlots(form.from, form.to, form.minutes);
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -44,7 +46,7 @@ function AddSlots({ onAdded }) {
         <CalendarPlus size={17} aria-hidden="true" className="text-brand-text" /> Add free times
       </h2>
       <p className="mt-0.5 text-xs text-ink-muted">In Bangladesh time. Students can book a time from 2 hours before it starts.</p>
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
         <label className="text-sm font-medium text-ink">Date
           <input type="date" required min={today()} value={form.date} onChange={set("date")} className={field} />
         </label>
@@ -57,6 +59,12 @@ function AddSlots({ onAdded }) {
         <label className="text-sm font-medium text-ink">Each consultation
           <select value={form.minutes} onChange={set("minutes")} className={field}>
             {LENGTHS.map((m) => <option key={m} value={m}>{m} minutes</option>)}
+          </select>
+        </label>
+        <label className="text-sm font-medium text-ink">For
+          <select value={form.service} onChange={set("service")} className={field}>
+            <option value="">Any service</option>
+            {CONSULTATION_SERVICES.map((id) => <option key={id} value={id}>{SERVICE_LABELS[id]} only</option>)}
           </select>
         </label>
       </div>
@@ -110,8 +118,9 @@ function LinkField({ consultation, onSaved }) {
 
 export default function AdminConsultations() {
   const [view, setView] = useState("upcoming");
+  const [service, setService] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const loadKey = `${view}|${reloadKey}`;
+  const loadKey = `${view}|${service}|${reloadKey}`;
   const [result, setResult] = useState({ key: "", data: null, error: "" });
   const [busyId, setBusyId] = useState("");
   const [actionError, setActionError] = useState("");
@@ -122,15 +131,15 @@ export default function AdminConsultations() {
 
   useEffect(() => {
     let ignore = false;
-    api(`/admin/consultations?view=${view}`)
+    api(`/admin/consultations?view=${view}${service ? `&service=${service}` : ""}`)
       .then((data) => { if (!ignore) setResult({ key: loadKey, data, error: "" }); })
       .catch((err) => { if (!ignore) setResult((r) => ({ key: loadKey, data: r.data, error: err.message })); });
     return () => { ignore = true; };
-  }, [loadKey, view]);
+  }, [loadKey, view, service]);
 
   const loading = result.key !== loadKey;
   const data = result.data;
-  const items = data?.view === view ? data.consultations : [];
+  const items = data?.view === view && (data.service || "") === service ? data.consultations : [];
 
   async function act(c, body) {
     setActionError("");
@@ -176,6 +185,15 @@ export default function AdminConsultations() {
         </p>
       )}
 
+      <div role="group" aria-label="Service" className="mb-3 flex flex-wrap gap-2">
+        {["", ...CONSULTATION_SERVICES].map((id) => (
+          <button key={id || "all"} type="button" aria-pressed={service === id} onClick={() => setService(id)}
+            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${service === id ? "border-brand bg-brand-soft text-brand-text" : "border-line bg-surface text-ink-muted hover:border-brand-text"}`}>
+            {id ? SERVICE_LABELS[id] : "All services"}
+            {id && data?.byService?.[id] > 0 && <span className="ml-1 rounded-full bg-brand px-1.5 text-[11px] text-white tabular-nums">{data.byService[id]}</span>}
+          </button>
+        ))}
+      </div>
       <div role="group" aria-label="Show" className="mb-4 flex flex-wrap gap-2">
         {VIEWS.map((v) => (
           <button key={v.id} type="button" aria-pressed={view === v.id} onClick={() => setView(v.id)}
@@ -219,6 +237,9 @@ export default function AdminConsultations() {
                       {formatSlot(c.startsAt)} <span className="font-normal text-ink-muted">· {c.durationMinutes} min</span>
                       {(past || c.status !== "open") && <Badge tone={tone}>{label}</Badge>}
                       {c.status === "booked" && !c.meetingLink && <Badge tone="warm">Needs link</Badge>}
+                      {c.status === "open"
+                        ? c.forService && <Badge tone="muted">{SERVICE_LABELS[c.forService]} only</Badge>
+                        : <Badge tone="brand">{SERVICE_LABELS[c.service || "study"]}</Badge>}
                     </p>
                     {c.student ? (
                       <p className="mt-0.5 text-xs text-ink-muted">

@@ -22,7 +22,7 @@ export const tellBooked = (c, student) =>
     notifyAdmins({
       type: "consultation",
       title: (t, lang) => t("admin.consult.booked.title", { date: when(c)(t, lang) }),
-      message: (t) => t("admin.consult.booked.message", { name: student.fullName, topic: t(`consult.topic.${c.topic}`) }),
+      message: (t) => t("admin.consult.booked.message", { name: student.fullName, topic: t(`consult.topic.${c.topic}`), service: t(`consult.service.${c.service || "study"}`) }),
       link: "/admin/consultations",
     }),
   ]);

@@ -30,10 +30,31 @@ describe("Book a consultation", () => {
     await user.type(screen.getByLabelText("Your question (optional)"), "Which scholarships fit me?");
     await user.click(screen.getByRole("button", { name: "Book this time" }));
 
-    await waitFor(() => expect(sent(fake, "POST", "/consultations/sl1/book")[0]?.body).toEqual({ topic: "funding", question: "Which scholarships fit me?" }));
+    await waitFor(() => expect(sent(fake, "POST", "/consultations/sl1/book")[0]?.body).toEqual({ service: "study", topic: "funding", question: "Which scholarships fit me?" }));
     expect(await screen.findByText(/^Booked!/)).toHaveAttribute("role", "status");
     expect(screen.getByRole("heading", { name: "Your consultation" })).toBeInTheDocument();
     expect(screen.getByText(/add the video call link here before the call/)).toBeInTheDocument();
+  });
+
+  it("choosing a service shows its times and its own topics, and books for that service", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/consultations", student, {
+      routes: { "POST /consultations/sl1/book": { status: 201, body: { consultation: { ...booking, service: "medical", topic: "hospital" } } } },
+    });
+    await user.click(await screen.findByRole("radio", { name: "Medical treatment" }));
+    await waitFor(() => expect(fake.calls.some((c) => c.url.includes("/consultations/slots?service=medical"))).toBe(true));
+    await user.click((await screen.findAllByRole("button", { name: /^Choose / }))[0]);
+    // Medical topics instead of the study ones.
+    expect(screen.getByRole("radio", { name: "Choosing a hospital or doctor" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Scholarships and funding" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Choosing a hospital or doctor" }));
+    await user.click(screen.getByRole("button", { name: "Book this time" }));
+    await waitFor(() => expect(sent(fake, "POST", "/consultations/sl1/book")[0]?.body).toEqual({ service: "medical", topic: "hospital", question: "" }));
+  });
+
+  it("a link with ?service=travel opens with travel chosen", async () => {
+    await renderApp("/consultations?service=travel", student);
+    expect(await screen.findByRole("radio", { name: "Travel" })).toBeChecked();
   });
 
   it("if someone else was quicker, goes back to the free times with a clear note", async () => {
@@ -81,7 +102,7 @@ describe("Book a consultation", () => {
         "GET /consultations/mine": { body: { upcoming: null, past: [{ ...booking, _id: "cs9", status: "cancelled", cancelReason: "The advisor is ill" }] } },
       },
     });
-    expect(await screen.findByText("No free times right now.")).toBeInTheDocument();
+    expect(await screen.findByText("No free times for Study abroad right now")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "send us a message" })).toHaveAttribute("href", "/contact");
     const past = screen.getByRole("heading", { name: "Earlier consultations" }).closest("section");
     expect(within(past).getByText("Cancelled")).toBeInTheDocument();

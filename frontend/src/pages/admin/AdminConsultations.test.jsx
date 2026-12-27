@@ -24,7 +24,30 @@ describe("Admin consultations", () => {
     await user.type(date, "2027-01-09");
     await user.click(screen.getByRole("button", { name: "Add these times" }));
     expect(await screen.findByText("Added 3 free times (1 already existed).")).toBeInTheDocument();
-    expect(sent(fake, "POST", "/admin/consultations")[0].body).toEqual({ date: "2027-01-09", from: "16:00", to: "18:00", minutes: 60 });
+    expect(sent(fake, "POST", "/admin/consultations")[0].body).toEqual({ date: "2027-01-09", from: "16:00", to: "18:00", minutes: 60, service: "" });
+  });
+
+  it("filters by service and keeps new times for one service", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/admin/consultations", admin, {
+      routes: {
+        "GET /admin/consultations": ({ url }) => ({ body: {
+          view: "upcoming", service: url.includes("service=medical") ? "medical" : "",
+          consultations: [{ ...consultation, service: "medical", topic: "hospital" }],
+          counts: { upcoming: 1, open: 0, needsLink: 0 }, byService: { study: 0, medical: 1, travel: 0, jobs: 0, academic: 0, relocation: 0 },
+        } }),
+        "POST /admin/consultations": { status: 201, body: { created: 2, skipped: 0 } },
+      },
+    });
+    expect(await screen.findByText("Choosing a hospital or doctor", { exact: false })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Medical treatment/ }));
+    expect(screen.getByRole("button", { name: /^Medical treatment/ })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(fake.calls.some((c) => c.url.includes("service=medical"))).toBe(true));
+
+    await user.selectOptions(screen.getByLabelText("For"), "medical");
+    await user.type(screen.getByLabelText("Date"), "2027-01-09");
+    await user.click(screen.getByRole("button", { name: "Add these times" }));
+    await waitFor(() => expect(sent(fake, "POST", "/admin/consultations")[0]?.body.service).toBe("medical"));
   });
 
   it("shows a booking that needs its link; saving the link sends it to the student", async () => {

@@ -70,7 +70,7 @@ test("students see only free future times (2+ hours ahead); the admin area is cl
   const res = await as(student).get("/api/consultations/slots");
   assert.equal(res.status, 200);
   assert.deepEqual(res.body.slots.map((s) => s._id), [String(free._id)]);
-  assert.deepEqual(Object.keys(res.body.slots[0]).sort(), ["_id", "durationMinutes", "startsAt"]); // nothing about others
+  assert.deepEqual(Object.keys(res.body.slots[0]).sort(), ["_id", "durationMinutes", "forService", "startsAt"]); // nothing about others
 
   assert.equal((await request(app).get("/api/consultations/slots")).status, 401);
   assert.equal((await as(student).get("/api/admin/consultations")).status, 403);
@@ -103,6 +103,56 @@ test("booking: confirmation email + admin notice, one upcoming booking per stude
   const mine = await as(student).get("/api/consultations/mine");
   assert.equal(mine.body.upcoming._id, String(a._id));
   assert.equal(mine.body.upcoming.question, "Which scholarships fit a 3.4 CGPA?");
+});
+
+test("services: times kept for one service, topics that fit the service, admin filters and counts", async () => {
+  const admin = await createUser({ role: "admin" });
+  const [first, second] = [await createUser(), await createUser()];
+  const date = dhakaDate(3);
+  assert.equal((await as(admin).post("/api/admin/consultations", { date, from: "16:00", to: "17:00", minutes: 30, service: "medical" })).status, 201);
+  assert.equal((await as(admin).post("/api/admin/consultations", { date, from: "18:00", to: "18:30", minutes: 30 })).status, 201);
+  assert.equal((await as(admin).post("/api/admin/consultations", { date, from: "19:00", to: "19:30", minutes: 30, service: "spa" })).status, 400);
+
+  // A student looking for study help sees only the "any service" time.
+  const forStudy = await as(first).get("/api/consultations/slots?service=study");
+  assert.equal(forStudy.body.slots.length, 1);
+  assert.equal(forStudy.body.slots[0].forService, "");
+  const forMedical = (await as(first).get("/api/consultations/slots?service=medical")).body.slots;
+  assert.equal(forMedical.length, 3);
+  const medicalOnly = forMedical.find((s) => s.forService === "medical");
+
+  // A medical time cannot be booked for studying; a study topic does not fit a medical booking.
+  const wrong = await as(first).post(`/api/consultations/${medicalOnly._id}/book`, { service: "study", topic: "visa" });
+  assert.equal(wrong.status, 409);
+  assert.equal(wrong.body.code, "WRONG_SERVICE");
+  assert.match((await as(first).post(`/api/consultations/${medicalOnly._id}/book`, { service: "medical", topic: "funding" })).body.message, /topic for this service/);
+
+  const ok = await as(first).post(`/api/consultations/${medicalOnly._id}/book`, { service: "medical", topic: "hospital", question: "Knee surgery in Chennai" });
+  assert.equal(ok.status, 201);
+  assert.equal(ok.body.consultation.service, "medical");
+  const note = await Notification.findOne({ user: admin.user._id, type: "consultation" }).lean();
+  assert.match(note.message, /choosing a hospital or doctor \(medical treatment\)/);
+
+  // No service sent (older app): it counts as study.
+  const anyTime = forStudy.body.slots[0];
+  const old = await as(second).post(`/api/consultations/${anyTime._id}/book`, { topic: "funding" });
+  assert.equal(old.body.consultation.service, "study");
+
+  const all = await as(admin).get("/api/admin/consultations?view=upcoming");
+  assert.equal(all.body.counts.upcoming, 2);
+  assert.equal(all.body.byService.medical, 1);
+  assert.equal(all.body.byService.study, 1);
+  const medical = await as(admin).get("/api/admin/consultations?view=upcoming&service=medical");
+  assert.equal(medical.body.consultations.length, 1);
+  assert.equal(medical.body.counts.upcoming, 1);
+  assert.equal((await as(admin).get("/api/admin/consultations?view=open&service=travel")).body.consultations.length, 0);
+  assert.equal((await as(admin).get("/api/admin/consultations?view=open&service=medical")).body.consultations.length, 1);
+
+  // Cancelling gives the time back to its service, with the booking's service cleared.
+  await as(first).post(`/api/consultations/${medicalOnly._id}/cancel`);
+  const back = await Consultation.findById(medicalOnly._id).lean();
+  assert.equal(back.forService, "medical");
+  assert.equal(back.service, "");
 });
 
 test("two students clicking the same time at once: exactly one gets it", async () => {

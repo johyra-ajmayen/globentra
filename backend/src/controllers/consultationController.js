@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Consultation from "../models/consultation.js";
+import Consultation, { CONSULTATION_SERVICES } from "../models/consultation.js";
 import { MAX_SLOTS_PER_REQUEST, adminUpdateSchema, bookSchema, createSlotsSchema } from "../validators/consultationValidators.js";
 import { BANGLADESH_TIME_ZONE, zonedToUtc } from "../utils/timeZones.js";
 import { audit } from "../utils/audit.js";
@@ -19,21 +19,25 @@ export const NOTICE_HOURS = 2;
 const upcomingSince = (now) => new Date(now.getTime() - 2 * HOUR);
 
 // What a student sees of their own consultation (nothing about who else booked what).
-const STUDENT_FIELDS = "startsAt durationMinutes status topic question meetingLink cancelReason";
+const STUDENT_FIELDS = "startsAt durationMinutes status service topic question meetingLink cancelReason";
+const asService = (value) => (CONSULTATION_SERVICES.includes(text(value)) ? text(value) : "");
 
 // ================= students =================
 
-// GET /api/consultations/slots -> the free times from 2 hours from now, for the next 60 days.
+// GET /api/consultations/slots?service=medical -> the free times from 2 hours from now, for the
+// next 60 days. With a service: only the times open to that service (its own and "any service").
 export const listOpenSlots = async (req, res) => {
   try {
     const now = Date.now();
+    const service = asService(req.query.service);
     const slots = await Consultation.find({
       status: "open",
       startsAt: { $gt: new Date(now + NOTICE_HOURS * HOUR), $lte: new Date(now + 60 * DAY) },
+      ...(service ? { forService: { $in: ["", service] } } : {}),
     })
       .sort({ startsAt: 1 })
       .limit(200)
-      .select("startsAt durationMinutes")
+      .select("startsAt durationMinutes forService")
       .lean();
     res.json({ slots });
   } catch (error) {
@@ -63,7 +67,7 @@ const hasUpcoming = (userId, now, exceptId = null) =>
     ...(exceptId ? { _id: { $ne: exceptId } } : {}),
   });
 
-// POST /api/consultations/:id/book  { topic, question }
+// POST /api/consultations/:id/book  { service, topic, question }
 export const bookSlot = async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid time slot" });
@@ -78,12 +82,16 @@ export const bookSlot = async (req, res) => {
     // ONE atomic step: only a slot that is still open (and far enough ahead) becomes yours, so two
     // students clicking the same time at the same moment cannot both get it.
     const booked = await Consultation.findOneAndUpdate(
-      { _id: req.params.id, status: "open", startsAt: { $gt: new Date(now.getTime() + NOTICE_HOURS * HOUR) } },
-      { $set: { status: "booked", student: req.user._id, topic: parsed.data.topic, question: parsed.data.question, bookedAt: now, meetingLink: "", cancelReason: "" } },
+      // A time opened for one service can only be booked for that service.
+      { _id: req.params.id, status: "open", forService: { $in: ["", parsed.data.service] }, startsAt: { $gt: new Date(now.getTime() + NOTICE_HOURS * HOUR) } },
+      { $set: { status: "booked", student: req.user._id, service: parsed.data.service, topic: parsed.data.topic, question: parsed.data.question, bookedAt: now, meetingLink: "", cancelReason: "" } },
       { returnDocument: "after" }
     );
     if (!booked) {
-      const exists = await Consultation.exists({ _id: req.params.id });
+      const exists = await Consultation.findById(req.params.id).select("status forService").lean();
+      if (exists?.status === "open" && exists.forService && exists.forService !== parsed.data.service) {
+        return res.status(409).json({ message: "This time is kept for another service. Please choose another time.", code: "WRONG_SERVICE" });
+      }
       return exists
         ? res.status(409).json({ message: "Sorry, this time was just taken or is no longer available. Please choose another.", code: "SLOT_TAKEN" })
         : res.status(404).json({ message: "Time slot not found" });
@@ -91,7 +99,7 @@ export const bookSlot = async (req, res) => {
 
     // Two bookings sent at the same moment by the same student: keep only the first.
     if (await hasUpcoming(req.user._id, now, booked._id)) {
-      await Consultation.updateOne({ _id: booked._id, student: req.user._id }, { $set: { status: "open", student: null, topic: "", question: "", bookedAt: null } });
+      await Consultation.updateOne({ _id: booked._id, student: req.user._id }, { $set: { status: "open", student: null, service: "", topic: "", question: "", bookedAt: null } });
       return res.status(409).json({ message: "You already have a consultation booked. Cancel it first to choose another time.", code: "ALREADY_BOOKED" });
     }
 
@@ -110,7 +118,7 @@ export const cancelMine = async (req, res) => {
     const now = new Date();
     const before = await Consultation.findOneAndUpdate(
       { _id: req.params.id, student: req.user._id, status: "booked", startsAt: { $gt: new Date(now.getTime() + NOTICE_HOURS * HOUR) } },
-      { $set: { status: "open", student: null, topic: "", question: "", meetingLink: "", bookedAt: null } }
+      { $set: { status: "open", student: null, service: "", topic: "", question: "", meetingLink: "", bookedAt: null } }
     );
     if (!before) {
       const mine = await Consultation.findOne({ _id: req.params.id, student: req.user._id, status: "booked" }).select("_id").lean();
@@ -140,19 +148,32 @@ const VIEWS = {
   }),
 };
 
-// GET /api/admin/consultations?view=upcoming|open|past
+// Only one service: bookings made for it, and free times open to it (its own and "any").
+const serviceFilter = (view, service) => {
+  if (!service) return {};
+  return view === "open" ? { forService: { $in: ["", service] } } : { service };
+};
+
+// GET /api/admin/consultations?view=upcoming|open|past&service=medical
+// counts: for the chosen service (or all); byService: upcoming bookings per service, for the chips.
 export const adminList = async (req, res) => {
   try {
     const now = new Date();
     const view = VIEWS[text(req.query.view)] ? text(req.query.view) : "upcoming";
+    const service = asService(req.query.service);
     const { filter, sort } = VIEWS[view](now);
-    const [consultations, upcoming, open, needsLink] = await Promise.all([
-      Consultation.find(filter).sort(sort).limit(100).populate("student", "fullName email").lean(),
-      Consultation.countDocuments(VIEWS.upcoming(now).filter),
-      Consultation.countDocuments(VIEWS.open(now).filter),
-      Consultation.countDocuments({ ...VIEWS.upcoming(now).filter, meetingLink: "" }),
+    const upcomingFilter = { ...VIEWS.upcoming(now).filter, ...serviceFilter("upcoming", service) };
+    const [consultations, upcoming, open, needsLink, perService] = await Promise.all([
+      Consultation.find({ ...filter, ...serviceFilter(view, service) }).sort(sort).limit(100).populate("student", "fullName email").lean(),
+      Consultation.countDocuments(upcomingFilter),
+      Consultation.countDocuments({ ...VIEWS.open(now).filter, ...serviceFilter("open", service) }),
+      Consultation.countDocuments({ ...upcomingFilter, meetingLink: "" }),
+      Consultation.aggregate([{ $match: VIEWS.upcoming(now).filter }, { $group: { _id: "$service", count: { $sum: 1 } } }]),
     ]);
-    res.json({ consultations, view, counts: { upcoming, open, needsLink } });
+    // Bookings from before services existed have no service: they were all about studying.
+    const byService = Object.fromEntries(CONSULTATION_SERVICES.map((s) => [s, 0]));
+    for (const row of perService) byService[row._id || "study"] += row.count;
+    res.json({ consultations, view, service, counts: { upcoming, open, needsLink }, byService });
   } catch (error) {
     console.error("Admin list consultations error:", error.message);
     res.status(500).json({ message: "Could not load the consultations" });
@@ -170,7 +191,7 @@ export function slotTimes({ date, from, to, minutes }) {
   return starts;
 }
 
-// POST /api/admin/consultations  { date, from, to, minutes }
+// POST /api/admin/consultations  { date, from, to, minutes, service? ("" = any service) }
 export const adminCreateSlots = async (req, res) => {
   try {
     const parsed = createSlotsSchema.safeParse(req.body ?? {});
@@ -190,8 +211,8 @@ export const adminCreateSlots = async (req, res) => {
     );
     const fresh = starts.filter((s) => !taken.has(s.getTime()));
     if (fresh.length) {
-      await Consultation.insertMany(fresh.map((startsAt) => ({ startsAt, durationMinutes: parsed.data.minutes, createdBy: req.user._id })));
-      await audit(req, { action: "consultation.slots", targetType: "consultation", summary: `Opened ${fresh.length} consultation time(s) on ${parsed.data.date}` });
+      await Consultation.insertMany(fresh.map((startsAt) => ({ startsAt, durationMinutes: parsed.data.minutes, forService: parsed.data.service, createdBy: req.user._id })));
+      await audit(req, { action: "consultation.slots", targetType: "consultation", summary: `Opened ${fresh.length} consultation time(s) on ${parsed.data.date}${parsed.data.service ? ` for ${parsed.data.service}` : ""}` });
     }
     res.status(201).json({ created: fresh.length, skipped: starts.length - fresh.length });
   } catch (error) {
