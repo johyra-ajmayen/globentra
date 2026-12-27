@@ -35,6 +35,14 @@ export const teamMessageSchema = z.object({
   body: messageBody,
   askCustomer: z.preprocess((v) => (v === "true" ? true : v === "false" ? false : v), z.boolean().optional().default(false)),
 });
+// Admin checking a staff member's message: approve (optionally with corrected text) or return it.
+export const approveMessageSchema = z.object({ body: messageBody.optional() });
+export const returnMessageSchema = z.object({ note: z.string().trim().min(2, "Tell the staff member what to change").max(1000, "Please keep the note under 1,000 characters") });
+// Staff correcting a returned (or waiting) message: it goes back to the admin.
+export const editMessageSchema = z.object({
+  body: messageBody,
+  askCustomer: z.boolean().optional(),
+});
 export const enquiryNoteSchema = z.object({ body: z.string().trim().min(2, "Please write a note").max(2000, "Note is too long (max 2,000 characters)") });
 
 // Admin: change the status (with a reason for the record), the next step or who handles it.

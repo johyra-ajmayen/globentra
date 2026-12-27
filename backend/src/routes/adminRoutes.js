@@ -19,7 +19,7 @@ import { adminCreateSlots, adminDeleteSlot, adminList as adminConsultations, adm
 import { adminAddQuestion, adminDeleteQuestion, adminListQuestions, adminUpdateQuestion } from "../controllers/interviewController.js";
 import { getAiSettings, testAiChat, updateAiSettings } from "../controllers/aiSettingsController.js";
 import { adminCreateOption, adminCreatePackage, adminDeleteOption, adminDeletePackage, adminListOptions, adminListPackages, adminUpdateOption, adminUpdatePackage } from "../controllers/serviceController.js";
-import { adminAddNote, adminDeleteInterest, adminGetEnquiry, adminListWaitlist, adminSendMessage, adminEnquiryFileLink, adminSetQuote, adminUpdateInterest, adminWithdrawQuote } from "../controllers/enquiryController.js";
+import { adminAddNote, adminApproveMessage, adminDeleteInterest, adminEditPendingMessage, adminReturnMessage, adminWithdrawPendingMessage, adminGetEnquiry, adminListWaitlist, adminSendMessage, adminEnquiryFileLink, adminSetQuote, adminUpdateInterest, adminWithdrawQuote } from "../controllers/enquiryController.js";
 import { adminGetTicket, adminListTickets, adminReply as adminReplyTicket, adminSetStatus as adminSetTicketStatus } from "../controllers/supportController.js";
 import {
   imageUploadHandler,
@@ -71,7 +71,9 @@ const team = [protect, teamOnly];
 router.get("/service-waitlist", ...team, adminListWaitlist);
 router.get("/service-waitlist/:id", ...team, adminGetEnquiry);
 router.patch("/service-waitlist/:id", ...team, adminUpdateInterest);           // status (with a reason), next step, who handles it
-router.post("/service-waitlist/:id/messages", ...team, adminSendMessage);      // a message the customer sees (+ optional file)
+router.post("/service-waitlist/:id/messages", ...team, adminSendMessage);      // a message the customer sees (+ optional file); staff: after an admin's check
+router.patch("/service-waitlist/:id/messages/:messageId", ...team, adminEditPendingMessage);     // correct a message not sent yet (goes back for a check)
+router.delete("/service-waitlist/:id/messages/:messageId", ...team, adminWithdrawPendingMessage); // withdraw a message not sent yet
 router.get("/service-waitlist/:id/files/:messageId/link", ...team, adminEnquiryFileLink); // a file sent with a message
 router.post("/service-waitlist/:id/notes", ...team, adminAddNote);             // a note only the team sees
 router.put("/service-waitlist/:id/quote", ...team, adminSetQuote);             // send an estimate/quote in taka
@@ -207,6 +209,9 @@ router.post("/support/:id/messages", adminReplyTicket);
 router.patch("/support/:id", adminSetTicketStatus);
 // Services (Phase 6): deleting a request (admins only; the team routes are at the top) and options
 router.delete("/service-waitlist/:id", adminDeleteInterest);
+// Checking staff work: send a staff member's message to the customer, or return it with a note.
+router.post("/service-waitlist/:id/messages/:messageId/approve", adminApproveMessage);
+router.post("/service-waitlist/:id/messages/:messageId/return", adminReturnMessage);
 router.get("/service-packages", adminListPackages);
 router.post("/service-packages", adminCreatePackage);
 router.patch("/service-packages/:id", adminUpdatePackage);

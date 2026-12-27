@@ -18,6 +18,7 @@ const STEP_ICONS = { done: CheckCircle2, current: CircleDot, skipped: MinusCircl
 // One service enquiry ("case") for an admin: who asked and what, the conversation with the
 // customer, private notes (only the team sees them), status with a reason, the next step the
 // customer sees, who handles it, and an estimate in taka the customer accepts or declines.
+// Staff members' messages are checked by an admin before the customer sees them (ReviewBox).
 // Backend: controllers/enquiryController.js. Admin pages stay in English.
 
 // A file sent with a message: opened through a short-lived private link (the opening is logged).
@@ -50,6 +51,81 @@ const whatsappLink = (phone) => {
   const d = phone.replace(/\D/g, "");
   return `https://wa.me/${d.startsWith("0") ? `88${d}` : d}`;
 };
+
+// A staff message that is not sent yet. Admins: send it (as written or corrected), or return it
+// with a note. The writer: correct a returned message (it goes back for a check), or withdraw it.
+function ReviewBox({ caseId, message, isAdmin, isAuthor, busy, act }) {
+  const [mode, setMode] = useState(""); // "" | "edit" | "return"
+  const [text, setText] = useState(message.body);
+  const [note, setNote] = useState("");
+  const base = `/admin/service-waitlist/${caseId}/messages/${message._id}`;
+  const waiting = message.review === "waiting";
+  const field = "mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink";
+  const small = "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-60";
+  const done = () => setMode("");
+
+  return (
+    <div className="mt-2 rounded-lg border border-warm bg-warm/20 p-3">
+      <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-ink">
+        <Badge tone="warm">{waiting ? "Waiting for admin check" : "Returned for changes"}</Badge>
+        <span className="font-normal text-ink-muted">The customer does not see this yet.</span>
+      </p>
+      {!waiting && message.reviewNote && (
+        <p className="mt-2 text-sm text-ink"><span className="font-semibold">Admin's note{message.reviewedBy?.fullName ? ` (${message.reviewedBy.fullName})` : ""}:</span> {message.reviewNote}</p>
+      )}
+
+      {mode === "edit" && (
+        <form className="mt-2" onSubmit={(e) => {
+          e.preventDefault();
+          act(`review-${message._id}`, isAdmin && waiting ? `${base}/approve` : base,
+            isAdmin && waiting ? { method: "POST", body: { body: text.trim() } } : { method: "PATCH", body: { body: text.trim() } }, done);
+        }}>
+          <label htmlFor={`edit-${message._id}`} className="text-xs font-medium text-ink">{isAdmin && waiting ? "Correct the text, then send it" : "Your corrected message"}</label>
+          <textarea id={`edit-${message._id}`} rows={4} required minLength={2} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} className={field} />
+          <div className="mt-2 flex gap-2">
+            <button type="submit" disabled={busy} className={`${small} bg-brand text-white hover:bg-brand-hover`}>
+              <Send size={13} aria-hidden="true" /> {isAdmin && waiting ? "Send corrected message" : "Send for check again"}
+            </button>
+            <button type="button" onClick={done} className={`${small} text-ink-muted hover:bg-line`}>Cancel</button>
+          </div>
+        </form>
+      )}
+
+      {mode === "return" && (
+        <form className="mt-2" onSubmit={(e) => { e.preventDefault(); act(`review-${message._id}`, `${base}/return`, { method: "POST", body: { note: note.trim() } }, done); }}>
+          <label htmlFor={`note-${message._id}`} className="text-xs font-medium text-ink">What should change? (the staff member sees this)</label>
+          <textarea id={`note-${message._id}`} rows={2} required minLength={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className={field} />
+          <div className="mt-2 flex gap-2">
+            <button type="submit" disabled={busy} className={`${small} bg-ink text-surface hover:opacity-90`}>Return with note</button>
+            <button type="button" onClick={done} className={`${small} text-ink-muted hover:bg-line`}>Cancel</button>
+          </div>
+        </form>
+      )}
+
+      {!mode && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {isAdmin && waiting && (
+            <>
+              <button type="button" disabled={busy} onClick={() => act(`review-${message._id}`, `${base}/approve`, { method: "POST", body: {} })} className={`${small} bg-brand text-white hover:bg-brand-hover`}>
+                <CheckCircle2 size={13} aria-hidden="true" /> Approve and send
+              </button>
+              <button type="button" onClick={() => setMode("edit")} className={`${small} border border-line text-ink hover:bg-brand-soft`}>Correct and send</button>
+              <button type="button" onClick={() => setMode("return")} className={`${small} border border-line text-ink hover:bg-brand-soft`}>Return with a note</button>
+            </>
+          )}
+          {(isAuthor || isAdmin) && !waiting && (
+            <button type="button" onClick={() => setMode("edit")} className={`${small} bg-brand text-white hover:bg-brand-hover`}>Correct it</button>
+          )}
+          {(isAuthor || isAdmin) && (
+            <button type="button" disabled={busy} onClick={() => act(`review-${message._id}`, base, { method: "DELETE" })} className={`${small} text-danger-text hover:bg-danger-bg`}>
+              <Trash2 size={13} aria-hidden="true" /> Withdraw
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Section({ title, hint, children }) {
   const id = `case-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`;
@@ -193,10 +269,14 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
             ) : (
               <ol className="space-y-3">
                 {enquiry.messages.map((m) => (
-                  <li key={m._id} className={`rounded-lg p-3 text-sm ${m.from === "team" ? "ml-6 bg-brand-soft" : "mr-6 bg-page"}`}>
+                  <li key={m._id} className={`rounded-lg p-3 text-sm ${m.from === "team" ? `ml-6 ${m.review ? "border border-dashed border-warm bg-surface" : "bg-brand-soft"}` : "mr-6 bg-page"}`}>
                     <p className="text-xs text-ink-muted">{m.from === "team" ? (m.auto ? "Automatic acknowledgement (sent by the system)" : `Team${m.author?.fullName ? ` (${m.author.fullName})` : ""}`) : enquiry.name} · {when(m.createdAt)}</p>
                     <p className="mt-1 whitespace-pre-line break-words text-ink">{m.body}</p>
                     {m.attachment && <CaseFile caseId={id} message={m} />}
+                    {m.review && (
+                      <ReviewBox key={`${m.review}|${m.body}`} caseId={id} message={m} isAdmin={!isStaff(user)} isAuthor={Boolean(user?.id) && String(m.author?._id) === String(user.id)}
+                        busy={busy === `review-${m._id}`} act={act} />
+                    )}
                   </li>
                 ))}
               </ol>
@@ -209,7 +289,7 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
                 const path = `/admin/service-waitlist/${id}/messages`;
                 const fields = { body: reply.body.trim(), askCustomer: reply.askCustomer };
                 act("message", path, reply.file ? () => sendForm(path, { ...fields, askCustomer: String(fields.askCustomer) }, reply.file) : { method: "POST", body: fields },
-                  () => { setReply({ body: "", askCustomer: false, file: null }); setFileKey((k) => k + 1); setSaved("Message sent to the customer."); });
+                  () => { setReply({ body: "", askCustomer: false, file: null }); setFileKey((k) => k + 1); setSaved(isStaff(user) ? "Sent to an admin for checking. The customer sees it once it is approved." : "Message sent to the customer."); });
               }}>
                 <div>
                   <label htmlFor="case-quick" className="block text-sm font-medium text-ink">Ready replies</label>
@@ -237,7 +317,8 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
                     className="mt-1 block w-full text-sm text-ink-muted file:mr-3 file:min-h-10 file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:text-ink" />
                   <p className="mt-1 text-xs text-ink-muted">For example a checklist or a proposal. Only this customer and the team can open it.</p>
                 </div>
-                <button type="submit" disabled={busy === "message"} className={primary}><Send size={15} aria-hidden="true" /> Send message</button>
+                {isStaff(user) && <p className="text-xs text-ink-muted">An admin checks your message before the customer gets it. You are told when it is sent or if it needs changes.</p>}
+                <button type="submit" disabled={busy === "message"} className={primary}><Send size={15} aria-hidden="true" /> {isStaff(user) ? "Send for admin check" : "Send message"}</button>
               </form>
             )}
           </Section>

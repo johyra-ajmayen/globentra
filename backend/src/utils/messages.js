@@ -209,6 +209,13 @@ const en = {
   "admin.community.reportedTitle": "A community post was reported",
   "admin.community.hiddenTitle": "A community post was hidden after reports",
   "admin.community.reportedMessage": "{count} report(s). Latest reason: {reason}. Please check it.",
+  "admin.review.waiting.title": "Message to check: {reference}",
+  "admin.review.waiting.message": "{name} wrote a message for the customer of {reference}. Check it and send it, or return it with a note.",
+  "staff.review.approved.title": "Sent to the customer: {reference}",
+  "staff.review.approved.message": "An admin checked your message on {reference} and sent it to the customer.",
+  "staff.review.approved.edited": "An admin checked your message on {reference}, made small changes and sent it to the customer.",
+  "staff.review.returned.title": "Please change your message: {reference}",
+  "staff.review.returned.message": "An admin returned your message on {reference}: {note}",
 
   // support tickets (Phase 5)
   "support.reply.title": "Reply to your support ticket #{number}",
@@ -434,6 +441,13 @@ const bn = {
   "admin.community.reportedTitle": "কমিউনিটির একটি পোস্ট রিপোর্ট করা হয়েছে",
   "admin.community.hiddenTitle": "রিপোর্টের কারণে কমিউনিটির একটি পোস্ট লুকানো হয়েছে",
   "admin.community.reportedMessage": "{count}টি রিপোর্ট। সর্বশেষ কারণ: {reason}। অনুগ্রহ করে দেখুন।",
+  "admin.review.waiting.title": "যাচাই করার বার্তা: {reference}",
+  "admin.review.waiting.message": "{name} {reference}-এর গ্রাহকের জন্য একটি বার্তা লিখেছেন। যাচাই করে পাঠান, অথবা একটি নোটসহ ফেরত দিন।",
+  "staff.review.approved.title": "গ্রাহককে পাঠানো হয়েছে: {reference}",
+  "staff.review.approved.message": "একজন অ্যাডমিন {reference}-এ আপনার বার্তা যাচাই করে গ্রাহককে পাঠিয়েছেন।",
+  "staff.review.approved.edited": "একজন অ্যাডমিন {reference}-এ আপনার বার্তা যাচাই করে সামান্য বদলে গ্রাহককে পাঠিয়েছেন।",
+  "staff.review.returned.title": "আপনার বার্তাটি বদলান: {reference}",
+  "staff.review.returned.message": "একজন অ্যাডমিন {reference}-এ আপনার বার্তা ফেরত দিয়েছেন: {note}",
 
   "support.reply.title": "আপনার সাপোর্ট টিকিট #{number}-এ উত্তর এসেছে",
   "support.reply.message": "\"{subject}\" বিষয়ে আমাদের দল উত্তর দিয়েছে। পড়তে ও উত্তর দিতে টিকিটটি খুলুন।",

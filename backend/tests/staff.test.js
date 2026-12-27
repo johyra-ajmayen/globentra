@@ -132,3 +132,64 @@ test("new enquiries notify the admins and the staff of that service only", async
   assert.equal(await told(travel), null);
   assert.ok(await User.exists({ _id: medical.user._id, role: "staff" }));
 });
+
+test("staff messages wait for an admin's check: approve sends them, return asks for changes", async () => {
+  const admin = await createUser({ role: "admin" });
+  const staff = await createUser({ twoFactor: true });
+  const customer = await createUser();
+  await makeStaff(admin, staff, ["medical"]);
+  const entry = await addCase("medical", { user: customer.user._id, email: customer.user.email });
+  const asStaff = (req) => req.set("Authorization", staff.auth);
+  const asAdmin = (req) => req.set("Authorization", admin.auth);
+  const customerView = async () => (await request(app).get(`/api/services/enquiries/${entry.reference}`).set("Authorization", customer.auth)).body.enquiry;
+
+  // 1. Staff writes: the customer sees nothing yet, and is not told; the admins are.
+  const sent = await asStaff(request(app).post(`/api/admin/service-waitlist/${entry._id}/messages`)).send({ body: "We found two hospitals in Chennai for the knee surgery.", askCustomer: true });
+  assert.equal(sent.status, 201, JSON.stringify(sent.body));
+  assert.equal(sent.body.waitingForCheck, true);
+  const message = sent.body.enquiry.messages.at(-1);
+  assert.equal(message.review, "waiting");
+  assert.equal((await customerView()).messages.filter((m) => m.from === "team").length, 0);
+  assert.equal(await Notification.countDocuments({ user: customer.user._id, type: "service-enquiry" }), 0);
+  assert.ok(await Notification.exists({ user: admin.user._id, title: `Message to check: ${entry.reference}` }));
+  assert.equal((await ServiceInterest.findById(entry._id)).status, "new"); // nothing changed for the customer yet
+
+  // Staff cannot approve their own message; another staff member cannot change it.
+  assert.equal((await asStaff(request(app).post(`/api/admin/service-waitlist/${entry._id}/messages/${message._id}/approve`))).status, 403);
+
+  // 2. The admin returns it with a note; the staff member is told and corrects it.
+  assert.equal((await asAdmin(request(app).post(`/api/admin/service-waitlist/${entry._id}/messages/${message._id}/return`)).send({ note: "x" })).status, 400);
+  const returned = await asAdmin(request(app).post(`/api/admin/service-waitlist/${entry._id}/messages/${message._id}/return`)).send({ note: "Please add the costs of both hospitals." });
+  assert.equal(returned.status, 200);
+  assert.ok(await Notification.exists({ user: staff.user._id, title: `Please change your message: ${entry.reference}` }));
+  assert.equal((await asAdmin(request(app).post(`/api/admin/service-waitlist/${entry._id}/messages/${message._id}/approve`))).status, 409);
+  const fixed = await asStaff(request(app).patch(`/api/admin/service-waitlist/${entry._id}/messages/${message._id}`)).send({ body: "Two hospitals in Chennai: about ৳3,50,000 and ৳4,10,000 for the knee surgery." });
+  assert.equal(fixed.status, 200);
+  assert.equal(fixed.body.enquiry.messages.at(-1).review, "waiting");
+
+  // 3. The admin approves: the customer gets it (with the staff member's question status) and an email notice.
+  // Written yesterday, approved today: the customer sees today's date.
+  await ServiceInterest.updateOne({ _id: entry._id, "messages._id": message._id }, { $set: { "messages.$.createdAt": new Date(Date.now() - 24 * 60 * 60 * 1000) } });
+  const beforeApproval = Date.now();
+  const approved = await asAdmin(request(app).post(`/api/admin/service-waitlist/${entry._id}/messages/${message._id}/approve`)).send({});
+  assert.equal(approved.status, 200);
+  const view = await customerView();
+  assert.match(view.messages.at(-1).body, /৳3,50,000/);
+  assert.ok(new Date(view.messages.at(-1).createdAt).getTime() >= beforeApproval - 1000, "shown as sent when approved");
+  assert.equal(view.status, "waiting-customer");
+  assert.ok(await Notification.exists({ user: customer.user._id, type: "service-enquiry" }));
+  assert.ok(await Notification.exists({ user: staff.user._id, title: `Sent to the customer: ${entry.reference}` }));
+  assert.ok(await AuditLog.exists({ action: "service-enquiry.message-approved" }));
+
+  // An admin's own message goes out at once.
+  const direct = await asAdmin(request(app).post(`/api/admin/service-waitlist/${entry._id}/messages`)).send({ body: "We will call you tomorrow." });
+  assert.equal(direct.body.enquiry.messages.at(-1).review, "");
+
+  // 4. A message not sent yet can be withdrawn by its writer.
+  const draft = await asStaff(request(app).post(`/api/admin/service-waitlist/${entry._id}/messages`)).send({ body: "Second message for checking." });
+  const draftId = draft.body.enquiry.messages.at(-1)._id;
+  assert.equal((await asStaff(request(app).delete(`/api/admin/service-waitlist/${entry._id}/messages/${draftId}`))).status, 200);
+  assert.equal((await ServiceInterest.findById(entry._id)).messages.some((m) => String(m._id) === draftId), false);
+  // A sent message cannot be withdrawn this way.
+  assert.equal((await asStaff(request(app).delete(`/api/admin/service-waitlist/${entry._id}/messages/${message._id}`))).status, 404);
+});

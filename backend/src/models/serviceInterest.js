@@ -78,6 +78,15 @@ const messageSchema = new mongoose.Schema(
     author: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     body: { type: String, trim: true, required: true },
     attachment: { type: attachmentSchema, default: null },
+    // Staff work is checked by an admin before the customer sees it:
+    //   "" = sent (the customer sees it), "waiting" = waiting for an admin,
+    //   "returned" = the admin sent it back to the staff member with reviewNote.
+    // askCustomer is kept so approving does what the staff member asked for.
+    review: { type: String, enum: ["", "waiting", "returned"], default: "" },
+    reviewNote: { type: String, trim: true, maxlength: 1000, default: "" },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    reviewedAt: { type: Date, default: null },
+    askCustomer: { type: Boolean, default: false },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
 );
@@ -164,6 +173,7 @@ const serviceInterestSchema = new mongoose.Schema(
 
 // Unique only where set: older entries get their reference from the migration
 // (npm run migrate:enquiries).
+serviceInterestSchema.index({ "messages.review": 1 });
 serviceInterestSchema.index({ reference: 1 }, { unique: true, partialFilterExpression: { reference: { $type: "string" } } });
 serviceInterestSchema.index({ number: 1 }, { unique: true, partialFilterExpression: { number: { $type: "number" } } });
 // Several enquiries per email and service are allowed now (one OPEN at a time, see the controller).

@@ -11,8 +11,8 @@ import { mimeForPath, receiveOptionalAttachment } from "../middleware/uploadMidd
 import { deleteUploadIfUnused } from "../utils/fileUsage.js";
 import { keyForStoredPath, signedDownloadLink, statFile } from "../utils/storage.js";
 import {
-  enquiryMessageSchema, enquiryNoteSchema, enquiryQuoteSchema, enquiryUpdateSchema, quoteDecisionSchema,
-  serviceInterestSchema, teamMessageSchema,
+  approveMessageSchema, editMessageSchema, enquiryMessageSchema, enquiryNoteSchema, enquiryQuoteSchema, enquiryUpdateSchema,
+  quoteDecisionSchema, returnMessageSchema, serviceInterestSchema, teamMessageSchema,
 } from "../validators/serviceValidators.js";
 import { formatDay, formatNumber, normalizeLanguage, translator } from "../utils/messages.js";
 import { notify, notifyAdmins } from "../utils/notify.js";
@@ -115,8 +115,10 @@ async function readForm(req, res) {
 }
 
 // A short-lived signed link to the file of one message of this enquiry.
-async function sendFileLink(res, entry, messageId) {
-  const file = entry && mongoose.isValidObjectId(messageId) ? entry.messages.id(messageId)?.attachment : null;
+// forCustomer: a staff message still waiting for an admin's check is not theirs to open yet.
+async function sendFileLink(res, entry, messageId, { forCustomer = false } = {}) {
+  const message = entry && mongoose.isValidObjectId(messageId) ? entry.messages.id(messageId) : null;
+  const file = message && !(forCustomer && message.review) ? message.attachment : null;
   const key = file?.fileUrl && keyForStoredPath(file.fileUrl);
   if (!key || !(await statFile(key))) return res.status(404).json({ message: "File not found" }); // also for "not yours"
   const link = await signedDownloadLink(key, { fileName: file.fileName || "attachment", contentType: mimeForPath(file.fileUrl) });
@@ -135,7 +137,9 @@ function customerView(entry, holidays) {
     details: entry.details ? Object.fromEntries(entry.details instanceof Map ? entry.details : Object.entries(entry.details)) : {},
     language: entry.language,
     timeline: (entry.history || []).map((h) => ({ status: h.status === "contacted" ? "acknowledged" : h.status, at: h.at })),
-    messages: (entry.messages || []).map((m) => ({ _id: m._id, from: m.from, auto: Boolean(m.auto), body: m.body, createdAt: m.createdAt, attachment: fileInfo(m.attachment) })),
+    // Staff messages waiting for an admin's check are not shown yet.
+    messages: (entry.messages || []).filter((m) => !m.review)
+      .map((m) => ({ _id: m._id, from: m.from, auto: Boolean(m.auto), body: m.body, createdAt: m.createdAt, attachment: fileInfo(m.attachment) })),
     journey: buildJourney(entry, holidays),
     checklistDone: entry.checklistDone || [],
     nextStep: entry.nextStep,
@@ -394,7 +398,7 @@ export const getMyEnquiry = async (req, res) => {
 // ---------- GET /api/services/enquiries/:reference/files/:messageId/link ----------
 export const myEnquiryFileLink = async (req, res) => {
   try {
-    await sendFileLink(res, await findMine(req), req.params.messageId);
+    await sendFileLink(res, await findMine(req), req.params.messageId, { forCustomer: true });
   } catch (error) {
     console.error("Enquiry file link error:", error.message);
     res.status(500).json({ message: "Could not prepare the download" });
@@ -586,7 +590,7 @@ const handlersOf = (service) => ({ isActive: true, $or: [{ role: "admin" }, { ro
 
 // The whole case for the team, with the people it can be assigned to ("admins": admins and staff).
 async function adminCase(entry) {
-  await entry.populate([{ path: "assignedTo", select: "fullName email" }, { path: "user", select: "fullName email emailVerified" }, { path: "messages.author", select: "fullName" }]);
+  await entry.populate([{ path: "assignedTo", select: "fullName email" }, { path: "user", select: "fullName email emailVerified" }, { path: "messages.author", select: "fullName role" }, { path: "messages.reviewedBy", select: "fullName" }]);
   const admins = await User.find(handlersOf(entry.service)).select("fullName role").sort({ fullName: 1 }).lean();
   const plain = entry.toObject();
   const holidays = await loadHolidays();
@@ -684,7 +688,42 @@ export const adminUpdateInterest = async (req, res) => {
   }
 };
 
+// Sends a team message to the customer: the status changes it brings, the notice/email, the log.
+// Used when an admin writes, and when an admin approves a staff member's message.
+async function deliverTeamMessage(req, entry, message, { askCustomer = false, sender = req.user } = {}) {
+  if (!entry.firstReplyAt) entry.firstReplyAt = new Date();
+  const by = { by: sender._id, byName: sender.fullName || "Admin" };
+  if (askCustomer) setStatus(entry, "waiting-customer", { ...by, reason: "Asked the customer a question" });
+  else if (statusOf(entry) === "new") setStatus(entry, "acknowledged", { ...by, reason: "First reply sent" });
+  if (!entry.contactedAt) { entry.contactedAt = new Date(); entry.contactedBy = sender._id; }
+  entry.lastActivityAt = new Date();
+  await entry.save();
+  // With a file attached, the email says the document is ready (and names the file).
+  const { body } = message;
+  const file = message.attachment?.fileName;
+  await tellCustomer(entry, file ? {
+    title: (t) => t("enquiry.file.title", { reference: entry.reference }),
+    message: (t) => t("enquiry.file.message", { reference: entry.reference, file }),
+    emailText: (t) => t("enquiry.email.file", { reference: entry.reference, file, body }),
+  } : {
+    title: (t) => t("enquiry.message.title", { reference: entry.reference }),
+    message: body.length > 300 ? `${body.slice(0, 300)}…` : body,
+    emailText: (t) => t("enquiry.email.message", { reference: entry.reference, body }),
+  });
+}
+
+// A staff member's message is waiting: tell the admins (in the dashboard).
+const askAdminsToCheck = (entry, staffName) =>
+  notifyAdmins({
+    type: "service-enquiry",
+    title: (t) => t("admin.review.waiting.title", { reference: entry.reference }),
+    message: (t) => t("admin.review.waiting.message", { name: staffName, reference: entry.reference }),
+    link: `/admin/service-waitlist?case=${entry._id}`,
+  });
+
 // ---------- POST /api/admin/service-waitlist/:id/messages  { body, askCustomer } ----------
+// An admin's message goes to the customer at once. A staff member's message waits for an admin
+// to check it (review: "waiting"); the customer sees nothing until it is approved.
 export const adminSendMessage = async (req, res) => {
   let form;
   try {
@@ -695,25 +734,18 @@ export const adminSendMessage = async (req, res) => {
     if (!entry) { await form.discard(); return; }
     if (entry.messages.length >= MAX_ENQUIRY_MESSAGES) { await form.discard(); return res.status(400).json({ message: "This request has the most messages it can hold." }); }
     const { body, askCustomer } = parsed.data;
-    entry.messages.push({ from: "team", author: req.user._id, body, attachment: form.attachment });
-    if (!entry.firstReplyAt) entry.firstReplyAt = new Date();
-    const by = { by: req.user._id, byName: adminName(req) };
-    if (askCustomer) setStatus(entry, "waiting-customer", { ...by, reason: "Asked the customer a question" });
-    else if (statusOf(entry) === "new") setStatus(entry, "acknowledged", { ...by, reason: "First reply sent" });
-    if (!entry.contactedAt) { entry.contactedAt = new Date(); entry.contactedBy = req.user._id; }
-    entry.lastActivityAt = new Date();
-    await entry.save();
-    // With a file attached, the email says the document is ready (and names the file).
-    const file = form.attachment?.fileName;
-    await tellCustomer(entry, file ? {
-      title: (t) => t("enquiry.file.title", { reference: entry.reference }),
-      message: (t) => t("enquiry.file.message", { reference: entry.reference, file }),
-      emailText: (t) => t("enquiry.email.file", { reference: entry.reference, file, body }),
-    } : {
-      title: (t) => t("enquiry.message.title", { reference: entry.reference }),
-      message: body.length > 300 ? `${body.slice(0, 300)}…` : body,
-      emailText: (t) => t("enquiry.email.message", { reference: entry.reference, body }),
-    });
+    const needsCheck = req.user.role === "staff";
+    entry.messages.push({ from: "team", author: req.user._id, body, attachment: form.attachment, ...(needsCheck ? { review: "waiting", askCustomer } : {}) });
+
+    if (needsCheck) {
+      entry.lastActivityAt = new Date();
+      await entry.save();
+      await askAdminsToCheck(entry, adminName(req));
+      await audit(req, { action: "service-enquiry.message-for-check", targetType: "service-interest", targetId: entry._id, summary: `${entry.reference}: wrote a message for an admin to check` });
+      return res.status(201).json({ ...(await adminCase(entry)), waitingForCheck: true });
+    }
+
+    await deliverTeamMessage(req, entry, entry.messages.at(-1), { askCustomer });
     await audit(req, {
       action: "service-enquiry.message", targetType: "service-interest", targetId: entry._id,
       summary: `${entry.reference}: sent a message to the customer${askCustomer ? " and is waiting for an answer" : ""}`,
@@ -724,6 +756,132 @@ export const adminSendMessage = async (req, res) => {
     if (error.status === 400) return res.status(400).json({ message: error.message });
     console.error("Enquiry message error:", error.message);
     res.status(500).json({ message: "Could not send the message" });
+  }
+};
+
+// The message of this case that is waiting for (or was returned from) an admin's check.
+function messageForCheck(entry, req, res) {
+  const message = mongoose.isValidObjectId(req.params.messageId) ? entry.messages.id(req.params.messageId) : null;
+  if (!message || !message.review) { res.status(404).json({ message: "There is no message waiting for a check here" }); return null; }
+  return message;
+}
+
+// ---------- POST /api/admin/service-waitlist/:id/messages/:messageId/approve  { body? } (admins) ----------
+// Sends a staff member's message to the customer (with the admin's corrections, if any).
+export const adminApproveMessage = async (req, res) => {
+  try {
+    const parsed = approveMessageSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const entry = await findCase(req, res);
+    if (!entry) return;
+    const message = messageForCheck(entry, req, res);
+    if (!message) return;
+    if (message.review !== "waiting") return res.status(409).json({ message: "This message was returned to the staff member. Wait for their new version." });
+    const edited = parsed.data.body !== undefined && parsed.data.body !== message.body;
+    if (parsed.data.body !== undefined) message.body = parsed.data.body;
+    message.review = "";
+    message.reviewNote = "";
+    message.reviewedBy = req.user._id;
+    message.reviewedAt = new Date();
+    // The customer sees it as sent now, after the messages written in the meantime.
+    message.createdAt = new Date();
+    const author = await User.findById(message.author).select("fullName").lean();
+    await deliverTeamMessage(req, entry, message, { askCustomer: message.askCustomer, sender: author || req.user });
+    if (author) {
+      await notify(author._id, {
+        type: "service-enquiry",
+        title: (t) => t("staff.review.approved.title", { reference: entry.reference }),
+        message: (t) => t(edited ? "staff.review.approved.edited" : "staff.review.approved.message", { reference: entry.reference }),
+        link: `/admin/service-waitlist?case=${entry._id}`,
+      });
+    }
+    await audit(req, {
+      action: "service-enquiry.message-approved", targetType: "service-interest", targetId: entry._id,
+      summary: `${entry.reference}: approved a staff message${edited ? " (with changes)" : ""} and sent it to the customer`,
+    });
+    res.json(await adminCase(entry));
+  } catch (error) {
+    console.error("Approve message error:", error.message);
+    res.status(500).json({ message: "Could not approve the message" });
+  }
+};
+
+// ---------- POST /api/admin/service-waitlist/:id/messages/:messageId/return  { note } (admins) ----------
+export const adminReturnMessage = async (req, res) => {
+  try {
+    const parsed = returnMessageSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const entry = await findCase(req, res);
+    if (!entry) return;
+    const message = messageForCheck(entry, req, res);
+    if (!message) return;
+    message.review = "returned";
+    message.reviewNote = parsed.data.note;
+    message.reviewedBy = req.user._id;
+    message.reviewedAt = new Date();
+    await entry.save();
+    if (message.author) {
+      await notify(message.author, {
+        type: "service-enquiry",
+        title: (t) => t("staff.review.returned.title", { reference: entry.reference }),
+        message: (t) => t("staff.review.returned.message", { reference: entry.reference, note: parsed.data.note }),
+        link: `/admin/service-waitlist?case=${entry._id}`,
+      });
+    }
+    await audit(req, { action: "service-enquiry.message-returned", targetType: "service-interest", targetId: entry._id, summary: `${entry.reference}: returned a staff message with a note` });
+    res.json(await adminCase(entry));
+  } catch (error) {
+    console.error("Return message error:", error.message);
+    res.status(500).json({ message: "Could not return the message" });
+  }
+};
+
+// The writer (or an admin) may change or withdraw a message that is not sent yet.
+const mayChange = (req, message) => req.user.role === "admin" || String(message.author) === String(req.user._id);
+
+// ---------- PATCH /api/admin/service-waitlist/:id/messages/:messageId  { body, askCustomer? } (team) ----------
+// A corrected version goes back to the admins to check.
+export const adminEditPendingMessage = async (req, res) => {
+  try {
+    const parsed = editMessageSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    const entry = await findCase(req, res);
+    if (!entry) return;
+    const message = messageForCheck(entry, req, res);
+    if (!message) return;
+    if (!mayChange(req, message)) return res.status(403).json({ message: "Only the person who wrote it can change this message" });
+    message.body = parsed.data.body;
+    if (parsed.data.askCustomer !== undefined) message.askCustomer = parsed.data.askCustomer;
+    message.review = "waiting";
+    message.reviewNote = "";
+    await entry.save();
+    await askAdminsToCheck(entry, adminName(req));
+    await audit(req, { action: "service-enquiry.message-for-check", targetType: "service-interest", targetId: entry._id, summary: `${entry.reference}: corrected a message for an admin to check` });
+    res.json(await adminCase(entry));
+  } catch (error) {
+    console.error("Edit pending message error:", error.message);
+    res.status(500).json({ message: "Could not save the message" });
+  }
+};
+
+// ---------- DELETE /api/admin/service-waitlist/:id/messages/:messageId (team) ----------
+// Withdraws a message that was never sent (waiting or returned), with its file.
+export const adminWithdrawPendingMessage = async (req, res) => {
+  try {
+    const entry = await findCase(req, res);
+    if (!entry) return;
+    const message = messageForCheck(entry, req, res);
+    if (!message) return;
+    if (!mayChange(req, message)) return res.status(403).json({ message: "Only the person who wrote it can withdraw this message" });
+    const fileUrl = message.attachment?.fileUrl;
+    message.deleteOne();
+    await entry.save();
+    if (fileUrl) await deleteUploadIfUnused(fileUrl);
+    await audit(req, { action: "service-enquiry.message-withdrawn", targetType: "service-interest", targetId: entry._id, summary: `${entry.reference}: withdrew a message that was not sent` });
+    res.json(await adminCase(entry));
+  } catch (error) {
+    console.error("Withdraw message error:", error.message);
+    res.status(500).json({ message: "Could not withdraw the message" });
   }
 };
 

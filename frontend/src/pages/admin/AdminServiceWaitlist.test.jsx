@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderApp, admin, enquiryCase } from "../../test/app";
+import { renderApp, admin, adminRoutes, enquiryCase } from "../../test/app";
 
 const sent = (fake, method, path) => fake.calls.filter((c) => c.method === method && c.path === path);
 const caseAnswer = (changes) => ({ body: { enquiry: { ...enquiryCase, ...changes }, admins: [{ _id: "a1", fullName: "Rahim Admin" }] } });
@@ -162,4 +162,43 @@ describe("Admin service requests", () => {
     expect(sent(fake, "DELETE", "/admin/service-waitlist/wl1")).toHaveLength(1);
     expect(await screen.findByRole("heading", { level: 1, name: "Service requests" })).toBeInTheDocument();
   }, 20000);
+
+  it("checking staff work: an admin approves a waiting staff message, or returns it with a note", async () => {
+    const user = userEvent.setup();
+    const staffMessage = { _id: "m2", from: "team", author: { _id: "s1", fullName: "Nusrat Jahan", role: "staff" }, body: "We found two hospitals in Chennai.", createdAt: "2026-12-11T08:00:00Z", review: "waiting" };
+    const waiting = { ...enquiryCase, messages: [...enquiryCase.messages, staffMessage] };
+    const fake = await renderApp("/admin/service-waitlist?case=wl1", admin, {
+      routes: {
+        "GET /admin/service-waitlist/wl1": { body: { enquiry: waiting, admins: [] } },
+        "POST /admin/service-waitlist/wl1/messages/m2/approve": caseAnswer({ messages: [...enquiryCase.messages, { ...staffMessage, review: "" }] }),
+        "POST /admin/service-waitlist/wl1/messages/m2/return": caseAnswer({ messages: [...enquiryCase.messages, { ...staffMessage, review: "returned", reviewNote: "Add the costs." }] }),
+      },
+    });
+    expect(await screen.findByText("Waiting for admin check")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Return with a note" }));
+    await user.type(screen.getByRole("textbox", { name: /What should change/ }), "Add the costs.");
+    await user.click(screen.getByRole("button", { name: "Return with note" }));
+    expect(sent(fake, "POST", "/admin/service-waitlist/wl1/messages/m2/return")[0].body).toEqual({ note: "Add the costs." });
+    expect(await screen.findByText("Returned for changes")).toBeInTheDocument();
+    expect(screen.getByText("Add the costs.")).toBeInTheDocument();
+  });
+
+  it("a staff member's message goes to an admin for checking first", async () => {
+    const user = userEvent.setup();
+    const staff = { id: "s1", fullName: "Nusrat Jahan", email: "nusrat@test.local", role: "staff", staffServices: ["medical"], emailVerified: true, twoFactorEnabled: true };
+    const fake = await renderApp("/admin/service-waitlist?case=wl1", staff, {
+      routes: {
+        // Staff see the service requests (the fake server gives other admin pages to admins only).
+        "GET /admin/service-waitlist": adminRoutes["GET /admin/service-waitlist"],
+        "GET /admin/service-waitlist/wl1": adminRoutes["GET /admin/service-waitlist/wl1"],
+        "POST /admin/service-waitlist/wl1/messages": caseAnswer({}),
+      },
+    });
+    await user.type(await screen.findByRole("textbox", { name: "Message to the customer" }), "We found two hospitals.");
+    await user.click(screen.getByRole("button", { name: "Send for admin check" }));
+    expect(await screen.findByText(/Sent to an admin for checking/)).toBeInTheDocument();
+    expect(sent(fake, "POST", "/admin/service-waitlist/wl1/messages")).toHaveLength(1);
+    // Staff do not get the approve buttons.
+    expect(screen.queryByRole("button", { name: "Approve and send" })).not.toBeInTheDocument();
+  });
 });
