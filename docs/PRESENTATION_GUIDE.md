@@ -232,9 +232,14 @@ Estimates are not part of this check yet (say so if asked: it is the next planne
 
 ## 6c. More to show if there is time
 
-- **Community** (`/community`, about 2 minutes): sign in as a student, press **Ask a question**. A
-  member with a confirmed email is published at once. As another student, open it, write an answer,
-  then **Reply** to that answer, and press **Helpful**. **Report** opens a short form (spam, rude,
+- **Community** (`/community`, about 2 minutes): everything works by tapping, without leaving the
+  list. Sign in as a student and tap **Ask a question about studying, visas or life abroad…** at the
+  top; the form opens right there. A member with a confirmed email is published at once and the
+  question opens in the list. As another student, tap the question's title: the full text, the answers
+  and **View 1 reply** open inside the card. Tap **Answer** (or **Write an answer…**), then **Reply**
+  under that answer; replying to a reply starts with "@Name" and stays in the same thread. Show
+  **Most helpful / Newest / Oldest**, the **Unanswered** filter, **Copy link** and **Open full page**
+  (the post's own page, for sharing), and press **Helpful**. **Report** opens a short form (spam, rude,
   wrong, private, other). After three different members report a post it is hidden automatically;
   Admin → Community shows it, and **Keep and show again** publishes it again, or it can be removed. The writer is
   never told who reported it.

@@ -42,4 +42,6 @@ export const listQuerySchema = z.object({
   country: country.optional(),
   q: z.string().trim().max(100, "The search is too long").optional(),
   page: z.coerce.number().int().min(1).max(500).optional(),
+  // "unanswered" = questions (or stories) that nobody has answered yet.
+  show: z.enum(["unanswered"]).optional(),
 });

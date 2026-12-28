@@ -12,7 +12,8 @@ describe("Community pages", () => {
     await renderApp("/community");
     expect(screen.getByRole("heading", { level: 1, name: "Stories and answers from students like you" })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Community" })[0]).toHaveAttribute("href", "/community");
-    expect(screen.getByRole("link", { name: communityPost.title })).toHaveAttribute("href", "/community/cp1");
+    // The title opens the question in place (it is not a link away from the list).
+    expect(screen.getByRole("button", { name: communityPost.title })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByText("1 answer")).toBeInTheDocument();
     expect(screen.getByText("Amina R.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Sign in to ask or share/ })).toHaveAttribute("href", "/login");
@@ -129,6 +130,86 @@ describe("Community pages", () => {
     await user.click(within(dialog).getByRole("button", { name: "Send report" }));
     await waitFor(() => expect(post(fake, "POST", "/community/answers/ca1/report")?.body).toEqual({ reason: "spam", note: "" }));
     expect(await screen.findByText("Thank you for telling us. Our team will check it.")).toBeInTheDocument();
+  });
+
+  it("tapping a question opens it in place with its answers, and tapping again closes it", async () => {
+    const user = userEvent.setup();
+    await renderApp("/community");
+    const title = screen.getByRole("button", { name: communityPost.title });
+    await user.click(title);
+    expect(title).toHaveAttribute("aria-expanded", "true");
+    const answers = await screen.findByRole("region", { name: /^Answers/ });
+    expect(within(answers).getByText(communityAnswer.body)).toBeInTheDocument();
+    expect(screen.getByText(/How many weeks did the student visa take/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open full page" })).toHaveAttribute("href", "/community/cp1");
+    expect(screen.getByRole("link", { name: "Sign in to answer this question" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show less" }));
+    expect(title).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("region", { name: /^Answers/ })).not.toBeInTheDocument();
+  });
+
+  it("Answer on a card opens it with the answer box ready, and the answer appears in place", async () => {
+    const user = userEvent.setup();
+    let answered = false;
+    const mine = { _id: "ca9", body: "Six weeks for me.", author: { name: "Rafi A.", alumniOf: "" }, publishedAt: communityAnswer.publishedAt, mine: true };
+    const fake = await renderApp("/community", student, {
+      routes: {
+        "GET /community/cp1": () => ({ body: { post: communityPost, answers: answered ? [communityAnswer, mine] : [communityAnswer] } }),
+        "POST /community/cp1/answers": () => { answered = true; return { status: 201, body: { answer: mine, published: true } }; },
+      },
+    });
+    await user.click(screen.getByRole("button", { name: "Answer" }));
+    const box = await screen.findByRole("textbox", { name: "Your answer" });
+    await user.type(box, "Six weeks for me.");
+    await user.click(screen.getByRole("button", { name: "Post answer" }));
+    await waitFor(() => expect(post(fake, "POST", "/community/cp1/answers")?.body).toEqual({ body: "Six weeks for me.", anonymous: false }));
+    expect(await screen.findByText("Six weeks for me.")).toBeInTheDocument();
+    // Back to the one-line "Write an answer…" button once it is posted.
+    expect(screen.getByRole("button", { name: "Write an answer…" })).toBeInTheDocument();
+  });
+
+  it("Unanswered shows only questions without an answer", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/community");
+    expect(screen.getByRole("button", { name: "All questions" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Unanswered" }));
+    await waitFor(() => expect(fake.calls.some((c) => c.path === "/community" && c.url.includes("show=unanswered"))).toBe(true));
+    expect(screen.getByRole("button", { name: "Unanswered" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("a member asks from the top of the list; a published question opens at once", async () => {
+    const user = userEvent.setup();
+    const fake = await renderApp("/community", student, {
+      routes: { "POST /community": { status: 201, body: { post: { _id: "cp1" }, published: true } } },
+    });
+    await user.click(screen.getByRole("button", { name: /Ask a question about studying/ }));
+    await user.type(screen.getByRole("textbox", { name: "Title" }), "How long did the German visa take?");
+    await user.type(screen.getByRole("textbox", { name: "Your question" }), "How many weeks did the student visa take for you?");
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(post(fake, "POST", "/community")?.body.kind).toBe("question"));
+    expect(await screen.findByRole("button", { name: communityPost.title })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByRole("textbox", { name: "Title" })).not.toBeInTheDocument();
+  });
+
+  it("replies stay folded until tapped, and answers can be sorted", async () => {
+    const user = userEvent.setup();
+    const older = { ...communityAnswer, _id: "ca3", body: "Eight weeks in Dhaka.", helpfulCount: 0, publishedAt: "2026-01-01T00:00:00.000Z" };
+    const reply = { _id: "ca4", body: "Same for me.", parent: "ca1", author: { name: "Nadia S.", alumniOf: "" }, publishedAt: communityAnswer.publishedAt };
+    await renderApp("/community/cp1", student, {
+      routes: { "GET /community/cp1": { body: { post: communityPost, answers: [older, { ...communityAnswer, helpfulCount: 4 }, reply] } } },
+    });
+    const answers = await screen.findByRole("region", { name: /^Answers/ });
+    expect(within(answers).queryByText("Same for me.")).not.toBeInTheDocument();
+    await user.click(within(answers).getByRole("button", { name: "View 1 reply" }));
+    expect(within(answers).getByRole("list", { name: "Replies to Karim H." })).toHaveTextContent("Same for me.");
+    // Most helpful first by default; Oldest puts the January answer first.
+    const firstAnswer = () => within(answers).getAllByRole("listitem")[0];
+    expect(firstAnswer()).toHaveTextContent(communityAnswer.body);
+    await user.click(within(answers).getByRole("button", { name: "Oldest" }));
+    expect(firstAnswer()).toHaveTextContent("Eight weeks in Dhaka.");
+    // Replying to a reply starts with the name, and joins the same thread.
+    await user.click(within(within(answers).getByRole("list", { name: "Replies to Karim H." })).getByRole("button", { name: "Reply" }));
+    expect(within(answers).getByRole("textbox", { name: "Your reply to Nadia S." })).toHaveValue("@Nadia S. ");
   });
 
   it("search sends the words to the server", async () => {

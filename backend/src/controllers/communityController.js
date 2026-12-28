@@ -51,16 +51,21 @@ const helpfulOf = (item, user) => ({
 
 // ---------- PUBLIC (published only) ----------
 
-// GET /api/community?kind=question|story&country=&page=
+// GET /api/community?kind=question|story&country=&q=&show=unanswered&page=
 export const listPosts = async (req, res) => {
   try {
     const parsed = listQuerySchema.safeParse(req.query);
     if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
-    const { kind, country, q, page = 1 } = parsed.data;
+    const { kind, country, q, show, page = 1 } = parsed.data;
     const filter = { status: "published" };
     if (kind) filter.kind = kind;
     if (country) filter.country = sameCountry(country);
     if (q) filter.$or = [{ title: { $regex: escapeRegex(q), $options: "i" } }, { body: { $regex: escapeRegex(q), $options: "i" } }];
+    if (show === "unanswered") {
+      // Posts with no published answer (replies always belong to an answer, so answers are enough).
+      const answered = await CommunityAnswer.distinct("post", { status: "published", parent: null });
+      filter._id = { $nin: answered };
+    }
 
     const [posts, total, countries] = await Promise.all([
       CommunityPost.find(filter).sort({ publishedAt: -1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE)
@@ -78,7 +83,7 @@ export const listPosts = async (req, res) => {
       posts: posts.map((p) => ({
         _id: p._id, kind: p.kind, title: p.title, excerpt: excerpt(p.body), country: p.country, programme: p.programme,
         author: publicAuthor(p.author, p.anonymous), publishedAt: p.publishedAt, answerCount: answers[String(p._id)] || 0,
-        helpfulCount: p.helpful?.length || 0,
+        ...helpfulOf(p, req.user), mine: Boolean(req.user && p.author && sameId(p.author._id, req.user._id)),
       })),
       total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
       countries: countries.filter(Boolean).sort(),

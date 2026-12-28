@@ -203,6 +203,31 @@ test("reports: once per member, the team is told, hidden after three, the team k
   assert.equal((await publicList()).body.posts.length, 1);
 });
 
+test("the list says what you marked helpful and what is yours, and can show only unanswered posts", async () => {
+  await User.updateMany({}, { emailVerified: true });
+  const answeredId = (await post(amina, QUESTION)).body.post._id;
+  const openId = (await post(amina, { ...QUESTION, title: "Which bank is best for the blocked account?" })).body.post._id;
+  await answer(karim, answeredId, { body: "Mine took five weeks. Book the appointment early." });
+  await request(app).post(`/api/community/posts/${openId}/helpful`).set("Authorization", karim.auth).expect(200);
+
+  // Signed in: helpedByMe and mine on each post (never who marked it).
+  const asKarim = (await request(app).get("/api/community?kind=question").set("Authorization", karim.auth)).body.posts;
+  const open = asKarim.find((x) => x._id === openId);
+  assert.equal(open.helpedByMe, true);
+  assert.equal(open.helpfulCount, 1);
+  assert.equal(open.mine, false);
+  assert.equal(open.helpful, undefined);
+  assert.equal((await request(app).get("/api/community").set("Authorization", amina.auth)).body.posts.every((x) => x.mine), true);
+  // Visitors: nothing is marked.
+  assert.equal((await publicList()).body.posts.some((x) => x.helpedByMe || x.mine), false);
+
+  // Only the posts nobody has answered yet.
+  const unanswered = (await publicList("?kind=question&show=unanswered")).body;
+  assert.deepEqual(unanswered.posts.map((x) => x._id), [openId]);
+  assert.equal(unanswered.total, 1);
+  assert.equal((await publicList("?show=everything")).status, 400);
+});
+
 test("search finds posts by words in the title or text", async () => {
   await User.updateMany({}, { emailVerified: true });
   await post(amina, QUESTION);

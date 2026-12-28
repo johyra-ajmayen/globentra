@@ -15,7 +15,8 @@ const writeLimiter = rateLimit({
   message: { message: "You have posted a lot in the last hour. Please try again later." },
 });
 
-router.get("/", listPosts);
+// Public list; signed in, it also says which posts are yours and which you marked helpful.
+router.get("/", optionalUser, listPosts);
 router.get("/mine", protect, listMine);
 router.delete("/mine/posts/:id", protect, deleteMyPost);
 router.delete("/mine/answers/:id", protect, deleteMyAnswer);
