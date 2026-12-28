@@ -232,15 +232,23 @@ function PostList({ kind }) {
 
 // One question or story in the list. Closed: title, a short excerpt, Helpful and the answer
 // count. Open: the whole post with its answers and replies (PostThread), right here.
+// Tapping anywhere on a closed card opens it (not only the title). Its buttons keep their own
+// job, and selecting text to copy does not open it. Keyboard users open it with the title button.
 function PostCard({ post, user, isOpen, startWriting, countLabel, onToggle }) {
   const { t, country: countryName } = useLanguage();
   const ref = useRef(null);
   const bodyId = `post-${post._id}`;
   const isStory = post.kind === "story";
   useEffect(() => { if (isOpen) ref.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }); }, [isOpen]);
+  const openFromCard = (e) => {
+    if (isOpen || e.target.closest("button, a, input, textarea, select, label")) return;
+    if (window.getSelection?.().toString()) return;
+    onToggle(false);
+  };
 
   return (
-    <li ref={ref} className={`rounded-2xl border bg-surface p-5 transition ${isOpen ? "border-brand-text/60 shadow-md" : "border-line hover:border-brand-text/50 hover:shadow-sm"}`}>
+    <li ref={ref} onClick={openFromCard}
+      className={`rounded-2xl border bg-surface p-5 transition ${isOpen ? "border-brand-text/60 shadow-md" : "cursor-pointer border-line hover:border-brand-text/50 hover:shadow-sm"}`}>
       <div className="flex flex-wrap items-center gap-2">
         {post.country && <Badge tone="muted">{countryName(post.country)}</Badge>}
         {post.programme && <span className="text-xs text-ink-muted">{t("community.programme", { programme: post.programme })}</span>}
@@ -268,12 +276,14 @@ function PostCard({ post, user, isOpen, startWriting, countLabel, onToggle }) {
         </div>
       ) : (
         <>
-          <p id={bodyId} className="mt-2 text-sm leading-6 text-ink-muted">{post.excerpt}</p>
+          <p id={bodyId} className="mt-2 text-sm leading-6 text-ink-muted">
+            {post.excerpt} <span className="font-semibold text-brand-text">{t(isStory ? "community.readStory" : "community.readMore")}</span>
+          </p>
           <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-line pt-2">
             <Actions item={post} type="posts" user={user} />
-            <button type="button" onClick={() => onToggle(false)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-ink-muted hover:bg-brand-soft hover:text-brand-text">
+            <span className="inline-flex min-h-9 items-center gap-1.5 px-3 text-xs text-ink-muted">
               <MessagesSquare size={14} aria-hidden="true" /> {countLabel}
-            </button>
+            </span>
             {user && (
               <button type="button" onClick={() => onToggle(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-brand-text hover:bg-brand-soft">
                 <PenLine size={14} aria-hidden="true" /> {t(isStory ? "community.commentAction" : "community.answerAction")}

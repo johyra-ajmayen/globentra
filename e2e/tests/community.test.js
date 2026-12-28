@@ -44,7 +44,8 @@ test("on a phone, a question opens in place, its replies unfold, and a reply can
     button.click();
   }, text);
 
-  await clickButton("How long did the German student visa take?");
+  // Tap the post's text (not the title): the whole card opens it.
+  await page.evaluate(() => [...document.querySelectorAll("li p")].find((p) => p.textContent.includes("I have my admission letter")).click());
   await page.waitForFunction(() => document.body.innerText.includes("About five weeks"));
   assert.equal(await page.$eval(`a[href="/community/${questionId}"]`, (a) => a.textContent.trim()), "Open full page");
 

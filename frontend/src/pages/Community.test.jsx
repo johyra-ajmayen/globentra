@@ -148,6 +148,21 @@ describe("Community pages", () => {
     expect(screen.queryByRole("region", { name: /^Answers/ })).not.toBeInTheDocument();
   });
 
+  it("tapping anywhere on the post opens it; Helpful on a closed card does not", async () => {
+    const user = userEvent.setup();
+    await renderApp("/community", student, {
+      routes: { "POST /community/posts/cp1/helpful": { body: { helpfulCount: 1, helpedByMe: true } } },
+    });
+    const title = screen.getByRole("button", { name: communityPost.title });
+    await user.click(screen.getByRole("button", { name: "Helpful" }));
+    expect(await screen.findByRole("button", { name: "Helpful · 1" })).toHaveAttribute("aria-pressed", "true");
+    expect(title).toHaveAttribute("aria-expanded", "false");
+    // The short text ends with "Read the full question"; tapping the text opens the post.
+    await user.click(screen.getByText(/I got my admission letter\./));
+    expect(title).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.findByText(communityAnswer.body)).toBeInTheDocument();
+  });
+
   it("Answer on a card opens it with the answer box ready, and the answer appears in place", async () => {
     const user = userEvent.setup();
     let answered = false;

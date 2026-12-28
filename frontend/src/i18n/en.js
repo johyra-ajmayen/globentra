@@ -900,6 +900,8 @@ const en = {
   "community.filter.all": "All questions",
   "community.filter.unanswered": "Unanswered",
   "community.showLess": "Show less",
+  "community.readMore": "Read the full question",
+  "community.readStory": "Read the full story",
   "community.openPage": "Open full page",
   "community.answerAction": "Answer",
   "community.commentAction": "Comment",

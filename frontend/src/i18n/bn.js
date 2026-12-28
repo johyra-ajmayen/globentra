@@ -968,6 +968,8 @@ const bn = {
   "community.filter.all": "সব প্রশ্ন",
   "community.filter.unanswered": "উত্তর হয়নি",
   "community.showLess": "কম দেখান",
+  "community.readMore": "পুরো প্রশ্ন পড়ুন",
+  "community.readStory": "পুরো গল্প পড়ুন",
   "community.openPage": "পুরো পাতা খুলুন",
   "community.answerAction": "উত্তর দিন",
   "community.commentAction": "মন্তব্য করুন",
