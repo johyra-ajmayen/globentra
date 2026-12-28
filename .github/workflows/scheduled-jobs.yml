@@ -18,7 +18,7 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Start the jobs on the live server
         env:
@@ -29,16 +29,25 @@ jobs:
             echo "JOBS_SECRET is not set in this repository's secrets, so nothing was started."
             exit 0
           fi
-          # A sleeping free server needs a minute or more to wake up, and answers 502 meanwhile.
-          # First wake it with the health check (up to ~3 minutes), then start the jobs with retries.
-          for wake in 1 2 3 4 5 6; do
-            if curl --fail --silent --max-time 60 "$API_URL/api/health" > /dev/null; then
+          # A sleeping free server needs a minute or more to wake up (sometimes several), and
+          # answers 502 meanwhile. First wake it with the health check, for up to about 10 minutes.
+          awake=no
+          for wake in $(seq 1 20); do
+            if curl --fail --silent --max-time 30 "$API_URL/api/health" > /dev/null; then
               echo "The server is awake."
+              awake=yes
               break
             fi
-            echo "Waiting for the server to wake up ($wake)..."
+            echo "Waiting for the server to wake up ($wake of 20)..."
             sleep 20
           done
+          # Still asleep: Render's free plan was slow this time. Not an error in GLOBENTRA, and the
+          # next run (6 hours later) catches up, so this is a yellow warning, not a red failure.
+          if [ "$awake" = no ]; then
+            echo "::warning::The live server did not wake up within about 10 minutes, so the jobs did not run this time. The next run in 6 hours will catch up."
+            exit 0
+          fi
+          # Awake: start the jobs. If this keeps failing, something is really wrong (red failure).
           for attempt in 1 2 3 4; do
             if curl --fail-with-body --silent --show-error --max-time 300 -X POST \
                  -H "Authorization: Bearer $JOBS_SECRET" "$API_URL/api/jobs/run"; then
