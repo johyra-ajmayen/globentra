@@ -1,14 +1,15 @@
 import { Link } from "react-router";
-import { ArrowRight, CheckCircle2, Clock, PackageCheck } from "lucide-react";
-import { formatTaka, serviceByKind } from "../../lib/services";
+import { ArrowRight, CheckCircle2, Clock, CreditCard, FileText, PackageCheck } from "lucide-react";
+import { formatTaka, caseServiceByKind as serviceByKind } from "../../lib/services";
 import { useLanguage } from "../../context/LanguageContext";
 
 // One service package: GLOBENTRA's help for a service at one fixed price in taka. Shows what the
 // team does, how long it takes, what is NOT included (visa fees, tickets, hospital bills...) and,
 // when every part has its own price, the honest "one by one" total.
 // pkg: the package in the reader's language (localPackage). Either onChoose (a button, on the
-// service page) or chooseTo (a link to the service page, e.g. from Pricing).
-export default function PackageCard({ pkg, onChoose, chooseTo, chosen = false, showService = false }) {
+// service page) or chooseTo (a link to the service page, e.g. from Pricing). applyTo: the
+// "Apply and pay" page for it (Pricing); chooseTo then becomes the quieter "Ask a question first".
+export default function PackageCard({ pkg, onChoose, chooseTo, applyTo, chosen = false, showService = false }) {
   const { t, lang } = useLanguage();
   const service = serviceByKind(pkg.service);
   const headingId = `pkg-${pkg._id}`;
@@ -45,6 +46,14 @@ export default function PackageCard({ pkg, onChoose, chooseTo, chosen = false, s
       {pkg.duration && (
         <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-ink-muted"><Clock size={14} aria-hidden="true" /> {pkg.duration}</p>
       )}
+      {pkg.requirements?.length > 0 && (
+        <>
+          <h4 className="mt-3 text-sm font-semibold text-ink">{t("services.packageRequirements")}</h4>
+          <ul className="mt-1 space-y-0.5 text-xs leading-5 text-ink-muted">
+            {pkg.requirements.map((x) => <li key={x} className="flex items-start gap-1.5"><FileText size={13} aria-hidden="true" className="mt-1 shrink-0" /> {x}</li>)}
+          </ul>
+        </>
+      )}
       {pkg.excludes?.length > 0 && (
         <>
           <h4 className="mt-3 text-sm font-semibold text-ink">{t("services.packageExcludes")}</h4>
@@ -54,8 +63,19 @@ export default function PackageCard({ pkg, onChoose, chooseTo, chosen = false, s
         </>
       )}
 
-      <div className="mt-auto pt-5">
-        {onChoose ? (
+      <div className="mt-auto space-y-2 pt-5">
+        {applyTo ? (
+          <>
+            <Link to={applyTo} aria-label={t("services.packageApplyLabel", { title: pkg.title })} className={`${action} bg-brand text-white hover:bg-brand-hover`}>
+              <CreditCard size={15} aria-hidden="true" /> {t("services.packageApply")}
+            </Link>
+            {chooseTo && (
+              <Link to={chooseTo} className={`${action} border border-line text-ink hover:border-brand-text hover:text-brand-text`}>
+                {t("services.packageAskFirst")}
+              </Link>
+            )}
+          </>
+        ) : onChoose ? (
           <button type="button" onClick={() => onChoose(pkg)} aria-pressed={chosen}
             aria-label={chosen ? t("services.packageChosenLabel", { title: pkg.title }) : t("services.packageChooseLabel", { title: pkg.title })}
             className={`${action} ${chosen ? "border border-brand bg-brand-soft text-brand-text" : "bg-brand text-white hover:bg-brand-hover"}`}>

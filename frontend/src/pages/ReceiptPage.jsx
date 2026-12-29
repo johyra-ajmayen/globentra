@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, CreditCard, Download } from "lucide-react";
 import { api } from "../lib/api";
 import { formatMoney, methodName } from "../lib/money";
 import { useSiteInfo } from "../lib/siteInfo";
@@ -12,8 +12,11 @@ import Logo from "../components/Logo";
 // checks). "Download PDF" opens the browser's print window, where "Save as PDF" is the choice:
 // unlike PDF libraries, the browser writes Bangla text correctly. When printing, only the
 // receipt is printed (the site's menu and footer are hidden with print: classes).
+// An order that is waiting for payment shows the same page as an INVOICE (its own number, the
+// amount due and a "Pay now" button), so a customer can print it or send it to whoever pays.
 
 const receiptNumber = (orderId) => `GLB-${String(orderId).slice(-8).toUpperCase()}`;
+const invoiceNumber = (orderId) => `INV-${String(orderId).slice(-8).toUpperCase()}`;
 
 export default function ReceiptPage() {
   const { orderId } = useParams();
@@ -32,7 +35,8 @@ export default function ReceiptPage() {
 
   const loading = result.forId !== orderId;
   const order = result.order;
-  const hasReceipt = order && ["paid", "refunded"].includes(order.status) && order.paidAt;
+  const isInvoice = order?.status === "pending";
+  const hasReceipt = (order && ["paid", "refunded"].includes(order.status) && order.paidAt) || isInvoice;
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-10 print:max-w-none print:p-0">
@@ -41,10 +45,17 @@ export default function ReceiptPage() {
           <ArrowLeft size={15} aria-hidden="true" /> {t("orders.eyebrow")}
         </Link>
         {hasReceipt && (
+          <div className="flex flex-wrap gap-2">
+          {isInvoice && (
+            <Link to={`/checkout/${order._id}`} className="inline-flex items-center gap-2 rounded-xl border border-brand-text px-4 py-2 text-sm font-semibold text-brand-text hover:bg-brand-soft">
+              <CreditCard size={15} aria-hidden="true" /> {t("invoice.payNow")}
+            </Link>
+          )}
           <button type="button" onClick={() => window.print()}
             className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">
             <Download size={15} aria-hidden="true" /> {t("receipt.download")}
           </button>
+          </div>
         )}
       </div>
 
@@ -62,9 +73,9 @@ export default function ReceiptPage() {
           <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
             <div className="font-display text-2xl font-semibold text-brand-text"><Logo /></div>
             <div className="text-right">
-              <h1 id="receipt-title" className="font-sans text-xl font-semibold">{t("receipt.title")}</h1>
-              <p className="mt-1 text-sm text-ink-muted">{t("receipt.number", { number: receiptNumber(order._id) })}</p>
-              <p className="text-sm text-ink-muted">{t("receipt.date", { date: date(order.paidAt) })}</p>
+              <h1 id="receipt-title" className="font-sans text-xl font-semibold">{t(isInvoice ? "invoice.title" : "receipt.title")}</h1>
+              <p className="mt-1 text-sm text-ink-muted">{isInvoice ? t("invoice.number", { number: invoiceNumber(order._id) }) : t("receipt.number", { number: receiptNumber(order._id) })}</p>
+              <p className="text-sm text-ink-muted">{t(isInvoice ? "invoice.date" : "receipt.date", { date: date(isInvoice ? order.createdAt : order.paidAt) })}</p>
             </div>
           </header>
 
@@ -112,21 +123,21 @@ export default function ReceiptPage() {
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row" className="pt-4 text-left font-semibold">{t("receipt.total")}</th>
+                <th scope="row" className="pt-4 text-left font-semibold">{t(isInvoice ? "invoice.due" : "receipt.total")}</th>
                 <td className="pt-4 text-right text-lg font-semibold tabular-nums">{formatMoney(order.amount, order.currency)}</td>
               </tr>
             </tfoot>
           </table>
 
           <dl className="mt-8 grid gap-x-6 gap-y-2 rounded-xl bg-page p-4 text-sm sm:grid-cols-2 print:bg-transparent print:p-0">
-            <div><dt className="text-ink-muted">{t("receipt.status")}</dt><dd className="font-medium">{order.status === "refunded" ? t("receipt.refunded", { date: date(order.refundedAt) }) : t("receipt.paid")}</dd></div>
-            <div><dt className="text-ink-muted">{t("receipt.reference")}</dt><dd className="break-all font-mono">{order.paymentRef || "—"}</dd></div>
+            <div><dt className="text-ink-muted">{t("receipt.status")}</dt><dd className="font-medium">{isInvoice ? t("invoice.unpaid") : order.status === "refunded" ? t("receipt.refunded", { date: date(order.refundedAt) }) : t("receipt.paid")}</dd></div>
+            {!isInvoice && <div><dt className="text-ink-muted">{t("receipt.reference")}</dt><dd className="break-all font-mono">{order.paymentRef || "—"}</dd></div>}
             {order.paymentMethod && <div><dt className="text-ink-muted">{t("receipt.method")}</dt><dd className="font-medium">{methodName(t, order.paymentMethod)}</dd></div>}
             {order.paymentAccount && <div><dt className="text-ink-muted">{t("receipt.paidFrom")}</dt><dd className="font-medium">{order.paymentAccount}</dd></div>}
             <div><dt className="text-ink-muted">{t("receipt.orderDate")}</dt><dd className="font-medium">{date(order.createdAt)}</dd></div>
           </dl>
 
-          <p className="mt-8 text-xs leading-5 text-ink-muted">{t("receipt.footer")}</p>
+          <p className="mt-8 text-xs leading-5 text-ink-muted">{t(isInvoice ? "invoice.footer" : "receipt.footer")}</p>
         </article>
       )}
     </div>

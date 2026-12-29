@@ -27,17 +27,20 @@ describe("PricingPage", () => {
     expect(screen.getByRole("link", { name: /Request this service: Make One/ })).toHaveAttribute("href", "/document-studio?service=make");
   });
 
-  it("shows the service packages with their fixed price, each leading to its service page", async () => {
+  it("shows the service packages with their fixed price: Apply and pay, or ask on the service page first", async () => {
     fakeBackend({
       "GET /pricing": { body: { prices: [], testMode: false } },
       "GET /services/packages": { body: { packages: [servicePackage] } },
     });
     renderWithRoutes(<PricingPage />, { route: "/pricing", path: "/pricing" });
-    const section = await screen.findByRole("region", { name: "Packages for travel, treatment, jobs and moving abroad" });
+    const section = await screen.findByRole("region", { name: "Packages for study abroad, travel, treatment, jobs and moving abroad" });
     const card = within(section).getByRole("article", { name: "Complete trip planner" });
     expect(card).toHaveTextContent("Travel and tourism");
     expect(card).toHaveTextContent("৳3,000");
-    expect(within(card).getByRole("link", { name: "Choose the package Complete trip planner" })).toHaveAttribute("href", "/services/travel?package=pk1#ask");
+    expect(within(card).getByRole("link", { name: "Apply and pay for Complete trip planner" })).toHaveAttribute("href", "/packages/pk1/apply");
+    expect(within(card).getByRole("link", { name: "Ask a question first" })).toHaveAttribute("href", "/services/travel?package=pk1#ask");
+    // How it works, in four steps.
+    expect(within(section).getByRole("list", { name: "How Apply and pay works" }).children).toHaveLength(4);
   });
 
   it("explains a loading problem and can try again", async () => {

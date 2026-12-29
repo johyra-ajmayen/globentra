@@ -5,6 +5,7 @@ import ServiceInterest, {
 } from "../models/serviceInterest.js";
 import User from "../models/user.js";
 import ServicePackage from "../models/servicePackage.js";
+import Opportunity from "../models/opportunity.js";
 import Order, { PAYABLE_STATUSES } from "../models/order.js";
 import { createOrderForEnquiry } from "../utils/payments.js";
 import { mimeForPath, receiveOptionalAttachment } from "../middleware/uploadMiddleware.js";
@@ -12,7 +13,7 @@ import { deleteUploadIfUnused } from "../utils/fileUsage.js";
 import { keyForStoredPath, signedDownloadLink, statFile } from "../utils/storage.js";
 import {
   approveMessageSchema, editMessageSchema, enquiryMessageSchema, enquiryNoteSchema, enquiryQuoteSchema, enquiryUpdateSchema,
-  quoteDecisionSchema, returnMessageSchema, serviceInterestSchema, teamMessageSchema,
+  applySchema, quoteDecisionSchema, returnMessageSchema, serviceInterestSchema, teamMessageSchema,
 } from "../validators/serviceValidators.js";
 import { formatDay, formatNumber, normalizeLanguage, translator } from "../utils/messages.js";
 import { notify, notifyAdmins } from "../utils/notify.js";
@@ -38,8 +39,8 @@ const appBase = () => primaryClientUrl();
 
 // The service's name in messages, in the reader's language.
 export const SERVICE_NAMES = {
-  en: { medical: "medical treatment", travel: "travel", jobs: "overseas jobs", academic: "academic careers", relocation: "relocation" },
-  bn: { medical: "চিকিৎসা", travel: "ভ্রমণ", jobs: "বিদেশে চাকরি", academic: "একাডেমিক ক্যারিয়ার", relocation: "স্থানান্তর" },
+  en: { medical: "medical treatment", travel: "travel", jobs: "overseas jobs", academic: "academic careers", relocation: "relocation", study: "study abroad" },
+  bn: { medical: "চিকিৎসা", travel: "ভ্রমণ", jobs: "বিদেশে চাকরি", academic: "একাডেমিক ক্যারিয়ার", relocation: "স্থানান্তর", study: "বিদেশে পড়াশোনা" },
 };
 const serviceName = (kind, lang) => (SERVICE_NAMES[lang] || SERVICE_NAMES.en)[kind];
 const taka = (amount, lang) => `৳${formatNumber(amount, lang)}`;
@@ -126,6 +127,33 @@ async function sendFileLink(res, entry, messageId, { forCustomer = false } = {})
   res.json(link);
 }
 
+// The simple progress a customer sees (the team works with the detailed statuses):
+//   submitted -> payment-pending -> paid -> under-review / documents-required -> processing
+//   -> completed, or rejected (closed or cancelled by the team) / cancelled (by the customer).
+export function stageOf(entry) {
+  const status = statusOf(entry);
+  const payment = entry.quote?.status === "accepted" ? entry.quote.paymentStatus : "";
+  if (status === "completed") return "completed";
+  if (status === "cancelled" || status === "closed") {
+    const last = [...(entry.history || [])].reverse().find((h) => h.status === status);
+    return last?.byName === "Customer" ? "cancelled" : "rejected";
+  }
+  if (payment === "unpaid") return "payment-pending";
+  if (status === "waiting-customer") return "documents-required";
+  if (status === "in-progress") return "processing";
+  if (["under-review", "proposal", "awaiting-decision"].includes(status)) return "under-review";
+  if (payment === "paid") return "paid";
+  return "submitted";
+}
+
+// The application form as the customer filled it in (no internal ids except the opportunity's).
+const applicationView = (a) => ({
+  packageTitle: a.packageTitle, dateOfBirth: a.dateOfBirth, address: a.address, passportStatus: a.passportStatus,
+  education: a.education, institution: a.institution, result: a.result, englishTest: a.englishTest,
+  target: a.target, opportunity: a.opportunity, opportunityTitle: a.opportunityTitle, deadline: a.deadline,
+  notes: a.notes, submittedAt: a.submittedAt,
+});
+
 // What a customer sees of their enquiry: no internal notes, no reasons, no admin names.
 function customerView(entry, holidays) {
   return {
@@ -139,7 +167,9 @@ function customerView(entry, holidays) {
     timeline: (entry.history || []).map((h) => ({ status: h.status === "contacted" ? "acknowledged" : h.status, at: h.at })),
     // Staff messages waiting for an admin's check are not shown yet.
     messages: (entry.messages || []).filter((m) => !m.review)
-      .map((m) => ({ _id: m._id, from: m.from, auto: Boolean(m.auto), body: m.body, createdAt: m.createdAt, attachment: fileInfo(m.attachment) })),
+      .map((m) => ({ _id: m._id, from: m.from, auto: Boolean(m.auto), body: m.body, createdAt: m.createdAt, attachment: fileInfo(m.attachment), deliverable: Boolean(m.deliverable && m.attachment) })),
+    stage: stageOf(entry),
+    application: entry.application ? applicationView(entry.application) : null,
     journey: buildJourney(entry, holidays),
     checklistDone: entry.checklistDone || [],
     nextStep: entry.nextStep,
@@ -200,7 +230,9 @@ export async function acknowledge(entry, language) {
 // customer's language, valid 14 days. The enquiry keeps this copy, so editing or deleting the package
 // later changes nothing here. An estimate already waiting for a decision (or accepted) is kept.
 const PACKAGE_QUOTE_DAYS = 14;
-export async function attachPackage(entry, pkg, language) {
+// accepted: the customer chose it with "Apply and pay" (they confirm the price there), so it is
+// accepted at once and the order to pay it can be made.
+export async function attachPackage(entry, pkg, language, { accepted = false } = {}) {
   if (["proposed", "accepted"].includes(entry.quote?.status)) return false;
   const bn = language === "bn";
   const parts = bn && pkg.bn?.parts?.length === pkg.parts.length && pkg.bn.parts.every(Boolean) ? pkg.bn.parts : pkg.parts.map((p) => p.name);
@@ -210,9 +242,15 @@ export async function attachPackage(entry, pkg, language) {
   entry.quote = {
     title: (bn && pkg.bn?.title) || pkg.title, amount: pkg.price, currency: "BDT", kind: "quote",
     includes: parts, excludes, note: translator(language)("enquiry.package.note"),
-    validUntil: new Date(`${day}T23:59:59+06:00`), status: "proposed", sentAt: new Date(), decidedAt: null, declineReason: "",
+    validUntil: new Date(`${day}T23:59:59+06:00`), status: accepted ? "accepted" : "proposed", sentAt: new Date(),
+    decidedAt: accepted ? new Date() : null, declineReason: "",
   };
-  setStatus(entry, "awaiting-decision", { byName: "Customer", reason: `Chose the package "${pkg.title}" (৳${pkg.price})` });
+  if (accepted) {
+    entry.quote.note = translator(language)("enquiry.package.applied");
+    entry.history.push({ status: statusOf(entry), byName: "Customer", reason: `Applied for the package "${pkg.title}" (৳${pkg.price})`, at: new Date() });
+  } else {
+    setStatus(entry, "awaiting-decision", { byName: "Customer", reason: `Chose the package "${pkg.title}" (৳${pkg.price})` });
+  }
   entry.lastActivityAt = new Date();
   entry.markModified("quote");
   await entry.save();
@@ -319,6 +357,126 @@ export const requestService = async (req, res) => {
   }
 };
 
+// ---------- POST /api/services/apply (signed-in customers) ----------
+// "Apply and pay" on the Pricing page: a fixed-price package with the person's details. It makes
+// (or continues) the request for that service, with the package's price already accepted, and the
+// order to pay it. The amount always comes from the saved package, never from the browser.
+// One open request per service and person: a second application for the same service is refused
+// while the first is open and already has a price, so nobody pays twice for the same help.
+export const applyForPackage = async (req, res) => {
+  try {
+    const parsed = applySchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: firstIssue(parsed) });
+    if (isTeam(req.user)) return res.status(403).json({ message: "Team accounts can't apply for services. Please use a customer account." });
+    const data = parsed.data;
+    const pkg = await ServicePackage.findOne({ _id: data.package, status: "published" }).lean();
+    if (!pkg) return res.status(400).json({ message: "This package is no longer available. Please choose another one." });
+    const opportunity = data.opportunity
+      ? await Opportunity.findOne({ _id: data.opportunity, status: "published" }).select("title").lean()
+      : null;
+    const language = normalizeLanguage(data.language);
+    const user = req.user;
+
+    let entry = await ServiceInterest.findOne({
+      service: pkg.service, status: { $nin: FINAL_STATUSES }, $or: [{ user: user._id }, { email: user.email }],
+    });
+    if (entry && (["proposed", "accepted"].includes(entry.quote?.status) || entry.application?.submittedAt)) {
+      await ensureReference(entry);
+      return res.status(409).json({
+        message: `You already have an open request for this service (${entry.reference}). Please continue there, or cancel it first.`,
+        reference: entry.reference,
+      });
+    }
+
+    const application = {
+      package: pkg._id, packageTitle: pkg.title,
+      dateOfBirth: data.dateOfBirth, address: data.address, passportStatus: data.passportStatus,
+      education: data.education, institution: data.institution, result: data.result, englishTest: data.englishTest,
+      target: data.target, opportunity: opportunity?._id || null, opportunityTitle: opportunity?.title || "",
+      deadline: data.deadline, notes: data.notes, termsAcceptedAt: new Date(), submittedAt: new Date(),
+    };
+    const message = [data.target, data.notes].filter(Boolean).join("\n\n").slice(0, 1000);
+    const isNew = !entry;
+    if (entry) {
+      // A free question already open for this service: the application continues it.
+      entry.application = application;
+      entry.user = user._id;
+      for (const key of ["phone", "contactBy", "country"]) if (data[key]) entry[key] = data[key];
+      if (!entry.option) entry.option = pkg.title;
+      entry.lastActivityAt = new Date();
+      await entry.save();
+      await ensureReference(entry);
+    } else {
+      entry = await createWithNumber({
+        service: pkg.service, name: user.fullName, email: user.email, phone: data.phone, contactBy: data.contactBy,
+        country: data.country, option: pkg.title, message, language, user: user._id, application, status: "new",
+        history: [{ status: "new", byName: "Customer", reason: "Applied with the form", at: new Date() }], lastActivityAt: new Date(),
+      });
+      await acknowledge(entry, language).catch((error) => console.error("Acknowledgement error:", error.message));
+    }
+    await attachPackage(entry, pkg, language, { accepted: true });
+    const order = await createOrderForEnquiry(entry);
+    if (order) {
+      entry.quote.order = order._id;
+      entry.quote.paymentStatus = "unpaid";
+      entry.markModified("quote");
+      await entry.save();
+    }
+
+    await notifyAdmins({
+      type: "service-interest",
+      title: (t) => t("admin.enquiry.applied.title", { name: entry.name, reference: entry.reference }),
+      message: `${pkg.title} · ৳${pkg.price} · ${data.target.slice(0, 120)}`,
+      emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
+      link: `/admin/service-waitlist?case=${entry._id}`,
+    }, { email: true, service: entry.service });
+    await audit(req, { action: "service-enquiry.applied", targetType: "service-interest", targetId: entry._id, summary: `${entry.reference}: applied for "${pkg.title}" (৳${pkg.price})` });
+
+    res.status(201).json({ reference: entry.reference, order: order?._id || null, isNew });
+  } catch (error) {
+    console.error("Apply for package error:", error.message);
+    res.status(500).json({ message: "Could not send your application. Please try again in a moment." });
+  }
+};
+
+// ---------- POST /api/services/enquiries/:reference/documents  (form: file, label) ----------
+// One document for the request (a transcript, a passport copy, a draft SOP). It is kept as a
+// message with the file, like any other, but the team is only alerted when they had asked for it
+// (the request was waiting for the customer), so uploading five files does not send five emails.
+export const uploadMyDocument = async (req, res) => {
+  let form;
+  try {
+    form = await readForm(req, res);
+    const refuse = async (status, message) => { await form.discard(); return res.status(status).json({ message }); };
+    if (!form.attachment) return refuse(400, "Please choose a file to upload.");
+    const entry = await findMine(req);
+    if (!entry) return refuse(404, "Enquiry not found");
+    if (FINAL_STATUSES.includes(statusOf(entry))) return refuse(400, "This request is closed.");
+    if (entry.messages.length >= MAX_ENQUIRY_MESSAGES) return refuse(400, "This request has too many messages. Please wait for our reply.");
+    const label = String(req.body?.label || "").trim().slice(0, 120);
+    entry.messages.push({ from: "customer", author: req.user._id, body: label ? `Document: ${label}` : "Document uploaded", attachment: form.attachment });
+    const answered = statusOf(entry) === "waiting-customer";
+    if (answered) setStatus(entry, "under-review", { by: req.user._id, byName: "Customer", reason: "The customer sent documents" });
+    entry.lastActivityAt = new Date();
+    await entry.save();
+    if (answered) {
+      await notifyAdmins({
+        type: "service-interest",
+        title: (t) => t("admin.enquiry.reply.title", { name: entry.name, reference: entry.reference }),
+        message: label || form.attachment.fileName,
+        emailMessage: (t, lang) => t("admin.email.case", { reference: entry.reference, service: serviceName(entry.service, lang) }),
+        link: `/admin/service-waitlist?case=${entry._id}`,
+      }, { email: true, service: entry.service });
+    }
+    res.status(201).json({ enquiry: customerView(entry, await loadHolidays()) });
+  } catch (error) {
+    await form?.discard();
+    if (error.status === 400) return res.status(400).json({ message: error.message });
+    console.error("Upload enquiry document error:", error.message);
+    res.status(500).json({ message: "Could not upload the document" });
+  }
+};
+
 // ============================================================================
 // The customer's own enquiries
 // ============================================================================
@@ -341,7 +499,7 @@ export const listMyEnquiries = async (req, res) => {
       enquiries: entries.map((e) => {
         const view = customerView(e, holidays);
         return {
-          reference: view.reference, service: view.service, status: view.status, option: view.option,
+          reference: view.reference, service: view.service, status: view.status, stage: view.stage, option: view.option,
           message: view.message.slice(0, 160), nextStep: view.nextStep, needsAction: view.needsAction,
           quote: view.quote ? { status: view.quote.status, amount: view.quote.amount, title: view.quote.title } : null,
           createdAt: view.createdAt, lastActivityAt: view.lastActivityAt,
@@ -595,7 +753,13 @@ async function adminCase(entry) {
   const plain = entry.toObject();
   const holidays = await loadHolidays();
   plain.messages = (plain.messages || []).map((m) => ({ ...m, attachment: fileInfo(m.attachment) }));
+  // The order that pays this case's accepted price: how SSLCommerz confirmed it (validated on the
+  // server with SSLCommerz's validation service before it was marked paid).
+  const payment = entry.quote?.order
+    ? await Order.findById(entry.quote.order).select("status amount currency paidAt paymentRef gatewayValId paymentMethod refundRequest.status").lean()
+    : null;
   return {
+    payment,
     enquiry: { ...plain, journey: buildJourney(entry, holidays), status: statusOf(entry), overdue: isOverdue(entry, holidays), replyDueAt: replyDueAt(entry, holidays), details: entry.details ? Object.fromEntries(entry.details) : {} },
     admins,
   };
@@ -733,9 +897,10 @@ export const adminSendMessage = async (req, res) => {
     const entry = await findCase(req, res);
     if (!entry) { await form.discard(); return; }
     if (entry.messages.length >= MAX_ENQUIRY_MESSAGES) { await form.discard(); return res.status(400).json({ message: "This request has the most messages it can hold." }); }
-    const { body, askCustomer } = parsed.data;
+    const { body, askCustomer, deliverable } = parsed.data;
+    if (deliverable && !form.attachment) { await form.discard(); return res.status(400).json({ message: "Attach the finished file to send it as a finished document." }); }
     const needsCheck = req.user.role === "staff";
-    entry.messages.push({ from: "team", author: req.user._id, body, attachment: form.attachment, ...(needsCheck ? { review: "waiting", askCustomer } : {}) });
+    entry.messages.push({ from: "team", author: req.user._id, body, attachment: form.attachment, deliverable, ...(needsCheck ? { review: "waiting", askCustomer } : {}) });
 
     if (needsCheck) {
       entry.lastActivityAt = new Date();

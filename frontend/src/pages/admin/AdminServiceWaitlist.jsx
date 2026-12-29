@@ -6,7 +6,7 @@ import Badge from "../../components/Badge";
 import AdminEnquiryCase from "./AdminEnquiryCase";
 import { useAuth } from "../../context/AuthContext";
 import { isStaff } from "../../lib/roles";
-import { ENQUIRY_STATUS_ADMIN, FINAL_ENQUIRY_STATUSES, SERVICE_ADMIN_NAMES, SERVICES } from "../../lib/services";
+import { ENQUIRY_STATUS_ADMIN, FINAL_ENQUIRY_STATUSES, SERVICE_ADMIN_NAMES, CASE_SERVICES as SERVICES } from "../../lib/services";
 
 // Admin -> Service requests: enquiries about medical treatment, travel, overseas jobs, academic
 // careers and relocation, asked on /services/:kind. Each one is a case with a reference

@@ -138,6 +138,14 @@ function Section({ title, hint, children }) {
   );
 }
 
+// The Apply form's answers, in the order the team reads them.
+const APPLICATION_ADMIN = [
+  ["packageTitle", "Package"], ["target", "Applying for"], ["opportunityTitle", "Opportunity"], ["deadline", "Deadline"],
+  ["education", "Highest qualification"], ["institution", "Institution"], ["result", "Result"], ["englishTest", "English test"],
+  ["passportStatus", "Passport"], ["dateOfBirth", "Date of birth"], ["address", "Address"], ["notes", "Notes"],
+  ["termsAcceptedAt", "Accepted the Terms and Refund Policy"],
+];
+
 export default function AdminEnquiryCase({ id, onBack, onChanged }) {
   const { user } = useAuth();
   const canDelete = !isStaff(user); // deleting a request is for admins only (the server checks too)
@@ -148,7 +156,7 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
   const [deleting, setDeleting] = useState(false);
 
   // Forms
-  const [reply, setReply] = useState({ body: "", askCustomer: false, file: null });
+  const [reply, setReply] = useState({ body: "", askCustomer: false, file: null, deliverable: false });
   const [fileKey, setFileKey] = useState(0);
   const [note, setNote] = useState("");
   const [update, setUpdate] = useState(null); // { status, reason, nextStep, assignedTo }
@@ -263,6 +271,18 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
             </div>
           </Section>
 
+          {enquiry.application && (
+            <Section title="Application (Apply and pay)" hint="What the customer filled in on the Apply page. Their documents are in the conversation below.">
+              <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+                {APPLICATION_ADMIN.filter(([key]) => enquiry.application[key]).map(([key, label]) => (
+                  <Fragment key={key}><dt className="text-ink-muted">{label}</dt><dd className="whitespace-pre-line break-words text-ink">{key === "opportunityTitle" && enquiry.application.opportunity
+                    ? <a href={`/opportunities/${enquiry.application.opportunity}`} target="_blank" rel="noreferrer" className="font-medium text-brand-text underline">{enquiry.application[key]}</a>
+                    : key === "termsAcceptedAt" || key === "submittedAt" ? when(enquiry.application[key]) : enquiry.application[key]}</dd></Fragment>
+                ))}
+              </dl>
+            </Section>
+          )}
+
           <Section title="Conversation" hint="The customer sees these messages on “My enquiries” and gets them by email.">
             {enquiry.messages.length === 0 ? (
               <p className="text-sm text-ink-muted">No messages yet. Send the first reply below.</p>
@@ -271,6 +291,7 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
                 {enquiry.messages.map((m) => (
                   <li key={m._id} className={`rounded-lg p-3 text-sm ${m.from === "team" ? `ml-6 ${m.review ? "border border-dashed border-warm bg-surface" : "bg-brand-soft"}` : "mr-6 bg-page"}`}>
                     <p className="text-xs text-ink-muted">{m.from === "team" ? (m.auto ? "Automatic acknowledgement (sent by the system)" : `Team${m.author?.fullName ? ` (${m.author.fullName})` : ""}`) : enquiry.name} · {when(m.createdAt)}</p>
+                    {m.deliverable && <Badge tone="brand">Finished document</Badge>}
                     <p className="mt-1 whitespace-pre-line break-words text-ink">{m.body}</p>
                     {m.attachment && <CaseFile caseId={id} message={m} />}
                     {m.review && (
@@ -288,8 +309,10 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
                 if (problem) { setError(problem === "support.fileSize" ? "The file is too large (max 5 MB)." : "Only pictures (JPG, PNG, WebP) and PDF files can be attached."); return; }
                 const path = `/admin/service-waitlist/${id}/messages`;
                 const fields = { body: reply.body.trim(), askCustomer: reply.askCustomer };
-                act("message", path, reply.file ? () => sendForm(path, { ...fields, askCustomer: String(fields.askCustomer) }, reply.file) : { method: "POST", body: fields },
-                  () => { setReply({ body: "", askCustomer: false, file: null }); setFileKey((k) => k + 1); setSaved(isStaff(user) ? "Sent to an admin for checking. The customer sees it once it is approved." : "Message sent to the customer."); });
+                // A finished document is a message with its file, shown to the customer under "Your finished documents".
+                const formFields = { ...fields, askCustomer: String(fields.askCustomer), deliverable: String(Boolean(reply.file && reply.deliverable)) };
+                act("message", path, reply.file ? () => sendForm(path, formFields, reply.file) : { method: "POST", body: fields },
+                  () => { setReply({ body: "", askCustomer: false, file: null, deliverable: false }); setFileKey((k) => k + 1); setSaved(isStaff(user) ? "Sent to an admin for checking. The customer sees it once it is approved." : "Message sent to the customer."); });
               }}>
                 <div>
                   <label htmlFor="case-quick" className="block text-sm font-medium text-ink">Ready replies</label>
@@ -317,6 +340,10 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
                     className="mt-1 block w-full text-sm text-ink-muted file:mr-3 file:min-h-10 file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:text-ink" />
                   <p className="mt-1 text-xs text-ink-muted">For example a checklist or a proposal. Only this customer and the team can open it.</p>
                 </div>
+                <label className={`flex items-start gap-2 text-sm ${reply.file ? "text-ink" : "text-ink-muted"}`}>
+                  <input type="checkbox" checked={Boolean(reply.file && reply.deliverable)} disabled={!reply.file} onChange={(e) => setReply({ ...reply, deliverable: e.target.checked })} className="mt-1" />
+                  <span>This is a finished document (the customer downloads it under “Your finished documents” and gets an email)</span>
+                </label>
                 {isStaff(user) && <p className="text-xs text-ink-muted">An admin checks your message before the customer gets it. You are told when it is sent or if it needs changes.</p>}
                 <button type="submit" disabled={busy === "message"} className={primary}><Send size={15} aria-hidden="true" /> {isStaff(user) ? "Send for admin check" : "Send message"}</button>
               </form>
@@ -336,6 +363,13 @@ export default function AdminEnquiryCase({ id, onBack, onChanged }) {
                 {enquiry.quote.status === "accepted" && enquiry.quote.paymentStatus && enquiry.quote.paymentStatus !== "not-required" && (
                   <p className="mt-1 text-ink"><span className="text-ink-muted">Payment:</span> {PAYMENT_STATES[enquiry.quote.paymentStatus]} (see Orders)</p>
                 )}
+                {data.payment?.gatewayValId && (
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-ink">
+                    <Badge tone="brand">Verified by SSLCommerz</Badge>
+                    <span className="text-xs text-ink-muted">Validation ID <span className="font-mono">{data.payment.gatewayValId}</span>{data.payment.paidAt ? ` · paid ${when(data.payment.paidAt)}` : ""}</span>
+                  </p>
+                )}
+                {data.payment?.refundRequest?.status === "pending" && <p className="mt-1"><Badge tone="warm">Refund requested</Badge> <span className="text-xs text-ink-muted">Decide it in Payments &amp; refunds.</span></p>}
                 {enquiry.quote.declineReason && <p className="mt-1 text-ink"><span className="text-ink-muted">Customer’s reason:</span> {enquiry.quote.declineReason}</p>}
                 {enquiry.quote.status === "proposed" && (
                   <button type="button" disabled={busy === "withdraw"} className={`${button} mt-3`}

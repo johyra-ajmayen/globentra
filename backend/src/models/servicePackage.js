@@ -30,6 +30,8 @@ const servicePackageSchema = new mongoose.Schema(
       default: [],
     },
     excludes: { type: [String], default: [] },
+    // The documents the customer should upload with "Apply and pay" (shown before they pay).
+    requirements: { type: [String], default: [] },
     price: { type: Number, required: true, min: 0 },     // taka, GLOBENTRA's fee only
     duration: { type: String, trim: true, default: "" }, // "about 7 working days"
     tag: { type: String, trim: true, default: "" },      // "Most chosen"
@@ -40,6 +42,7 @@ const servicePackageSchema = new mongoose.Schema(
       summary: { type: String, trim: true, default: "" },
       parts: { type: [String], default: [] },
       excludes: { type: [String], default: [] },
+      requirements: { type: [String], default: [] },
       duration: { type: String, trim: true, default: "" },
       tag: { type: String, trim: true, default: "" },
     },

@@ -12,7 +12,7 @@ import { loadHolidays, overdueCutoff, workingDaysBetween } from "./workingDays.j
 // Returns how many customer reminders were sent.
 export const CUSTOMER_REMINDER_WORKING_DAYS = 3;
 
-const SERVICE_NAMES = { medical: "medical treatment", travel: "travel", jobs: "overseas jobs", academic: "academic careers", relocation: "relocation" };
+const SERVICE_NAMES = { medical: "medical treatment", travel: "travel", jobs: "overseas jobs", academic: "academic careers", relocation: "relocation", study: "study abroad" };
 
 export async function sendEnquiryReminders(now = new Date()) {
   const holidays = await loadHolidays();

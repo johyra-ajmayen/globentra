@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
-import { SERVICES, SERVICE_ADMIN_NAMES } from "../../lib/services";
+import { CASE_SERVICES as SERVICES, SERVICE_ADMIN_NAMES } from "../../lib/services";
 
 // Admin -> Users: make someone a staff member for some services, change their services, or make
 // them a customer account again. A staff member sees ONLY the service requests of the services

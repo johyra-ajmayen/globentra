@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { BadgePercent, CalendarClock, Check, FileSearch, FileText, PenLine, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { api } from "../lib/api";
 import PackageCard from "../components/services/PackageCard";
-import { localPackage } from "../lib/services";
+import { CASE_SERVICES, localPackage, serviceByKind } from "../lib/services";
 import { formatMoney } from "../lib/money";
 import { bestOffer, daysLeft, discountFor } from "../lib/offers";
 import { useLanguage } from "../context/LanguageContext";
@@ -61,11 +61,19 @@ function OfferBanner({ offer, now }) {
   );
 }
 
-// The service packages (medical, travel, jobs, academic, relocation) at their fixed prices. Each
-// card leads to its service page with the package chosen on the request form.
+// The service packages (study abroad, medical, travel, jobs, academic, relocation) at their fixed
+// prices. Each card has "Apply and pay" (/packages/:packageId/apply: the form, documents, then SSLCommerz)
+// and, for services with their own page, "Ask a question first" (the free request form there).
+// ?opportunity=<id> (from an opportunity's page): study abroad packages first, and the Apply page
+// links the request to that opportunity.
+const HOW_STEPS = [1, 2, 3, 4];
 function ServicePackagesSection() {
   const { t, lang } = useLanguage();
+  const [params] = useSearchParams();
+  const opportunityId = /^[a-f\d]{24}$/i.test(params.get("opportunity") || "") ? params.get("opportunity") : "";
   const [packages, setPackages] = useState(null);
+  const [opportunity, setOpportunity] = useState(null);
+  const [service, setService] = useState(opportunityId ? "study" : "all");
   useEffect(() => {
     let ignore = false;
     api("/services/packages")
@@ -73,16 +81,54 @@ function ServicePackagesSection() {
       .catch(() => { if (!ignore) setPackages([]); });
     return () => { ignore = true; };
   }, []);
+  useEffect(() => {
+    if (!opportunityId) return undefined;
+    let ignore = false;
+    api(`/opportunities/${opportunityId}`)
+      .then((d) => { if (!ignore) setOpportunity(d.opportunity || null); })
+      .catch(() => {}); // the packages still work without its name
+    return () => { ignore = true; };
+  }, [opportunityId]);
   if (!packages?.length) return null;
+  // Study abroad first, then the other services in the order of the service pages.
+  const order = CASE_SERVICES.map((x) => x.kind).sort((x, y) => (x === "study" ? -1 : y === "study" ? 1 : 0));
+  const kinds = order.filter((k) => packages.some((p) => p.service === k));
+  const shown = packages
+    .filter((p) => service === "all" || p.service === service)
+    .sort((x, y) => order.indexOf(x.service) - order.indexOf(y.service));
+  const query = opportunityId ? `?opportunity=${opportunityId}` : "";
+  const chip = (on) => `inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold transition ${on ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-brand-text"}`;
   return (
-    <section aria-labelledby="packages-heading" className="mt-14">
+    <section id="packages" aria-labelledby="packages-heading" className="mt-14 scroll-mt-24">
       <div className="mx-auto max-w-2xl text-center">
         <h2 id="packages-heading" className="text-2xl font-semibold text-ink md:text-3xl">{t("pricing.packagesTitle")}</h2>
         <p className="mt-2 leading-7 text-ink-muted">{t("pricing.packagesIntro")}</p>
+        {opportunity && <p role="status" className="mt-3 rounded-xl bg-brand-soft px-4 py-2 text-sm font-medium text-brand-text">{t("pricing.forOpportunity", { title: opportunity.title })}</p>}
       </div>
-      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {packages.map((p) => (
-          <PackageCard key={p._id} pkg={localPackage(p, lang)} showService chooseTo={`/services/${p.service}?package=${p._id}#ask`} />
+
+      <ol aria-label={t("pricing.howTitle")} className="mx-auto mt-8 grid max-w-5xl gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {HOW_STEPS.map((n) => (
+          <li key={n} className="flex gap-3 rounded-2xl border border-line bg-surface p-4 text-sm leading-6 text-ink-muted">
+            <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-bold text-brand-text">{n}</span>
+            <span>{t(`pricing.how${n}`)}</span>
+          </li>
+        ))}
+      </ol>
+
+      {kinds.length > 1 && (
+        <div role="group" aria-label={t("pricing.packagesTitle")} className="mt-8 flex flex-wrap justify-center gap-2">
+          <button type="button" aria-pressed={service === "all"} onClick={() => setService("all")} className={chip(service === "all")}>{t("pricing.allServices")}</button>
+          {kinds.map((k) => (
+            <button key={k} type="button" aria-pressed={service === k} onClick={() => setService(k)} className={chip(service === k)}>{t(`services.${k}.title`)}</button>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {shown.map((p) => (
+          <PackageCard key={p._id} pkg={localPackage(p, lang)} showService
+            applyTo={`/packages/${p._id}/apply${query}`}
+            chooseTo={serviceByKind(p.service) ? `/services/${p.service}?package=${p._id}#ask` : undefined} />
         ))}
       </div>
     </section>

@@ -43,7 +43,7 @@ every price in Admin → Pricing):
 
 ```bash
 npm run packages              # shows what is there now
-npm run packages -- --add     # the five starting packages, one per service (skips any already there)
+npm run packages -- --add     # the starting packages, for study abroad and the five services (skips any already there)
 ```
 
 The demo enquiries get the next free references (for example `MED-1001` to `REL-1005`); the
@@ -108,6 +108,18 @@ When anyone asks for help, the site moves the request forward without waiting fo
    that service in the customer's language (English or Bangla), which the team reads and sends.
 6. **Packages**: a customer who wants a price now chooses a package on the service page. It
    arrives on the enquiry as a **fixed-price quote**: accept → pay (SSLCommerz test store) → the team works.
+7. **Apply and pay** (Pricing → a package → "Apply and pay", also "Get help from our team to apply"
+   on an opportunity's page): the customer fills in their details, studies and goal, uploads
+   documents and accepts the Terms and Refund Policy. The site makes the request with a tracking
+   number (for example `STU-1001` for study abroad) and an order at the package's price, then opens
+   the SSLCommerz payment. A second open request for the same service is refused, so nobody pays
+   twice. The customer follows the stages on My enquiries (Submitted → Payment pending → Paid →
+   Under review / Documents required → Processing → Completed), can print an **invoice** before
+   paying, uploads missing documents there, and downloads the **finished documents** the team
+   sends (a message with a file, ticked "finished document"; a staff member's goes through the
+   admin check first). The team sees the application on the case, a "Verified by SSLCommerz" mark
+   with the validation ID once paid, and can press **Check with SSLCommerz** in Payments & refunds
+   for an order that stays unpaid.
 
 What is NOT automatic, on purpose: replies about a person's case, estimates for custom help, and
 status changes are written by a person. The site never pretends a person answered.
@@ -269,6 +281,7 @@ options and estimated prices per service), Document Templates, Pricing, Payments
 | Enquiries, messages, notes, estimates, statuses | **Real**: stored in the database, with real notifications. |
 | Automatic acknowledgement, journey dates, reminders | **Real**: made by the site from the enquiry and the working-day calendar; clearly labelled automatic. |
 | Service packages | **Real** offers at the prices in Admin → Pricing (starting prices you can change). Choosing one creates a fixed-price quote; paying it goes through the SSLCommerz test store (no real money). |
+| Apply and pay, invoices, finished documents | **Real**: the request, the order, the uploaded and finished files (private storage) and the stages come from the database. The payment is confirmed only by SSLCommerz's validation (test store: no real money). |
 | Admin check of staff messages, Work board | **Real**: the message is stored as waiting and the server leaves it out of the customer's view until an admin approves it; the Work board counts come from the database. |
 | Community | **Real** posts, answers, replies, Helpful marks and reports, stored in the database. Any community posts you write in the demo stay until you delete them. |
 | Video calls | **Real** bookings and emails. GLOBENTRA does not host the call: the admin adds a link (for example Google Meet). |

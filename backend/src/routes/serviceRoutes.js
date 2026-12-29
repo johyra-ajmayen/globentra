@@ -2,7 +2,8 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { listOptionPlaces, listOptions, listPackages } from "../controllers/serviceController.js";
 import {
-  cancelMyEnquiry, decideMyQuote, updateMyChecklist, getMyEnquiry, listMyEnquiries, myEnquiryFileLink, replyToMyEnquiry, requestService,
+  applyForPackage, cancelMyEnquiry, decideMyQuote, updateMyChecklist, getMyEnquiry, listMyEnquiries, myEnquiryFileLink, replyToMyEnquiry,
+  requestService, uploadMyDocument,
 } from "../controllers/enquiryController.js";
 import { optionalUser, protect } from "../middleware/authMiddleware.js";
 
@@ -36,10 +37,14 @@ router.get("/packages", listPackages);
 router.get("/options/places", listOptionPlaces);
 
 // The signed-in customer's own enquiries ("My enquiries"), by reference ("MED-1001").
+// "Apply and pay" (Pricing page): a package with the person's details, then the payment.
+router.post("/apply", protect, caseLimiter, applyForPackage);
 router.get("/enquiries", protect, listMyEnquiries);
 router.get("/enquiries/:reference", protect, getMyEnquiry);
 // A reply may carry one private file (a picture or PDF, max 5 MB), sent as a form.
 router.post("/enquiries/:reference/messages", protect, caseLimiter, replyToMyEnquiry);
+// Documents for a request (one file per call), e.g. right after "Apply and pay".
+router.post("/enquiries/:reference/documents", protect, caseLimiter, uploadMyDocument);
 router.get("/enquiries/:reference/files/:messageId/link", protect, myEnquiryFileLink);
 router.post("/enquiries/:reference/quote", protect, caseLimiter, decideMyQuote);
 router.post("/enquiries/:reference/cancel", protect, caseLimiter, cancelMyEnquiry);

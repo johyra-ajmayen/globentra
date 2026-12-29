@@ -34,6 +34,31 @@ export const enquiryMessageSchema = z.object({ body: messageBody });
 export const teamMessageSchema = z.object({
   body: messageBody,
   askCustomer: z.preprocess((v) => (v === "true" ? true : v === "false" ? false : v), z.boolean().optional().default(false)),
+  // The file is the finished work: the customer finds it under "Your finished documents".
+  deliverable: z.preprocess((v) => (v === "true" ? true : v === "false" ? false : v), z.boolean().optional().default(false)),
+});
+
+// "Apply and pay" (Pricing page): a fixed-price package with the person's details. Documents are
+// uploaded one by one afterwards, onto the request it creates.
+const shortText = (max, label) => z.string().trim().max(max, `${label} is too long (max ${max} characters)`).optional().default("");
+export const applySchema = z.object({
+  package: z.string().regex(/^[a-f\d]{24}$/i, "Choose a service package."),
+  phone: z.string().trim().min(6, "Please enter your phone number").max(30, "Phone number is too long").regex(/^[+\d\s()-]*$/, "Please enter a valid phone number"),
+  contactBy: z.enum(CONTACT_WAYS).optional().default("email"),
+  country: shortText(60, "Country"),
+  dateOfBirth: z.string().trim().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Please enter a valid date of birth").optional().default(""),
+  address: shortText(200, "Address"),
+  passportStatus: shortText(100, "Passport"),
+  education: shortText(150, "Highest qualification"),
+  institution: shortText(150, "Institution"),
+  result: shortText(60, "Result"),
+  englishTest: shortText(60, "English test"),
+  target: z.string().trim().min(3, "Tell us what you are applying for (a university, scholarship, visa or purpose)").max(300, "This is too long (max 300 characters)"),
+  opportunity: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+  deadline: z.string().trim().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Please enter a valid deadline").optional().default(""),
+  notes: shortText(2000, "Your notes"),
+  acceptTerms: z.literal(true, { error: "Please read and accept the Terms of Service and the Refund Policy." }),
+  language: z.enum(["en", "bn"]).optional().default("en"),
 });
 // Admin checking a staff member's message: approve (optionally with corrected text) or return it.
 export const approveMessageSchema = z.object({ body: messageBody.optional() });
@@ -120,6 +145,7 @@ const packageFields = {
     price: z.union([taka, z.null()]).optional().default(null),
   })).min(1, "List at least one thing the package includes").max(8, "Up to 8 parts"),
   excludes: z.array(z.string().trim().min(1, "A 'not included' item is empty").max(140, "Each 'not included' item can have up to 140 characters")).max(6, "Up to 6 'not included' items").optional().default([]),
+  requirements: z.array(z.string().trim().min(1, "A required document is empty").max(140, "Each required document can have up to 140 characters")).max(8, "Up to 8 required documents").optional().default([]),
   price: taka,
   duration: z.string().trim().max(60, "Duration is too long").optional().default(""),
   tag: z.string().trim().max(30, "Label is too long (max 30 characters)").optional().default(""),
@@ -130,6 +156,7 @@ const packageFields = {
     summary: z.string().trim().max(420, "Bangla summary is too long").optional().default(""),
     parts: z.array(z.string().trim().max(200, "Each Bangla part can have up to 200 characters")).max(8).optional().default([]),
     excludes: z.array(z.string().trim().max(200, "Each Bangla 'not included' item can have up to 200 characters")).max(6).optional().default([]),
+    requirements: z.array(z.string().trim().max(200, "Each Bangla required document can have up to 200 characters")).max(8).optional().default([]),
     duration: z.string().trim().max(80, "Bangla duration is too long").optional().default(""),
     tag: z.string().trim().max(30, "Bangla label is too long").optional().default(""),
   }).optional().default({}),

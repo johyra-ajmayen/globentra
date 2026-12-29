@@ -6,7 +6,7 @@ import {
   Wallet, ClipboardCheck, Timer, MailCheck, ListChecks, Link2Off, AlarmClock, Hourglass,
 } from "lucide-react";
 import { formatMoney } from "../../lib/money";
-import { SERVICES, SERVICE_ADMIN_NAMES } from "../../lib/services";
+import { CASE_SERVICES as SERVICES, SERVICE_ADMIN_NAMES } from "../../lib/services";
 
 // The reply target, as the dashboard says it (counted in hours until the business calendar is set).
 const REPLY_TARGET_LABEL = "2 working days";

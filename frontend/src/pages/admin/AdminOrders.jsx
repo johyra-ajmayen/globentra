@@ -84,6 +84,7 @@ export default function AdminOrders() {
   const [actionError, setActionError] = useState("");
   // Declining a refund request: which order, and the reason the customer will read.
   const [declining, setDeclining] = useState({ id: null, reason: "", busy: false });
+  const [checking, setChecking] = useState(null); // the order being checked with SSLCommerz
 
   // Wait until typing pauses before searching (fewer requests to the server).
   useEffect(() => {
@@ -110,6 +111,27 @@ export default function AdminOrders() {
     const asked = ["requested", "approved"].includes(order.refundRequest?.status);
     setRefundForm({ refundRef: "", reason: asked ? "Refund request approved" : "" });
     setRefundTarget(order);
+  }
+
+  // An unpaid order: ask SSLCommerz directly whether it was paid (e.g. the customer paid but its
+  // message to our server was lost). The server marks it paid only on SSLCommerz's own answer.
+  const CHECK_RESULTS = {
+    paid: "SSLCommerz confirms the payment. The order is now paid and the customer was told.",
+    "already-paid": "This order was already paid.",
+    "not-found": "SSLCommerz has no completed payment for this order yet.",
+  };
+  async function checkPayment(order) {
+    setActionError("");
+    setNotice("");
+    setChecking(order._id);
+    try {
+      const res = await api(`/admin/orders/${order._id}/check-payment`, { method: "POST" });
+      setNotice(CHECK_RESULTS[res.result] || `SSLCommerz answered: ${res.result}. The order was not changed.`);
+      if (res.result === "paid") setReloadKey((k) => k + 1);
+    } catch (err) {
+      setActionError(err.message);
+    }
+    setChecking(null);
   }
 
   async function confirmRefund() {
@@ -246,6 +268,12 @@ export default function AdminOrders() {
               </div>
               <span className="text-sm font-semibold tabular-nums text-ink">{formatMoney(order.amount, order.currency)}</span>
               <Badge tone={orderStatusTone[order.status]}>{orderStatusLabels[order.status]}</Badge>
+              {order.status === "pending" && (
+                <button type="button" onClick={() => checkPayment(order)} disabled={checking === order._id}
+                  className="text-sm font-medium text-brand-text hover:underline disabled:opacity-60">
+                  {checking === order._id ? "Checking…" : "Check with SSLCommerz"}
+                </button>
+              )}
               <span className="w-20 text-right">
                 {order.status === "paid" && !["requested", "approved"].includes(order.refundRequest?.status) && (
                   <button onClick={() => openRefund(order)} className="text-sm font-medium text-danger-text hover:underline">Refund</button>

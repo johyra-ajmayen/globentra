@@ -33,6 +33,7 @@ const ApplicationsPage = lazy(() => import("./pages/ApplicationsPage"));
 const AfterOfferPage = lazy(() => import("./pages/AfterOfferPage"));
 const OrdersPage = lazy(() => import("./pages/OrdersPage"));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
+const ApplyPage = lazy(() => import("./pages/ApplyPage"));
 const AssistantPage = lazy(() => import("./pages/AssistantPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
@@ -133,6 +134,7 @@ function App() {
             <Route path="/applications/:id/after-offer" element={<AfterOfferPage />} />
             <Route path="/orders" element={<OrdersPage />} />
             <Route path="/checkout/:orderId" element={<CheckoutPage />} />
+            <Route path="/packages/:packageId/apply" element={<ApplyPage />} />
             <Route path="/orders/:orderId/receipt" element={<ReceiptPage />} />
             <Route path="/recommendations" element={<RecommendationsPage />} />
             <Route path="/assistant" element={<AssistantPage />} />

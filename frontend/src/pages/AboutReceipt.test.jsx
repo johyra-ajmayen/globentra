@@ -65,8 +65,19 @@ describe("Receipt", () => {
     expect(screen.getByText(/Refunded on/)).toBeInTheDocument();
   });
 
-  it("an unpaid order has no receipt yet", async () => {
+  it("an unpaid order is an invoice with the amount due and a Pay now link", async () => {
     fakeBackend({ [`GET /orders/${paid._id}`]: { body: { order: { ...paid, status: "pending", paidAt: null }, testMode: true } } });
+    renderReceipt(paid._id);
+    expect(await screen.findByRole("heading", { level: 1, name: "Invoice" })).toBeInTheDocument();
+    expect(screen.getByText(/^Invoice no\. INV-/)).toBeInTheDocument();
+    expect(screen.getByText("Amount due")).toBeInTheDocument();
+    expect(screen.getByText("Not paid yet")).toBeInTheDocument();
+    expect(screen.getByText(/This invoice is not a receipt/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Pay now" })).toHaveAttribute("href", `/checkout/${paid._id}`);
+  });
+
+  it("a cancelled order has no receipt", async () => {
+    fakeBackend({ [`GET /orders/${paid._id}`]: { body: { order: { ...paid, status: "cancelled", paidAt: null }, testMode: true } } });
     renderReceipt(paid._id);
     expect(await screen.findByText("A receipt is available once this is paid.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Download PDF" })).not.toBeInTheDocument();

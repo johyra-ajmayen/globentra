@@ -6,14 +6,14 @@ import ConfirmDialog from "../../components/ConfirmDialog";
 import { SERVICE_ADMIN_NAMES } from "../../lib/services";
 
 // Admin -> Pricing -> Service packages: GLOBENTRA's help for a service at one fixed price in taka
-// (backend models/servicePackage.js). Customers choose one on the service page; it becomes a
-// quote on their enquiry, which they accept before paying. Changing a price here never changes a
-// quote already sent.
+// (backend models/servicePackage.js). Customers choose one on the service page (it becomes a
+// quote on their enquiry, which they accept before paying), or buy it straight away with "Apply
+// and pay" on the Pricing page. Changing a price here never changes a quote already sent.
 
 const inputClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
 const button = "inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium text-ink hover:border-brand-text hover:text-brand-text";
-const SERVICES = ["medical", "travel", "jobs", "academic", "relocation"];
+const SERVICES = ["study", "medical", "travel", "jobs", "academic", "relocation"];
 const taka = (n) => `৳${Number(n || 0).toLocaleString("en-IN")}`;
 const lines = (text) => text.split("\n").map((l) => l.trim()).filter(Boolean);
 
@@ -27,14 +27,15 @@ function textToParts(text) {
   });
 }
 
-const EMPTY = { service: "medical", title: "", summary: "", parts: "", excludes: "", price: "", duration: "", tag: "", status: "published", sortOrder: "0",
-  bnTitle: "", bnSummary: "", bnParts: "", bnExcludes: "", bnDuration: "", bnTag: "" };
+const EMPTY = { service: "study", title: "", summary: "", parts: "", excludes: "", requirements: "", price: "", duration: "", tag: "", status: "published", sortOrder: "0",
+  bnTitle: "", bnSummary: "", bnParts: "", bnExcludes: "", bnRequirements: "", bnDuration: "", bnTag: "" };
 function toForm(p) {
   if (!p) return EMPTY;
   return {
-    service: p.service, title: p.title, summary: p.summary, parts: partsToText(p.parts), excludes: (p.excludes || []).join("\n"),
+    service: p.service, title: p.title, summary: p.summary, parts: partsToText(p.parts), excludes: (p.excludes || []).join("\n"), requirements: (p.requirements || []).join("\n"),
     price: String(p.price), duration: p.duration || "", tag: p.tag || "", status: p.status, sortOrder: String(p.sortOrder || 0),
     bnTitle: p.bn?.title || "", bnSummary: p.bn?.summary || "", bnParts: (p.bn?.parts || []).join("\n"), bnExcludes: (p.bn?.excludes || []).join("\n"),
+    bnRequirements: (p.bn?.requirements || []).join("\n"),
     bnDuration: p.bn?.duration || "", bnTag: p.bn?.tag || "",
   };
 }
@@ -51,9 +52,9 @@ function PackageForm({ initial, onSaved, onCancel }) {
     e.preventDefault();
     setState({ saving: true, error: "" });
     const body = {
-      service: form.service, title: form.title, summary: form.summary, parts, excludes: lines(form.excludes),
+      service: form.service, title: form.title, summary: form.summary, parts, excludes: lines(form.excludes), requirements: lines(form.requirements),
       price: Number(form.price), duration: form.duration, tag: form.tag, status: form.status, sortOrder: Number(form.sortOrder) || 0,
-      bn: { title: form.bnTitle, summary: form.bnSummary, parts: lines(form.bnParts), excludes: lines(form.bnExcludes), duration: form.bnDuration, tag: form.bnTag },
+      bn: { title: form.bnTitle, summary: form.bnSummary, parts: lines(form.bnParts), excludes: lines(form.bnExcludes), requirements: lines(form.bnRequirements), duration: form.bnDuration, tag: form.bnTag },
     };
     try {
       const data = initial?._id
@@ -101,6 +102,7 @@ function PackageForm({ initial, onSaved, onCancel }) {
       {area("summary", "Summary", "", { required: true, maxLength: 300, rows: 2 })}
       {area("parts", "What the package includes", `One per line. Add " | price" for its price on its own, e.g. "Day-by-day itinerary | 1200". When every line has a price, the site shows the one-by-one total${separate ? ` (now ${taka(separate)})` : ""}.`)}
       {area("excludes", "Not included", "One per line, e.g. visa fees, tickets, hospital bills. Be clear about third-party costs.")}
+      {area("requirements", "Documents the customer needs", "One per line, at most 8, e.g. passport, transcripts. Shown on the package and the Apply page.")}
       <div className="grid gap-3 sm:grid-cols-3">
         {field("duration", "How long it takes", { maxLength: 60, placeholder: "About 5 working days" })}
         {field("tag", "Label (optional)", { maxLength: 30, placeholder: "Most chosen" })}
@@ -113,6 +115,7 @@ function PackageForm({ initial, onSaved, onCancel }) {
           {area("bnSummary", "Bangla summary", "", { maxLength: 420, rows: 2 })}
           {area("bnParts", "Bangla: what the package includes", "Same lines, same order as the English ones, without prices.")}
           {area("bnExcludes", "Bangla: not included", "Same lines, same order as the English ones.")}
+          {area("bnRequirements", "Bangla: documents the customer needs", "Same lines, same order as the English ones.")}
           <div className="grid gap-3 sm:grid-cols-2">
             {field("bnDuration", "Bangla: how long it takes", { maxLength: 80 })}
             {field("bnTag", "Bangla label", { maxLength: 30 })}

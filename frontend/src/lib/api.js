@@ -97,6 +97,7 @@ export async function api(path, { method = "GET", body } = {}) {
     const error = new Error(inPageLanguage(data?.message || messageForStatus(response.status)));
     error.status = response.status;
     if (data?.code) error.code = data.code; // e.g. "SLOT_TAKEN", for pages that react to one case
+    if (data?.reference) error.reference = data.reference; // e.g. the open request a 409 points to
     throw error;
   }
   return data ?? {};

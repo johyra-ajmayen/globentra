@@ -429,7 +429,7 @@ export const DEMO_STAFF = { fullName: "Mehnaz Chowdhury", email: seedEmail("mehn
 export const DEMO_STAFF_TEAM = [
   DEMO_STAFF,
   { fullName: "Sabbir Rahman", email: seedEmail("sabbir.rahman"), staffServices: ["jobs"] },
-  { fullName: "Farzana Haque", email: seedEmail("farzana.haque"), staffServices: ["academic"] },
+  { fullName: "Farzana Haque", email: seedEmail("farzana.haque"), staffServices: ["academic", "study"] },
   { fullName: "Arif Hasan", email: seedEmail("arif.hasan"), staffServices: ["relocation"] },
 ];
 const teamEmails = () => DEMO_STAFF_TEAM.map((m) => m.email);

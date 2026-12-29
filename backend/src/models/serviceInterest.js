@@ -17,9 +17,11 @@ import mongoose from "mongoose";
 // (The model began as a waitlist for these services, hence its name and collection.)
 // ============================================================================
 
-export const SERVICE_KINDS = ["medical", "travel", "jobs", "academic", "relocation"];
+// "study" = paid help for students (university application files, scholarship applications, CV/SOP,
+// study documents). It has no service page of its own: it is chosen on the Pricing page.
+export const SERVICE_KINDS = ["medical", "travel", "jobs", "academic", "relocation", "study"];
 // The reference's prefix per service: "MED-1001".
-export const REFERENCE_PREFIX = { medical: "MED", travel: "TRV", jobs: "JOB", academic: "ACA", relocation: "REL" };
+export const REFERENCE_PREFIX = { medical: "MED", travel: "TRV", jobs: "JOB", academic: "ACA", relocation: "REL", study: "STU" };
 export const FIRST_ENQUIRY_NUMBER = 1001;
 
 // The case statuses, in the order a case usually moves through them.
@@ -53,6 +55,7 @@ export const DETAIL_KEYS = {
   jobs: ["field", "experience"],                   // job field; years of experience
   academic: ["position", "field"],                 // kind of position; subject
   relocation: ["moving", "purpose"],               // who is moving; why
+  study: ["level", "subject"],                     // degree level; subject
 };
 
 export const statusOf =(entry) => (entry?.status === "contacted" ? "acknowledged" : entry?.status || "new");
@@ -87,8 +90,35 @@ const messageSchema = new mongoose.Schema(
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     reviewedAt: { type: Date, default: null },
     askCustomer: { type: Boolean, default: false },
+    // A team message whose file is the finished work (a completed application file, a final SOP):
+    // the customer finds it under "Your finished documents".
+    deliverable: { type: Boolean, default: false },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
+);
+
+// The detailed form of "Apply and pay" (Pricing page): who the person is, their studies and what
+// they are applying for. Short texts only; documents are sent as messages with files.
+const applicationSchema = new mongoose.Schema(
+  {
+    package: { type: mongoose.Schema.Types.ObjectId, ref: "ServicePackage", default: null },
+    packageTitle: { type: String, trim: true, default: "" },
+    dateOfBirth: { type: String, trim: true, default: "" },   // "2003-05-14"
+    address: { type: String, trim: true, default: "" },
+    passportStatus: { type: String, trim: true, default: "" }, // "valid until 2030", "applied"
+    education: { type: String, trim: true, default: "" },      // highest qualification
+    institution: { type: String, trim: true, default: "" },
+    result: { type: String, trim: true, default: "" },         // GPA / CGPA / class
+    englishTest: { type: String, trim: true, default: "" },    // "IELTS 6.5", "none yet"
+    target: { type: String, trim: true, default: "" },         // university / programme / purpose
+    opportunity: { type: mongoose.Schema.Types.ObjectId, ref: "Opportunity", default: null },
+    opportunityTitle: { type: String, trim: true, default: "" },
+    deadline: { type: String, trim: true, default: "" },       // "2027-03-31"
+    notes: { type: String, trim: true, default: "" },
+    termsAcceptedAt: { type: Date, default: null },
+    submittedAt: { type: Date, default: null },
+  },
+  { _id: false }
 );
 
 // A private note for the team only.
@@ -157,6 +187,7 @@ const serviceInterestSchema = new mongoose.Schema(
     notes: { type: [noteSchema], default: [] },
     nextStep: { type: String, trim: true, default: "" }, // shown to the customer
     quote: { type: quoteSchema, default: null },
+    application: { type: applicationSchema, default: null },
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     firstReplyAt: { type: Date, default: null },     // the team's first message (for the reply target)
     lastActivityAt: { type: Date, default: Date.now },

@@ -17,6 +17,13 @@ export const SERVICES = [
 
 export const serviceByKind = (kind) => SERVICES.find((s) => s.kind === kind) || null;
 
+// Study abroad as a paid request ("Apply and pay" on the Pricing page). It has no /services page
+// (study abroad lives in Explore), but its requests are cases like the others (STU-1001).
+export const STUDY_SERVICE = { kind: "study", icon: GraduationCap, tone: { banner: "from-[#3B2D5E] to-[#1F1838]", tile: "bg-brand-soft text-brand-text" } };
+// Every service that has requests (cases): the five service pages and study abroad.
+export const CASE_SERVICES = [...SERVICES, STUDY_SERVICE];
+export const caseServiceByKind = (kind) => CASE_SERVICES.find((s) => s.kind === kind) || null;
+
 // All six services a person can say they need (after sign-up, in settings, on the dashboard).
 // Study abroad lives in Explore and the study tools; the other five on /services/:kind.
 export const SERVICE_CHOICES = [
@@ -33,7 +40,7 @@ export const formatTaka = (lang, value) =>
 
 // The admin's English names (Admin -> Service requests).
 export const SERVICE_ADMIN_NAMES = {
-  medical: "Medical treatment", travel: "Travel", jobs: "Overseas jobs", academic: "Academic careers", relocation: "Relocation",
+  medical: "Medical treatment", travel: "Travel", jobs: "Overseas jobs", academic: "Academic careers", relocation: "Relocation", study: "Study abroad",
 };
 
 // A service option in the reader's language: in Bangla, each Bangla field that is filled in
@@ -59,6 +66,7 @@ export function localPackage(pkg, lang) {
   const full = (list, english) => Array.isArray(list) && list.length === english.length && list.every(Boolean);
   if (full(bn.parts, local.partNames)) local.partNames = bn.parts;
   if (full(bn.excludes, pkg.excludes || [])) local.excludes = bn.excludes;
+  if (full(bn.requirements, pkg.requirements || [])) local.requirements = bn.requirements;
   return local;
 }
 
@@ -76,9 +84,10 @@ export const FINAL_ENQUIRY_STATUSES = ["completed", "closed", "cancelled"];
 // admin's English names for the answers. Customers see i18n "services.detail.<key>".
 export const ENQUIRY_DETAILS = {
   medical: ["patient", "area"], travel: ["dates", "travellers", "budget"], jobs: ["field", "experience"],
-  academic: ["position", "field"], relocation: ["moving", "purpose"],
+  academic: ["position", "field"], relocation: ["moving", "purpose"], study: ["level", "subject"],
 };
 export const ENQUIRY_DETAIL_ADMIN = {
   patient: "Who needs care", area: "Treatment area", dates: "Travel dates", travellers: "Travellers", budget: "Budget",
   field: "Field", experience: "Experience", position: "Position type", moving: "Who is moving", purpose: "Purpose",
+  level: "Study level", subject: "Subject",
 };

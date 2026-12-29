@@ -27,11 +27,11 @@ const SERVICE_WORDS = [
   ["travel", [/\btour\w*/, /\bholiday\b/, /\btrip\b/, /\btravel\w*/, /\bitinerar(y|ies)\b/, /\bhotels?\b/, /\bflights?\b/, /\bumrah\b/, /\bhoneymoon\b/, /ভ্রমণ/, /ঘুরতে/, /ট্যুর/, /হোটেল/, /উমরাহ/]],
 ];
 
-const MY_ENQUIRIES = [/\bmy (service )?(enquir\w*|inquir\w*|requests?)\b/, /\b(enquiry|request) (status|reference)\b/, /\b(med|trv|job|aca|rel)-\d{3,}\b/, /আমার অনুরোধ/, /রেফারেন্স/];
+const MY_ENQUIRIES = [/\bmy (service )?(enquir\w*|inquir\w*|requests?)\b/, /\b(enquiry|request) (status|reference)\b/, /\b(med|trv|job|aca|rel|stu)-\d{3,}\b/, /আমার অনুরোধ/, /রেফারেন্স/];
 
 const TEXT = {
   en: {
-    names: { medical: "Medical treatment abroad", travel: "Travel and tourism", jobs: "Overseas jobs", academic: "Academic careers", relocation: "Relocation and family" },
+    names: { medical: "Medical treatment abroad", travel: "Travel and tourism", jobs: "Overseas jobs", academic: "Academic careers", relocation: "Relocation and family", study: "Study abroad help" },
     status: { new: "received", acknowledged: "acknowledged", "under-review": "under review", "waiting-customer": "waiting for your reply", proposal: "options ready", "awaiting-decision": "waiting for your decision", "in-progress": "in progress", completed: "completed", closed: "closed", cancelled: "cancelled" },
     emergency: "If this is an emergency, please don't wait for an online reply: call 999 (Bangladesh's national emergency number) or go to the nearest hospital now.\n\nGLOBENTRA can help plan treatment abroad later, but it can't give medical advice or emergency care. When the person is safe, you can ask our team about treatment options.",
     service: {
@@ -51,7 +51,7 @@ const TEXT = {
     source: "Options published by the GLOBENTRA team",
   },
   bn: {
-    names: { medical: "বিদেশে চিকিৎসা", travel: "ভ্রমণ ও পর্যটন", jobs: "বিদেশে চাকরি", academic: "একাডেমিক ক্যারিয়ার", relocation: "স্থানান্তর ও পরিবার" },
+    names: { medical: "বিদেশে চিকিৎসা", travel: "ভ্রমণ ও পর্যটন", jobs: "বিদেশে চাকরি", academic: "একাডেমিক ক্যারিয়ার", relocation: "স্থানান্তর ও পরিবার" , study: "বিদেশে পড়াশোনার সহায়তা" },
     status: { new: "পেয়েছি", acknowledged: "দেখা হয়েছে", "under-review": "যাচাই চলছে", "waiting-customer": "আপনার উত্তরের অপেক্ষায়", proposal: "বিকল্প তৈরি", "awaiting-decision": "আপনার সিদ্ধান্তের অপেক্ষায়", "in-progress": "কাজ চলছে", completed: "সম্পন্ন", closed: "বন্ধ", cancelled: "বাতিল" },
     emergency: "এটি জরুরি অবস্থা হলে অনলাইনে উত্তরের অপেক্ষা করবেন না: এখনই ৯৯৯-এ (বাংলাদেশের জাতীয় জরুরি নম্বর) ফোন করুন বা নিকটস্থ হাসপাতালে যান।\n\nGLOBENTRA পরে বিদেশে চিকিৎসার পরিকল্পনায় সাহায্য করতে পারে, কিন্তু চিকিৎসা পরামর্শ বা জরুরি সেবা দিতে পারে না। রোগী নিরাপদ হলে চিকিৎসার বিকল্প নিয়ে আমাদের টিমকে জিজ্ঞেস করতে পারেন।",
     service: {

@@ -5,7 +5,8 @@ import { checkoutSchema } from "../validators/paymentValidators.js";
 import { markOrderTarget, orderTargetExists, paymentsReady } from "../utils/payments.js";
 import { gateway, SSLCOMMERZ_MAX_AMOUNT, SSLCOMMERZ_MIN_AMOUNT } from "../utils/sslcommerz.js";
 import { primaryClientUrl } from "../config/env.js";
-import { notify } from "../utils/notify.js";
+import { notify, notifyAdmins } from "../utils/notify.js";
+import ServiceInterest from "../models/serviceInterest.js";
 import { receiptEmailText } from "../utils/receipt.js";
 import { audit } from "../utils/audit.js";
 
@@ -70,6 +71,19 @@ export async function confirmGatewayPayment(confirmation, { source }) {
   if (!updated) return order.status === "paid" ? "already-paid" : "rejected"; // e.g. cancelled meanwhile
 
   await markOrderTarget(updated, "paid");
+  // A paid service request: the team can start (in the dashboard and by email to its handlers).
+  if (updated.enquiry) {
+    const entry = await ServiceInterest.findById(updated.enquiry).select("reference service name").lean();
+    if (entry) {
+      await notifyAdmins({
+        type: "service-interest",
+        title: (t) => t("admin.enquiry.paid.title", { reference: entry.reference, amount: money(updated.amount, updated.currency) }),
+        message: updated.itemTitle,
+        emailMessage: (t) => t("admin.enquiry.paid.title", { reference: entry.reference, amount: money(updated.amount, updated.currency) }),
+        link: `/admin/service-waitlist?case=${entry._id}`,
+      }, { email: true, service: entry.service }).catch((error) => console.error("Paid alert error:", error.message));
+    }
+  }
   if (updated.user) {
     await notify(updated.user, {
       type: "payment-success",
@@ -220,6 +234,25 @@ export const recheckPayment = async (req, res) => {
   } catch (error) {
     console.error("Payment recheck error:", error.message);
     res.status(502).json({ message: "Could not reach the payment service. Please try again in a moment." });
+  }
+};
+
+// POST /api/admin/orders/:id/check-payment   (admin) "Check with SSLCommerz"
+// The admin asks SSLCommerz about an unpaid order's payment attempts. A successful payment is
+// confirmed exactly like one SSLCommerz reports itself (validated, amount checked, paid once).
+export const adminRecheckPayment = async (req, res) => {
+  try {
+    if (!paymentsReady()) return res.status(503).json({ message: "Online payment is not set up on this server yet." });
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid order id" });
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: "Order not found" });
+    let result = order.status === "paid" ? "already-paid" : "not-found";
+    if (order.status !== "paid" && order.tranIds.length) result = await checkWithGateway(order, "admin");
+    await audit(req, { action: "order.payment-checked", targetType: "order", targetId: order._id, summary: `Checked "${order.itemTitle}" with SSLCommerz: ${result}` });
+    res.json({ result, order: await Order.findById(order._id).lean() });
+  } catch (error) {
+    console.error("Admin payment recheck error:", error.message);
+    res.status(502).json({ message: "Could not reach SSLCommerz. Please try again in a moment." });
   }
 };
 

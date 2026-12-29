@@ -132,7 +132,7 @@ export const adminDeleteOption = async (req, res) => {
 // enquiryController.js (requestService).
 // ============================================================================
 
-const PUBLIC_PACKAGE_FIELDS = "service title summary parts excludes price duration tag bn sortOrder";
+const PUBLIC_PACKAGE_FIELDS = "service title summary parts excludes requirements price duration tag bn sortOrder";
 const withTotal = (p) => ({ ...p, separateTotal: separateTotal(p) });
 
 // ---------- GET /api/services/packages?service=travel (public; no service = all of them) ----------

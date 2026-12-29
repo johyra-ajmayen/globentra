@@ -53,7 +53,7 @@ import {
   declineRefund,
   approveRefund,
 } from "../controllers/paymentController.js";
-import { testGateway } from "../controllers/gatewayController.js";
+import { adminRecheckPayment, testGateway } from "../controllers/gatewayController.js";
 import { getWorkBoard } from "../controllers/workBoardController.js";
 import {
   listAdminGuidance,
@@ -158,6 +158,7 @@ router.get("/orders", listAdminOrders);
 router.post("/orders/:id/refund", refundOrder);
 router.post("/orders/:id/refund-approve", approveRefund); // step 1: agree to the customer's request
 router.post("/orders/:id/refund-decline", declineRefund);
+router.post("/orders/:id/check-payment", adminRecheckPayment); // asks SSLCommerz again; confirmed only after validation
 router.post("/payments/test-gateway", testGateway); // asks SSLCommerz to open a test page; nothing is charged
 
 // Activity log: read-only on purpose (there are no routes to edit or delete entries)

@@ -122,6 +122,6 @@ test("enquiry numbers: open, new, past the reply target, waiting for the custome
   const s = await stats(admin);
   assert.deepEqual(s.enquiries, {
     open: 4, new: 2, overdue: 1, waiting: 2,
-    byService: { medical: 2, travel: 1, jobs: 1, academic: 0, relocation: 0 },
+    byService: { medical: 2, travel: 1, jobs: 1, academic: 0, relocation: 0, study: 0 },
   });
 });

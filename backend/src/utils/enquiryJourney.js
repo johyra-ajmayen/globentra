@@ -8,7 +8,7 @@ import { statusOf } from "../models/serviceInterest.js";
 
 // Working days the team usually needs, after its first reply, to prepare options and a cost
 // estimate for each service.
-export const OPTIONS_WORKING_DAYS = { medical: 5, travel: 3, jobs: 3, academic: 5, relocation: 5 };
+export const OPTIONS_WORKING_DAYS = { medical: 5, travel: 3, jobs: 3, academic: 5, relocation: 5, study: 3 };
 // The "Get ready" list of each service page has this many items (frontend i18n
 // services.<kind>.ready1..5); customers tick them on their enquiry.
 export const CHECKLIST_ITEMS = 5;

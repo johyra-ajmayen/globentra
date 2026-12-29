@@ -143,20 +143,22 @@ test("an estimate the team already sent is not replaced by a package chosen late
   assert.equal((await ServiceInterest.findOne()).quote.amount, 8000);
 });
 
-test("the starting packages: one per service, honest totals, added once, removed without touching admins' own", async () => {
+test("the starting packages: every service, honest totals, added once, removed without touching admins' own", async () => {
   for (const p of seed.STARTER_PACKAGES) {
     const total = p.parts.reduce((s, x) => s + x.price, 0);
     assert.ok(total > p.price, `${p.title}: the one-by-one total is higher than the package price`);
     assert.equal(p.bn.parts.length, p.parts.length, `${p.title}: Bangla parts`);
     assert.equal(p.bn.excludes.length, p.excludes.length, `${p.title}: Bangla exclusions`);
     assert.ok(p.excludes.length > 0, `${p.title}: says what is not included`);
+    assert.equal(p.bn.requirements?.length || 0, p.requirements?.length || 0, `${p.title}: Bangla documents to upload`);
   }
-  assert.deepEqual([...new Set(seed.STARTER_PACKAGES.map((p) => p.service))].sort(), ["academic", "jobs", "medical", "relocation", "travel"]);
+  const count = seed.STARTER_PACKAGES.length;
+  assert.deepEqual([...new Set(seed.STARTER_PACKAGES.map((p) => p.service))].sort(), ["academic", "jobs", "medical", "relocation", "study", "travel"]);
 
   await ServicePackage.create({ ...trip, title: "Our own weekend plan" });
-  assert.deepEqual(await seed.addStarterPackages(), { added: 5, skipped: 0 });
-  assert.deepEqual(await seed.addStarterPackages(), { added: 0, skipped: 5 });
-  assert.equal(await ServicePackage.countDocuments(), 6);
-  assert.deepEqual(await seed.removeStarterPackages(), { removed: 5 });
+  assert.deepEqual(await seed.addStarterPackages(), { added: count, skipped: 0 });
+  assert.deepEqual(await seed.addStarterPackages(), { added: 0, skipped: count });
+  assert.equal(await ServicePackage.countDocuments(), count + 1);
+  assert.deepEqual(await seed.removeStarterPackages(), { removed: count });
   assert.deepEqual((await ServicePackage.find()).map((p) => p.title), ["Our own weekend plan"]);
 });

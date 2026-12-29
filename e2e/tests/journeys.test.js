@@ -284,6 +284,66 @@ test("journey: a medical enquiry gets a reference, a team reply and an estimate,
   assert.deepEqual(student.problems, []);
 });
 
+test("journey: Apply and pay for a study package, with a document; the team delivers the finished file", async () => {
+  const { default: ServiceInterest } = await import("../../backend/src/models/serviceInterest.js");
+  const { default: ServicePackage } = await import("../../backend/src/models/servicePackage.js");
+  const { writeFileSync, mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const pkg = await ServicePackage.create({
+    service: "study", title: "Scholarship application assistance", summary: "Help with one scholarship application from start to finish.",
+    parts: [{ name: "Eligibility check", price: 2000 }, { name: "Essay editing", price: 6500 }], price: 8000, duration: "About 7 working days",
+    requirements: ["Passport", "Transcripts"],
+  });
+  const { page } = student;
+
+  // From the opportunity, to Pricing with the study packages first, to the Apply page.
+  await page.goto(url(`/pricing?opportunity=${opportunity._id}#packages`), { waitUntil: "networkidle0" });
+  await byText(page, "p", "Choose a package for help applying to DAAD Master Scholarship.");
+  await click(page, `a[href="/packages/${pkg._id}/apply?opportunity=${opportunity._id}"]`, "Apply and pay");
+  await waitForPath(page, `/packages/${pkg._id}/apply`);
+  await byText(page, "h2", "Scholarship application assistance");
+  // The goal starts as the opportunity's name.
+  await page.waitForFunction(() => document.querySelector("#ap-target")?.value === "DAAD Master Scholarship");
+  await fill(page, "Phone or WhatsApp number", "01712345678");
+  await fill(page, "Highest qualification", "BSc in Computer Science");
+  const dir = mkdtempSync(join(tmpdir(), "globentra-e2e-"));
+  const transcript = join(dir, "transcript.pdf");
+  writeFileSync(transcript, "%PDF-1.4 a transcript used by the end-to-end test");
+  const input = await page.$("fieldset input[type=file]");
+  await input.uploadFile(transcript);
+  await fill(page, "What is this document?", "Transcript");
+  await page.click("section[aria-labelledby=ap-refund] input[type=checkbox]");
+  await click(page, "button", "Continue to payment");
+  await page.waitForFunction(() => location.pathname.startsWith("/checkout/"));
+  await payWithSslcommerz(page);
+
+  await until(async () => (await ServiceInterest.findOne({ service: "study" }).lean())?.quote?.paymentStatus === "paid");
+  const entry = await ServiceInterest.findOne({ service: "study" }).lean();
+  assert.match(entry.reference, /^STU-\d{4}$/);
+  assert.equal(entry.quote.amount, 8000);
+  assert.equal(entry.application.opportunityTitle, "DAAD Master Scholarship");
+  assert.equal(entry.application.education, "BSc in Computer Science");
+  const upload = entry.messages.find((m) => m.from === "customer");
+  assert.equal(upload.body, "Document: Transcript");
+  assert.equal(upload.attachment.fileName, "transcript.pdf");
+
+  // The team delivers the finished file (a message marked as a finished document).
+  const form = new FormData();
+  form.append("body", "Your scholarship essay is ready.");
+  form.append("deliverable", "true");
+  form.append("file", new Blob(["%PDF-1.4 the finished essay"], { type: "application/pdf" }), "final-essay.pdf");
+  const sent = await fetch(`http://localhost:5055/api/admin/service-waitlist/${entry._id}/messages`, { method: "POST", headers: { Authorization: admin.auth }, body: form });
+  assert.equal(sent.status, 201, await sent.text());
+
+  // The customer sees the stage and downloads the finished document from My enquiries.
+  await page.goto(url(`/enquiries/${entry.reference}`), { waitUntil: "networkidle0" });
+  await byText(page, "h2", "Where your request is");
+  await byText(page, "h2", "Your finished documents");
+  await byText(page, "section[aria-labelledby=enq-finished] button", "final-essay.pdf");
+  assert.deepEqual(student.problems, []);
+});
+
 test("journey: switching to Bangla sticks after a reload and is saved on the account", async () => {
   const { page } = student;
   await page.goto(url("/dashboard"), { waitUntil: "networkidle0" });

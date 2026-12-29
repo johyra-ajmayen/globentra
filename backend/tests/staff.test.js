@@ -39,7 +39,7 @@ test("an admin makes a member staff for chosen services; the change is checked a
 
   const patch = (id, body, who = admin) => request(app).patch(`/api/admin/users/${id}/staff`).set("Authorization", who.auth).send(body);
   assert.equal((await patch(member.user._id, { staff: true, services: [] })).status, 400);         // at least one service
-  assert.equal((await patch(member.user._id, { staff: true, services: ["study"] })).status, 400);  // not an enquiry service
+  assert.equal((await patch(member.user._id, { staff: true, services: ["visa"] })).status, 400);   // not an enquiry service
   assert.equal((await patch(member.user._id, { staff: true, services: ["jobs"], role: "admin" })).status, 400); // no extra fields
   const other = await createUser({ role: "admin" });
   assert.equal((await patch(other.user._id, { staff: true, services: ["jobs"] })).status, 400);    // admins stay admins

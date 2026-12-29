@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowLeft, ArrowRight, Calculator, ExternalLink, CalendarClock, ShieldCheck, ShieldAlert, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calculator, ExternalLink, CalendarClock, ShieldCheck, ShieldAlert, MapPin, PackageCheck } from "lucide-react";
 import { api } from "../lib/api";
 import Badge from "../components/Badge";
 import SaveButton from "../components/SaveButton";
@@ -315,6 +315,12 @@ export default function OpportunityDetail() {
               <SaveButton opportunityId={o._id} title={o.title} variant="button" />
               <TrackApplicationButton key={trackKey} opportunityId={o._id} />
             </div>
+            {/* Paid help from the GLOBENTRA team: the Pricing page's packages, linked to this opportunity. */}
+            {!isClosed(o.deadline) && (
+              <Link to={`/pricing?opportunity=${o._id}#packages`} className="mt-3 flex items-center justify-center gap-1.5 text-sm font-semibold text-brand-text hover:underline">
+                <PackageCheck size={15} aria-hidden="true" /> {t("detail.getHelp")}
+              </Link>
+            )}
           </div>
 
           {/* Can Bangladeshi applicants apply? We say exactly what we know. */}
