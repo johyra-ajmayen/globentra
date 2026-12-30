@@ -213,6 +213,12 @@ function Estimate({ enquiry, onChange }) {
         </div>
       )}
       {q.paymentStatus === "paid" && <p className="mt-3 text-sm font-semibold text-brand-text">{t("enq.paid")} <Link to="/orders" className="font-normal underline">{t("enq.receipt")}</Link></p>}
+      {/* Paid, then stopped: the money is not returned by itself, so point to where a refund is asked for. */}
+      {q.paymentStatus === "paid" && ["cancelled", "closed"].includes(enquiry.status) && (
+        <p role="status" className="mt-3 rounded-lg bg-warm px-3 py-2 text-sm text-ink">
+          {t("enq.refundAfterCancel")} <Link to="/orders" className="font-semibold text-brand-text underline">{t("enq.refundAsk")}</Link>
+        </p>
+      )}
       {q.paymentStatus === "refunded" && <p className="mt-3 text-sm text-ink-muted">{t("enq.refunded")}</p>}
       {q.status === "declined" && <p className="mt-4 rounded-lg bg-page px-3 py-2 text-sm text-ink-muted">{t("enq.declined")}</p>}
       {q.status === "proposed" && (
@@ -672,7 +678,7 @@ function EnquiryDetail({ reference }) {
       <ConfirmDialog
         open={cancelling}
         title={t("enq.cancelTitle")}
-        message={t("enq.cancelMessage", { reference: enquiry.reference })}
+        message={t("enq.cancelMessage", { reference: enquiry.reference }) + (enquiry.quote?.paymentStatus === "paid" ? ` ${t("enq.cancelPaid")}` : "")}
         confirmLabel={t("enq.cancelYes")}
         danger
         onConfirm={cancel}

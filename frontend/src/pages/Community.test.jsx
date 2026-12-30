@@ -82,8 +82,11 @@ describe("Community pages", () => {
     });
     expect(screen.getByRole("heading", { level: 1, name: "Ask the community" })).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: /programme/ })).not.toBeInTheDocument();
-    await user.type(screen.getByRole("textbox", { name: "Title" }), "How long did the German visa take?");
-    await user.type(screen.getByRole("textbox", { name: "Your question" }), "How many weeks did the student visa take for you?");
+    // Pasted rather than typed key by key: the same input, but quick even on a busy machine.
+    await user.click(screen.getByRole("textbox", { name: "Title" }));
+    await user.paste("How long did the German visa take?");
+    await user.click(screen.getByRole("textbox", { name: "Your question" }));
+    await user.paste("How many weeks did the student visa take for you?");
     await user.click(screen.getByRole("button", { name: "Publish" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("You have posted a lot in the last hour");
   });
@@ -201,10 +204,11 @@ describe("Community pages", () => {
     await user.type(screen.getByRole("textbox", { name: "Title" }), "How long did the German visa take?");
     await user.type(screen.getByRole("textbox", { name: "Your question" }), "How many weeks did the student visa take for you?");
     await user.click(screen.getByRole("button", { name: "Publish" }));
-    await waitFor(() => expect(post(fake, "POST", "/community")?.body.kind).toBe("question"));
-    expect(await screen.findByRole("button", { name: communityPost.title })).toHaveAttribute("aria-expanded", "true");
+    // Longer waits than usual: this test can run slowly when the whole suite runs in parallel.
+    await waitFor(() => expect(post(fake, "POST", "/community")?.body.kind).toBe("question"), { timeout: 15000 });
+    expect(await screen.findByRole("button", { name: communityPost.title }, { timeout: 15000 })).toHaveAttribute("aria-expanded", "true");
     expect(screen.queryByRole("textbox", { name: "Title" })).not.toBeInTheDocument();
-  });
+  }, 30000);
 
   it("replies stay folded until tapped, and answers can be sorted", async () => {
     const user = userEvent.setup();

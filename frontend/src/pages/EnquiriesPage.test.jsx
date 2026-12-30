@@ -99,6 +99,24 @@ describe("My enquiries", () => {
     expect(screen.getByText("This payment was refunded.")).toBeInTheDocument();
   }, 20000);
 
+  it("cancelling a paid request warns that the money is not returned by itself, and points to the refund", async () => {
+    const user = userEvent.setup();
+    const paid = { ...myEnquiry, status: "in-progress", needsAction: false, quote: { ...myEnquiry.quote, status: "accepted", order: "ord9", paymentStatus: "paid" } };
+    await renderApp("/enquiries/TRV-1002", student, {
+      routes: {
+        "GET /services/enquiries/TRV-1002": { body: { enquiry: paid } },
+        "POST /services/enquiries/TRV-1002/cancel": { body: { enquiry: { ...paid, status: "cancelled" } } },
+      },
+    });
+    expect(screen.queryByText(/The money is not returned by itself/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel this enquiry" }));
+    const dialog = await screen.findByRole("dialog", { name: "Cancel this enquiry?" });
+    expect(dialog).toHaveTextContent("You have already paid for this request");
+    await user.click(within(dialog).getByRole("button", { name: "Yes, cancel" }));
+    expect(await screen.findByText(/The money is not returned by itself/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ask for a refund on Payments & receipts" })).toHaveAttribute("href", "/orders");
+  }, 20000);
+
   it("sends a reply with a private file, and refuses a file that is too large", async () => {
     const user = userEvent.setup();
     const fake = await renderApp("/enquiries/TRV-1002", student, {
