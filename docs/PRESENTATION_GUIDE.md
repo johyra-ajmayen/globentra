@@ -188,6 +188,10 @@ wait, so running the jobs twice is safe.
    SSLCommerz merchant panel, then opens **Refunds to send** and presses **Record refund as sent**,
    with SSLCommerz's refund reference. The customer gets an email at each step, and the reference
    appears on their payment page.
+   If the customer instead presses **Cancel this enquiry** on an enquiry they have already paid for, the
+   site first warns that cancelling stops the work but does not return the money by itself. After
+   cancelling, the request says the money is not returned by itself and shows the link **Ask for a
+   refund on Payments & receipts**, which leads to the same **Request a refund** button.
 8. Sign out, sign in as `globentra.team+shirin.akter@gmail.com` and show the medical case waiting for her
    reply, and the **notification** bell.
 
@@ -314,8 +318,9 @@ Admin → Service requests if you don't want to keep it.
   and permission to use the microphone; otherwise the student types.
 - Files on enquiries: one picture or PDF (max 5 MB) per message. A visitor without an account
   can't attach files: they sign in first, so private files always belong to an account.
-- If a customer cancels an enquiry after paying, the payment is not returned automatically: the
-  customer can press **Request a refund** on the order, or the admin refunds it in Payments & refunds.
+- If a customer cancels an enquiry after paying, the payment is not returned automatically. The
+  site warns them before they cancel and then links to Payments & receipts, where they press
+  **Request a refund**; the admin can also refund it in Payments & refunds.
 - Refunds are not sent by GLOBENTRA itself: SSLCommerz's refund API needs a fixed server IP address,
   which Render's free plan doesn't have. The admin sends the money in the SSLCommerz merchant panel
   and records it in GLOBENTRA with the refund reference.
