@@ -19,6 +19,12 @@ const shape = {
   category: z.string().trim().max(60, "Category is too long"),
   order: z.number().int().min(0, "Order cannot be negative").max(999, "Order is too large"),
   isPublished: z.boolean(),
+  // Optional Bangla version: an empty string means "show the English text".
+  bn: z.object({
+    title: z.string().trim().max(200, "Bangla question or title is too long"),
+    body: z.string().trim().max(10000, "Bangla answer or content is too long"),
+    category: z.string().trim().max(60, "Bangla category is too long"),
+  }).partial(),
 };
 
 // CREATE: a title and a body are required; the rest gets model defaults.

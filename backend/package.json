@@ -15,6 +15,7 @@
     "seed:admin": "node src/seed/createAdmin.js",
     "seed:categories": "node src/seed/seedCategories.js",
     "seed:documents": "node src/seed/seedDocumentTemplates.js",
+    "seed:guidance": "node src/seed/seedGuidance.js",
     "import:opportunities": "node src/seed/importOpportunities.js",
     "import:country-guides": "node src/seed/importCountryGuides.js",
     "cleanup:test": "node src/seed/removeTestData.js",

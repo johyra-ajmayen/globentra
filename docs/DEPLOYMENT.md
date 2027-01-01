@@ -337,6 +337,40 @@ seconds; "Follow the server setting" goes back to `AI_PROVIDER`. The **test chat
 has a key (before switching to it) and shows the answer exactly as a student would see it. Test messages to
 ChatGPT or Claude cost money like any other.
 
+### 10e. A real AI on your own PC (localhost)
+
+Your PC reads its settings from `backend/.env`, not from Render. Without an AI key there, the server prints
+`AI guide: mock` when it starts and the guide answers with the demo guide, even if the live site uses a real AI.
+
+1. Open `backend/.env` in a text editor and add the lines for one AI (the same key as in Render can be used):
+
+   ```env
+   # Gemini (free tier)
+   AI_PROVIDER=gemini
+   GEMINI_API_KEY=paste-your-key-here
+
+   # or Claude (paid):   AI_PROVIDER=claude   and   ANTHROPIC_API_KEY=paste-your-key-here
+   # or ChatGPT (paid):  OPENAI_API_KEY=paste-your-key-here   (then choose ChatGPT in Admin -> AI assistant)
+   ```
+
+   Never commit `.env`: it is already in `.gitignore`, and a key that reaches GitHub must be deleted and replaced.
+2. Stop the backend (`Ctrl + C`) and start it again with `npm run dev`. Its first line should now include
+   `AI guide: gemini (gemini-3.5-flash-lite)` (or `claude` / `openai`).
+3. Open `http://localhost:5173/assistant`, sign in and ask a question. The page shows **Live AI · Gemini** (or Claude /
+   ChatGPT) instead of "Demo".
+
+Good to know:
+
+- **Your PC and the live site share one database**, so the AI chosen in **Admin → AI assistant** applies to both. If
+  that AI has no key in your `backend/.env`, your PC quietly uses its own `AI_PROVIDER` instead, so nothing breaks.
+- **Free-tier limits are shared too** when both use the same Gemini key: questions asked on your PC count towards the
+  same daily limit as the live site.
+- **Which one to use for a presentation:** Gemini is free and good enough to show real answers in English and Bangla.
+  If the free limit runs out during the demo, the guide says so and the demo guide answers, so the page never
+  breaks. Claude or ChatGPT give stronger answers but cost a little for every question; set a spend limit first.
+- If the server refuses to start with "AI_PROVIDER=gemini needs: GEMINI_API_KEY", the key line is missing or empty.
+  If it starts but the logs say "gemini guide unavailable", the key is wrong or was deleted in AI Studio.
+
 ---
 
 ## Step 11: "Sign in with Google" (optional, free)

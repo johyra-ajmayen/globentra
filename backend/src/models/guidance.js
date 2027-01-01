@@ -14,6 +14,14 @@ const guidanceSchema = new mongoose.Schema(
     kind: { type: String, enum: GUIDANCE_KINDS, default: "faq" },
     category: { type: String, trim: true, default: "General" },
 
+    // The Bangla version (optional). An empty field shows the English one on the Bangla site,
+    // the same way service packages do it.
+    bn: {
+      title: { type: String, trim: true, default: "" },
+      body: { type: String, trim: true, default: "" },
+      category: { type: String, trim: true, default: "" },
+    },
+
     order: { type: Number, default: 0 },        // the order entries are shown in
     isPublished: { type: Boolean, default: true }, // unpublished entries stay in the admin only
 

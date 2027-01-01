@@ -8,6 +8,14 @@ import { useLanguage } from "../context/LanguageContext";
 const paragraphs = (body = "") =>
   body.split(/\n+/).map((line) => line.trim()).filter(Boolean);
 
+// An entry in the reader's language: each Bangla field that is filled in replaces the English one.
+function localEntry(entry, lang) {
+  if (lang !== "bn" || !entry.bn) return entry;
+  const local = { ...entry };
+  for (const key of ["title", "body", "category"]) if (entry.bn[key]) local[key] = entry.bn[key];
+  return local;
+}
+
 function FaqItem({ entry }) {
   return (
     <details className="group rounded-xl border border-line bg-surface">
@@ -40,7 +48,7 @@ function GuideCard({ entry }) {
 }
 
 export default function GuidancePage() {
-  const { t, n } = useLanguage();
+  const { t, n, lang } = useLanguage();
   const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("");        // "" = all, "faq" or "guide"
@@ -57,7 +65,8 @@ export default function GuidancePage() {
 
   const loading = result.key !== reloadKey;
   // Keep the array stable between renders so the memos below do not recompute.
-  const entries = useMemo(() => result.entries || [], [result.entries]);
+  // On the Bangla site each entry shows its Bangla text where the admin wrote one.
+  const entries = useMemo(() => (result.entries || []).map((entry) => localEntry(entry, lang)), [result.entries, lang]);
 
   const faqCount = entries.filter((entry) => entry.kind === "faq").length;
   const guideCount = entries.filter((entry) => entry.kind === "guide").length;

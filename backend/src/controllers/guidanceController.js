@@ -23,7 +23,7 @@ export const listAdminGuidance = async (req, res) => {
     if (category) filter.category = category;
     if (search) {
       const pattern = { $regex: escapeRegex(search), $options: "i" };
-      filter.$or = [{ title: pattern }, { body: pattern }, { category: pattern }];
+      filter.$or = [{ title: pattern }, { body: pattern }, { category: pattern }, { "bn.title": pattern }, { "bn.body": pattern }];
     }
 
     const [entries, total, categories] = await Promise.all([
@@ -85,9 +85,13 @@ export const updateGuidance = async (req, res) => {
       return res.status(400).json({ message: "Nothing to update" });
     }
 
+    // Set each Bangla field on its own ("bn.title"), so sending only one of them keeps the others.
+    const { bn, ...rest } = data;
+    const bnFields = Object.fromEntries(Object.entries(bn || {}).map(([key, value]) => [`bn.${key}`, value]));
+
     const entry = await Guidance.findByIdAndUpdate(
       req.params.id,
-      { $set: { ...data, updatedBy: req.user._id } },
+      { $set: { ...rest, ...bnFields, updatedBy: req.user._id } },
       { returnDocument: "after", runValidators: true }
     );
     if (!entry) return res.status(404).json({ message: "Entry not found" });
@@ -124,7 +128,7 @@ export const listPublicGuidance = async (req, res) => {
   try {
     const entries = await Guidance.find({ isPublished: true })
       .sort({ kind: 1, order: 1, title: 1 })
-      .select("title body kind category order updatedAt");
+      .select("title body kind category bn order updatedAt");
 
     res.json({ entries });
   } catch (error) {

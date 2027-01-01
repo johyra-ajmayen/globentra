@@ -3,7 +3,7 @@ import { Pencil, Search, Trash2, X } from "lucide-react";
 import { api } from "../../lib/api";
 import ConfirmDialog from "../../components/ConfirmDialog";
 
-const emptyForm = { kind: "faq", title: "", body: "", category: "", order: 0, isPublished: true };
+const emptyForm = { kind: "faq", title: "", body: "", category: "", bnTitle: "", bnBody: "", bnCategory: "", order: 0, isPublished: true };
 
 const inputClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-brand-text focus:ring-2 focus:ring-lavender/40";
@@ -85,6 +85,9 @@ export default function AdminGuidance() {
       title: entry.title,
       body: entry.body,
       category: entry.category || "",
+      bnTitle: entry.bn?.title || "",
+      bnBody: entry.bn?.body || "",
+      bnCategory: entry.bn?.category || "",
       order: entry.order ?? 0,
       isPublished: entry.isPublished,
     });
@@ -106,6 +109,8 @@ export default function AdminGuidance() {
         title: form.title.trim(),
         body: form.body.trim(),
         category: form.category.trim() || "General",
+        // The Bangla version: an empty field shows the English text on the Bangla site.
+        bn: { title: form.bnTitle.trim(), body: form.bnBody.trim(), category: form.bnCategory.trim() },
         order: Number(form.order) || 0,
         isPublished: form.isPublished,
       };
@@ -243,6 +248,25 @@ export default function AdminGuidance() {
             />
             <p className="mt-1 text-xs text-ink-muted">A blank line or a new line starts a new paragraph.</p>
           </div>
+
+          <fieldset className="rounded-lg border border-line p-3 sm:col-span-2">
+            <legend className="px-1 text-sm font-medium text-ink">Bangla version (optional)</legend>
+            <p className="mb-3 text-xs text-ink-muted">Shown on the Bangla site. A field left empty shows the English text.</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label htmlFor="g-bn-title" className="mb-1 block text-sm font-medium text-ink">{isFaq ? "Question in Bangla" : "Title in Bangla"}</label>
+                <input id="g-bn-title" lang="bn" value={form.bnTitle} onChange={(event) => set("bnTitle", event.target.value)} maxLength={200} className={inputClass} />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="g-bn-body" className="mb-1 block text-sm font-medium text-ink">{isFaq ? "Answer in Bangla" : "Content in Bangla"}</label>
+                <textarea id="g-bn-body" lang="bn" value={form.bnBody} onChange={(event) => set("bnBody", event.target.value)} rows={5} maxLength={10000} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="g-bn-category" className="mb-1 block text-sm font-medium text-ink">Category in Bangla</label>
+                <input id="g-bn-category" lang="bn" value={form.bnCategory} onChange={(event) => set("bnCategory", event.target.value)} maxLength={60} className={inputClass} />
+              </div>
+            </div>
+          </fieldset>
 
           <div>
             <label htmlFor="g-order" className="mb-1 block text-sm font-medium text-ink">Sort order</label>
